@@ -6,9 +6,11 @@
     --hp-text-muted: var(--b3-theme-on-surface, #6b7280);
     --hp-accent: var(--b3-theme-primary, #3578e5);
     --hp-border: color-mix(in srgb, var(--hp-text) 12%, transparent);
-    --hp-radius-card: 12px;
+    --hp-radius-card: 10px;
     --hp-radius-control: 8px;
-    --hp-shadow-card: none;
+    --hp-shadow-card: 0 1px 2px color-mix(in srgb, var(--b3-theme-on-background, #000) 5%, transparent);
+    --hp-widget-background: var(--b3-theme-surface, #f8f9fa);
+    --hp-widget-border: 1px solid color-mix(in srgb, var(--b3-border-color, rgba(127, 127, 127, .24)) 85%, transparent);
     --hp-shadow-hover: 0 8px 24px rgba(0, 0, 0, .08);
     --hp-content-max-width: 1440px;
     --hp-section-padding: 20px;
@@ -180,11 +182,11 @@
 }
 
 .homepage-container[data-hp-theme] .widget-block[data-hp-widget-appearance="inherit"] {
-    background: var(--hp-widget-background, rgba(0, 0, 0, .03));
-    border: var(--hp-widget-border, 2px solid var(--b3-theme-primary));
+    background: var(--hp-widget-background);
+    border: var(--hp-widget-border);
     border-radius: var(--hp-radius-card);
     box-shadow: var(--hp-shadow-card);
-    transition: transform var(--hp-motion-fast), box-shadow var(--hp-motion-fast);
+    transition: border-color var(--hp-motion-fast), box-shadow var(--hp-motion-fast), transform var(--hp-motion-fast);
 }
 
 /* 仅在主题明确接管外观时覆盖旧内联视觉声明；不改写 Widget 样式与布局数据。 */

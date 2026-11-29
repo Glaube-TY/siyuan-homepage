@@ -147,7 +147,7 @@
     @container (max-width: 900px) {
         .quick-create-fab {
             right: 16px;
-            bottom: 88px;
+            bottom: calc(104px + env(safe-area-inset-bottom));
         }
 
         .fab-menu {

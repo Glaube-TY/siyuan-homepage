@@ -39,29 +39,30 @@
 
 <style>
     .setting-section {
-        background: var(--b3-theme-surface);
-        border: 1px solid var(--b3-border-color);
-        border-radius: 8px;
+        background: var(--b3-theme-surface, Canvas);
+        border: 1px solid var(--b3-border-color, ButtonBorder);
+        border-radius: 10px;
         padding: 1rem;
         margin-bottom: 1rem;
         scroll-margin-top: 12px;
     }
 
     .setting-section:focus {
-        outline: 2px solid color-mix(in srgb, var(--b3-theme-primary) 58%, transparent);
+        outline: 2px solid color-mix(in srgb, var(--b3-theme-primary, Highlight) 58%, transparent);
         outline-offset: 2px;
     }
 
     .setting-section__title {
-        display: inline-flex;
+        display: flex;
+        width: 100%;
         align-items: center;
         gap: 4px;
         font-size: 14px;
         font-weight: 600;
-        color: var(--b3-theme-on-surface);
+        color: var(--b3-theme-on-surface, CanvasText);
         padding-bottom: 0.75rem;
         margin-bottom: 0.75rem;
-        border-bottom: 1px solid var(--b3-border-color);
+        border-bottom: 1px solid color-mix(in srgb, var(--b3-border-color, ButtonBorder) 70%, transparent);
     }
 
     .setting-section__title-text {

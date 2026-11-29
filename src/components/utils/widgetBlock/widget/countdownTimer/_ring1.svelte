@@ -181,6 +181,7 @@
                 onclick={togglePause}
                 role="button"
                 tabindex={isRunning ? 0 : -1}
+                aria-disabled={!isRunning}
                 aria-label={isPaused ? "继续倒计时" : "暂停倒计时"}
                 onkeydown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
@@ -257,11 +258,9 @@
                     height="8"
                     rx="2"
                     ry="2"
-                    fill="white"
+                    fill="var(--b3-theme-on-primary, HighlightText)"
                     class="button-icon"
-                    style="pointer-events: none; opacity: {!isRunning
-                        ? 0.5
-                        : 1}"
+                    style="pointer-events: none;"
                 />
             </g>
         </svg>

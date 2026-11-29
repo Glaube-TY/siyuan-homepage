@@ -1559,7 +1559,12 @@
 
   <!-- 操作按钮 -->
   <div class="action-buttons-row">
+    <button type="button" class="cancel-button" onclick={onClose}>
+      <SiyuanIcon name="cancel" size={14} />
+      <span>取消</span>
+    </button>
     <button
+      type="button"
       class="confirm-button"
       disabled={isSaving}
       onclick={async () => {
@@ -2173,10 +2178,6 @@
     >
       <SiyuanIcon name="confirm" size={14} />
       <span>{isSaving ? "保存中…" : "确定"}</span>
-    </button>
-    <button class="cancel-button" onclick={onClose}>
-      <SiyuanIcon name="cancel" size={14} />
-      <span>取消</span>
     </button>
   </div>
 </div>

@@ -3,10 +3,6 @@
 
 .settings-container {
     padding: 1.5rem;
-    background: var(--b3-theme-background);
-    border-radius: 12px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-    border: 1px solid var(--b3-border-color);
     width: 100%;
     height: 100%;
     max-height: none;
@@ -126,7 +122,7 @@
 
     .content-type-select label {
         display: block;
-        margin-bottom: 0.5rem;
+        margin: 0;
         font-size: 14px;
         font-weight: 500;
         white-space: nowrap;
@@ -160,10 +156,7 @@
     .dynamic-content-area {
         flex: 1 1 auto;
         min-height: 0;
-        padding: 1rem;
-        background-color: var(--b3-theme-surface);
-        border-radius: 8px;
-        border: 1px solid var(--b3-border-color);
+        padding: 4px;
         // 唯一滚动区：填满可用空间，超出时出现滚动条
         overflow-y: auto;
         overflow-x: hidden;
@@ -242,74 +235,96 @@
     :global(.setting-row__control input[type="search"]:focus),
     :global(.setting-row__control textarea:focus) {
         border-color: var(--b3-theme-primary, #3578e5);
-        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--b3-theme-primary, Highlight) 15%, transparent);
     }
 
-    /* Tab导航栏样式 */
     .tab-nav {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.5rem;
+        align-self: flex-start;
+        gap: 3px;
+        max-width: 100%;
+        box-sizing: border-box;
         margin-bottom: 1rem;
+        padding: 3px;
         flex: 0 0 auto;
+        border-radius: $cs-radius-lg;
+        background: color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 5%, var(--b3-theme-surface, Canvas));
     }
 
     .tab-nav button {
-        padding: 0.5rem 1rem;
-        background: var(--b3-theme-surface);
-        color: var(--b3-theme-on-surface);
-        border: none;
-        border-radius: 6px;
-        cursor: pointer;
+        min-height: 32px;
+        padding: 4px 12px;
+        background: transparent;
+        color: var(--b3-theme-on-surface, CanvasText);
+        border: 1px solid transparent;
+        border-radius: $cs-radius-md;
+        font-size: 13px;
         font-weight: 500;
-        transition: all 0.2s ease-in-out;
+
+        &:hover {
+            background: var(--b3-list-hover, color-mix(in srgb, var(--b3-theme-primary, Highlight) 8%, transparent));
+        }
+
+        &.active {
+            background: var(--b3-theme-background, Canvas);
+            border-color: var(--b3-border-color, ButtonBorder);
+            box-shadow: 0 1px 2px color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 6%, transparent);
+            color: var(--b3-theme-on-background, CanvasText);
+            font-weight: 600;
+        }
     }
 
-    .tab-nav button.active {
-        background: var(--b3-theme-primary);
-        color: var(--b3-theme-on-primary);
+    .tab-nav button:focus-visible,
+    .action-buttons-row button:focus-visible {
+        outline: 2px solid var(--b3-theme-primary, Highlight);
+        outline-offset: 2px;
     }
 
-    .tab-content {
-        padding-top: 0;
-    }
-
-    /* 确认和取消按钮样式 */
     .action-buttons-row {
         display: flex;
-        justify-content: space-between;
-        gap: 1rem;
+        justify-content: flex-end;
+        gap: 8px;
         flex: 0 0 auto;
-        margin-top: 1.5rem;
-        padding-top: 1rem;
-        border-top: 1px solid var(--b3-border-color);
-    }
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid color-mix(in srgb, var(--b3-border-color, ButtonBorder) 70%, transparent);
 
-    .confirm-button,
-    .cancel-button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        flex: 1;
-        padding: 0.5rem 1rem;
-        font-size: 14px;
-        font-weight: 600;
-        border: none;
-        border-radius: 6px;
-        cursor: pointer;
-        transition: all 0.2s ease-in-out;
+        button {
+            gap: 6px;
+            min-width: 88px;
+            min-height: 34px;
+            padding: 6px 12px;
+            border-radius: $cs-radius-lg;
+            font-size: 13px;
+        }
     }
 
     .confirm-button {
-        background: var(--b3-theme-primary);
-        color: var(--b3-theme-on-primary);
-        box-shadow: 0 2px 4px rgba(5, 150, 105, 0.2);
+        border-color: transparent;
+        background: var(--b3-theme-primary, Highlight);
+        color: var(--b3-theme-on-primary, HighlightText);
+        font-weight: 600;
+
+        &:hover:not(:disabled) {
+            border-color: transparent;
+            background: color-mix(in srgb, var(--b3-theme-primary, Highlight) 90%, var(--b3-theme-on-background, CanvasText));
+            color: var(--b3-theme-on-primary, HighlightText);
+        }
+
+        &:disabled {
+            border-color: transparent;
+            background: var(--b3-theme-primary, Highlight);
+            color: var(--b3-theme-on-primary, HighlightText);
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
     }
 
     .cancel-button {
-        background: var(--b3-theme-surface);
-        color: var(--b3-theme-on-surface);
-        box-shadow: 0 2px 4px rgba(148, 163, 184, 0.2);
+        background: var(--b3-theme-surface, ButtonFace);
+        border-color: var(--b3-border-color, ButtonBorder);
+        color: var(--b3-theme-on-surface, ButtonText);
     }
 }

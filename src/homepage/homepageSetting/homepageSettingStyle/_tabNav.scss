@@ -1,10 +1,15 @@
 @use './_design-tokens' as *;
 
 .shp-homepage-settings {
+    :is(.main-nav-column, .sub-nav-column) button:focus-visible {
+        outline: 2px solid var(--b3-theme-primary, Highlight);
+        outline-offset: -2px;
+    }
+
     .main-nav-column {
         width: 120px;
         flex-shrink: 0;
-        border-right: 1px solid var(--b3-border-color);
+        border-right: 1px solid var(--b3-border-color, ButtonBorder);
         padding: 1rem 0;
         overflow-y: auto;
 
@@ -17,9 +22,9 @@
             button {
                 padding: 0.6rem 0.75rem;
                 background: transparent;
-                color: var(--b3-theme-on-surface);
+                color: var(--b3-theme-on-surface, CanvasText);
                 border: none;
-                border-radius: $hs-radius-md;
+                border-radius: $hs-radius-lg;
                 font-weight: 500;
                 font-size: 0.9rem;
                 text-align: left;
@@ -27,7 +32,7 @@
                 white-space: nowrap;
 
                 &:hover {
-                    background: var(--b3-list-hover);
+                    background: var(--b3-list-hover, color-mix(in srgb, var(--b3-theme-on-surface, CanvasText) 6%, transparent));
                 }
 
                 &:active {
@@ -35,8 +40,9 @@
                 }
 
                 &.active {
-                    background: var(--b3-theme-primary);
-                    color: var(--b3-theme-on-primary);
+                    background: color-mix(in srgb, var(--b3-theme-primary, Highlight) 11%, transparent);
+                    color: var(--b3-theme-primary, LinkText);
+                    font-weight: 600;
                 }
             }
         }
@@ -45,10 +51,10 @@
     .sub-nav-column {
         width: 140px;
         flex-shrink: 0;
-        border-right: 1px solid var(--b3-border-color);
+        border-right: 1px solid var(--b3-border-color, ButtonBorder);
         padding: 1rem 0;
         overflow-y: auto;
-        background: var(--b3-theme-surface-light);
+        background: var(--b3-theme-surface, Canvas);
 
         .sub-tab-nav {
             display: flex;
@@ -59,9 +65,9 @@
             button {
                 padding: 0.5rem 0.75rem;
                 background: transparent;
-                color: var(--b3-theme-on-surface);
-                border: none;
-                border-radius: $hs-radius-md;
+                color: var(--b3-theme-on-surface, CanvasText);
+                border: 1px solid transparent;
+                border-radius: $hs-radius-lg;
                 font-weight: 400;
                 font-size: 0.85rem;
                 text-align: left;
@@ -69,7 +75,7 @@
                 white-space: nowrap;
 
                 &:hover {
-                    background: var(--b3-list-hover);
+                    background: var(--b3-list-hover, color-mix(in srgb, var(--b3-theme-on-surface, CanvasText) 6%, transparent));
                 }
 
                 &:active {
@@ -77,9 +83,11 @@
                 }
 
                 &.active {
-                    background: var(--b3-theme-primary);
-                    color: var(--b3-theme-on-primary);
-                    font-weight: 500;
+                    background: var(--b3-theme-background, Canvas);
+                    border-color: var(--b3-border-color, ButtonBorder);
+                    box-shadow: 0 1px 2px color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 6%, transparent);
+                    color: var(--b3-theme-on-background, CanvasText);
+                    font-weight: 600;
                 }
             }
         }

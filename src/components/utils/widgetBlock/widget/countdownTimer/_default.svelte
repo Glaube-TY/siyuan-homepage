@@ -220,9 +220,11 @@
                 display: flex;
                 align-items: center;
                 gap: 0.5rem;
-                padding: 0.6rem 1rem;
-                border: none;
-                border-radius: 6px;
+                min-height: 34px;
+                padding: 6px 12px;
+                border: 1px solid var(--b3-border-color, ButtonBorder);
+                border-radius: 8px;
+                background: var(--b3-theme-surface, ButtonFace);
                 font-size: 0.875rem;
                 font-weight: 600;
                 cursor: pointer;
@@ -233,38 +235,30 @@
                 }
 
                 &.pause-button {
-                    background: var(--b3-theme-secondary);
-                    color: white;
-                    box-shadow: 0 2px 8px
-                        color-mix(in srgb, var(--b3-theme-secondary) 30%, transparent);
-
-                    &:hover:not(:disabled) {
-                        transform: translateY(-1px);
-                        box-shadow: 0 4px 12px
-                            color-mix(in srgb, var(--b3-theme-secondary) 40%, transparent);
-                    }
-
-                    &:disabled {
-                        background: var(--b3-theme-on-surface-light);
-                        cursor: not-allowed;
-                        box-shadow: none;
-                    }
+                    --shp-countdown-action: var(--b3-theme-primary, LinkText);
                 }
 
                 &.stop-button {
-                    background: var(--b3-theme-error);
-                    color: white;
-                    box-shadow: 0 2px 8px color-mix(in srgb, var(--b3-theme-error) 30%, transparent);
-
-                    &:hover {
-                        transform: translateY(-1px);
-                        box-shadow: 0 4px 12px
-                            color-mix(in srgb, var(--b3-theme-error) 40%, transparent);
-                    }
+                    --shp-countdown-action: var(--b3-theme-error, var(--b3-theme-on-background, CanvasText));
                 }
 
-                &:active {
-                    transform: translateY(0);
+                &:enabled {
+                    color: var(--shp-countdown-action);
+                    border-color: color-mix(in srgb, var(--shp-countdown-action) 28%, var(--b3-border-color, ButtonBorder));
+                }
+
+                &:hover:enabled {
+                    background: color-mix(in srgb, var(--shp-countdown-action) 9%, var(--b3-theme-surface, ButtonFace));
+                }
+
+                &:focus-visible {
+                    outline: 2px solid var(--shp-countdown-action);
+                    outline-offset: 2px;
+                }
+
+                &:disabled {
+                    color: var(--b3-theme-on-surface-light, GrayText);
+                    cursor: not-allowed;
                 }
             }
         }

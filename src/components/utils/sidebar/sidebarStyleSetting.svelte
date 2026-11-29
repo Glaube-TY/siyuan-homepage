@@ -3,6 +3,7 @@
     import { showMessage } from "siyuan";
     import { saveLayout as saveSidebarLayout } from "@/components/utils/sidebar/widget_layout";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
+    import { setWidgetAppearanceMode } from "@/homepage/theme/widgetAppearance/widgetAppearanceCompat";
     import { setBlockSize } from "../widgetBlock/utils/block-size-handler";
 
     interface Props {
@@ -57,10 +58,19 @@
         onClose();
     }
 
+    function customizeAppearance(element: HTMLElement) {
+        if (element.dataset.hpWidgetAppearance !== "inherit") return;
+        element.style.backgroundColor = "var(--b3-theme-surface, Canvas)";
+        element.style.border = "1px solid var(--b3-border-color, ButtonBorder)";
+        element.style.borderRadius = "10px";
+        setWidgetAppearanceMode(element, "custom");
+    }
+
     // 更新背景的方法
     function updateBackground() {
         const rgbaColor = hexToRgba(backgroundColor, backgroundOpacity);
         if (blockElement) {
+            customizeAppearance(blockElement);
             blockElement.style.backgroundColor = rgbaColor;
         }
     }
@@ -68,6 +78,7 @@
     // 更新边框的方法
     function updateBorder() {
         if (blockElement) {
+            customizeAppearance(blockElement);
             blockElement.style.borderColor = borderColor;
             blockElement.style.borderWidth = `${borderWidth}px`;
             blockElement.style.borderStyle = "solid";

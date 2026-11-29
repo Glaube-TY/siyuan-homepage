@@ -9,6 +9,7 @@ import { saveWidgetContentPreservingSize } from "../widgetBlock/styleUtils";
 import { createWidgetInstanceId, loadWidgetInstanceConfig } from "@/homepage/deviceView/widgetInstanceRepository";
 import { getCurrentDeviceViewContext } from "@/homepage/deviceView/deviceViewContext";
 import type { DeviceViewContext } from "@/homepage/deviceView/deviceViewTypes";
+import { applyWidgetAppearanceCompatibility } from "@/homepage/theme/widgetAppearance/widgetAppearanceCompat";
 import { showMessage } from "siyuan";
 
 export class WidgetBlock {
@@ -36,7 +37,7 @@ export class WidgetBlock {
         this.plugin = plugin;
         this.currentBlockForSettingsRef = currentBlockForSettingsRef;
         this.deviceViewContext = runtimeOptions.deviceViewContext || getCurrentDeviceViewContext(plugin, "desktop-sidebar");
-        this.style = style || 'aspect-ratio: 1 / 1;background-color: rgba(0, 0, 0, 0.03);draggable: true;border: 2px solid var(--b3-theme-primary);box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);transition: all 0.2s ease-in-out;border-radius: 8px;';
+        this.style = style || "aspect-ratio: 1 / 1;";
         this.loadcontent = loadcontent || '';
 
         this.element = document.createElement("div");
@@ -47,6 +48,7 @@ export class WidgetBlock {
         this.element.innerHTML = this.renderControls(false);
 
         this.element.setAttribute("style", this.style);
+        this.style = applyWidgetAppearanceCompatibility(this.element, this.style).runtimeStyle;
 
         // 在 DOM 上挂载实例引用，便于外部统一销毁
         (this.element as any).__widgetBlockInstance = this;

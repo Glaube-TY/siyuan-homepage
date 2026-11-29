@@ -217,8 +217,7 @@
             bottom: 10px;
             width: auto;
             flex-direction: row;
-            justify-content: space-around;
-            gap: 2px;
+            gap: 4px;
             overflow-x: auto;
             overflow-y: hidden;
             border: 1px solid var(--wk-border-subtle);
@@ -229,10 +228,7 @@
         }
 
         .nav-group {
-            display: flex;
-            flex-direction: row;
-            flex: 0 0 auto;
-            gap: 2px;
+            display: contents;
         }
 
         .nav-section-label,
@@ -241,8 +237,10 @@
         }
 
         button {
+            flex: 1 0 52px;
             width: auto;
             min-width: 52px;
+            box-sizing: border-box;
             flex-direction: column;
             gap: 3px;
             padding: 7px 9px 6px;
@@ -264,6 +262,17 @@
         .tab-label {
             font-size: 12px;
             white-space: nowrap;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: 3px;
+            right: 5px;
+            box-sizing: border-box;
+            min-width: 16px;
+            height: 16px;
+            padding: 0 4px;
+            font-size: 11px;
         }
     }
 </style>

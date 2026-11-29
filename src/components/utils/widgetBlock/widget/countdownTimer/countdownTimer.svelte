@@ -24,6 +24,7 @@
     let hours = $state(0);
     let minutes = $state(0);
     let seconds = $state(0);
+    const canStart = $derived((hours ?? 0) + (minutes ?? 0) + (seconds ?? 0) > 0);
 
     // 模拟加载文档数据
     onMount(async () => {
@@ -37,17 +38,17 @@
             {#if countdownTimerStyle === "default"}
                 <Default
                     {plugin}
-                    hours={hours}
-                    minutes={minutes}
-                    seconds={seconds}
+                    hours={hours ?? 0}
+                    minutes={minutes ?? 0}
+                    seconds={seconds ?? 0}
                     bind:beforeCountdown
                 ></Default>
             {:else if countdownTimerStyle === "ring1"}
                 <Ring1
                     {plugin}
-                    hours={hours}
-                    minutes={minutes}
-                    seconds={seconds}
+                    hours={hours ?? 0}
+                    minutes={minutes ?? 0}
+                    seconds={seconds ?? 0}
                     bind:beforeCountdown
                 ></Ring1>
             {/if}
@@ -101,9 +102,10 @@
                     </div>
                 </div>
                 <button
+                    type="button"
                     class="start-button"
                     onclick={() => (beforeCountdown = true)}
-                    disabled={hours === 0 && minutes === 0 && seconds === 0}
+                    disabled={!canStart}
                 >
                     <Play size={18} />
                     开始倒计时
@@ -176,15 +178,15 @@
                 display: flex;
                 align-items: center;
                 gap: 0.25rem;
-                background: var(--b3-theme-surface);
-                padding: 1rem;
-                border-radius: 8px;
-                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                max-width: 100%;
+                padding: 0 6px;
+                box-sizing: border-box;
 
                 .time-input-group {
                     display: flex;
                     flex-direction: column;
                     align-items: center;
+                    min-width: 0;
                     gap: 0.25rem;
 
                     label {
@@ -194,8 +196,9 @@
                     }
 
                     input {
-                        width: 45px;
+                        width: min(45px, 100%);
                         height: 35px;
+                        box-sizing: border-box;
                         text-align: center;
                         font-size: 1.1rem;
                         font-weight: 600;
@@ -239,31 +242,30 @@
                 display: flex;
                 align-items: center;
                 gap: 0.4rem;
-                padding: 0.6rem 1.2rem;
-                background: var(--b3-theme-primary);
-                color: white;
-                border: none;
-                border-radius: 6px;
-                font-size: 0.9rem;
+                min-height: 34px;
+                padding: 6px 12px;
+                border: 1px solid transparent;
+                border-radius: 8px;
+                background: var(--b3-theme-primary, Highlight);
+                color: var(--b3-theme-on-primary, HighlightText);
+                font-size: 13px;
                 font-weight: 600;
                 cursor: pointer;
-                transition: all 0.2s ease;
-                box-shadow: 0 2px 8px color-mix(in srgb, var(--b3-theme-primary) 30%, transparent);
 
-                &:hover:not(:disabled) {
-                    transform: translateY(-1px);
-                    box-shadow: 0 4px 12px
-                        color-mix(in srgb, var(--b3-theme-primary) 40%, transparent);
+                &:hover:enabled {
+                    background: color-mix(in srgb, var(--b3-theme-primary, Highlight) 88%, var(--b3-theme-on-background, CanvasText));
                 }
 
-                &:active:not(:disabled) {
-                    transform: translateY(0);
+                &:focus-visible {
+                    outline: 2px solid var(--b3-theme-primary, Highlight);
+                    outline-offset: 2px;
                 }
 
                 &:disabled {
-                    background: var(--b3-theme-on-surface-light);
+                    border-color: var(--b3-border-color, ButtonBorder);
+                    background: var(--b3-theme-surface, ButtonFace);
+                    color: var(--b3-theme-on-surface-light, GrayText);
                     cursor: not-allowed;
-                    box-shadow: none;
                 }
 
                 :global(svg) {

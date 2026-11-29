@@ -23,10 +23,8 @@
     max-width: calc(100vw - 48px);
     max-height: calc(100vh - 48px);
     padding: 0;
-    background: var(--b3-theme-background);
+    background: var(--b3-theme-background, Canvas);
     border-radius: $hs-radius-xl;
-    box-shadow: $hs-shadow-modal;
-    border: 1px solid var(--b3-border-color);
     font-family: "Segoe UI", system-ui, sans-serif;
 
     .content-column {

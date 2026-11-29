@@ -44,10 +44,11 @@
     .setting-row {
         display: flex;
         flex-wrap: wrap;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
-        gap: 1rem;
-        padding: 0.75rem 0;
+        gap: 0.75rem 1rem;
+        padding: 10px;
+        margin-inline: -10px;
         min-height: 48px;
         border-radius: 6px;
         scroll-margin-block: 76px 24px;
@@ -56,12 +57,12 @@
 
     .setting-row:focus {
         outline: none;
-        background: color-mix(in srgb, var(--b3-theme-primary) 8%, transparent);
-        box-shadow: 0 0 0 2px color-mix(in srgb, var(--b3-theme-primary) 32%, transparent);
+        background: color-mix(in srgb, var(--b3-theme-primary, Highlight) 8%, transparent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--b3-theme-primary, Highlight) 32%, transparent);
     }
 
     .setting-row:not(:last-child) {
-        border-bottom: 1px solid var(--b3-border-color);
+        border-bottom: 1px solid color-mix(in srgb, var(--b3-border-color, ButtonBorder) 70%, transparent);
     }
 
     .setting-row__info {
@@ -266,7 +267,7 @@
 
     .setting-row__control :global(select:focus) {
         border-color: var(--b3-theme-primary);
-        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--b3-theme-primary, Highlight) 20%, transparent);
     }
 
     .setting-row__control :global(select:disabled) {
@@ -283,7 +284,12 @@
     @media (max-width: 480px) {
         .setting-row {
             flex-direction: column;
+            align-items: stretch;
             gap: 0.5rem;
+        }
+
+        .setting-row__info {
+            flex: unset;
         }
 
         .setting-row__control {

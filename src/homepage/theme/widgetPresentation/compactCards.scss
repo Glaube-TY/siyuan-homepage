@@ -1,0 +1,163 @@
+@mixin compact-cards($placement, $inset) {
+    .widget-block[data-widget-placement="#{$placement}"]:not([data-widget-presentation-category="intrinsic"]) .hp-widget-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        margin: 0 0 8px;
+        padding: 0 0 8px;
+        border: 0;
+        border-bottom: 1px solid color-mix(in srgb, var(--b3-border-color, rgba(127, 127, 127, .22)) 65%, transparent);
+        color: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.35;
+        text-align: start;
+
+        > :is(.hp-widget-title__semantic, .hp-widget-title__legacy) {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        &[data-widget-title-source="historical-default"] {
+            > .hp-widget-title__legacy { display: none; }
+            > .hp-widget-title__semantic { display: block; }
+            > .hp-widget-title__icon {
+                display: inline-flex;
+                flex: 0 0 15px;
+                color: var(--b3-theme-on-surface, CanvasText);
+
+                svg {
+                    width: 15px !important;
+                    height: 15px !important;
+                }
+            }
+        }
+    }
+
+    .widget-block[data-widget-placement="#{$placement}"][data-widget-presentation-category="collection"][data-widget-presentation-scope="full"]:is(
+        [data-widget-kind="list"], [data-widget-kind="task"], [data-widget-kind="calendar"]
+    ) {
+        --hp-compact-rule: color-mix(in srgb, var(--b3-border-color, ButtonBorder) 55%, transparent);
+        --hp-compact-hover: var(--b3-list-hover, color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 6%, transparent));
+        container: hp-widget / inline-size;
+
+        [data-widget-part="root"]:has([data-widget-part="list"]) {
+            min-width: 0;
+            box-sizing: border-box;
+            padding: $inset;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
+            text-align: start;
+        }
+
+        [data-widget-part="list"] {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0;
+            min-width: 0;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        :is([data-widget-part="body"], [data-widget-part="list"]) {
+            scrollbar-width: thin;
+            scrollbar-color: transparent transparent;
+        }
+
+        &:is(:hover, :focus-within) :is([data-widget-part="body"], [data-widget-part="list"]) {
+            scrollbar-color: var(--b3-scroll-color, var(--b3-border-color, GrayText)) transparent;
+        }
+
+        [data-widget-part="item"] {
+            flex-shrink: 0;
+            box-sizing: border-box;
+            min-width: 0;
+            min-height: 34px;
+            margin: 0;
+            padding: 6px 8px;
+            border: 0;
+            border-bottom: 1px solid var(--hp-compact-rule);
+            border-radius: 7px;
+            background: transparent;
+            box-shadow: none;
+            transform: none;
+
+            &:last-child { border-bottom-color: transparent; }
+            &:is(:hover, :focus-within) {
+                background: var(--hp-compact-hover);
+                box-shadow: none;
+                transform: none;
+            }
+
+            [data-widget-part="primary"] {
+                min-width: 0;
+                margin: 0;
+                color: inherit;
+                font-size: 13px;
+                font-weight: 500;
+                line-height: 1.4;
+
+                &:has(> [data-widget-part="primary"]) {
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                }
+
+                &:not(:has([data-widget-part="primary"])) {
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+            }
+
+            :is([data-widget-part="meta"], [data-widget-part="secondary"]) {
+                min-width: 0;
+                margin: 2px 0 0;
+                overflow: hidden;
+                color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface, GrayText));
+                font-size: 12px;
+                line-height: 1.25;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
+
+        &:is([data-widget-kind="list"], [data-widget-kind="calendar"])
+            [data-widget-part="item"]:has(> [data-widget-part="primary"] + [data-widget-part="meta"]:last-child) {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 6px;
+
+            > [data-widget-part="primary"] { flex: 1; }
+            > [data-widget-part="meta"] { max-width: 43%; margin: 0; }
+        }
+
+        &[data-widget-kind="task"]
+            [data-widget-part="item"]:has(> [data-widget-part="meta"] + [data-widget-part="secondary"]) {
+            display: grid;
+            grid-template-columns: fit-content(52%) minmax(0, 1fr);
+            column-gap: 6px;
+
+            > [data-widget-part="primary"] { grid-column: 1 / -1; }
+            > :is([data-widget-part="meta"], [data-widget-part="secondary"]) { padding-inline-start: 0; }
+        }
+
+        @container hp-widget (max-width: 220px) {
+            [data-widget-part="root"]:has([data-widget-part="list"]) { padding: 10px; }
+            [data-widget-part="item"] { min-height: 31px; padding: 4px 6px; }
+        }
+
+        @container hp-widget (max-width: 168px) {
+            [data-widget-part="item"] :is([data-widget-part="meta"], [data-widget-part="secondary"]) { display: none; }
+        }
+    }
+}

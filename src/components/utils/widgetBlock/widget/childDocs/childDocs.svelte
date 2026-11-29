@@ -163,7 +163,7 @@
                         {:else}
                             <span class="doc-icon">{iconResult.value}</span>
                         {/if}
-                        <span class="doc-title">{doc.content}</span>
+                        <span class="doc-title" data-widget-part="primary">{doc.content}</span>
                     </div>
                     {#if showChildDocsDetails}
                         {#if childDocsSortOrder === "updated"}

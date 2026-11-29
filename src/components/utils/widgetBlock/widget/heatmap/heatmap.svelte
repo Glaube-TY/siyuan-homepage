@@ -217,26 +217,29 @@
         });
     }
 
+    function heatLabelColor(fill: string, surface: number[], fallback: string): string {
+        const rgba = echarts.color.parse(fill);
+        if (!rgba) return fallback;
+        const luminance = [0.2126, 0.7152, 0.0722].reduce((sum, weight, index) => {
+            const channel = (rgba[index] * rgba[3] + surface[index] * (1 - rgba[3])) / 255;
+            return sum + weight * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+        }, 0);
+        return luminance >= 0.179 ? "#000" : "#fff";
+    }
+
     function applyChartTheme() {
         if (!chartInstance) return;
 
+        const theme = getComputedStyle(document.documentElement);
+        const dark = window.siyuan?.config?.appearance?.mode === 1;
+        const ink = theme.getPropertyValue("--b3-theme-on-background").trim() || (dark ? "#e0e0e0" : "#242424");
+        const themeTextColor = theme.getPropertyValue("--b3-theme-on-surface-light").trim() || ink;
+        const surface = echarts.color.parse(theme.getPropertyValue("--b3-theme-surface").trim())
+            ?? (dark ? [32, 32, 32, 1] : [248, 248, 248, 1]);
+        const emptyFill = echarts.color.modifyAlpha(ink, dark ? 0.08 : 0.12) || "rgba(127, 127, 127, 0.16)";
         const colorGradient = getColorGradient(colorPreset, customColor);
-
-        const themeMode = window.siyuan.config.appearance.mode;
-        const themeColor1 = getComputedStyle(document.documentElement)
-            .getPropertyValue("--b3-theme-surface")
-            .trim();
-        const themeColor3 = getComputedStyle(document.documentElement)
-            .getPropertyValue("--b3-theme-on-primary")
-            .trim();
-        const themeColor4 = getComputedStyle(document.documentElement)
-            .getPropertyValue("--b3-theme-on-background")
-            .trim();
-
-        let themeTextColor = themeColor3;
-        if (themeMode === 0) {
-            themeTextColor = themeColor4;
-        }
+        const labelColors = colorGradient.map((fill) => heatLabelColor(fill, surface, ink));
+        const maxValue = Math.max(1, ...Object.values(currentCounts));
 
         chartInstance.setOption({
                 title: {
@@ -255,8 +258,9 @@
                 },
                 visualMap: {
                     show: showLabel,
+                    showLabel: (chartContainer?.clientWidth ?? 0) >= 560,
                     min: 0,
-                    max: Math.max(1, ...(Object.values(currentCounts) as number[])),
+                    max: maxValue,
                     type: "piecewise",
                     orient: "horizontal",
                     left: "center",
@@ -290,99 +294,57 @@
                     type: "custom",
                     coordinateSystem: "calendar",
                     renderItem: (params, api) => {
-                        const cellPoint = api.coord(api.value(0));
-                        const cellWidth = params.coordSys.cellWidth;
-                        const cellHeight = params.coordSys.cellHeight;
+                        const [x, y] = api.coord(api.value(0));
+                        const { cellWidth, cellHeight } = params.coordSys;
+                        if (!Number.isFinite(x) || !Number.isFinite(y) || cellWidth <= 0 || cellHeight <= 0) return null;
 
-                        if (isNaN(cellPoint[0]) || isNaN(cellPoint[1])) {
-                            return null;
-                        }
-
-                        const dateValue = api.value(0);
-                        const date = formatHeatmapCalendarValue(dateValue);
-                        const value = api.value(1) as number;
-
-                        const children: echarts.CustomSeriesRenderItemReturn[] = [];
-                        const padding = 2;
-
-                        // 基础背景块（每一天都有，内缩露出背景）
-                        children.push({
-                            type: "rect",
+                        const value = Number(api.value(1));
+                        const gap = Math.min(2, cellWidth / 4, cellHeight / 4);
+                        const lastColor = colorGradient.length - 1;
+                        const colorIndex = Math.min(lastColor, Math.floor(value / maxValue * colorGradient.length));
+                        const rect = {
+                            type: "rect" as const,
                             shape: {
-                                x: cellPoint[0] - cellWidth / 2 + padding,
-                                y: cellPoint[1] - cellHeight / 2 + padding,
-                                width: cellWidth - padding * 2,
-                                height: cellHeight - padding * 2,
-                                r: 2,
+                                x: x - cellWidth / 2 + gap,
+                                y: y - cellHeight / 2 + gap,
+                                width: cellWidth - gap * 2,
+                                height: cellHeight - gap * 2,
+                                r: 3,
                             },
-                            style: {
-                                fill: themeColor1,
-                                opacity: 0.3,
-                            },
-                        });
+                            style: { fill: value > 0 ? colorGradient[colorIndex] : emptyFill },
+                        };
 
-                        // 有数据时叠加热力色块
-                        if (value > 0) {
-                            const maxValue = Math.max(1, ...(Object.values(currentCounts) as number[]));
-                            const intensity = Math.min(1, value / maxValue);
-                            const colorIndex = Math.min(4, Math.floor(intensity * 5));
-                            const heatColor = colorGradient[colorIndex] || colorGradient[colorGradient.length - 1];
-
-                            children.push({
-                                type: "rect",
-                                shape: {
-                                    x: cellPoint[0] - cellWidth / 2 + padding,
-                                    y: cellPoint[1] - cellHeight / 2 + padding,
-                                    width: cellWidth - padding * 2,
-                                    height: cellHeight - padding * 2,
-                                    r: 2,
-                                },
-                                style: {
-                                    fill: heatColor,
-                                },
-                            });
-                        }
-
-                        // 日期数字
-                        children.push({
-                            type: "text",
-                            style: {
-                                x: cellPoint[0],
-                                y: cellPoint[1],
-                                text: date.split("-")[2],
-                                fill: themeTextColor,
-                                font: api.font({ fontSize: 10 }),
-                                align: "center",
-                                verticalAlign: "middle",
-                            },
-                        });
+                        if (cellWidth < 18 || cellHeight < 16) return rect;
 
                         return {
                             type: "group",
-                            children,
+                            children: [rect, {
+                                type: "text",
+                                silent: true,
+                                style: {
+                                    x,
+                                    y,
+                                    text: formatHeatmapCalendarValue(api.value(0)).split("-")[2],
+                                    fill: value > 0 ? labelColors[colorIndex] : themeTextColor,
+                                    font: api.font({ fontSize: Math.min(12, Math.floor(cellWidth / 2) + 1) }),
+                                    align: "center",
+                                    verticalAlign: "middle",
+                                },
+                            }],
                         };
                     },
                     data: currentChartData,
-                    emphasis: {
-                        itemStyle: {
-                            shadowBlur: 10,
-                            shadowColor: "rgba(0, 0, 0, 0.5)",
-                        },
-                    },
                 },
             });
 
-        // 触发 resize 确保布局正确
         chartInstance.resize();
     }
 
     function getThemeSignature(): string {
+        const theme = getComputedStyle(document.documentElement);
         const mode = window.siyuan?.config?.appearance?.mode ?? 0;
-        const surface = getComputedStyle(document.documentElement).getPropertyValue("--b3-theme-surface").trim();
-        const background = getComputedStyle(document.documentElement).getPropertyValue("--b3-theme-background").trim();
-        const primary = getComputedStyle(document.documentElement).getPropertyValue("--b3-theme-primary").trim();
-        const onSurface = getComputedStyle(document.documentElement).getPropertyValue("--b3-theme-on-surface").trim();
-        return `${mode}|${surface}|${background}|${primary}|${onSurface}`;
+        const colors = ["--b3-theme-surface", "--b3-theme-on-background", "--b3-theme-on-surface-light"];
+        return [mode, ...colors.map((color) => theme.getPropertyValue(color).trim())].join("|");
     }
 
     function scheduleThemeUpdate() {

@@ -28,7 +28,13 @@
     }
 </script>
 
-<section class={`hp-banner ${className}`.trim()} data-hp-context-region="banner" {style} aria-label={ariaLabel}>
+<section
+    class={`hp-banner ${className}`.trim()}
+    class:hp-banner--empty={banner.emptyReason === "unconfigured" && !banner.imageSrc && !banner.fallbackReason}
+    data-hp-context-region="banner"
+    {style}
+    aria-label={ariaLabel}
+>
     {#if banner.fallbackReason === "premium_required"}
         <div class="hp-banner__premium-fallback" role="status">
             <PremiumMark size={14} />
@@ -44,10 +50,7 @@
             aria-hidden="true"
         />
     {:else if banner.emptyReason === "unconfigured"}
-        <div class="hp-banner__empty-state" role="status" aria-label="横幅未配置图片">
-            <strong>横幅未配置图片</strong>
-            <span>请前往主页设置中的横幅设置添加图片</span>
-        </div>
+        <div class="hp-banner__empty-state" role="status">横幅未配置图片</div>
     {/if}
     {#if banner.imageSrc && banner.integrated && banner.glassEnabled && !banner.fallbackReason}
         <div
@@ -76,31 +79,19 @@
         position: relative;
         z-index: 3;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 6px;
         width: 100%;
         height: 100%;
         min-height: 100%;
         box-sizing: border-box;
         padding: 16px;
-        color: var(--hp-text, var(--b3-theme-on-background, #1f2328));
+        color: var(--hp-text-muted, var(--b3-theme-on-surface, CanvasText));
+        font-size: 13px;
+        line-height: 1.4;
         text-align: center;
         user-select: none;
         pointer-events: none;
-    }
-
-    .hp-banner__empty-state strong {
-        font-size: 14px;
-        font-weight: 600;
-        line-height: 1.4;
-    }
-
-    .hp-banner__empty-state span {
-        color: var(--hp-text-muted, var(--b3-theme-on-surface, #6b7280));
-        font-size: 12px;
-        line-height: 1.5;
     }
 
     .hp-banner__premium-fallback {

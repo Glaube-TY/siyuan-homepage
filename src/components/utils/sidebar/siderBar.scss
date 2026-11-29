@@ -1,3 +1,5 @@
+@use "../../../homepage/theme/widgetPresentation/compactCards" as cards;
+
 [data-sidebar-container="true"] {
     height: 100%;
     min-height: 0;
@@ -13,6 +15,7 @@
     overflow: hidden;
 
     .sidebar-widget {
+        @include cards.compact-cards("sidebar", 10px);
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-content: start;
@@ -27,6 +30,12 @@
             overflow: hidden;
             border-radius: 8px;
             transition: transform 0.2s ease-in-out;
+
+            &[data-hp-widget-appearance="inherit"] {
+                background: var(--b3-theme-surface, Canvas);
+                border: 1px solid var(--b3-border-color, ButtonBorder);
+                border-radius: 10px;
+            }
 
             &:hover {
                 transform: translateY(-1px);
@@ -43,10 +52,19 @@
 
             .sidebar-widget-controls {
                 position: absolute;
-                inset: 5px 4px auto;
+                inset-block-start: 5px;
+                inset-inline-end: 4px;
                 z-index: 10;
                 display: flex;
                 flex-wrap: wrap;
+                width: max-content;
+                max-width: calc(100% - 8px);
+                box-sizing: border-box;
+                padding: 2px 3px;
+                border: 1px solid color-mix(in srgb, var(--b3-border-color, ButtonBorder) 85%, transparent);
+                border-radius: 999px;
+                background: color-mix(in srgb, var(--b3-theme-background, Canvas) 94%, transparent);
+                color: var(--b3-theme-on-background, CanvasText);
                 opacity: 0;
                 pointer-events: none;
                 transition: opacity 0.2s ease;
@@ -54,8 +72,7 @@
                 button {
                     display: grid;
                     place-items: center;
-                    flex: 0 0 min(25%, 24px);
-                    min-width: 14px;
+                    flex: 0 0 24px;
                     height: 24px;
                     padding: 0;
                     color: inherit;
@@ -65,8 +82,13 @@
 
                     &:hover,
                     &:focus-visible {
-                        background-color: var(--b3-theme-primary);
-                        color: var(--b3-theme-on-primary);
+                        background: var(--b3-list-hover, color-mix(in srgb, var(--b3-theme-primary, Highlight) 10%, transparent));
+                        color: var(--b3-theme-primary, LinkText);
+                    }
+
+                    &:focus-visible {
+                        outline: 2px solid var(--b3-theme-primary, Highlight);
+                        outline-offset: -2px;
                     }
                 }
 

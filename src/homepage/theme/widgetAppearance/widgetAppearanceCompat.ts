@@ -32,8 +32,9 @@ interface Declaration { property: string; value: string; raw: string; }
 
 const GEOMETRY_PROPERTIES = new Set([
     "grid-column", "grid-column-start", "grid-column-end",
-    "grid-row", "grid-row-start", "grid-row-end",
+    "grid-row", "grid-row-start", "grid-row-end", "grid-area",
     "aspect-ratio", "width", "height", "min-width", "min-height", "max-width", "max-height",
+    "position", "overflow",
 ]);
 
 const APPEARANCE_PROPERTIES = new Set([
@@ -45,8 +46,8 @@ const APPEARANCE_PROPERTIES = new Set([
 const HISTORICAL_DEFAULTS: Readonly<Record<string, readonly string[]>> = {
     "background-color": ["rgba(0,0,0,0.03)"],
     border: ["2pxsolidvar(--b3-theme-primary)"],
-    "box-shadow": ["02px6pxrgba(0,0,0,0.1)"],
-    transition: ["all0.2sease-in-out"],
+    "box-shadow": ["02px6pxrgba(0,0,0,0.1)", "rgba(0,0,0,0.1)0px2px6px"],
+    transition: ["all0.2sease-in-out", "0.2sease-in-out"],
     "border-radius": ["8px"],
 };
 

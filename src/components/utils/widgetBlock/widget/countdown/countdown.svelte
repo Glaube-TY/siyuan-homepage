@@ -434,7 +434,7 @@
         {#if displaySystem === "classic"}<h3
             class="shp-countdown-widget-list-title"
           >
-            <CountdownIcon name="calendar" size={16} />倒数日
+            <CountdownIcon name="calendar" size={15} />倒数日
           </h3>{/if}
         {#each models as model (model.event.id)}<article>
             {#if displaySystem === "classic"}<button
@@ -442,10 +442,10 @@
                 class="shp-countdown-widget-list-main"
                 onclick={() => openEvent(model)}
                 ><span class="shp-countdown-widget-list-classic-copy"
-                  ><strong>{model.displayName}</strong><small
+                  ><strong title={model.displayName}>{model.displayName}</strong><small
                     >{formatWidgetDate(model)}</small
                   ></span
-                ><em>{compactDays(model)}</em></button
+                ><em title={model.relativeLabel}>{compactDays(model)}</em></button
               >{:else}<button
                 type="button"
                 class="shp-countdown-widget-list-main"
@@ -471,7 +471,7 @@
                       {model.event.note}
                     </p>{/if}
                 </div>
-                <em class="shp-countdown-widget-list-relative"
+                <em title={model.relativeLabel}
                   >{model.relativeLabel}{preferences.showCountLabel &&
                   model.countLabel
                     ? ` · ${model.countLabel}`
@@ -524,58 +524,83 @@
     align-items: center;
     gap: 6px;
   }
+  .shp-countdown-widget:has(.shp-countdown-widget-list) {
+    background: transparent;
+  }
   .shp-countdown-widget-list {
     display: grid;
-    gap: 7px;
-    padding: 8px;
-  }
-  .shp-countdown-widget-list:not(.classic) {
-    container-type: inline-size;
-    container-name: countdown-widget-list;
+    padding: 10px;
     min-width: 0;
+    container: countdown-widget-list / inline-size;
+    --shp-countdown-divider: color-mix(in srgb, var(--b3-border-color, ButtonBorder) 65%, transparent);
   }
   .shp-countdown-widget-list article {
     display: flex;
-    align-items: stretch;
-    border: 1px solid var(--b3-border-color);
-    border-radius: 9px;
-    overflow: hidden;
+    min-width: 0;
+    border-bottom: 1px solid var(--shp-countdown-divider);
+  }
+  .shp-countdown-widget-list article:last-child {
+    border-bottom: 0;
   }
   .shp-countdown-widget-list-main {
     flex: 1;
+    min-width: 0;
+    min-height: 40px;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 9px;
-    padding: 9px;
+    gap: 8px;
+    padding: 6px 8px;
     border: 0;
+    border-radius: 7px;
     background: transparent;
     color: inherit;
-    text-align: left;
+    text-align: start;
+    cursor: pointer;
   }
-  .shp-countdown-widget-list-main > span {
-    width: 38px;
-    height: 38px;
-    border-radius: 9px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .shp-countdown-widget-list-main:hover,
+  .shp-countdown-widget-linked:hover {
+    background: var(--b3-list-hover, color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 6%, transparent));
+  }
+  .shp-countdown-widget-list-main:focus-visible,
+  .shp-countdown-widget-linked:focus-visible {
+    outline: 2px solid var(--b3-theme-primary, Highlight);
+    outline-offset: -2px;
+  }
+  .shp-countdown-widget-list-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
     color: var(--shp-event-color);
     background: color-mix(in srgb, var(--shp-event-color) 10%, transparent);
   }
-  .shp-countdown-widget-list-main > div {
+  .shp-countdown-widget-list-copy,
+  .shp-countdown-widget-list-classic-copy {
     min-width: 0;
     display: grid;
     gap: 2px;
   }
-  .shp-countdown-widget-list-main small {
-    color: var(--b3-theme-on-surface);
-    white-space: normal;
+  .shp-countdown-widget-list-main strong,
+  .shp-countdown-widget-list-main small,
+  .shp-countdown-widget-list-main em {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .shp-countdown-widget-list-main strong {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .shp-countdown-widget-list-main small,
+  .shp-countdown-widget-list-main p {
+    color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface, GrayText));
+    font-size: 12px;
   }
   .shp-countdown-widget-list-main p {
-    margin: 3px 0 0;
-    font-size: 12px;
-    color: var(--b3-theme-on-surface);
+    margin: 0;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -583,56 +608,33 @@
     overflow: hidden;
   }
   .shp-countdown-widget-list-main em {
+    max-width: 42cqw;
+    color: var(--b3-theme-primary, LinkText);
+    text-align: end;
+    font-size: 13px;
     font-style: normal;
-    color: var(--b3-theme-primary);
-    text-align: right;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
   }
   .shp-countdown-widget-linked {
-    width: 44px;
+    flex: 0 0 30px;
     border: 0;
-    border-left: 1px solid var(--b3-border-color);
+    border-radius: 7px;
     background: transparent;
-    color: var(--b3-theme-primary);
-  }
-  .shp-countdown-widget-list.classic {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 16px;
+    color: var(--b3-theme-primary, LinkText);
   }
   .shp-countdown-widget-list-title {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin: 0;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--b3-border-color);
-    font-size: 18px;
-  }
-  .shp-countdown-widget-list.classic article {
-    border: 0;
-    background: var(--b3-theme-surface);
+    gap: 8px;
+    margin: 0 0 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--shp-countdown-divider);
+    font-size: 14px;
+    font-weight: 600;
   }
   .shp-countdown-widget-list.classic .shp-countdown-widget-list-main {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: 12px 16px;
-  }
-  .shp-countdown-widget-list-main > .shp-countdown-widget-list-classic-copy {
-    width: auto;
-    height: auto;
-    display: grid;
-    justify-content: start;
-    gap: 2px;
-    border-radius: 0;
-    color: inherit;
-    background: transparent;
-  }
-  .shp-countdown-widget-list-classic-copy strong {
-    color: var(--b3-theme-primary);
-  }
-  .shp-countdown-widget-list-classic-copy small {
-    color: var(--b3-theme-on-surface);
   }
   .shp-countdown-widget-compact {
     display: grid;
@@ -797,90 +799,17 @@
     }
   }
   @media (max-width: 360px) {
-    .shp-countdown-widget-list-main {
-      grid-template-columns: auto 1fr;
-    }
-    .shp-countdown-widget-list-main em {
-      grid-column: 2;
-      text-align: left;
-    }
     .shp-countdown-widget-compact small {
       display: none;
     }
   }
-  /* center 列表响应式：基于组件自身宽度的容器查询 */
-  .shp-countdown-widget-list-relative {
-    white-space: nowrap;
-  }
-  .shp-countdown-widget-list-copy strong {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* 中等窄宽度：≤279px → 两列两行布局 */
-  @container countdown-widget-list (max-width: 279px) {
+  @container countdown-widget-list (max-width: 220px) {
     .shp-countdown-widget-list-main {
-      grid-template-columns: auto minmax(0, 1fr);
-      row-gap: 4px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding-inline: 4px;
+      gap: 6px;
     }
     .shp-countdown-widget-list-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 7px;
-    }
-    .shp-countdown-widget-list-copy strong {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      line-clamp: 2;
-      -webkit-box-orient: vertical;
-      white-space: normal;
-      overflow: hidden;
-    }
-    .shp-countdown-widget-list-copy small {
-      display: -webkit-box;
-      -webkit-line-clamp: 1;
-      line-clamp: 1;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      white-space: normal;
-    }
-    .shp-countdown-widget-list-relative {
-      grid-column: 2;
-      text-align: left;
-    }
-    .shp-countdown-widget-linked {
-      display: none;
-    }
-  }
-  /* 极窄宽度：≤179px → 垂直居中紧凑布局 */
-  @container countdown-widget-list (max-width: 179px) {
-    .shp-countdown-widget-list-main {
-      grid-template-columns: minmax(0, 1fr);
-      justify-items: center;
-      text-align: center;
-      row-gap: 4px;
-    }
-    .shp-countdown-widget-list-icon {
-      justify-self: center;
-    }
-    .shp-countdown-widget-list-copy small,
-    .shp-countdown-widget-list-copy p {
-      display: none;
-    }
-    .shp-countdown-widget-list-copy strong {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      line-clamp: 2;
-      -webkit-box-orient: vertical;
-      white-space: normal;
-      overflow: hidden;
-    }
-    .shp-countdown-widget-list-relative {
-      grid-column: auto;
-      text-align: center;
-    }
-    .shp-countdown-widget-linked {
       display: none;
     }
   }

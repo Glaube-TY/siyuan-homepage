@@ -664,10 +664,22 @@
         border: 1px solid var(--b3-border-color, rgba(127, 127, 127, 0.24));
         background: var(--b3-theme-background, #fff);
         color: var(--b3-theme-on-background, #1f2937);
-        border-radius: 6px;
-        padding: 4px 10px;
-        font-size: 12px;
+        min-height: 30px;
+        border-radius: 7px;
+        padding: 4px 12px;
+        font-size: 13px;
         cursor: pointer;
+        transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .index-action-btn:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--b3-theme-primary, Highlight) 8%, var(--b3-theme-background, Canvas));
+        border-color: color-mix(in srgb, var(--b3-theme-primary, Highlight) 36%, var(--b3-border-color, ButtonBorder));
+    }
+
+    .index-action-btn:focus-visible {
+        outline: 2px solid var(--b3-theme-primary, Highlight);
+        outline-offset: 2px;
     }
 
     .index-action-btn:disabled {
