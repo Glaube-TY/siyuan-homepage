@@ -32,6 +32,35 @@
     }
 
     let quickNotesList = $state([]);
+    const QUICK_NOTE_TIMESTAMP_PATTERN = /(?:🕒[ \t]*)?\b\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?\b/g;
+
+    function renderQuickNoteHtml(markdown: string): string {
+        const sanitizedNote = DOMPurify.sanitize(mdToHtml(markdown), { RETURN_DOM: true });
+        const noteTextWalker = document.createTreeWalker(sanitizedNote, NodeFilter.SHOW_TEXT);
+        let nextNoteTextNode = noteTextWalker.nextNode();
+        while (nextNoteTextNode) {
+            const noteTextNode = nextNoteTextNode as Text;
+            nextNoteTextNode = noteTextWalker.nextNode();
+            const noteText = noteTextNode.textContent ?? "";
+            const timestamps = [...noteText.matchAll(QUICK_NOTE_TIMESTAMP_PATTERN)];
+            if (!timestamps.length) continue;
+
+            const formattedNoteText = document.createDocumentFragment();
+            let previousTimestampEnd = 0;
+            for (const timestamp of timestamps) {
+                const timestampStart = timestamp.index ?? 0;
+                formattedNoteText.append(noteText.slice(previousTimestampEnd, timestampStart));
+                const timestampElement = document.createElement("span");
+                timestampElement.className = "note-timestamp";
+                timestampElement.textContent = timestamp[0];
+                formattedNoteText.append(timestampElement);
+                previousTimestampEnd = timestampStart + timestamp[0].length;
+            }
+            formattedNoteText.append(noteText.slice(previousTimestampEnd));
+            noteTextNode.replaceWith(formattedNoteText);
+        }
+        return sanitizedNote.innerHTML.trimEnd();
+    }
 
     onMount(async () => {
         try {
@@ -71,15 +100,12 @@
 
         quickNotesList = quickNotes
             .filter((note) => note.markdown && note.markdown.trim() !== "")
-            .map((note) => {
-                const rawHtml = mdToHtml(note.markdown);
-                return {
-                    ...note,
-                    htmlContent: DOMPurify.sanitize(rawHtml).trimEnd(),
-                    created: "",
-                    updated: "",
-                };
-            });
+            .map((note) => ({
+                ...note,
+                htmlContent: renderQuickNoteHtml(note.markdown),
+                created: "",
+                updated: "",
+            }));
 
         if (quickNotesSort === "UPD" && quickNotesList.length > 0) {
             const result = await selectByIdsBatched(
@@ -194,10 +220,9 @@
         height: calc(100%);
         display: flex;
         flex-direction: column;
-        padding: 1rem;
+        padding: 12px;
         box-sizing: border-box;
         border-radius: 12px;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
 
         :global(.hp-widget-title) {
             font-size: 18px;
@@ -227,15 +252,13 @@
             .notes-grid {
                 display: flex;
                 flex-direction: column;
-                gap: 1rem;
-                padding: 0.5rem;
+                gap: 8px;
 
                 .note-card {
                     background-color: var(--b3-theme-background);
                     border: 1px solid var(--b3-border-color);
                     border-radius: 8px;
-                    padding: 1rem;
-                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+                    padding: 8px;
                     position: relative;
                     height: fit-content;
 
@@ -249,11 +272,31 @@
                         font-size: 14px;
                         line-height: 1.5;
                         white-space: pre-wrap;
-                        word-break: break-all;
-                        overflow-wrap: break-word;
+                        word-break: normal;
+                        overflow-wrap: anywhere;
                         user-select: text;
                         -webkit-user-select: text;
                         -moz-user-select: text;
+
+                        &::before {
+                            content: "";
+                            float: inline-end;
+                            width: 46px;
+                            height: 1lh;
+                        }
+
+                        :global(p:first-child) { margin-block-start: 0; }
+                        :global(p:last-child) { margin-block-end: 0; }
+
+                        :global(.note-timestamp) {
+                            display: inline-block;
+                            max-width: 100%;
+                            overflow: hidden;
+                            font-size: min(1em, 13px);
+                            text-overflow: ellipsis;
+                            white-space: nowrap;
+                            vertical-align: bottom;
+                        }
                     }
 
                     .delete-btn,
@@ -286,5 +329,9 @@
                 }
             }
         }
+    }
+
+    :global(.widget-block[data-widget-presentation-scope="full"]) .content-display[data-widget-part="root"] .note-card[data-widget-part="item"] .note-content[data-widget-part="primary"] {
+        padding-inline-end: 0;
     }
 </style>

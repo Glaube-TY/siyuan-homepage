@@ -147,7 +147,12 @@
       </SettingRow>
     </SettingSection>
   {:else}
-  <div class="shp-notification-page-header"><h2>通知中心</h2><button type="button" class="b3-button b3-button--text" {disabled} onclick={save}>{saving ? "保存中…" : "保存设置"}</button></div>
+  <div class="shp-notification-page-header">
+    <h2>通知中心</h2>
+    <button type="button" class="b3-button shp-notification-action shp-notification-action--primary" {disabled} aria-busy={saving} onclick={save}>
+      {saving ? "保存中…" : "保存设置"}
+    </button>
+  </div>
   {#if settingsLoadError}
     <SettingSection title="通知中心状态">
       {#if settingsLoadError}<SettingRow title="设置加载失败" description="通知中心设置未被覆盖"><span class="shp-notification-error">{settingsLoadError}</span></SettingRow>{/if}
@@ -176,6 +181,46 @@
   .shp-notification-page { display: grid; gap: 16px; padding: 4px; }
   .shp-notification-page-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .shp-notification-page-header h2 { margin: 0; }
+  .shp-notification-page :global(.shp-notification-action) {
+    min-height: 30px;
+    padding: 4px 12px;
+    border: 1px solid var(--b3-border-color, ButtonBorder);
+    border-radius: 7px;
+    background: var(--b3-theme-background, Canvas);
+    box-shadow: none;
+    color: var(--b3-theme-on-background, CanvasText);
+    font-size: 13px;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  .shp-notification-page :global(.shp-notification-action:not(.shp-notification-action--primary):hover:not(:disabled)) {
+    background: color-mix(in srgb, var(--b3-theme-primary, Highlight) 8%, var(--b3-theme-background, Canvas));
+    border-color: color-mix(in srgb, var(--b3-theme-primary, Highlight) 36%, var(--b3-border-color, ButtonBorder));
+  }
+  .shp-notification-page :global(.shp-notification-action:focus-visible) {
+    outline: 2px solid var(--b3-theme-primary, Highlight);
+    outline-offset: 2px;
+  }
+  .shp-notification-page :global(.shp-notification-action:disabled) {
+    opacity: .55;
+    cursor: not-allowed;
+  }
+  .shp-notification-page .shp-notification-action--primary {
+    min-height: 32px;
+    border-color: var(--b3-theme-primary, Highlight);
+    background: var(--b3-theme-primary, Highlight);
+    color: var(--b3-theme-on-primary, HighlightText);
+    font-weight: 600;
+  }
+  .shp-notification-page .shp-notification-action--primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--b3-theme-primary, Highlight) 88%, var(--b3-theme-on-background, CanvasText));
+  }
+  .shp-notification-page :global(.shp-notification-value-with-unit) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--b3-theme-on-surface, CanvasText);
+    font-size: 12px;
+  }
   .shp-notification-status { color: var(--b3-theme-on-surface); font-size: 12px; line-height: 1.5; }
   .shp-notification-error { color: var(--b3-theme-error); font-size: 12px; line-height: 1.5; }
   .shp-rule-list { display: grid; border: 1px solid var(--b3-border-color); border-radius: 8px; overflow: hidden; }

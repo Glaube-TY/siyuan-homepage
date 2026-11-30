@@ -77,9 +77,9 @@
         </div>
         <div class="header-right">
             {#if onOpenCommandPalette}
-                <button type="button" class="command-entry" onclick={onOpenCommandPalette} title="Ctrl/Cmd + K">
+                <button type="button" class="command-entry" onclick={onOpenCommandPalette} aria-label="搜索工作台" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title="Ctrl/Cmd + K">
                     <WorkspaceIcon name="search" size={15} />
-                    <span class="command-label-full">搜索任务、记录和项目</span>
+                    <span class="command-label-full">搜索工作台</span>
                     <span class="command-label-short">搜索</span>
                     <kbd>Ctrl K</kbd>
                 </button>
@@ -187,7 +187,7 @@
         border: 1px solid var(--wk-border-light);
         border-radius: var(--wk-radius-sm);
         background: color-mix(in srgb, var(--wk-bg-card) 88%, transparent);
-        color: var(--wk-ink-muted);
+        color: var(--wk-ink-secondary);
         font-size: var(--wk-text-sm);
         cursor: pointer;
         transition: all var(--wk-transition-fast);
@@ -196,7 +196,7 @@
 
     .command-entry:hover {
         border-color: var(--wk-primary-border);
-        color: var(--wk-ink-secondary);
+        color: var(--wk-ink);
     }
 
     .command-entry kbd {
@@ -207,7 +207,7 @@
         border: 1px solid var(--wk-border-light);
         border-radius: 3px;
         background: var(--wk-bg-card);
-        color: var(--wk-ink-faint);
+        color: var(--wk-ink-secondary);
         font-family: inherit;
     }
 

@@ -1562,9 +1562,9 @@
     }
 
     &.assistant .bubble {
-      background: var(--b3-theme-background, #fff);
-      border: 1px solid color-mix(in srgb, var(--b3-theme-on-surface, #1f2329) 16%, var(--b3-border-color, rgba(0, 0, 0, 0.12)));
-      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.12), 0 4px 10px rgba(15, 23, 42, 0.06);
+      background: var(--b3-theme-surface, var(--b3-theme-background, Canvas));
+      border: 1px solid var(--b3-border-color, ButtonBorder);
+      box-shadow: $kb-shadow-card;
       border-radius: 16px;
     }
 
@@ -1578,8 +1578,8 @@
         max-width: min(78%, 640px);
         background: color-mix(in srgb, var(--b3-theme-on-surface, #1f2329) 5%, var(--b3-theme-background, #fff));
         color: var(--b3-theme-on-surface, #1f2329);
-        border: 1px solid color-mix(in srgb, var(--b3-theme-on-surface, #1f2329) 12%, transparent);
-        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+        border: 1px solid var(--b3-border-color, ButtonBorder);
+        box-shadow: $kb-shadow-card;
         border-radius: 18px;
       }
     }

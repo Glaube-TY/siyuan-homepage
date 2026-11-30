@@ -38,7 +38,6 @@
 <section class="appearance-settings" data-homepage-setting-section="主页主题" tabindex="-1">
     <div class="appearance-settings__intro">
         <h3>外观与主题</h3>
-        <p>主题只改变主页外观与入口组织，不会改动组件数量、顺序、大小、分区或组件数据。</p>
         {#if fallbackReason}<div class="appearance-settings__notice">{reasonLabel[fallbackReason]}</div>{/if}
         {#if switchingThemeId}
             <div class="appearance-settings__switching" role="status" aria-live="polite">
@@ -54,38 +53,35 @@
         {#each themes as theme (theme.id)}
             {@const locked = theme.access === "vip" && !advancedEnabled}
             {@const switching = theme.id === switchingThemeId}
-            <article class="theme-card" class:theme-card--preferred={theme.id === preferredThemeId} class:theme-card--effective={theme.id === effectiveThemeId} class:theme-card--locked={locked} class:theme-card--switching={switching} aria-busy={switching}>
+            {@const preferred = theme.id === preferredThemeId}
+            {@const effective = theme.id === effectiveThemeId}
+            <article class="theme-card" class:theme-card--preferred={preferred} class:theme-card--effective={effective} class:theme-card--switching={switching} aria-busy={switching}>
+                <div class="theme-card__preview" data-theme-preview={theme.id} aria-hidden="true">
+                    <div class="theme-card__preview-toolbar"></div>
+                    <span class="theme-card__preview-tile"></span>
+                    <span class="theme-card__preview-tile"></span>
+                    <span class="theme-card__preview-tile"></span>
+                </div>
                 <div class="theme-card__head">
-                    <strong class="theme-card__title">
+                    <h4 class="theme-card__title">
                         <span>{theme.name}</span>
                         {#if theme.access === "vip"}<PremiumMark />{/if}
-                    </strong>
+                    </h4>
+                    {#if effective && !preferred}<span class="theme-card__badge">正在使用</span>{/if}
                 </div>
-                {#if switching}
-                    <div class="theme-card__progress" aria-hidden="true">
-                        <span class="theme-card__loading-indicator"></span>
-                        <strong>正在准备</strong>
-                    </div>
-                {/if}
                 <p>{theme.description ?? "主页主题"}</p>
-                <div class="theme-card__meta">{theme.author} · v{theme.version}</div>
-                <div class="theme-card__badges" aria-label="主题状态">
-                    {#if switching}<span class="theme-card__badge theme-card__badge--switching">正在切换</span>{/if}
-                    {#if theme.id === effectiveThemeId && !switching}<span class="theme-card__badge theme-card__badge--effective">正在使用</span>{/if}
-                    {#if theme.id === preferredThemeId && theme.id !== effectiveThemeId}<span class="theme-card__badge">已设为首选</span>{/if}
-                </div>
                 <button
                     type="button"
                     class="b3-button theme-card__action"
-                    class:theme-card__action--selected={theme.id === preferredThemeId}
+                    class:theme-card__action--selected={preferred}
                     class:theme-card__action--locked={locked}
-                    aria-pressed={theme.id === preferredThemeId}
-                    aria-label={locked ? "需要高级会员" : undefined}
+                    aria-pressed={preferred}
+                    aria-label={locked ? `${theme.name}需要高级会员` : undefined}
                     title={locked ? "需要高级会员" : undefined}
-                    disabled={themeSwitchInProgress || theme.id === preferredThemeId || locked}
+                    disabled={themeSwitchInProgress || preferred || locked}
                     onclick={() => onSelectTheme(theme.id)}
                 >
-                    {switching ? "正在切换…" : themeSwitchInProgress ? "请稍候" : theme.id === preferredThemeId ? "已选择" : "立即使用"}
+                    {switching ? "正在切换…" : preferred ? (effective ? "正在使用" : "已设为首选") : "使用主题"}
                 </button>
             </article>
         {/each}

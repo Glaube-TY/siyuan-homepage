@@ -412,19 +412,22 @@
   </div>
 
   {#if messages.length > 0 && visibleTurnNavItems.length >= 2}
-    <div class="conversation-jump-rail">
+    <nav class="conversation-jump-rail" aria-label="对话轮次">
       {#each visibleTurnNavItems as item (item.messageId)}
+        {@const jumpLabel = `跳到第 ${item.index} 轮，${item.preview}`}
         <button
           type="button"
           class="jump-item"
           class:active={item.messageId === activeTurnMessageId || item.messageId === highlightedUserMessageId}
-          title={`第 ${item.index} 轮：${item.preview}`}
+          aria-current={item.messageId === activeTurnMessageId ? "location" : undefined}
+          aria-label={jumpLabel}
+          title={jumpLabel}
           on:click={() => scrollToMessage(item.messageId)}
         >
-          <span class="jump-dot"></span>
+          <span class="jump-dot" aria-hidden="true"></span>
         </button>
       {/each}
-    </div>
+    </nav>
   {/if}
 </div>
 
@@ -442,7 +445,7 @@
   .chat-scroll-viewport {
     height: 100%;
     overflow-y: auto;
-    padding: $kb-space-md;
+    padding: $kb-space-xl $kb-space-md $kb-space-md;
     box-sizing: border-box;
 
     &::-webkit-scrollbar {
@@ -540,7 +543,7 @@
   .chat-message-list.style-prose,
   .chat-message-list.style-card {
     .chat-scroll-viewport {
-      padding: 18px 16px;
+      padding: $kb-space-2xl $kb-space-lg 18px;
     }
 
     .messages {
@@ -662,7 +665,7 @@
     border-radius: $kb-radius-lg;
 
     &.is-highlighted {
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--b3-theme-primary) 10%, transparent), 0 0 12px color-mix(in srgb, var(--b3-theme-primary) 10%, transparent);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--b3-theme-primary, Highlight) 46%, transparent);
     }
   }
 
@@ -674,32 +677,36 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 5px;
+    gap: 2px;
     z-index: 5;
-    width: 20px;
+    width: 24px;
   }
 
   .jump-item {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 14px;
-    height: 14px;
+    width: 24px;
+    height: 20px;
     padding: 0;
-    background: none;
-    border: none;
+    background: transparent;
+    border: 0;
     cursor: pointer;
-    border-radius: 50%;
-    transition: all $kb-dur-normal $kb-ease-out;
+    border-radius: $kb-radius-md;
 
-    &:hover {
-      width: 22px;
-      height: 22px;
-      margin: 4px 0;
+    &:hover,
+    &:focus-visible {
+      background: var(--b3-list-hover, var(--b3-theme-surface, Canvas));
     }
 
-    &.active .jump-dot {
-      background: var(--b3-theme-primary);
+    &:focus-visible {
+      outline: 2px solid var(--b3-theme-primary, Highlight);
+      outline-offset: -2px;
+    }
+
+    &.active .jump-dot,
+    &:hover .jump-dot {
+      background: var(--b3-theme-primary, Highlight);
     }
   }
 
@@ -708,15 +715,7 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: var(--b3-theme-on-surface-light);
-    transition: all $kb-dur-normal $kb-ease-out;
-    box-shadow: $kb-shadow-card;
-
-    .jump-item:hover & {
-      width: 10px;
-      height: 10px;
-      background: var(--b3-theme-primary);
-    }
+    background: color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 52%, transparent);
   }
 
   @media (max-width: 480px) {

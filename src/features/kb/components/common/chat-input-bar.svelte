@@ -1255,7 +1255,6 @@
           class="context-usage-ring"
           class:warn={usageLevel === "warn"}
           class:critical={usageLevel === "critical"}
-          class:dim={!hasUsage}
           class:popover-open={showContextPopover}
           aria-label={ariaLabel}
           bind:this={contextRingEl}
@@ -1266,8 +1265,8 @@
           on:click|stopPropagation={toggleContextPopoverByClick}
           on:keydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleContextPopoverByClick(); } }}
         >
-          <svg width="18" height="18" viewBox="0 0 18 18">
-            <circle cx="9" cy="9" r={radius} fill="none" stroke="var(--b3-border-color)" stroke-width="2" />
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <circle class="context-usage-track" cx="9" cy="9" r={radius} fill="none" stroke-width="2" />
             <circle
               cx="9" cy="9" r={radius}
               fill="none"
@@ -1459,7 +1458,8 @@
     position: relative;
     width: 100%;
     min-width: 0;
-    border: 1px solid var(--b3-border-color);
+    border: 1px solid var(--b3-border-color, ButtonBorder);
+    box-shadow: $kb-shadow-card;
     border-radius: 12px;
     background: var(--b3-theme-background);
     box-sizing: border-box;
@@ -1476,7 +1476,6 @@
       border-radius: 22px;
       padding: 8px 10px;
       gap: 6px;
-      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.10);
     }
 
     .chat-textarea {
@@ -1527,7 +1526,6 @@
       border-radius: 26px;
       padding: 10px 12px;
       background: var(--b3-theme-background, #fff);
-      box-shadow: 0 12px 38px rgba(15, 23, 42, 0.12);
     }
 
     .chat-textarea {
@@ -1550,7 +1548,6 @@
       border-radius: 24px;
       padding: 10px 12px;
       background: var(--b3-theme-background, #fff);
-      box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
     }
   }
 
@@ -1563,8 +1560,6 @@
       border-radius: 18px;
       padding: 12px;
       background: var(--b3-theme-background, #fff);
-      border-color: color-mix(in srgb, var(--b3-theme-on-surface, #1f2329) 16%, var(--b3-border-color, rgba(0, 0, 0, 0.12)));
-      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.06);
     }
   }
 
@@ -1978,8 +1973,7 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    color: var(--b3-theme-primary);
-    opacity: 0.7;
+    color: color-mix(in srgb, var(--b3-theme-primary, Highlight) 78%, var(--b3-theme-on-background, CanvasText));
     cursor: pointer;
     flex-shrink: 0;
     background: none;
@@ -1996,17 +1990,11 @@
     }
 
     &.warn {
-      color: var(--b3-card-warning-color, #e6a817);
-      opacity: 0.85;
+      color: color-mix(in srgb, var(--b3-card-warning-color, #e6a817) 70%, var(--b3-theme-on-background, CanvasText));
     }
 
     &.critical {
-      color: var(--b3-theme-error, #d94141);
-      opacity: 1;
-    }
-
-    &.dim {
-      opacity: 0.3;
+      color: color-mix(in srgb, var(--b3-theme-error, #d94141) 78%, var(--b3-theme-on-background, CanvasText));
     }
 
     &:hover,
@@ -2014,6 +2002,10 @@
       background: var(--b3-theme-surface-light, rgba(0, 0, 0, 0.04));
       border-radius: 50%;
     }
+  }
+
+  .context-usage-track {
+    stroke: color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 52%, var(--b3-border-color, ButtonBorder));
   }
 
   .context-usage-popover {
@@ -2316,10 +2308,13 @@
   // Model selector
   .model-selector {
     position: relative;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .model-button {
     display: flex;
+    max-width: 100%;
     align-items: center;
     gap: $kb-space-xs;
     padding: 5px 10px;
@@ -2357,10 +2352,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 160px;
+    min-width: 0;
+    max-width: min(240px, 42vw);
   }
 
   .model-arrow {
+    flex-shrink: 0;
     font-size: 10px;
     margin-left: 2px;
     color: var(--b3-theme-on-surface-light);

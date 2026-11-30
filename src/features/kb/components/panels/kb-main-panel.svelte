@@ -1581,8 +1581,9 @@
           on:click={toggleConversationSidebar}
           class:active={conversationPanelView.toolbarActive}
           title={conversationPanelView.buttonTitle}
+          aria-label={conversationPanelView.buttonTitle}
         >
-          <span class="btn-icon"><SiyuanIcon name="iconMenu" size={13} /></span>
+          <span class="btn-icon"><SiyuanIcon name="iconMenu" size={15} /></span>
         </button>
         <button
           type="button"
@@ -1590,16 +1591,18 @@
           on:click={handleCreateConversation}
           disabled={asking || !sessionHydrationReady}
           title="新对话"
+          aria-label="新对话"
         >
-          <span class="btn-icon"><SiyuanIcon name="iconAdd" size={13} /></span>
+          <span class="btn-icon"><SiyuanIcon name="iconAdd" size={15} /></span>
         </button>
         <button
           type="button"
           class="toolbar-btn"
           on:click={handleOpenSettings}
           title="打开 AI 知识库设置"
+          aria-label="打开 AI 知识库设置"
         >
-          <span class="btn-icon"><SiyuanIcon name="iconSettings" size={13} /></span>
+          <span class="btn-icon"><SiyuanIcon name="iconSettings" size={15} /></span>
         </button>
       </div>
       <div class="toolbar-right">
@@ -1611,7 +1614,7 @@
           title={asking ? "回答生成中，完成后可复制对话" : isCopiedAll ? "已复制" : "复制整段对话"}
         >
           <span class="btn-icon">
-            <SiyuanIcon name={isCopiedAll ? "iconCheck" : "iconCopy"} size={13} />
+            <SiyuanIcon name={isCopiedAll ? "iconCheck" : "iconCopy"} size={15} />
           </span>
           <span class="btn-label">{isCopiedAll ? "已复制" : "复制对话"}</span>
         </button>
@@ -1784,7 +1787,7 @@
     .toolbar-btn {
       border: none;
       background: transparent;
-      color: var(--b3-theme-on-surface-light, #6b7280);
+      color: var(--b3-theme-on-background, CanvasText);
 
       &:hover:not(:disabled) {
         background: color-mix(in srgb, var(--b3-theme-on-surface, #1f2329) 8%, transparent);
@@ -1799,7 +1802,7 @@
 
       &.active {
         background: color-mix(in srgb, var(--b3-theme-primary, #3577f0) 12%, transparent);
-        color: var(--b3-theme-primary, #3577f0);
+        color: color-mix(in srgb, var(--b3-theme-primary, Highlight) 78%, var(--b3-theme-on-background, CanvasText));
         box-shadow: none;
       }
     }
@@ -1904,7 +1907,7 @@
     border-radius: $kb-radius-md;
     cursor: pointer;
     font-size: $kb-fs-sm;
-    color: var(--b3-theme-on-surface);
+    color: var(--b3-theme-on-background, CanvasText);
     transition:
       background $kb-dur-fast $kb-ease-out,
       border-color $kb-dur-fast $kb-ease-out,
@@ -1917,6 +1920,11 @@
       border-color: color-mix(in srgb, var(--b3-theme-primary) 20%, var(--b3-border-color));
       box-shadow: $kb-shadow-raised;
       transform: translateY(-1px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--b3-theme-primary, Highlight);
+      outline-offset: 2px;
     }
 
     &:active:not(:disabled) {
@@ -1932,7 +1940,7 @@
     &.active {
       background: color-mix(in srgb, var(--b3-theme-primary) 12%, transparent);
       border-color: color-mix(in srgb, var(--b3-theme-primary) 35%, var(--b3-border-color));
-      color: var(--b3-theme-primary);
+      color: color-mix(in srgb, var(--b3-theme-primary, Highlight) 78%, var(--b3-theme-on-background, CanvasText));
       box-shadow: $kb-shadow-card;
 
       // Liquid glass inner highlight

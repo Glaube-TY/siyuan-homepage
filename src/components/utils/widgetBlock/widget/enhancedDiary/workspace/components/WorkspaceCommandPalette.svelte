@@ -1,25 +1,18 @@
 <script lang="ts">
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
 
-    export interface WorkspaceCommand {
-        id: string;
-        title: string;
-        description: string;
-        group: string;
-        keywords?: string[];
-        disabled?: boolean;
-        run: () => void | Promise<void>;
-    }
+    import type { WorkspaceCommand } from "../enhancedDiaryWorkspaceSearch";
 
     interface Props {
         open: boolean;
         commands: WorkspaceCommand[];
+        searchContent: (query: string) => WorkspaceCommand[];
         onClose: () => void;
     }
 
-    let { open, commands, onClose }: Props = $props();
+    let { open, commands, searchContent, onClose }: Props = $props();
     let query = $state("");
-    let inputEl: HTMLInputElement | null = $state(null);
+    let paletteDialog = $state<HTMLDialogElement>();
 
     function normalize(value: unknown): string {
         return String(value || "").toLowerCase().trim();
@@ -37,106 +30,110 @@
 
     const filteredCommands = $derived.by(() => {
         const keyword = normalize(query);
-        return commands.filter((command) => commandMatches(command, keyword));
+        return [...commands.filter((command) => commandMatches(command, keyword)), ...searchContent(keyword)];
     });
 
     $effect(() => {
-        if (!open) return;
+        if (!open || !paletteDialog || paletteDialog.open) return;
         query = "";
-        window.setTimeout(() => inputEl?.focus(), 0);
+        paletteDialog.showModal();
     });
+
+    function closePalette(): void {
+        paletteDialog?.close();
+        onClose();
+    }
+
+    function closeFromBackdrop(event: MouseEvent): void {
+        if (event.target === paletteDialog) closePalette();
+    }
 
     async function runCommand(command: WorkspaceCommand): Promise<void> {
         if (command.disabled) return;
-        onClose();
+        closePalette();
         await command.run();
     }
 
-    function handleKeydown(event: KeyboardEvent): void {
+    function applyPaletteShortcut(event: KeyboardEvent): void {
+        if (event.isComposing || event.keyCode === 229) return;
         if (event.key === "Escape") {
             event.preventDefault();
-            onClose();
+            event.stopPropagation();
+            closePalette();
             return;
         }
-        if (event.key === "Enter" && filteredCommands.length > 0) {
-            event.preventDefault();
-            void runCommand(filteredCommands[0]);
-        }
+        if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
+        const firstEnabledCommand = filteredCommands.find((command) => !command.disabled);
+        if (!firstEnabledCommand) return;
+        event.preventDefault();
+        void runCommand(firstEnabledCommand);
     }
 </script>
 
 {#if open}
-    <div class="palette-backdrop" role="presentation" onclick={onClose}>
-        <dialog
-            open
-            class="command-palette"
-            aria-label="工作台命令面板"
-            onclick={(event) => event.stopPropagation()}
-            onkeydown={handleKeydown}
-        >
-            <header>
-                <input
-                    bind:this={inputEl}
-                    type="search"
-                    placeholder="搜索命令、页面、快捷操作..."
-                    bind:value={query}
-                />
-                <button type="button" aria-label="关闭命令面板" onclick={onClose}>
-                    <WorkspaceIcon name="close" size={14} />
-                </button>
-            </header>
+    <dialog
+        bind:this={paletteDialog}
+        class="command-palette"
+        aria-label="搜索工作台"
+        onclick={closeFromBackdrop}
+        onkeydown={applyPaletteShortcut}
+        oncancel={(event) => { event.preventDefault(); closePalette(); }}
+    >
+        <header>
+            <input
+                type="search"
+                aria-label="搜索工作台内容与命令"
+                placeholder="搜索工作台内容与命令"
+                bind:value={query}
+            />
+            <button type="button" aria-label="关闭搜索" onclick={closePalette}>
+                <WorkspaceIcon name="close" size={14} />
+            </button>
+        </header>
 
-            <div class="command-list">
-                {#if filteredCommands.length === 0}
-                    <div class="empty-state">没有匹配命令</div>
-                {:else}
-                    {#each filteredCommands as command (command.id)}
-                        <button
-                            type="button"
-                            class="command-item"
-                            disabled={command.disabled}
-                            onclick={() => runCommand(command)}
-                        >
-                            <span class="command-group">{command.group}</span>
-                            <span class="command-main">
-                                <strong>{command.title}</strong>
-                                <small>{command.description}</small>
-                            </span>
-                        </button>
-                    {/each}
-                {/if}
-            </div>
+        <div class="command-list">
+            {#if filteredCommands.length === 0}
+                <div class="empty-state">没有匹配结果</div>
+            {:else}
+                {#each filteredCommands as command (command.id)}
+                    <button
+                        type="button"
+                        class="command-item"
+                        disabled={command.disabled}
+                        onclick={() => runCommand(command)}
+                    >
+                        <span class="command-group">{command.group}</span>
+                        <span class="command-main">
+                            <strong>{command.title}</strong>
+                            {#if command.description}<small>{command.description}</small>{/if}
+                        </span>
+                    </button>
+                {/each}
+            {/if}
+        </div>
 
-            <footer>
-                <span>Enter 执行</span>
-                <span>Esc 关闭</span>
-                <span>Ctrl/Cmd K 打开</span>
-            </footer>
-        </dialog>
-    </div>
+        <footer>
+            <span>Enter 执行</span>
+            <span>Esc 关闭</span>
+        </footer>
+    </dialog>
 {/if}
 
 <style>
-    .palette-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 100000;
-        display: flex;
-        align-items: flex-start;
-        justify-content: center;
-        padding: 72px 18px 18px;
-        background: rgba(0, 0, 0, 0.28);
-        backdrop-filter: blur(2px);
+    .command-palette::backdrop {
+        background: var(--b3-mask-background, rgba(0, 0, 0, 0.28));
     }
 
-    .command-palette {
+    .command-palette[open] {
         position: fixed;
         top: 72px;
+        right: auto;
         left: 50%;
         transform: translateX(-50%);
-        width: min(680px, 100%);
-        max-height: min(680px, calc(100vh - 120px));
+        width: min(680px, calc(100vw - 36px));
+        max-height: min(680px, calc(100dvh - 120px));
         margin: 0;
+        padding: 0;
         display: flex;
         flex-direction: column;
         border: 1px solid var(--wk-border);
@@ -201,6 +198,7 @@
 
     .command-item {
         display: grid;
+        flex: 0 0 auto;
         grid-template-columns: 84px minmax(0, 1fr);
         gap: 12px;
         align-items: center;
@@ -261,14 +259,12 @@
         margin-top: 3px;
         font-size: 12px;
         color: var(--wk-ink-secondary);
-        opacity: 0.6;
     }
 
     .empty-state {
         padding: 26px 12px;
         text-align: center;
         color: var(--wk-ink-secondary);
-        opacity: 0.55;
         font-size: 13px;
     }
 
@@ -280,18 +276,12 @@
         background: var(--wk-surface);
         padding: 9px 12px;
         color: var(--wk-ink-secondary);
-        opacity: 0.55;
         font-size: 12px;
     }
 
     @container (max-width: 640px) {
-        .palette-backdrop {
-            padding-top: 36px;
-        }
-
-        .command-palette {
+        .command-palette[open] {
             top: 36px;
-            width: calc(100vw - 36px);
         }
 
         .command-item {

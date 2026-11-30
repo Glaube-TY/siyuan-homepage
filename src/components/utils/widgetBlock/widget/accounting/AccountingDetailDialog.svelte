@@ -101,10 +101,10 @@
         recentLimit: config.homeRecentLimit,
     }));
 
-    const tabs: Array<{ key: DialogTab; label: string; icon: AccountingIconName }> = [
+    const tabs: Array<{ key: DialogTab; label: string; icon?: AccountingIconName }> = [
         { key: "overview", label: "概览", icon: "wallet" },
         { key: "transactions", label: "流水", icon: "records" },
-        { key: "record", label: "记一笔", icon: "plus" },
+        { key: "record", label: "记一笔" },
         { key: "analytics", label: "分析", icon: "chartColumn" },
         { key: "settings", label: "设置", icon: "settings" },
         { key: "assets", label: "资产", icon: "landmark" },
@@ -342,7 +342,7 @@
                 </div>
             </div>
             <button type="button" class="dialog-close" onclick={onClose} title="关闭" aria-label="关闭记账">
-                <AccountingIcon name="close" size={18} />
+                <AccountingIcon name="close" size={15} />
             </button>
         </header>
 
@@ -352,7 +352,7 @@
                     <button
                         type="button"
                         class:active={activeTab === tab.key}
-                        class:is-primary={tab.key === "record"}
+                        aria-current={activeTab === tab.key ? "page" : undefined}
                         onclick={() => {
                             activeTab = tab.key;
                             if (tab.key === "record" && !editingRecord) {
@@ -365,7 +365,7 @@
                             }
                         }}
                     >
-                        <AccountingIcon name={tab.icon} size={15} />
+                        {#if tab.icon}<AccountingIcon name={tab.icon} size={15} />{/if}
                         <span>{tab.label}</span>
                     </button>
                 {/each}
@@ -536,21 +536,31 @@
     .dialog-title p,
     .analytics-head p {
         margin-top: 0.12rem;
-        color: var(--b3-theme-on-surface-light);
+        color: var(--b3-theme-on-surface, CanvasText);
         font-size: 0.76rem;
     }
 
     .dialog-close {
-        width: 2.75rem;
-        height: 2.75rem;
+        width: 32px;
+        height: 32px;
+        flex: 0 0 auto;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid var(--b3-border-color);
+        border: 1px solid color-mix(in srgb, var(--b3-border-color, ButtonBorder) 75%, transparent);
         border-radius: 6px;
         background: transparent;
-        color: var(--b3-theme-on-background);
+        color: var(--b3-theme-on-background, CanvasText);
         cursor: pointer;
+    }
+
+    .dialog-close:hover {
+        background: var(--b3-list-hover, var(--b3-theme-surface, Canvas));
+    }
+
+    .dialog-close:focus-visible {
+        outline: 2px solid var(--b3-theme-primary, Highlight);
+        outline-offset: 2px;
     }
 
     .dialog-tabs-shell {
@@ -588,7 +598,7 @@
         border: none;
         border-radius: 8px;
         background: transparent;
-        color: var(--b3-theme-on-surface-light);
+        color: var(--b3-theme-on-surface, CanvasText);
         cursor: pointer;
         font: inherit;
         font-size: 0.8rem;
@@ -610,12 +620,6 @@
         box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     }
 
-    .dialog-tabs button.is-primary.active {
-        background: var(--b3-theme-primary);
-        color: var(--b3-theme-on-primary);
-        box-shadow: 0 2px 6px color-mix(in srgb, var(--b3-theme-primary) 40%, transparent);
-    }
-
     .dialog-error {
         flex: 0 0 auto;
         margin: 0.65rem 1rem 0;
@@ -632,6 +636,7 @@
         overflow-y: auto;
         overflow-x: hidden;
         padding: 1rem;
+        background: var(--b3-theme-surface, color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 4%, var(--b3-theme-background, Canvas)));
         scrollbar-gutter: stable;
         overscroll-behavior: contain;
     }

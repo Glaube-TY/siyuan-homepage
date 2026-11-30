@@ -13,11 +13,11 @@
     import WorkspaceReviewPanel from "./components/WorkspaceReviewPanel.svelte";
     import WorkspaceProjectPanel from "./components/WorkspaceProjectPanel.svelte";
     import WorkspacePlanPanel from "./components/WorkspacePlanPanel.svelte";
-        import WorkspaceCommandPalette, { type WorkspaceCommand } from "./components/WorkspaceCommandPalette.svelte";
+    import WorkspaceCommandPalette from "./components/WorkspaceCommandPalette.svelte";
     import WorkspaceQuickCreateFab from "./components/WorkspaceQuickCreateFab.svelte";
     import WorkspaceEmptyState from "./components/WorkspaceEmptyState.svelte";
     import WorkspaceSettingsPage from "./components/WorkspaceSettingsPage.svelte";
-    import WorkspaceGlobalSearch from "./components/WorkspaceGlobalSearch.svelte";
+    import { searchWorkspaceContent, type WorkspaceCommand } from "./enhancedDiaryWorkspaceSearch";
     import AdvancedFeatureLock from "../../common/AdvancedFeatureLock.svelte";
     import {
         openTaskEditorSvelteDialog,
@@ -808,8 +808,9 @@
         const target = event.target as HTMLElement | null;
         if (target) {
             const tagName = target.tagName.toLowerCase();
-            if (["input", "textarea", "select", "button"].includes(tagName)) return;
+            if (["input", "textarea", "select"].includes(tagName)) return;
             if (target.isContentEditable || target.closest('[contenteditable="true"]')) return;
+            if (target.closest(".b3-dialog") && !target.closest(".workspace-page")) return;
         }
 
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -1610,6 +1611,18 @@
         }
     }
 
+    function searchWorkspaceCommands(query: string): WorkspaceCommand[] {
+        if (!state) return [];
+        return searchWorkspaceContent(query, state, taskManagementEnabled, {
+            onOpenTask: openTaskSearchResult,
+            onOpenRecord: goRecords,
+            onOpenProject: openProjectSearchResult,
+            onOpenNotification: openNotificationSearchResult,
+            onGoReview: () => selectTab("review"),
+            onOpenDoc: openDoc,
+        });
+    }
+
     function openTaskSearchResult(task: EnhancedDiaryWorkspaceTask): void {
         goTasks({
             completionScope: task.completed ? "completed" : "active",
@@ -1984,19 +1997,6 @@
         />
 
     {#if state}
-        <WorkspaceGlobalSearch
-            state={state}
-            {taskManagementEnabled}
-            onOpenTaskResult={openTaskSearchResult}
-            onOpenRecordResult={goRecords}
-            onOpenProjectResult={openProjectSearchResult}
-            onOpenNotificationResult={openNotificationSearchResult}
-            onGoReview={() => selectTab("review")}
-            onOpenDoc={openDoc}
-        />
-    {/if}
-
-    {#if state}
         <div class="workspace-layout">
             <WorkspaceSidebar
                 {activeTab}
@@ -2224,6 +2224,7 @@
     <WorkspaceCommandPalette
         open={commandPaletteOpen}
         commands={commandItems}
+        searchContent={searchWorkspaceCommands}
         onClose={() => (commandPaletteOpen = false)}
     />
 

@@ -25,7 +25,6 @@
         if (saveStatus === "saved") return { label: "已保存", tone: "success", icon: Check } as const;
         if (saveStatus === "synced") return { label: "已同步", tone: "success", icon: Check } as const;
         if (saveStatus === "error") return { label: "保存失败，点击重试", tone: "error", icon: AlertCircle } as const;
-        if (saveMode === "manual") return { label: "在页面内保存", tone: "idle", icon: Check } as const;
         return { label: "自动保存", tone: "idle", icon: Check } as const;
     });
     let StatusIcon = $derived(statusMeta.icon);
@@ -147,7 +146,9 @@
         {/if}
     </div>
 
-    {#if saveMode !== "none"}
+    {#if saveMode === "manual"}
+    <span class="settings-save-state">在页面内保存</span>
+    {:else if saveMode === "auto"}
     <button
         type="button"
         class="settings-save-state"

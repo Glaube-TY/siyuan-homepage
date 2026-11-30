@@ -37,6 +37,7 @@
     let editorContainer: HTMLDivElement = $state();
     let errorMessage: string = $state("");
     let editorInitPromise: Promise<void> | null = null;
+    let stopTrackingToolbarOverflow: (() => void) | undefined;
     let retryEditorAfterInitialization = false;
     let destroyed = false;
 
@@ -51,6 +52,23 @@
         ["blockquote", "code-block"],
         ["link", "image", "clean"],
     ];
+
+    function trackToolbarOverflow(toolbar: HTMLElement): () => void {
+        const updateHiddenToolbarActions = () => {
+            toolbar.classList.toggle(
+                "stikynot-toolbar--has-hidden-actions",
+                toolbar.scrollLeft + toolbar.clientWidth < toolbar.scrollWidth - 1
+            );
+        };
+        const toolbarResizeObserver = new ResizeObserver(updateHiddenToolbarActions);
+        toolbarResizeObserver.observe(toolbar);
+        toolbar.addEventListener("scroll", updateHiddenToolbarActions, { passive: true });
+        updateHiddenToolbarActions();
+        return () => {
+            toolbarResizeObserver.disconnect();
+            toolbar.removeEventListener("scroll", updateHiddenToolbarActions);
+        };
+    }
 
     async function initializeEditor(): Promise<void> {
         if (isMobile || !advancedEnabled || editor || editorInitPromise || destroyed) return;
@@ -82,7 +100,10 @@
                 if (!destroyed && editor && typeof saved?.html === "string") {
                     editor.root.innerHTML = saved.html;
                 }
-                if (!destroyed && editor) editor.on("text-change", autoSaveContent);
+                if (!destroyed && editor) {
+                    if (toolbar) stopTrackingToolbarOverflow = trackToolbarOverflow(toolbar);
+                    editor.on("text-change", autoSaveContent);
+                }
             } catch (e) {
                 editor = null;
                 const msg = e instanceof Error ? e.message : String(e);
@@ -117,6 +138,8 @@
             clearTimeout(timeoutId);
             timeoutId = null;
         }
+        stopTrackingToolbarOverflow?.();
+        stopTrackingToolbarOverflow = undefined;
         editor?.off?.("text-change", autoSaveContent);
         editor = null;
     }
@@ -262,11 +285,22 @@
             display: flex;
             align-items: center;
             flex-wrap: nowrap;
+            gap: 4px;
+            min-width: 0;
             overflow-x: auto;
             overflow-y: visible;
+            scrollbar-width: none;
             white-space: nowrap;
             flex-shrink: 0;
             min-height: 32px;
+        }
+
+        :global(.ql-toolbar.ql-snow::-webkit-scrollbar) {
+            display: none;
+        }
+
+        :global(.ql-toolbar.ql-snow.stikynot-toolbar--has-hidden-actions) {
+            mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
         }
 
         :global(.ql-toolbar.ql-snow .ql-formats) {
@@ -274,12 +308,13 @@
             align-items: center;
             flex-wrap: nowrap;
             gap: 0;
-            margin-right: 6px;
+            margin-right: 0;
         }
 
         :global(.ql-toolbar.ql-snow button) {
-            width: 26px;
+            width: 24px;
             height: 26px;
+            padding: 3px;
             flex-shrink: 0;
         }
 

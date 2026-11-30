@@ -183,12 +183,14 @@
     registerBuiltinHomepageThemes();
 
     let bannerEnabled = $state(true);
-    let bannerImage: HTMLImageElement = $state();
+    let bannerImage = $state<HTMLImageElement>();
     let bannerHeight = $state(300);
     let bannerImgSrc = $state("");
+    let loadedBannerImageSource = $state("");
     let bannerFallbackReason = $state<"premium_required" | undefined>(undefined);
     let bannerEmptyReason = $state<"unconfigured" | undefined>(undefined);
     const PREMIUM_BANNER_FALLBACK_HEIGHT = 100;
+    const EMPTY_BANNER_HEIGHT = 96;
     let homepageTopLayout = $state<HomepageTopLayoutModel>({ ...DEFAULT_HOMEPAGE_TOP_LAYOUT });
     let quickButtonStyle = $state<QuickButtonStyle>("default");
     let bannerTitleColor = $state("#ffffff");
@@ -4044,8 +4046,29 @@
         select: (sectionId: string) => handleComponentSectionSwitch(sectionId),
     });
 
+    $effect(() => {
+        const currentBannerImage = bannerImage;
+        const currentBannerSource = bannerImgSrc;
+        if (!currentBannerImage || !currentBannerSource) return;
+
+        const updateLoadedBannerSource = () => {
+            loadedBannerImageSource = currentBannerImage.getAttribute("src") === currentBannerSource
+                && currentBannerImage.complete
+                && currentBannerImage.naturalWidth > 0
+                ? currentBannerSource
+                : "";
+        };
+        currentBannerImage.addEventListener("load", updateLoadedBannerSource);
+        currentBannerImage.addEventListener("error", updateLoadedBannerSource);
+        updateLoadedBannerSource();
+        return () => {
+            currentBannerImage.removeEventListener("load", updateLoadedBannerSource);
+            currentBannerImage.removeEventListener("error", updateLoadedBannerSource);
+        };
+    });
+
     function setThemeBannerImageElement(element: HTMLImageElement | undefined): void {
-        bannerImage = element as HTMLImageElement;
+        bannerImage = element;
         if (element) {
             requestAnimationFrame(() => initBannerDrag());
         } else {
@@ -4078,6 +4101,17 @@
         });
     });
 
+    const showThemeBanner = $derived(supportsHomepageThemeBanner(themeResolution.definition) && bannerEnabled);
+    const hasActiveBannerImage = $derived(
+        showThemeBanner && Boolean(bannerImgSrc) && loadedBannerImageSource === bannerImgSrc && !bannerFallbackReason
+    );
+    const isBannerIntegrated = $derived(hasActiveBannerImage && homepageTopLayout.bannerContent === "all");
+    const displayedBannerHeight = $derived(
+        bannerFallbackReason === "premium_required"
+            ? PREMIUM_BANNER_FALLBACK_HEIGHT
+            : hasActiveBannerImage ? bannerHeight : EMPTY_BANNER_HEIGHT
+    );
+
     const homepageThemeProps = $derived.by((): HomepageThemeProps => ({
         theme: Object.freeze({
             id: themeResolution.definition.id,
@@ -4099,12 +4133,12 @@
             }),
         }),
         banner: Object.freeze({
-            enabled: supportsHomepageThemeBanner(themeResolution.definition) && bannerEnabled,
+            enabled: showThemeBanner,
             imageSrc: bannerImgSrc,
             fallbackReason: bannerFallbackReason,
             emptyReason: bannerEmptyReason,
-            height: bannerFallbackReason === "premium_required" ? PREMIUM_BANNER_FALLBACK_HEIGHT : bannerHeight,
-            integrated: supportsHomepageThemeBanner(themeResolution.definition) && homepageTopLayout.bannerContent === "all",
+            height: displayedBannerHeight,
+            integrated: isBannerIntegrated,
             glassEnabled: bannerGlassEnabled,
             glassColorMode: bannerGlassColorMode,
             glassColor: bannerGlassColor,
@@ -4133,9 +4167,7 @@
         }),
         topLayout: Object.freeze({
             ...homepageTopLayout,
-            bannerContent: supportsHomepageThemeBanner(themeResolution.definition) && bannerEnabled
-                ? homepageTopLayout.bannerContent
-                : "none",
+            bannerContent: isBannerIntegrated ? "all" : "none",
         }),
     }));
     const homepageWidgetShell = $derived(themeResolution.definition.widgetPresentation?.shell);

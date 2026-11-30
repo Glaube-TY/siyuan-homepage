@@ -74,7 +74,7 @@
         </div>
 
         {#if records.length === 0}
-            <div class="empty-recent">暂无流水，点击"记一笔"开始记录。</div>
+            <div class="empty-recent">暂无流水</div>
         {:else}
             <div class="recent-list">
                 {#each records as record (record.recordId)}
@@ -96,6 +96,9 @@
 
 <style lang="scss">
     .accounting-dashboard {
+        --accounting-income-ink: color-mix(in srgb, var(--b3-theme-success, #1f8f55) 55%, var(--b3-theme-on-background, CanvasText));
+        --accounting-expense-ink: color-mix(in srgb, var(--b3-theme-error, #c9553f) 55%, var(--b3-theme-on-background, CanvasText));
+        --accounting-primary-fill: color-mix(in srgb, var(--b3-theme-primary, Highlight) 80%, black);
         display: flex;
         flex-direction: column;
         gap: 0.85rem;
@@ -136,13 +139,13 @@
     }
 
     .summary-card.income .card-icon-bg {
-        background: rgba(31, 143, 85, 0.12);
-        color: #1f8f55;
+        background: color-mix(in srgb, var(--accounting-income-ink) 12%, transparent);
+        color: var(--accounting-income-ink);
     }
 
     .summary-card.expense .card-icon-bg {
-        background: rgba(201, 85, 63, 0.12);
-        color: #c9553f;
+        background: color-mix(in srgb, var(--accounting-expense-ink) 12%, transparent);
+        color: var(--accounting-expense-ink);
     }
 
     .summary-card.balance .card-icon-bg {
@@ -161,19 +164,19 @@
     }
 
     .summary-label {
-        color: var(--b3-theme-on-surface-light);
+        color: var(--b3-theme-on-surface, CanvasText);
         font-size: 0.76rem;
         font-weight: 500;
     }
 
     .summary-card.income strong,
     .recent-row strong.income {
-        color: #1f8f55;
+        color: var(--accounting-income-ink);
     }
 
     .summary-card.expense strong,
     .recent-row strong.expense {
-        color: #c9553f;
+        color: var(--accounting-expense-ink);
     }
 
     .budget-panel,
@@ -218,21 +221,26 @@
 
     .budget-panel p {
         margin: 0.4rem 0 0;
-        color: var(--b3-theme-on-surface-light);
+        color: var(--b3-theme-on-surface, CanvasText);
         font-size: 0.76rem;
     }
 
     .recent-head button {
         min-height: 1.9rem;
         padding: 0.28rem 0.65rem;
-        border: 1px solid var(--b3-theme-primary);
+        border: 1px solid var(--accounting-primary-fill);
         border-radius: 8px;
-        background: var(--b3-theme-primary);
-        color: var(--b3-theme-on-primary);
+        background: var(--accounting-primary-fill);
+        color: var(--b3-theme-on-primary, HighlightText);
         cursor: pointer;
         font: inherit;
         font-weight: 600;
         font-size: 0.78rem;
+    }
+
+    .recent-head button:focus-visible {
+        outline: 2px solid var(--b3-theme-primary, Highlight);
+        outline-offset: 2px;
     }
 
     .recent-list {
@@ -285,7 +293,7 @@
     }
 
     .recent-date {
-        color: var(--b3-theme-on-surface-light);
+        color: var(--b3-theme-on-surface, CanvasText);
         font-size: 0.74rem;
         white-space: nowrap;
     }
@@ -300,7 +308,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        color: var(--b3-theme-on-surface-light);
+        color: var(--b3-theme-on-surface, CanvasText);
         text-align: center;
     }
 

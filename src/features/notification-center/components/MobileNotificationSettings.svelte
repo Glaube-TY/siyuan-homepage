@@ -13,19 +13,19 @@
   const mobileRuntime = isMobileNotificationRuntime();
 </script>
 <SettingSection title="移动端系统通知">
-  <SettingRow title="开启移动通知" description="在原生手机端注册本地通知计划">
+  <SettingRow title="开启移动通知">
     <input type="checkbox" class="b3-switch fn__flex-center" checked={value.enabled} {disabled} onchange={(e) => patch({ enabled: e.currentTarget.checked }, true)} />
   </SettingRow>
-  <SettingRow title="当前平台" description="显示当前通知运行环境">
+  <SettingRow title="当前平台">
     <span class="shp-notification-status">{getNotificationDevicePlatform()}</span>
   </SettingRow>
-  <SettingRow title="通知持续方式" description="控制移动系统通知是否持续显示">
+  <SettingRow title="通知持续方式">
     <select class="b3-text-field control-md" value={value.timeoutType} {disabled} onchange={(e) => patch({ timeoutType: e.currentTarget.value as "default" | "never" }, true)}><option value="default">默认</option><option value="never">持续</option></select>
   </SettingRow>
-  <SettingRow title="未来计划天数" description="只生成未来指定天数的固定通知">
+  <SettingRow title="未来计划天数">
     <input type="number" class="b3-text-field control-sm" min="1" max="90" value={value.planningHorizonDays} {disabled} oninput={(e) => patch({ planningHorizonDays: Number(e.currentTarget.value) })} onchange={(e) => patch({ planningHorizonDays: Number(e.currentTarget.value) }, true)} />
   </SettingRow>
-  <SettingRow title="通知计划状态" description="已注册计划和最近对账信息">
+  <SettingRow title="通知计划状态">
     <div class="shp-notification-plan-summary">
       <span>已注册：{status.planCount}</span>
       <span>下一条：{status.nextScheduledAt ? new Date(status.nextScheduledAt).toLocaleString() : "无"}</span>
@@ -38,12 +38,12 @@
   <p class="shp-notification-hint">移动通知需要在手机端至少打开一次思源以注册计划。固定时间提醒可在思源关闭后触发；动态摘要仍需思源在通知时间附近运行。</p>
   <SettingRow title="当前设备计划" description="重新生成会重新向手机系统注册计划；清理只影响当前设备">
     <div class="shp-notification-plan-actions">
-      <button type="button" class="b3-button b3-button--text" disabled={disabled || !value.enabled || !mobileRuntime} onclick={onTest}>测试</button>
-      <button type="button" class="b3-button b3-button--text" disabled={disabled || planActionsDisabled || !mobileRuntime} onclick={onReconcile}>重新生成计划</button>
+      <button type="button" class="b3-button shp-notification-action" disabled={disabled || !value.enabled || !mobileRuntime} onclick={onTest}>测试</button>
+      <button type="button" class="b3-button shp-notification-action" disabled={disabled || planActionsDisabled || !mobileRuntime} onclick={onReconcile}>重新生成计划</button>
       <button type="button" class="b3-button b3-button--cancel shp-notification-danger-button" disabled={disabled || planActionsDisabled || !mobileRuntime} onclick={onClear}>清理计划</button>
     </div>
   </SettingRow>
-  <SettingRow title="当前设备" description="用于区分不同设备的移动通知计划">
+  <SettingRow title="当前设备">
     <span class="shp-notification-device-id">{getNotificationDeviceId().slice(0, 20)}</span>
   </SettingRow>
 </SettingSection>
