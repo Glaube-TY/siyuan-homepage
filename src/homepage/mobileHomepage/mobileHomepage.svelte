@@ -76,6 +76,7 @@
     let sortable: Sortable | null = null;
     let mobileHomepageInitialized = false;
     let initInFlight: Promise<void> | null = null;
+    let lastRestoreConfirmedEmptyLayout = false;
     let restoreVersion = 0;
     let destroyed = false;
     let widgetEventsBound = false;
@@ -97,6 +98,7 @@
     let deleteSheetBlock: HTMLElement | null = $state(null);
     let totalWidgetCount = $state(0);
     let visibleWidgetCount = $state(0);
+    let layoutRestoreStatus = $state<"loading" | "ready" | "incomplete">("loading");
     let sectionAssignments = $state<Record<string, string>>({});
     let sections = $state<MobileHomepageSection[]>([{
         id: DEFAULT_MOBILE_SECTION_ID,
@@ -235,6 +237,8 @@
 
         const version = ++restoreVersion;
         const startGeneration = externalStorageRefreshGeneration;
+        lastRestoreConfirmedEmptyLayout = options.confirmedEmptyLayout === true;
+        layoutRestoreStatus = "loading";
 
         initInFlight = (async () => {
             await tick();
@@ -271,13 +275,8 @@
                 // 恢复不完整时 DOM 不是持久化布局的完整镜像，禁止后续编辑用残缺 DOM 覆盖 layout.json。
                 renderedLayoutRevision = null;
             }
-            sections = restored.sectionState.sections;
-            sectionAssignments = restored.sectionState.assignments;
-            if (
-                activeSectionId !== MOBILE_ALL_SECTION_ID
-                && !sections.some((section) => section.id === activeSectionId)
-            ) {
-                activeSectionId = restored.sectionState.activeSectionId;
+            if (restored.layoutRevision !== null) {
+                applyMobileSectionState(restored.sectionState);
             }
 
             // 已确认空布局清空后，清理可能指向已销毁元素的过期选择状态。
@@ -296,9 +295,14 @@
             }
 
             await applySectionFilter();
-            syncWidgetCount();
+            layoutRestoreStatus = restored.status;
             updateSortableState();
-        })();
+        })().catch((error: unknown) => {
+            if (version !== restoreVersion || destroyed) return;
+            renderedLayoutRevision = null;
+            layoutRestoreStatus = "incomplete";
+            console.warn("[MobileHomepage] 移动主页加载失败", error);
+        });
 
         try {
             await initInFlight;
@@ -1030,7 +1034,21 @@
 
         <main class="mobile-homepage-scroll">
             <div class="mobile-homepage-widget" bind:this={mobileHomepageWidgetContainer}></div>
-            {#if totalWidgetCount === 0}
+            {#if layoutRestoreStatus === "loading"}
+                {#if totalWidgetCount === 0}
+                    <div class="mobile-homepage-empty" role="status">正在加载移动主页…</div>
+                {/if}
+            {:else if layoutRestoreStatus === "incomplete"}
+                <div class="mobile-homepage-empty">
+                    <strong role="status">移动主页未能完整加载</strong>
+                    <button
+                        type="button"
+                        class="mobile-homepage-done-button"
+                        disabled={editMode || layoutSaving}
+                        onclick={() => void (lastRestoreConfirmedEmptyLayout ? runExternalStorageRefresh() : initMobileHomepageLayout())}
+                    >重新加载</button>
+                </div>
+            {:else if totalWidgetCount === 0}
                 <div class="mobile-homepage-empty">
                     <strong>还没有移动端组件</strong>
                     <span>点击右上角更多菜单，选择“添加组件”。</span>

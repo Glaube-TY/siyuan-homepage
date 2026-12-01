@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { GLOBAL_CALENDAR_COLORS } from "@/features/global-calendar/global-calendar-schedule-store";
+  import { GLOBAL_CALENDAR_COLORS, GLOBAL_CALENDAR_NOTE_MAX_LENGTH } from "@/features/global-calendar/global-calendar-schedule-store";
   import type { GlobalCalendarSchedule } from "@/features/global-calendar/global-calendar-types";
 
   interface Props {
@@ -79,7 +79,7 @@
       {#if recurrenceKind === "weekly"}<fieldset class="wide"><legend>星期</legend><div class="weekday-options">{#each [1,2,3,4,5,6,0] as day}<button type="button" class:active={weekdays.includes(day)} onclick={() => toggleWeekday(day)}>{["日","一","二","三","四","五","六"][day]}</button>{/each}</div></fieldset>{/if}
       <label>地点<input maxlength="120" bind:value={location} /></label>
       <label>项目<input maxlength="120" placeholder="可选，用于日历归类" bind:value={projectTitle} /></label>
-      <label class="wide">备注<textarea rows="3" maxlength="500" bind:value={note}></textarea></label>
+      <label class="wide">备注<textarea rows="3" maxlength={GLOBAL_CALENDAR_NOTE_MAX_LENGTH} bind:value={note}></textarea></label>
     </div>
     <footer>{#if schedule && onDelete}<button type="button" class="danger" onclick={onDelete}>删除</button>{/if}<span></span><button type="button" onclick={onClose}>取消</button><button type="submit" class="primary" disabled={saving || !title.trim()}>{saving ? "保存中…" : "保存"}</button></footer>
   </form>

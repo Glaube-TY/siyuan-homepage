@@ -20,10 +20,11 @@ interface ScheduleFile extends SharedRevisionedFile {
 }
 
 const VERSION = 1;
+export const GLOBAL_CALENDAR_NOTE_MAX_LENGTH = 500;
 const COLORS = ["#4f7cff", "#28a56b", "#d68a18", "#9b6be3", "#e15d72"];
 
-function cleanText(value: unknown, fallback = ""): string {
-  return typeof value === "string" ? value.trim().slice(0, 240) : fallback;
+function cleanText(value: unknown, maxLength = 240): string {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
 
 function normalizeRecurrence(value: unknown): GlobalCalendarRecurrence {
@@ -74,7 +75,7 @@ export function normalizeSchedule(value: unknown): GlobalCalendarSchedule {
     startTime: time("startTime"),
     endTime: time("endTime"),
     allDay: raw.allDay === true,
-    note: cleanText(raw.note) || undefined,
+    note: cleanText(raw.note, GLOBAL_CALENDAR_NOTE_MAX_LENGTH) || undefined,
     location: cleanText(raw.location) || undefined,
     color: /^#[0-9a-f]{6}$/i.test(cleanText(raw.color))
       ? cleanText(raw.color)
@@ -108,14 +109,13 @@ function normalizeFile(value: unknown): ScheduleFile {
     Number(raw.version) !== VERSION
   )
     throw new Error("日历数据版本无效");
+  if (!Array.isArray(raw.schedules)) throw new Error("日程列表结构无效");
   return {
     schema: GLOBAL_CALENDAR_EVENTS_SCHEMA,
     version: VERSION,
     revision: Math.max(0, Number(raw.revision) || 0),
     updatedAt: cleanText(raw.updatedAt) || new Date().toISOString(),
-    schedules: Array.isArray(raw.schedules)
-      ? raw.schedules.map(normalizeSchedule)
-      : [],
+    schedules: raw.schedules.map(normalizeSchedule),
   };
 }
 

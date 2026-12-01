@@ -125,8 +125,8 @@ export class WidgetBlock {
             if (target?.closest(`button,${MOBILE_WIDGET_EDITABLE_SELECTOR}`)) return;
             if (event.pointerType === "mouse" && event.button !== 0) return;
 
-            this.pointerStart = { x: event.clientX, y: event.clientY };
             this.clearLongPressTimer();
+            this.pointerStart = { x: event.clientX, y: event.clientY };
             this.longPressTimer = window.setTimeout(() => {
                 this.currentBlockForSettingsRef.value = this.element;
                 this.dispatchMobileEvent("mobile-widget-longpress");

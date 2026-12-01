@@ -38,9 +38,15 @@ const builtInProviders: GlobalCalendarProvider[] = [
   {
     id: "tasks",
     async load(plugin, start, end) {
-      const [tasks, schedules] = await Promise.all([loadOpenTasks(plugin), loadGlobalCalendarSchedules()]);
+      const [tasks, schedules] = await Promise.all([
+        loadOpenTasks(plugin),
+        loadGlobalCalendarSchedules().catch((error: unknown) => {
+          console.warn("[global-calendar] 无法读取任务执行日期", error);
+          return undefined;
+        }),
+      ]);
       const scheduledDates = new Map<string, string[]>();
-      for (const schedule of schedules) if (schedule.linkedTaskId && schedule.startTime) scheduledDates.set(schedule.linkedTaskId, [...(scheduledDates.get(schedule.linkedTaskId) || []), schedule.date]);
+      for (const schedule of schedules ?? []) if (schedule.linkedTaskId && schedule.startTime) scheduledDates.set(schedule.linkedTaskId, [...(scheduledDates.get(schedule.linkedTaskId) || []), schedule.date]);
       const events: GlobalCalendarEvent[] = [];
       for (const task of tasks) {
         const project = task.parsed as typeof task.parsed & {

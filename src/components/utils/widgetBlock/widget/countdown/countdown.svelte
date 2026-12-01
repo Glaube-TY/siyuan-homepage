@@ -77,7 +77,7 @@
   let root = $state<HTMLElement | null>(null);
   let visible = $state(true);
   let touched = $state(false);
-  let bg = $state("");
+  let cardBackgroundImage = $state("");
   const CLASSIC_DISPLAY_PREFERENCES: CountdownDisplayPreferences = {
     ...DEFAULT_COUNTDOWN_DISPLAY_PREFERENCES,
     showWeekday: false,
@@ -218,6 +218,23 @@
       parts.push(model.occurrence.lunarDateLabel);
     return parts.join(" · ");
   }
+  $effect(() => {
+    cardBackgroundImage = "";
+    if (!cardScroller || displaySystem !== "classic" || classicStyle !== "card1") return;
+    if (config.data?.countdownCard1BgSelect === "local") {
+      cardBackgroundImage = config.data?.countdownCard1LocalBg || "";
+      return;
+    }
+    const remoteBackgroundUrl = config.data?.countdownCard1RemoteBg;
+    const imageUrl = typeof remoteBackgroundUrl === "string" && remoteBackgroundUrl
+      ? remoteBackgroundUrl
+      : "https://haowallpaper.com/link/common/file/previewFileImg/16665839129185664";
+    let stillDisplayingImage = true;
+    void getImage(imageUrl).then((backgroundImage) => {
+      if (stillDisplayingImage) cardBackgroundImage = backgroundImage;
+    });
+    return () => { stillDisplayingImage = false; };
+  });
   onMount(() => {
     if (!advancedEnabled) {
       loading = false;
@@ -228,16 +245,7 @@
     let stopDay = () => {};
     let observer: IntersectionObserver | undefined;
     let timer: ReturnType<typeof setInterval> | undefined;
-    void (async () => {
-      const remote =
-        config.data?.countdownCard1RemoteBg ||
-        "https://haowallpaper.com/link/common/file/previewFileImg/16665839129185664";
-      bg =
-        config.data?.countdownCard1BgSelect === "local"
-          ? config.data?.countdownCard1LocalBg || ""
-          : await getImage(remote);
-      await reload();
-    })();
+    void reload();
     unsubscribe = subscribeSharedWidgetDataUpdated(
       "countdown",
       () => void reload(),
@@ -353,7 +361,7 @@
           </article>{/each}
       </div>{:else if view.viewMode === "cards"}<div
         class="shp-countdown-widget-cards-wrap"
-        style={`--shp-card-bg:var(--b3-theme-surface);--shp-card2-accent:${config.data?.countdownCard2BgColor || "#000000"};--shp-card-image:url("${bg}")`}
+        style={`--shp-card-bg:var(--b3-theme-surface);--shp-card2-accent:${config.data?.countdownCard2BgColor || "#000000"};--shp-card-image:url("${cardBackgroundImage}")`}
       >
         <div
           class="shp-countdown-widget-cards"
