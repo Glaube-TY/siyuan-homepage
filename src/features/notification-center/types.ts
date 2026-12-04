@@ -243,6 +243,7 @@ export interface MobileNotificationPlanFile {
   updatedAt: string;
   deviceId: string;
   plans: Record<string, MobileNotificationPlanRecord>;
+  pendingCancellationIds?: number[];
 }
 
 export interface MobilePlanRuntimeStatus {

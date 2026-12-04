@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getNotificationDeviceId, getSafeNotificationDeviceFileName } from "./notification-center-device";
-import { readJSON, writeJSON } from "./notification-center-storage";
+import { readPluginJsonFileChecked, writePluginJsonFileChecked } from "@/components/utils/widgetBlock/widget/sharedLocalStorage/sharedLocalStorage";
+import { getNotificationCenterPlugin } from "./notification-center-plugin";
 import type { MobileNotificationPlanFile, MobileNotificationPlanRecord } from "./types";
 
 export function getCurrentDeviceMobilePlanKey(): string {
@@ -19,13 +20,13 @@ function emptyFile(): MobileNotificationPlanFile {
 }
 
 const mobilePlanRecordSchema: z.ZodSchema<MobileNotificationPlanRecord> = z.object({
-  planKey: z.string(),
-  source: z.string(),
-  ruleId: z.string(),
-  occurrenceKey: z.string(),
-  scheduledAt: z.string(),
+  planKey: z.string().min(1),
+  source: z.string().min(1),
+  ruleId: z.string().min(1),
+  occurrenceKey: z.string().min(1),
+  scheduledAt: z.string().min(1),
   notificationId: z.number(),
-  payloadHash: z.string(),
+  payloadHash: z.string().min(1),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -37,6 +38,7 @@ const mobilePlanFileSchema: z.ZodSchema<MobileNotificationPlanFile> = z.object({
   updatedAt: z.string(),
   deviceId: z.string(),
   plans: z.record(z.string(), mobilePlanRecordSchema),
+  pendingCancellationIds: z.array(z.number()).optional(),
 });
 
 function assertCurrentDevice(file: MobileNotificationPlanFile): void {
@@ -46,34 +48,17 @@ function assertCurrentDevice(file: MobileNotificationPlanFile): void {
 }
 
 export async function loadCurrentDeviceMobilePlans(): Promise<MobileNotificationPlanFile> {
-  const raw = await readJSON(getCurrentDeviceMobilePlanKey(), mobilePlanFileSchema);
+  const raw = await readPluginJsonFileChecked(getNotificationCenterPlugin(), getCurrentDeviceMobilePlanKey());
   if (raw === null) return emptyFile();
-  assertCurrentDevice(raw);
-  return raw;
-}
-
-function validateSavedPlans(saved: MobileNotificationPlanFile, original: MobileNotificationPlanFile): void {
-  if (saved.schema !== "siyuan-homepage-notification-mobile-plans") throw new Error("移动计划文件 schema 保存后校验失败。");
-  if (saved.version !== 1) throw new Error("移动计划文件版本保存后校验失败。");
-  if (saved.deviceId !== getNotificationDeviceId()) throw new Error("移动计划文件设备 ID 保存后校验失败。");
-  const originalKeys = Object.keys(original.plans);
-  const savedKeys = Object.keys(saved.plans);
-  if (savedKeys.length !== originalKeys.length) throw new Error("移动计划数量保存后校验失败。");
-  for (const key of originalKeys) {
-    const record = saved.plans[key];
-    if (!record) throw new Error(`移动计划 ${key} 保存后丢失。`);
-    if (!record.planKey || !record.source || !record.ruleId || !record.occurrenceKey || !record.scheduledAt) {
-      throw new Error(`移动计划 ${key} 关键字段保存后校验失败。`);
-    }
-    if (!Number.isFinite(record.notificationId)) throw new Error(`移动计划 ${key} 通知 ID 保存后校验失败。`);
-    if (!record.payloadHash) throw new Error(`移动计划 ${key} 负载哈希保存后校验失败。`);
-  }
+  const parsed = mobilePlanFileSchema.safeParse(raw);
+  if (!parsed.success) throw new Error("移动计划文件结构无效，请备份插件数据后处理。");
+  assertCurrentDevice(parsed.data);
+  return parsed.data;
 }
 
 export async function saveCurrentDeviceMobilePlans(file: MobileNotificationPlanFile): Promise<MobileNotificationPlanFile> {
-  const next = { ...file, revision: file.revision + 1, updatedAt: new Date().toISOString(), deviceId: getNotificationDeviceId() };
-  const saved = await writeJSON(getCurrentDeviceMobilePlanKey(), next, mobilePlanFileSchema);
-  assertCurrentDevice(saved);
-  validateSavedPlans(saved, next);
-  return saved;
+  assertCurrentDevice(file);
+  const next = mobilePlanFileSchema.parse({ ...file, revision: file.revision + 1, updatedAt: new Date().toISOString() });
+  await writePluginJsonFileChecked(getNotificationCenterPlugin(), getCurrentDeviceMobilePlanKey(), next);
+  return next;
 }

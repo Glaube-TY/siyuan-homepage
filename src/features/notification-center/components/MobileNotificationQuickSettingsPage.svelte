@@ -67,6 +67,7 @@
     try {
       mobileStatus = statusFromPlans(await loadCurrentDeviceMobilePlans());
       mobilePlanFileError = null;
+      mobileReconcileError = mobileStatus.lastError ?? null;
     } catch (error) {
       mobileStatus = { planCount: 0 };
       mobilePlanFileError = errorMessage(error, "当前设备移动计划加载失败。");
@@ -159,7 +160,7 @@
       const nextText = mobileStatus.nextScheduledAt
         ? new Date(mobileStatus.nextScheduledAt).toLocaleString()
         : "无";
-      showMessage(`已重新生成 ${mobileStatus.planCount} 条计划，下一条：${nextText}`);
+      showMessage(mobileReconcileError ?? `已重新生成 ${mobileStatus.planCount} 条计划，下一条：${nextText}`, 5000, mobileReconcileError ? "error" : "info");
     } catch (error) {
       showMessage(await handleMobileRuntimeFailure(error, "移动通知计划重新生成失败。"), 5000, "error");
     }

@@ -1,4 +1,5 @@
 import { formatLocalDate } from "@/components/tools/date-utils";
+import { dispatchSharedWidgetDataUpdated } from "../sharedLocalStorage/sharedWidgetDataEvents";
 import {
     FIXED_ASSETS_STORE_TRANSACTION_LOCK,
     loadSharedJson,
@@ -56,8 +57,7 @@ function normalizeCostMode(value: unknown): FixedAssetCostMode {
     return value === "expectedLife" || value === "retireDate" ? value : "elapsed";
 }
 
-function normalizeAsset(input: Partial<FixedAssetRecord>): FixedAssetRecord {
-    const now = new Date().toISOString();
+function normalizeAsset(input: Partial<FixedAssetRecord>, fallbackTimestamp = new Date().toISOString()): FixedAssetRecord {
     return {
         id: typeof input.id === "string" && input.id.trim() ? input.id.trim() : createFixedAssetId(),
         name: typeof input.name === "string" ? input.name.trim() : "",
@@ -71,8 +71,8 @@ function normalizeAsset(input: Partial<FixedAssetRecord>): FixedAssetRecord {
         expectedDays: finiteCount(input.expectedDays) || undefined,
         costMode: normalizeCostMode(input.costMode),
         note: typeof input.note === "string" && input.note ? input.note : undefined,
-        createdAt: typeof input.createdAt === "string" && input.createdAt ? input.createdAt : now,
-        updatedAt: typeof input.updatedAt === "string" && input.updatedAt ? input.updatedAt : now,
+        createdAt: typeof input.createdAt === "string" && input.createdAt ? input.createdAt : fallbackTimestamp,
+        updatedAt: typeof input.updatedAt === "string" && input.updatedAt ? input.updatedAt : fallbackTimestamp,
         archived: input.archived === true,
     };
 }
@@ -98,9 +98,10 @@ export function normalizeFixedAssetsFile(raw: unknown): FixedAssetsFile {
         throw new Error("固定资产数据 schema 或 version 不受支持");
     }
     if (!Array.isArray(value.assets)) throw new Error("固定资产列表无效");
+    const fileTimestamp = typeof value.updatedAt === "string" && value.updatedAt ? value.updatedAt : "1970-01-01T00:00:00.000Z";
     const assets = value.assets.map((item) => {
         if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("固定资产记录无效");
-        const asset = normalizeAsset(item as Partial<FixedAssetRecord>);
+        const asset = normalizeAsset(item as Partial<FixedAssetRecord>, fileTimestamp);
         if (!asset.id || !asset.name || !asset.purchaseDate) throw new Error("固定资产关键字段无效");
         return asset;
     });
@@ -182,59 +183,98 @@ export async function loadFixedAssets(
     };
 }
 
-export async function saveFixedAsset(
-    input: Partial<FixedAssetRecord>,
-    options: { expectedUpdatedAt?: string } = {},
-): Promise<FixedAssetRecord> {
+export const FIXED_ASSETS_MUTATION_RPC = "homepage.fixed_assets.mutate";
+
+type FixedAssetMutation = (
+    | { action: "save"; asset: Partial<FixedAssetRecord> }
+    | { action: "archive"; assetId: string }
+) & { expectedUpdatedAt?: string };
+
+interface FixedAssetMutationReceipt {
+    asset: FixedAssetRecord;
+    revision: number;
+    updatedAt: string;
+}
+
+type FixedAssetMutationResult =
+    | ({ ok: true } & FixedAssetMutationReceipt)
+    | { ok: false; message: string };
+
+let fixedAssetMutationDispatcher: ((mutation: FixedAssetMutation) => Promise<FixedAssetMutationResult>) | undefined;
+
+export function setFixedAssetMutationDispatcher(dispatcher: typeof fixedAssetMutationDispatcher): void {
+    fixedAssetMutationDispatcher = dispatcher;
+}
+
+export function applyFixedAssetMutation(mutation: FixedAssetMutation): Promise<FixedAssetMutationReceipt> {
     return runSharedWidgetExclusive(FIXED_ASSETS_STORE_TRANSACTION_LOCK, async () => {
-        const now = new Date().toISOString();
-        const asset = normalizeAsset({ ...input, updatedAt: now });
+        const assetId = mutation.action === "save"
+            ? mutation.asset.id?.trim() || createFixedAssetId()
+            : mutation.assetId;
         const saved = await mutateSharedJson({
             store: "fixed-assets",
             path: FIXED_ASSETS_FILE,
             createEmpty: createEmptyFixedAssetsFile,
             normalize: normalizeFixedAssetsFile,
             mutate: (file) => {
-                const index = file.assets.findIndex((item) => item.id === asset.id);
-                if (index >= 0) {
-                    if (options.expectedUpdatedAt !== undefined
-                        && file.assets[index].updatedAt !== options.expectedUpdatedAt) {
-                        throw new Error("固定资产已在其他窗口修改，请重新读取。");
-                    }
-                    asset.createdAt = file.assets[index].createdAt;
+                const assetIndex = file.assets.findIndex((asset) => asset.id === assetId);
+                const current = file.assets[assetIndex];
+                if (mutation.expectedUpdatedAt !== undefined && current?.updatedAt !== mutation.expectedUpdatedAt) {
+                    throw new Error("固定资产已在其他窗口修改，请重新读取。");
+                }
+                const previousTime = current ? Date.parse(current.updatedAt) : NaN;
+                const nextTime = Number.isFinite(previousTime) ? Math.max(Date.now(), previousTime + 1) : Date.now();
+                const updatedAt = new Date(nextTime).toISOString();
+                if (mutation.action === "archive") {
+                    if (!current) throw new Error("固定资产不存在。");
+                    current.archived = true;
+                    current.updatedAt = updatedAt;
+                    return;
+                }
+                const asset = normalizeAsset({ ...mutation.asset, id: assetId, createdAt: current?.createdAt ?? mutation.asset.createdAt, updatedAt });
+                if (current) {
                     asset.archived = false;
-                    file.assets[index] = asset;
+                    file.assets[assetIndex] = asset;
                 } else {
                     file.assets.push(asset);
                 }
             },
             validate: validateAssets,
         });
-        return saved.assets.find((item) => item.id === asset.id) || asset;
+        const asset = saved.assets.find((record) => record.id === assetId);
+        if (!asset) throw new Error("固定资产写入结果未确认。");
+        return { asset, revision: saved.revision, updatedAt: saved.updatedAt };
     });
+}
+
+async function mutateFixedAsset(mutation: FixedAssetMutation): Promise<FixedAssetRecord> {
+    const dispatch = fixedAssetMutationDispatcher;
+    if (!dispatch) return (await applyFixedAssetMutation(mutation)).asset;
+    return runSharedWidgetExclusive(FIXED_ASSETS_STORE_TRANSACTION_LOCK, async () => {
+        const result = await dispatch(mutation);
+        if (result.ok === false) throw new Error(result.message);
+        dispatchSharedWidgetDataUpdated({
+            store: "fixed-assets",
+            path: FIXED_ASSETS_FILE,
+            revision: result.revision,
+            updatedAt: result.updatedAt,
+        });
+        return result.asset;
+    });
+}
+
+export function saveFixedAsset(
+    input: Partial<FixedAssetRecord>,
+    options: { expectedUpdatedAt?: string } = {},
+): Promise<FixedAssetRecord> {
+    return mutateFixedAsset({ action: "save", asset: input, expectedUpdatedAt: options.expectedUpdatedAt });
 }
 
 export async function archiveFixedAsset(
     assetId: string,
     options: { expectedUpdatedAt?: string } = {},
 ): Promise<void> {
-    await runSharedWidgetExclusive(FIXED_ASSETS_STORE_TRANSACTION_LOCK, () => mutateSharedJson({
-        store: "fixed-assets",
-        path: FIXED_ASSETS_FILE,
-        createEmpty: createEmptyFixedAssetsFile,
-        normalize: normalizeFixedAssetsFile,
-        mutate: (file) => {
-            const asset = file.assets.find((item) => item.id === assetId);
-            if (!asset) throw new Error("固定资产不存在。");
-            if (options.expectedUpdatedAt !== undefined
-                && asset.updatedAt !== options.expectedUpdatedAt) {
-                throw new Error("固定资产已在其他窗口修改，请重新读取。");
-            }
-            asset.archived = true;
-            asset.updatedAt = new Date().toISOString();
-        },
-        validate: validateAssets,
-    }));
+    await mutateFixedAsset({ action: "archive", assetId, expectedUpdatedAt: options.expectedUpdatedAt });
 }
 
 export function getAssetTotalCost(asset: Pick<FixedAssetRecord, "purchasePrice" | "extraCost">): number {

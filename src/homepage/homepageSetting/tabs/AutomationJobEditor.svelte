@@ -49,13 +49,24 @@
   let conversationMode = $state<ConversationMode>(initialTarget?.conversationMode ?? "new");
   let localTargets = $state<TargetOption[]>([]);
   let robotTargets = $state<TargetOption[]>([]);
-  let selectedConversationId = $state(initialTarget?.conversationId ?? "");
+  let selectedLocalConversationId = $state(initialTarget?.kind === "kb-conversation" ? initialTarget.conversationId ?? "" : "");
+  let selectedRobotConversationId = $state(initialTarget?.kind === "robot" ? initialTarget.conversationId ?? "" : "");
   let selectedRobotRoute = $state(initialTarget?.kind === "robot" ? initialTarget.routeRef : "");
   let activeRobotProvider = $state("");
   let targetSearch = $state("");
-  let targetsLoading = $state(false);
+  let targetsLoading = $state(true);
+  let localTargetsFailed = $state(false);
+  let robotTargetsFailed = $state(false);
   let saving = $state(false);
   let error = $state("");
+  const needsReplyTarget = $derived(targetChannel === "robot" || (targetChannel === "kb" && conversationMode === "existing"));
+  const replyTargetsFailed = $derived(targetChannel === "robot" ? robotTargetsFailed : localTargetsFailed);
+  const selectedTarget = $derived(targetChannel === "robot"
+    ? robotTargets.find((option) => option.routeRef === selectedRobotRoute && option.conversationId === selectedRobotConversationId)
+      ?? (conversationMode === "new" || !selectedRobotConversationId
+        ? robotTargets.find((option) => option.routeRef === selectedRobotRoute)
+        : undefined)
+    : localTargets.find((option) => option.conversationId === selectedLocalConversationId));
   let visibleTargets = $derived((targetChannel === "robot" ? robotTargets : localTargets).filter((option) => {
     const query = targetSearch.trim().toLocaleLowerCase();
     return !query || option.searchText.includes(query);
@@ -72,43 +83,46 @@
 
   function buildReplyTarget(): AutomationReplyTarget | undefined {
     if (targetChannel === "none") return undefined;
+    if (targetChannel === "kb" && conversationMode === "new") return { kind: "kb-conversation", conversationMode: "new" };
+    if (targetsLoading) throw new Error("正在读取接收会话，请稍候。");
+    if (replyTargetsFailed) throw new Error("无法读取接收会话，请重新打开编辑器。");
+    if (!selectedTarget) throw new Error("请选择接收结果的会话。");
     if (targetChannel === "kb") {
-      if (conversationMode === "new") return { kind: "kb-conversation", conversationMode: "new" };
-      if (!selectedConversationId) throw new Error("请选择一个本地 AI 对话。");
-      return { kind: "kb-conversation", conversationMode: "existing", conversationId: selectedConversationId };
+      return { kind: "kb-conversation", conversationMode: "existing", conversationId: selectedTarget.conversationId };
     }
-    const option = robotTargets.find((item) => item.conversationId === selectedConversationId);
-    const routeRef = conversationMode === "existing" ? option?.routeRef : selectedRobotRoute || option?.routeRef;
-    if (!routeRef) throw new Error("请选择接收结果的机器人会话。");
-    if (conversationMode === "existing" && !option) throw new Error("请选择一个已有机器人对话。");
     return {
       kind: "robot",
-      routeRef,
+      routeRef: selectedRobotRoute,
       conversationMode,
-      ...(conversationMode === "existing" ? { conversationId: option!.conversationId } : {}),
+      ...(conversationMode === "existing" && selectedRobotConversationId
+        ? { conversationId: selectedRobotConversationId }
+        : {}),
     };
   }
 
   function setTargetChannel(channel: TargetChannel): void {
     targetChannel = channel;
     targetSearch = "";
-    if (channel === "none") return;
-    if (!base) conversationMode = "new";
-    const options = channel === "robot" ? robotTargets : localTargets;
-    const selected = options.find((item) => item.conversationId === selectedConversationId);
-    if (!selected) selectedConversationId = options[0]?.conversationId ?? "";
-    if (channel === "robot" && !selectedRobotRoute) selectedRobotRoute = options[0]?.routeRef ?? "";
+    error = "";
   }
 
   function selectTarget(option: TargetOption): void {
-    selectedConversationId = option.conversationId;
-    if (option.routeRef) selectedRobotRoute = option.routeRef;
+    if (targetChannel === "robot") {
+      selectedRobotConversationId = option.conversationId;
+      selectedRobotRoute = option.routeRef ?? "";
+    } else if (targetChannel === "kb") {
+      selectedLocalConversationId = option.conversationId;
+    }
+    error = "";
   }
 
   async function refreshTargets(): Promise<void> {
     targetsLoading = true;
     try {
-      const snapshot = await restoreKbChatSessions().catch(() => null);
+      const snapshot = await restoreKbChatSessions().catch(() => {
+        localTargetsFailed = true;
+        return null;
+      });
       localTargets = (snapshot?.conversations ?? []).map((conversation) => ({
         value: conversation.id,
         conversationId: conversation.id,
@@ -139,13 +153,8 @@
         }
       }
       robotTargets = nextRobotTargets.sort((a, b) => b.updatedAt - a.updatedAt);
-      const defaultTarget = robotTargets.find((item) => item.label.startsWith("默认 · ")) ?? robotTargets[0];
-      if (defaultTarget && (!selectedRobotRoute || !robotTargets.some((item) => item.routeRef === selectedRobotRoute))) selectTarget(defaultTarget);
-      if (targetChannel === "robot") {
-        const selected = robotTargets.find((item) => item.conversationId === selectedConversationId)
-          ?? robotTargets.find((item) => item.routeRef === selectedRobotRoute);
-        if (selected) selectTarget(selected);
-      }
+    } catch {
+      robotTargetsFailed = true;
     } finally {
       targetsLoading = false;
     }
@@ -219,40 +228,44 @@
           <button type="button" class:active={conversationMode === "new"} onclick={() => { conversationMode = "new"; targetSearch = ""; }}>每次新建对话</button>
           <button type="button" class:active={conversationMode === "existing"} onclick={() => conversationMode = "existing"}>选择已有对话</button>
         </div>
-        {#if targetChannel === "robot" && !activeRobotProvider}
-          <div class="target-empty">请先在机器人助手中启用默认渠道</div>
-        {:else if targetChannel === "robot" && robotTargets.length === 0}
-          <div class="target-empty">当前默认机器人还没有可用会话</div>
-        {:else if conversationMode === "existing"}
-          <label class="target-search">
-            <span>搜索{targetChannel === "robot" ? "机器人" : "本地"}对话</span>
-            <input class="b3-text-field" type="search" bind:value={targetSearch} placeholder="输入标题或会话 ID" />
-          </label>
-          <div class="target-list" role="listbox" aria-label="选择对话">
-            {#if targetsLoading}
-              <div class="target-empty">正在读取会话…</div>
-            {:else if visibleTargets.length === 0}
-              <div class="target-empty">没有找到可用对话</div>
-            {:else}
-              {#each visibleTargets as option (option.value)}
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={selectedConversationId === option.conversationId}
-                  class:selected={selectedConversationId === option.conversationId}
-                  onclick={() => selectTarget(option)}
-                >
-                  <span>{option.label}</span><small>{option.conversationId}</small>
-                </button>
-              {/each}
-            {/if}
-          </div>
+        {#if needsReplyTarget}
+          {#if targetsLoading}
+            <div class="target-empty" role="status">正在读取会话…</div>
+          {:else if replyTargetsFailed}
+            <div class="target-empty" role="status">无法读取会话，请重新打开编辑器。</div>
+          {:else if targetChannel === "robot" && !activeRobotProvider}
+            <div class="target-empty">请先在机器人助手中启用默认渠道</div>
+          {:else if targetChannel === "robot" && robotTargets.length === 0}
+            <div class="target-empty">当前默认机器人还没有可用会话</div>
+          {:else}
+            <label class="target-search">
+              <span>搜索{targetChannel === "robot" ? "机器人" : "本地"}对话</span>
+              <input class="b3-text-field" type="search" bind:value={targetSearch} placeholder="输入标题或会话 ID" />
+            </label>
+            <div class="target-list" role="listbox" aria-label="选择对话">
+              {#if visibleTargets.length === 0}
+                <div class="target-empty">没有找到可用对话</div>
+              {:else}
+                {#each visibleTargets as option (option.value)}
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selectedTarget?.value === option.value}
+                    class:selected={selectedTarget?.value === option.value}
+                    onclick={() => selectTarget(option)}
+                  >
+                    <span>{option.label}</span><small>{option.conversationId}</small>
+                  </button>
+                {/each}
+              {/if}
+            </div>
+          {/if}
         {/if}
       {/if}
     </fieldset>
   </div>
   {#if error}<div class="error" role="alert">{error}</div>{/if}
-  <footer><button type="button" class="b3-button b3-button--cancel" onclick={onCancel}>取消</button><button type="submit" class="b3-button b3-button--text" disabled={saving}>{saving ? "保存中…" : initialJob ? "保存修改" : "创建任务"}</button></footer>
+  <footer><button type="button" class="b3-button b3-button--cancel" onclick={onCancel}>取消</button><button type="submit" class="b3-button b3-button--text" disabled={saving || (needsReplyTarget && targetsLoading)}>{saving ? "保存中…" : initialJob ? "保存修改" : "创建任务"}</button></footer>
 </form>
 
 <style>

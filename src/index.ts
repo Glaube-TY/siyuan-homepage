@@ -1,4 +1,5 @@
 import { ACCOUNTING_MUTATION_RPC, setAccountingMutationDispatcher } from "@/components/utils/widgetBlock/widget/accounting/accountingLocalStore";
+import { FIXED_ASSETS_MUTATION_RPC, setFixedAssetMutationDispatcher } from "@/components/utils/widgetBlock/widget/fixedAssets/fixedAssetsData";
 import { RobotKernelClient, getPluginKernelPort } from "@/features/robot-assistant/runtime/robot-kernel-client";
 import { mount, unmount } from "svelte";
 import {
@@ -7,6 +8,7 @@ import {
     openTab,
     openMobileFileById,
     getFrontend,
+    getBackend,
     fetchPost,
     fetchSyncPost,
     platformUtils,
@@ -513,6 +515,13 @@ export default class PluginHomepage extends Plugin {
             const client = new RobotKernelClient(getPluginKernelPort(this));
             if (!client.available) throw new Error("记账内核尚未就绪，请稍后重试，已停止写入");
             return client.call(ACCOUNTING_MUTATION_RPC, { action, args });
+        });
+        const backend = getBackend();
+        const mobileBackend = backend === "android" || backend === "ios" || backend === "harmony";
+        setFixedAssetMutationDispatcher(mobileBackend ? undefined : async (mutation) => {
+            const client = new RobotKernelClient(getPluginKernelPort(this));
+            if (!client.available) throw new Error("固定资产内核尚未就绪，请稍后重试。");
+            return client.call(FIXED_ASSETS_MUTATION_RPC, mutation);
         });
         setQuickNoteWritePlugin(this);
         setQuickNoteConfigLoader((plugin) => loadHomepageSharedCapabilityConfig(plugin));

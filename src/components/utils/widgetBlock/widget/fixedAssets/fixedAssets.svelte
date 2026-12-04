@@ -322,6 +322,7 @@
     }
 
     async function handleSaveAsset(): Promise<void> {
+        if (isSaving) return;
         if (!form.name.trim()) {
             showMessage("请输入物品名称");
             return;
@@ -339,12 +340,13 @@
                 purchasePrice: Number(form.purchasePrice) || 0,
                 extraCost: Number(form.extraCost) || 0,
                 expectedDays: Number(form.expectedDays) || 0,
-            });
+            }, { expectedUpdatedAt: form.updatedAt });
             showMessage("固定资产已保存");
             closeEditor();
             await refreshAssets();
         } catch (error) {
             showMessage(error instanceof Error ? error.message : "保存失败");
+            await refreshAssets();
         } finally {
             isSaving = false;
         }
@@ -358,7 +360,7 @@
         if (!confirmed) return;
 
         try {
-            await archiveFixedAsset(asset.id);
+            await archiveFixedAsset(asset.id, { expectedUpdatedAt: asset.updatedAt });
             showMessage("资产已删除");
             await refreshAssets();
         } catch (error) {

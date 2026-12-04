@@ -63,18 +63,58 @@ function emitMobilePlansChanged(file: MobileNotificationPlanFile): void {
   broadcastNotificationCenterEvent(NOTIFICATION_CENTER_MOBILE_PLANS_CHANGED_EVENT, detail);
 }
 
-async function persistPlanFile(file: MobileNotificationPlanFile): Promise<MobileNotificationPlanFile> {
-  const saved = await saveCurrentDeviceMobilePlans(file);
-  emitMobilePlansChanged(saved);
-  return saved;
+function warnPlanFailure(warnings: string[], message: string, error: unknown): void {
+  const warning = `${message}：${readableError(error)}`;
+  warnings.push(warning);
+  console.warn(`[notification-center] ${warning}`, error);
+}
+
+function tryCancelNotification(notificationId: number, warnings: string[]): boolean {
+  try {
+    cancelScheduledMobileNotification(notificationId);
+    return true;
+  } catch (error) {
+    warnPlanFailure(warnings, `移动通知 ${notificationId} 取消失败，下轮重试`, error);
+    return false;
+  }
+}
+
+async function retryPendingCancellations(
+  file: MobileNotificationPlanFile,
+  warnings: string[],
+  onlyNotificationId?: number,
+): Promise<MobileNotificationPlanFile> {
+  const pendingIds = file.pendingCancellationIds ?? [];
+  if (pendingIds.length === 0) return file;
+  const activeIds = new Set(Object.values(file.plans).map((plan) => plan.notificationId));
+  const remaining = [...new Set(pendingIds)].filter((id) => {
+    if (onlyNotificationId !== undefined && id !== onlyNotificationId) return true;
+    return !activeIds.has(id) && !tryCancelNotification(id, warnings);
+  });
+  if (remaining.length === pendingIds.length) return file;
+  try {
+    return await saveCurrentDeviceMobilePlans({ ...file, pendingCancellationIds: remaining });
+  } catch (error) {
+    warnPlanFailure(warnings, "待取消通知记录保存结果待确认", error);
+    return loadCurrentDeviceMobilePlans();
+  }
 }
 
 async function scheduleAndPersist(
   file: MobileNotificationPlanFile,
   plan: MobileNotificationPlanRequest,
   timeoutType: "default" | "never",
+  warnings: string[],
 ): Promise<MobileNotificationPlanFile> {
-  const notificationId = await scheduleMobileNotification(plan.event, plan.scheduledAt, timeoutType);
+  const existing = file.plans[plan.planKey];
+  let notificationId: number;
+  try {
+    notificationId = await scheduleMobileNotification(plan.event, plan.scheduledAt, timeoutType);
+  } catch (error) {
+    warnPlanFailure(warnings, `移动计划 ${plan.planKey} 注册失败`, error);
+    return file;
+  }
+
   const now = new Date().toISOString();
   const record: MobileNotificationPlanRecord = {
     planKey: plan.planKey,
@@ -84,21 +124,34 @@ async function scheduleAndPersist(
     scheduledAt: plan.scheduledAt,
     notificationId,
     payloadHash: payloadHash(plan, timeoutType),
-    createdAt: file.plans[plan.planKey]?.createdAt ?? now,
+    createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   };
-  const next = { ...file, plans: { ...file.plans, [plan.planKey]: record } };
+  const pendingCancellationIds = new Set(file.pendingCancellationIds);
+  pendingCancellationIds.delete(notificationId);
+  if (existing && existing.notificationId !== notificationId) pendingCancellationIds.add(existing.notificationId);
   let saved: MobileNotificationPlanFile;
   try {
-    saved = await persistPlanFile(next);
+    saved = await saveCurrentDeviceMobilePlans({
+      ...file,
+      plans: { ...file.plans, [plan.planKey]: record },
+      pendingCancellationIds: [...pendingCancellationIds],
+    });
   } catch (error) {
-    try {
-      cancelScheduledMobileNotification(notificationId);
-    } catch {
-      // 新通知取消失败已在计划文件外孤立，保留旧通知和旧记录
+    warnPlanFailure(warnings, `移动计划 ${plan.planKey} 保存结果待确认`, error);
+    const current = await loadCurrentDeviceMobilePlans();
+    const isTracked = current.pendingCancellationIds?.includes(notificationId)
+      || Object.values(current.plans).some((item) => item.notificationId === notificationId);
+    if (isTracked) {
+      return existing && JSON.stringify(current.plans[plan.planKey]) === JSON.stringify(record)
+        ? retryPendingCancellations(current, warnings, existing.notificationId)
+        : current;
     }
-    throw error;
+    if (tryCancelNotification(notificationId, warnings)) return current;
+    return saveCurrentDeviceMobilePlans({ ...current, pendingCancellationIds: [...(current.pendingCancellationIds ?? []), notificationId] });
   }
+  if (existing) return retryPendingCancellations(saved, warnings, existing.notificationId);
+
   try {
     const delivery: NotificationDeliveryResult = {
       targetKey: `mobile:${getNotificationDeviceId()}`,
@@ -109,8 +162,8 @@ async function scheduleAndPersist(
       status: "scheduled",
     };
     await recordNotificationDelivery({ ...plan.event, scheduledAt: plan.scheduledAt }, plan.event.id ?? `mobile-plan:${plan.planKey}`, delivery, undefined, record.payloadHash);
-  } catch {
-    // 移动计划已保存，投递历史写入失败不影响计划本身
+  } catch (error) {
+    warnPlanFailure(warnings, `移动计划 ${plan.planKey} 历史保存失败`, error);
   }
   return saved;
 }
@@ -157,134 +210,88 @@ async function buildDesiredPlans(planningHorizonDays: number): Promise<DesiredPl
   };
 }
 
-async function replaceExistingPlan(
-  file: MobileNotificationPlanFile,
-  existing: MobileNotificationPlanRecord,
-  wanted: MobileNotificationPlanRequest,
-  timeoutType: "default" | "never",
-  warnings: string[],
-): Promise<MobileNotificationPlanFile> {
-  const newNotificationId = await scheduleMobileNotification(wanted.event, wanted.scheduledAt, timeoutType);
-  const now = new Date().toISOString();
-  const record: MobileNotificationPlanRecord = {
-    planKey: wanted.planKey,
-    source: wanted.source,
-    ruleId: wanted.ruleId,
-    occurrenceKey: wanted.event.occurrenceKey,
-    scheduledAt: wanted.scheduledAt,
-    notificationId: newNotificationId,
-    payloadHash: payloadHash(wanted, timeoutType),
-    createdAt: existing.createdAt ?? now,
-    updatedAt: now,
-  };
-  let saved: MobileNotificationPlanFile;
-  try {
-    saved = await persistPlanFile({ ...file, plans: { ...file.plans, [wanted.planKey]: record } });
-  } catch (error) {
-    try {
-      cancelScheduledMobileNotification(newNotificationId);
-    } catch (cancelError) {
-      console.warn("[notification-center] 移动计划保存失败后取消新通知失败", cancelError);
-    }
-    throw error;
-  }
-  try {
-    cancelScheduledMobileNotification(existing.notificationId);
-  } catch (error) {
-    const warning = `旧移动通知 ${existing.notificationId} 取消失败，已保留验证后的新计划。`;
-    warnings.push(warning);
-    console.warn(`[notification-center] ${warning}`, error);
-  }
-  return saved;
-}
-
-async function cancelAndRemovePlan(
-  file: MobileNotificationPlanFile,
-  planKey: string,
-  plan: MobileNotificationPlanRecord,
-  warnings: string[],
-): Promise<{ file: MobileNotificationPlanFile; removed: boolean }> {
-  try {
-    cancelScheduledMobileNotification(plan.notificationId);
-  } catch (error) {
-    const warning = `移动通知 ${plan.notificationId} 取消失败，已保留计划 ${planKey} 供下次重试：${readableError(error)}`;
-    warnings.push(warning);
-    console.warn(`[notification-center] ${warning}`, error);
-    return { file, removed: false };
-  }
-  const plans = { ...file.plans };
-  delete plans[planKey];
-  return { file: await persistPlanFile({ ...file, plans }), removed: true };
-}
-
 async function reconcileInternal(forceRebuild = false): Promise<MobilePlanRuntimeStatus> {
   if (!isNotificationCenterFeatureAvailable() || !isMobileNotificationRuntime()) return { ...runtimeStatus };
   return withNotificationLock(notificationLockName("mobile-plan", getNotificationDeviceId()), async () => {
     const settings = await loadNotificationCenterSettings();
     let file = await loadCurrentDeviceMobilePlans();
+    const originalRevision = file.revision;
+    const originalError = runtimeStatus.lastError;
+    const warnings: string[] = [];
     try {
+      file = await retryPendingCancellations(file, warnings);
       const buildResult = settings.mobile.enabled
         ? await buildDesiredPlans(settings.mobile.planningHorizonDays)
         : { desiredPlans: new Map<string, MobileNotificationPlanRequest>(), failedSources: new Set<NotificationSource>(), warnings: [], allProvidersFailed: false };
       const desired = buildResult.desiredPlans;
-      const warnings = [...buildResult.warnings];
+      warnings.push(...buildResult.warnings);
       const now = Date.now();
 
-      for (const [planKey, existing] of Object.entries(file.plans)) {
+      for (const planKey of Object.keys(file.plans)) {
+        const existing = file.plans[planKey];
+        if (!existing) continue;
         if (buildResult.allProvidersFailed || buildResult.failedSources.has(existing.source)) {
           desired.delete(planKey);
           continue;
         }
         const wanted = desired.get(planKey);
         const isExpired = new Date(existing.scheduledAt).getTime() < now - 60000;
-        if (isExpired) {
-          const result = await cancelAndRemovePlan(file, planKey, existing, warnings);
-          file = result.file;
-          if (!result.removed) desired.delete(planKey);
-          continue;
-        }
-        if (!wanted) {
-          file = (await cancelAndRemovePlan(file, planKey, existing, warnings)).file;
+        if (isExpired || !wanted) {
+          if (!tryCancelNotification(existing.notificationId, warnings)) {
+            desired.delete(planKey);
+            continue;
+          }
+          const plans = { ...file.plans };
+          delete plans[planKey];
+          try {
+            file = await saveCurrentDeviceMobilePlans({ ...file, plans });
+          } catch (error) {
+            warnPlanFailure(warnings, `移动计划 ${planKey} 移除结果待确认`, error);
+            file = await loadCurrentDeviceMobilePlans();
+            if (file.plans[planKey]) desired.delete(planKey);
+          }
           continue;
         }
         if (forceRebuild || existing.scheduledAt !== wanted.scheduledAt || existing.payloadHash !== payloadHash(wanted, settings.mobile.timeoutType)) {
-          file = await replaceExistingPlan(file, existing, wanted, settings.mobile.timeoutType, warnings);
+          file = await scheduleAndPersist(file, wanted, settings.mobile.timeoutType, warnings);
         }
         desired.delete(planKey);
       }
 
-      for (const plan of desired.values()) file = await scheduleAndPersist(file, plan, settings.mobile.timeoutType);
+      for (const plan of desired.values()) file = await scheduleAndPersist(file, plan, settings.mobile.timeoutType, warnings);
       const status = updateStatus(file, warnings.length > 0 ? warnings.join("；") : undefined);
-      if (forceRebuild) emitMobilePlansChanged(file);
+      if (forceRebuild || file.revision !== originalRevision || status.lastError !== originalError) emitMobilePlansChanged(file);
       return status;
     } catch (error) {
       updateStatus(file, error);
+      emitMobilePlansChanged(file);
       throw error;
     }
   });
 }
 
-async function revokeForPremiumLossInternal(): Promise<MobilePlanRuntimeStatus> {
+async function cancelCurrentDevicePlans(reportClearResult: boolean): Promise<MobilePlanRuntimeStatus> {
   if (!isMobileNotificationRuntime()) return { ...runtimeStatus };
   return withNotificationLock(notificationLockName("mobile-plan", getNotificationDeviceId()), async () => {
-    let file = await loadCurrentDeviceMobilePlans();
-    const remaining = { ...file.plans };
+    const original = await loadCurrentDeviceMobilePlans();
     const warnings: string[] = [];
-    let cancelledCount = 0;
+    let file = await retryPendingCancellations(original, warnings);
+    const remaining = { ...file.plans };
+    let clearedCount = (original.pendingCancellationIds?.length ?? 0) - (file.pendingCancellationIds?.length ?? 0);
+    let clearedPlans = 0;
     for (const [planKey, plan] of Object.entries(file.plans)) {
-      try {
-        cancelScheduledMobileNotification(plan.notificationId);
-        delete remaining[planKey];
-        cancelledCount += 1;
-      } catch (error) {
-        const warning = `会员失效后取消移动通知 ${plan.notificationId} 失败，已保留计划 ${planKey} 供下次重试：${readableError(error)}`;
-        warnings.push(warning);
-        console.warn(`[notification-center] ${warning}`, error);
-      }
+      if (!tryCancelNotification(plan.notificationId, warnings)) continue;
+      delete remaining[planKey];
+      clearedPlans += 1;
     }
-    if (cancelledCount > 0) file = await persistPlanFile({ ...file, plans: remaining });
-    else emitMobilePlansChanged(file);
-    return updateStatus(file, warnings.length > 0 ? warnings.join("；") : undefined);
+    if (clearedPlans > 0) file = await saveCurrentDeviceMobilePlans({ ...file, plans: remaining });
+    clearedCount += clearedPlans;
+    const status = updateStatus(file, warnings.length > 0 ? warnings.join("；") : undefined);
+    if (reportClearResult) {
+      runtimeStatus = { ...status, lastClearResult: { clearedCount, retainedFailureCount: warnings.length } };
+    }
+    emitMobilePlansChanged(file);
+    return { ...runtimeStatus };
   });
 }
 
@@ -301,7 +308,7 @@ async function drainReconcileQueue(): Promise<MobilePlanRuntimeStatus> {
     }
     try {
       latestStatus = revokeForPremiumLoss
-        ? await revokeForPremiumLossInternal()
+        ? await cancelCurrentDevicePlans(false)
         : await reconcileInternal(forceRebuild);
       latestError = undefined;
     } catch (error) {
@@ -345,34 +352,8 @@ export function requestMobilePlanRefresh(_reason = "unspecified"): void {
   }, 750);
 }
 
-export async function clearCurrentDeviceMobilePlans(): Promise<MobilePlanRuntimeStatus> {
-  return withNotificationLock(notificationLockName("mobile-plan", getNotificationDeviceId()), async () => {
-    let file = await loadCurrentDeviceMobilePlans();
-    const remaining = { ...file.plans };
-    const warnings: string[] = [];
-    let clearedCount = 0;
-    for (const [key, plan] of Object.entries(file.plans)) {
-      try {
-        cancelScheduledMobileNotification(plan.notificationId);
-        delete remaining[key];
-        clearedCount += 1;
-      } catch (error) {
-        const warning = `移动通知 ${plan.notificationId} 取消失败，已保留计划 ${key}：${readableError(error)}`;
-        warnings.push(warning);
-        console.warn(`[notification-center] ${warning}`, error);
-      }
-    }
-    file = await persistPlanFile({ ...file, plans: remaining });
-    const status = updateStatus(file, warnings.length > 0 ? warnings.join("；") : undefined);
-    runtimeStatus = {
-      ...status,
-      lastClearResult: {
-        clearedCount,
-        retainedFailureCount: warnings.length,
-      },
-    };
-    return { ...runtimeStatus };
-  });
+export function clearCurrentDeviceMobilePlans(): Promise<MobilePlanRuntimeStatus> {
+  return cancelCurrentDevicePlans(true);
 }
 
 export function getMobilePlanRuntimeStatus(): MobilePlanRuntimeStatus {
