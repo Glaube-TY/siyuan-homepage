@@ -26,6 +26,7 @@ export const MAX_MOBILE_QUICK_ACTION_BUTTON_SIZE = 72;
 export const DEFAULT_MOBILE_QUICK_ACTION_EDGE_GAP = 14;
 export const DEFAULT_MOBILE_QUICK_ACTION_BOTTOM_GAP = 18;
 export const DEFAULT_MOBILE_QUICK_ACTION_TOP_GAP = 14;
+export const MOBILE_QUICK_ACTION_LIST_GAP = 10;
 
 export const MOBILE_QUICK_ACTION_DEFINITIONS: MobileQuickActionDefinition[] = [
     {
@@ -194,4 +195,14 @@ export function normalizeMobileQuickActionsPosition(
         side,
         y: Math.round(Math.min(maxY, Math.max(topGap, y))),
     };
+}
+
+export function resolveMobileQuickActionsPlacement(
+    preferredPosition: MobileQuickActionsPosition | undefined,
+    viewport: { viewportHeight: number; buttonSize: number; topGap: number; bottomGap: number },
+) {
+    const position = normalizeMobileQuickActionsPosition(preferredPosition, viewport);
+    const spaceAbove = position.y - viewport.topGap - MOBILE_QUICK_ACTION_LIST_GAP;
+    const spaceBelow = viewport.viewportHeight - position.y - viewport.buttonSize - viewport.bottomGap - MOBILE_QUICK_ACTION_LIST_GAP;
+    return { position, opensDownward: spaceBelow > spaceAbove, listMaxHeight: Math.max(0, spaceAbove, spaceBelow) };
 }

@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { closeOnMobileBack, disposeMobileDialogNavigation, registerMobileDialogNavigation } from "../src/libs/mobileDialogNavigation.ts";
 import { bindMobileThemeTokenGuard, disposeMobileThemeTokenGuard, resolveMobileThemeOverrides } from "../src/libs/mobileThemeTokenGuard.ts";
+import { resolveMobileQuickActionsPlacement } from "../src/homepage/mobileQuickActions/mobileQuickActionsConfig.ts";
 import {
     applyMobileCardBackground,
     applyMobileCardBorder,
@@ -13,6 +14,34 @@ import {
     readMobileCardBackgroundMode,
     readMobileCardSize,
 } from "../src/homepage/mobileHomepage/mobileWidgetAppearance.ts";
+
+test("rotation fits the shortcut launcher and menu without changing the saved portrait position", () => {
+    const preferredPosition = Object.freeze({ side: "right", y: 729 });
+    const options = { buttonSize: 52, topGap: 14, bottomGap: 18 };
+    const portrait = resolveMobileQuickActionsPlacement(preferredPosition, { ...options, viewportHeight: 873 });
+    const landscape = resolveMobileQuickActionsPlacement(preferredPosition, { ...options, viewportHeight: 380 });
+    assert.equal(landscape.position.y, 310);
+    assert.equal(landscape.opensDownward, false);
+    assert.equal(landscape.listMaxHeight, 286);
+    assert.deepEqual(resolveMobileQuickActionsPlacement(preferredPosition, { ...options, viewportHeight: 873 }), portrait);
+    assert.equal(portrait.position.y, 729);
+    const nearTop = resolveMobileQuickActionsPlacement({ side: "left", y: 14 }, { ...options, viewportHeight: 380 });
+    assert.equal(nearTop.opensDownward, true);
+    assert.equal(nearTop.listMaxHeight, 286);
+});
+
+test("mobile notification status ignores WebView notification permission", () => {
+    const source = readFileSync(new URL("../src/features/notification-center/notification-center-device.ts", import.meta.url), "utf8");
+    const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+    const exports = {};
+    for (const permission of ["granted", "denied"]) {
+        runInNewContext(compiled, { exports, require: () => ({}), Notification: { permission } });
+        assert.equal(exports.getMobileNotificationPermissionStatus(true).state, "unknown");
+        assert.equal(exports.getMobileNotificationPermissionStatus(true).label, "无法直接检测（未知）");
+        assert.equal(exports.getMobileNotificationPermissionStatus(false).state, "unavailable");
+        assert.equal(exports.getMobileNotificationPermissionStatus(false).label, "需在手机端确认");
+    }
+});
 
 test("native back consumes one layer and then forwards receiver, arguments and result", () => {
     const host = Object.assign(new EventTarget(), {

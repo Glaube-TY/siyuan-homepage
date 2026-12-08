@@ -2445,10 +2445,7 @@ export default class PluginHomepage extends Plugin {
             props: {
                 actions,
                 buttonSize,
-                position: normalizeMobileQuickActionsPosition(config.mobileQuickActionsPosition, {
-                    viewportHeight: window.innerHeight,
-                    buttonSize,
-                }),
+                position: config.mobileQuickActionsPosition,
                 onPositionChange: (
                     position: MobileQuickActionsPosition,
                     options?: { immediate?: boolean },

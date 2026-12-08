@@ -3,6 +3,7 @@
     import Sortable from "sortablejs";
     import { showMessage } from "siyuan";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
+    import { registerMobileDialogNavigation } from "@/libs/mobileDialogNavigation";
     import MobileQuickActionIcon from "./MobileQuickActionIcon.svelte";
     import MobileNotificationQuickSettingsPage from "@/features/notification-center/components/MobileNotificationQuickSettingsPage.svelte";
     import {
@@ -34,6 +35,8 @@
     let { plugin, close }: Props = $props();
 
     let page = $state<MobileSettingsPage>("main");
+    let settingsRoot = $state<HTMLDivElement | null>(null);
+    const onSubpage = $derived(page !== "main");
     let isLoading = $state(true);
     let isSaving = $state(false);
     let mobileAutoOpenEnabled = $state(false);
@@ -100,6 +103,11 @@
             page = "main";
         }
     }
+
+    $effect(() => {
+        if (!onSubpage || !settingsRoot?.closest(".siyuan-homepage-mobile-overlay-layer")) return;
+        return registerMobileDialogNavigation(goBack, goBack, settingsRoot).unregister;
+    });
 
     async function loadConfig(): Promise<void> {
         if (isSaving || saveQueueBusy) return;
@@ -266,7 +274,7 @@
     });
 </script>
 
-<div class="shp-mobile-quick-settings">
+<div class="shp-mobile-quick-settings" bind:this={settingsRoot}>
     <header class="shp-mobile-quick-settings__header">
         {#if page === "main"}
             <button type="button" class="shp-mobile-quick-settings__icon-button" aria-label="关闭移动端设置" onclick={close}>
@@ -395,6 +403,7 @@
                 </div>
                 <input
                     type="range"
+                    aria-label="主按钮大小"
                     min={MIN_MOBILE_QUICK_ACTION_BUTTON_SIZE}
                     max={MAX_MOBILE_QUICK_ACTION_BUTTON_SIZE}
                     step="1"
@@ -438,6 +447,7 @@
                             <input
                                 type="checkbox"
                                 class="b3-switch fn__flex-center"
+                                aria-label={`显示${definition?.label || item.id}`}
                                 checked={item.enabled}
                                 disabled={isSaving || !configLoadedOnce || isLoading}
                                 onchange={(e) => setActionEnabled(item.id, (e.currentTarget as HTMLInputElement).checked)}
@@ -467,11 +477,11 @@
     }
 
     .shp-mobile-quick-settings__header {
-        height: 52px;
-        padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+        min-height: 56px;
+        padding: max(6px, var(--siyuan-homepage-mobile-safe-area-top, env(safe-area-inset-top))) max(14px, env(safe-area-inset-right)) 6px max(14px, env(safe-area-inset-left));
         border-bottom: 1px solid var(--b3-border-color);
         display: grid;
-        grid-template-columns: 40px minmax(0, 1fr) 56px;
+        grid-template-columns: 44px minmax(0, 1fr) 56px;
         align-items: center;
         gap: 8px;
         flex: 0 0 auto;
@@ -549,6 +559,7 @@
     }
 
     .shp-mobile-quick-settings__retry-btn {
+        min-height: 44px;
         padding: 8px 20px;
         border: 1px solid var(--b3-theme-primary);
         border-radius: 8px;
@@ -678,6 +689,7 @@
 
     .shp-mobile-quick-settings__panel input[type="range"] {
         width: 100%;
+        min-height: 44px;
         accent-color: var(--b3-theme-primary);
     }
 
@@ -690,20 +702,25 @@
     .shp-mobile-quick-settings__action-card {
         min-height: 66px;
         display: grid;
-        grid-template-columns: 18px 40px minmax(0, 1fr) auto;
+        grid-template-columns: 36px 40px minmax(0, 1fr) auto;
         align-items: center;
         gap: 10px;
         padding: 10px;
     }
 
     .shp-mobile-quick-settings__action-drag-handle {
-        width: 18px;
-        color: var(--b3-theme-on-surface-light);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        min-height: 44px;
+        color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
         cursor: grab;
-        font-size: 12px;
+        font-size: 16px;
         letter-spacing: -1px;
         line-height: 1;
         text-align: center;
+        touch-action: none;
         user-select: none;
     }
 

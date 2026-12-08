@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { MobilePlanRuntimeStatus, NotificationCenterSettings } from "../types";
-  import { getNotificationDeviceId, getNotificationDevicePlatform, isMobileNotificationRuntime } from "../notification-center-device";
+  import { getMobileNotificationPermissionStatus, getNotificationDeviceId, getNotificationDevicePlatform, isMobileNotificationRuntime } from "../notification-center-device";
 
   interface Props {
     value: NotificationCenterSettings["mobile"];
@@ -34,6 +34,7 @@
   let planningHorizonFocused = $state(false);
   const mobileRuntime = isMobileNotificationRuntime();
   const platform = getNotificationDevicePlatform();
+  const permissionStatus = getMobileNotificationPermissionStatus(mobileRuntime);
 
   $effect(() => {
     const planningHorizonDays = value.planningHorizonDays;
@@ -92,12 +93,20 @@
       <span class="shp-mobile-notify-platform">{platformLabel(platform)}</span>
     </div>
 
+    <div class="shp-mobile-notify-permission">
+      <div class="shp-mobile-notify-row">
+        <span class="shp-mobile-notify-copy"><strong>系统通知权限</strong></span>
+        <span class="shp-mobile-notify-permission-label" data-state={permissionStatus.state}>{permissionStatus.label}</span>
+      </div>
+      <p class="shp-mobile-notify-hint">{permissionStatus.guidance}</p>
+    </div>
+
     <label class="shp-mobile-notify-field-row">
       <span class="shp-mobile-notify-copy">
         <strong>通知持续方式</strong>
         <small>控制移动系统通知是否持续显示</small>
       </span>
-      <select class="b3-text-field shp-mobile-notify-field" value={value.timeoutType} {disabled} onchange={(event) => patch({ timeoutType: event.currentTarget.value as "default" | "never" }, true)}>
+      <select class="shp-mobile-notify-field" value={value.timeoutType} {disabled} onchange={(event) => patch({ timeoutType: event.currentTarget.value as "default" | "never" }, true)}>
         <option value="default">默认</option>
         <option value="never">持续</option>
       </select>
@@ -110,7 +119,7 @@
       </span>
       <input
         type="number"
-        class="b3-text-field shp-mobile-notify-field"
+        class="shp-mobile-notify-field"
         min="1"
         max="90"
         step="1"
@@ -148,10 +157,10 @@
     <p class="shp-mobile-notify-hint">移动通知需要在手机端至少打开一次思源。固定通知可在思源关闭后触发；动态摘要需要思源在通知时间附近运行。</p>
 
     <div class="shp-mobile-notify-actions">
-      <button type="button" class="b3-button b3-button--text shp-mobile-notify-action shp-mobile-notify-action--test" disabled={disabled || !value.enabled || !mobileRuntime} onclick={onTest}>测试通知</button>
+      <button type="button" class="shp-mobile-notify-action shp-mobile-notify-action--test" disabled={disabled || !value.enabled || !mobileRuntime} onclick={onTest}>测试通知</button>
       <div class="shp-mobile-notify-action-pair">
-        <button type="button" class="b3-button b3-button--text shp-mobile-notify-action" disabled={disabled || planActionsDisabled || !mobileRuntime} onclick={onReconcile}>重新生成计划</button>
-        <button type="button" class="b3-button b3-button--cancel shp-mobile-notify-action" disabled={disabled || planActionsDisabled || !mobileRuntime} onclick={onClear}>清理计划</button>
+        <button type="button" class="shp-mobile-notify-action shp-mobile-notify-action--secondary" disabled={disabled || planActionsDisabled || !mobileRuntime} onclick={onReconcile}>重新生成计划</button>
+        <button type="button" class="shp-mobile-notify-action shp-mobile-notify-action--danger" disabled={disabled || planActionsDisabled || !mobileRuntime} onclick={onClear}>清理计划</button>
       </div>
     </div>
   </section>
@@ -220,7 +229,7 @@
 
   .shp-mobile-notify-copy small,
   .shp-mobile-notify-hint {
-    color: var(--b3-theme-on-surface-light);
+    color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
     font-size: 12px;
     line-height: 1.45;
   }
@@ -229,6 +238,21 @@
     color: var(--b3-theme-on-surface);
     font-size: 13px;
     white-space: nowrap;
+  }
+
+  .shp-mobile-notify-permission {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .shp-mobile-notify-permission-label {
+    padding: 4px 8px;
+    border: 1px solid var(--b3-border-color);
+    border-radius: 999px;
+    background: var(--b3-theme-background);
+    color: var(--b3-theme-on-background);
+    font-size: 12px;
   }
 
   .shp-mobile-notify-field-row {
@@ -243,7 +267,18 @@
     max-width: 100%;
     min-width: 0;
     min-height: 44px;
+    padding: 0 12px;
     box-sizing: border-box;
+    border: 1px solid var(--b3-border-color);
+    border-radius: 8px;
+    background: var(--b3-theme-background);
+    color: var(--b3-theme-on-background);
+    font-family: inherit;
+    font-size: 16px;
+  }
+
+  .shp-mobile-notify-field:focus {
+    border-color: var(--b3-theme-primary);
   }
 
   .shp-mobile-notify-summary {
@@ -307,14 +342,42 @@
     gap: 8px;
   }
 
-  .shp-mobile-notify-action,
-  .shp-mobile-notify-action--test {
+  .shp-mobile-notify-action {
     min-width: 0;
     min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .shp-mobile-notify-action:disabled {
+    cursor: default;
+    opacity: 0.48;
   }
 
   .shp-mobile-notify-action--test {
     width: 100%;
+    border-color: var(--b3-theme-primary);
+    background: var(--b3-theme-primary);
+    color: var(--b3-theme-on-primary);
+  }
+
+  .shp-mobile-notify-action--secondary {
+    border-color: var(--b3-border-color);
+    background: var(--b3-theme-background);
+    color: var(--b3-theme-on-background);
+  }
+
+  .shp-mobile-notify-action--danger {
+    border-color: color-mix(in srgb, var(--b3-theme-error) 42%, var(--b3-border-color));
+    background: color-mix(in srgb, var(--b3-theme-error) 6%, var(--b3-theme-background));
+    color: var(--b3-theme-error);
   }
 
   .shp-mobile-notify-action-pair {

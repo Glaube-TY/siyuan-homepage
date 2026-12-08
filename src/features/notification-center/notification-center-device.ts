@@ -65,6 +65,22 @@ export function isMobileNotificationRuntime(): boolean {
   return isInMobileApp();
 }
 
+export function getMobileNotificationPermissionStatus(mobileRuntime: boolean): {
+  state: "unknown" | "unavailable";
+  label: string;
+  guidance: string;
+} {
+  return mobileRuntime ? {
+    state: "unknown",
+    label: "无法直接检测（未知）",
+    guidance: "系统未向插件提供通知权限状态。请在手机系统设置中允许思源笔记发送通知和后台运行，再用下方的「测试通知」确认。",
+  } : {
+    state: "unavailable",
+    label: "需在手机端确认",
+    guidance: "请在手机端思源查看并测试系统通知。",
+  };
+}
+
 export type DesktopNotificationPermission = "unsupported" | "default" | "granted" | "denied";
 
 export function getDesktopNotificationPermission(): DesktopNotificationPermission {
