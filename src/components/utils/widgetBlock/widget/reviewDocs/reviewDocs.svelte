@@ -1018,10 +1018,15 @@
         .review-docs-header.mobile-titlebar {
             flex-direction: row;
             align-items: center;
+            justify-content: flex-start;
             gap: 4px;
+            width: 100%;
+            min-width: 0;
         }
 
-        .review-docs-header :global(.hp-widget-title) {
+        .review-docs-header.mobile-titlebar > :global(.hp-widget-title.compact[data-widget-part="header"]) {
+            flex: 1 1 0 !important;
+            width: auto !important;
             min-width: 0;
         }
 

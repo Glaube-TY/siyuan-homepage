@@ -339,10 +339,11 @@
     .mobile-notes .quick-notes-content-container .notes-grid .note-card {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 44px 44px;
+        align-items: start;
         gap: 4px;
 
         .note-content {
-            grid-area: 2 / 1 / 3 / -1;
+            grid-area: 1 / 1;
             min-width: 0;
 
             &::before {
