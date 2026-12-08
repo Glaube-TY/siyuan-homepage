@@ -47,22 +47,25 @@
     </header>
 
     <div class="mobile-widget-sheet-body mobile-section-manager-body">
-        <p class="mobile-section-manager-help">分区名称、顺序和内容都由你决定。组件分类只用于添加组件时筛选。</p>
+        <p class="mobile-section-manager-help">点分区名称可重命名。</p>
         <div class="mobile-section-list">
             {#each sections as section, index (section.id)}
                 <article class="mobile-section-row">
                     <label>
-                        <span class="sr-only">分区名称</span>
-                        <input
-                            type="text"
-                            value={section.name}
-                            maxlength="30"
-                            disabled={busySectionId === section.id}
-                            onblur={(event) => rename(section, event)}
-                            onkeydown={(event) => {
-                                if (event.key === "Enter") (event.currentTarget as HTMLInputElement).blur();
-                            }}
-                        />
+                        <span class="mobile-section-name">
+                            <input
+                                type="text"
+                                aria-label="分区名称"
+                                value={section.name}
+                                maxlength="30"
+                                disabled={busySectionId === section.id}
+                                onblur={(event) => rename(section, event)}
+                                onkeydown={(event) => {
+                                    if (event.key === "Enter") (event.currentTarget as HTMLInputElement).blur();
+                                }}
+                            />
+                            <SiyuanIcon name="edit" size={15} />
+                        </span>
                         <small>{section.widgetIds.length} 个组件</small>
                     </label>
                     <div class="mobile-section-row-actions">

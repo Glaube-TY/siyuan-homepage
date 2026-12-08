@@ -25,7 +25,7 @@
         </button>
     </header>
     <div class="mobile-widget-sheet-body mobile-section-switcher-body">
-        <div class="mobile-section-switcher-list" role="list">
+        <div class="mobile-section-switcher-list">
             {#each sections as section (section.id)}
                 <button
                     type="button"

@@ -56,7 +56,7 @@
 
     <div class="mobile-add-search">
         <SiyuanIcon name="search" size={16} />
-        <input bind:value={searchText} type="search" placeholder="搜索组件" />
+        <input bind:value={searchText} type="search" aria-label="搜索组件" placeholder="搜索组件" />
     </div>
 
     <div class="mobile-add-category-tabs" role="tablist" aria-label="组件分类">
@@ -77,7 +77,6 @@
                 <button type="button" class="mobile-add-widget-card" onclick={() => onSelect(item.type)}>
                     <strong>{item.label}{#if item.requiresAdvanced}<PremiumMark />{/if}</strong>
                     <span>{item.description}</span>
-                    <small>{item.type}</small>
                 </button>
             {:else}
                 <div class="mobile-add-empty">没有匹配的组件</div>

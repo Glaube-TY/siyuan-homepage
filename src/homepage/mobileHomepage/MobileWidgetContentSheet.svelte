@@ -27,6 +27,8 @@
         plugin: any;
         currentBlockId: string;
         initialContentType?: string;
+        directEdit: boolean;
+        busy: boolean;
         onClose: () => void;
         onConfirm: (contentTypeJson: string) => void | Promise<void>;
         deviceViewContext: DeviceViewContext;
@@ -36,6 +38,8 @@
         plugin,
         currentBlockId,
         initialContentType = "",
+        directEdit,
+        busy,
         onClose,
         onConfirm,
         deviceViewContext,
@@ -97,21 +101,22 @@
         view = "settings";
     }
 
-    function goBack(): void {
-        if (["music-cloud", "favorites-manager", "countdown-center", "review-notify", "focus-notify"].includes(view)) {
+    export function requestBack(): boolean {
+        if (busy) return true;
+        if (view === "categories" || (view === "settings" && directEdit)) onClose();
+        else if (view === "settings") {
+            selectedContentType = "";
+            view = "widgets";
+        } else if (view === "widgets") view = "categories";
+        else {
             subpageRevision += 1;
             view = "settings";
-            return;
         }
-        if (view === "settings") {
-            view = "widgets";
-            return;
-        }
-        if (view === "widgets") {
-            view = "categories";
-            return;
-        }
-        onClose();
+        return true;
+    }
+
+    function closeSheet(): void {
+        if (!busy) onClose();
     }
 
     onMount(() => {
@@ -126,11 +131,11 @@
     });
 </script>
 
-<button class="mobile-widget-sheet-backdrop" type="button" aria-label="关闭内容设置" onclick={onClose}></button>
+<button class="mobile-widget-sheet-backdrop" type="button" aria-label="关闭内容设置" disabled={busy} onclick={closeSheet}></button>
 <div class="mobile-widget-sheet mobile-widget-content-sheet" role="dialog" aria-modal="true" aria-label="组件内容设置">
     <header class="mobile-widget-sheet-header">
-        {#if view !== "categories"}
-            <button class="mobile-widget-sheet-back" type="button" aria-label="返回上一级" onclick={goBack}>
+        {#if view !== "categories" && !(view === "settings" && directEdit)}
+            <button class="mobile-widget-sheet-back" type="button" aria-label="返回上一级" disabled={busy} onclick={requestBack}>
                 <SiyuanIcon name="previous" size={16} />
             </button>
         {/if}
@@ -138,7 +143,7 @@
             <h3>{title}{#if isPremiumWidgetType(selectedContentType)}<PremiumMark />{/if}</h3>
             <WidgetCatalogScope surface={deviceViewContext.surface} />
         </div>
-        <button class="mobile-widget-sheet-close" type="button" aria-label="关闭" onclick={onClose}>
+        <button class="mobile-widget-sheet-close" type="button" aria-label="关闭" disabled={busy} onclick={closeSheet}>
             <SiyuanIcon name="cancel" size={16} />
         </button>
     </header>
@@ -169,7 +174,7 @@
                         {plugin}
                         {currentBlockId}
                         widgetType={selectedContentType}
-                        onClose={onClose}
+                        onClose={closeSheet}
                         onConfirm={onConfirm}
                         onOpenSubpage={(subpage) => (view = subpage)}
                         {subpageRevision}
@@ -178,23 +183,23 @@
                 </div>
                 {#if view === "music-cloud"}
                     <div class="mobile-widget-content-panel mobile-widget-content-subpage">
-                        <MusicCloudConnectionDialog {plugin} onClose={goBack} />
+                        <MusicCloudConnectionDialog {plugin} onClose={requestBack} />
                     </div>
                 {:else if view === "favorites-manager"}
                     <div class="mobile-widget-content-panel mobile-widget-content-subpage">
-                        <FavoritesManagerDialog {plugin} mobile={true} onClose={goBack} />
+                        <FavoritesManagerDialog {plugin} mobile={true} onClose={requestBack} />
                     </div>
                 {:else if view === "countdown-center"}
                     <div class="mobile-widget-content-panel mobile-widget-content-subpage">
-                        <CountdownCenterDialog {plugin} mobile={true} initialTab="overview" onClose={goBack} />
+                        <CountdownCenterDialog {plugin} mobile={true} initialTab="overview" onClose={requestBack} />
                     </div>
                 {:else if view === "review-notify"}
                     <div class="mobile-widget-content-panel mobile-widget-content-subpage">
-                        <ReviewNotifySettingsDialog {advancedEnabled} onClose={goBack} />
+                        <ReviewNotifySettingsDialog {advancedEnabled} onClose={requestBack} />
                     </div>
                 {:else if view === "focus-notify"}
                     <div class="mobile-widget-content-panel mobile-widget-content-subpage">
-                        <FocusNotifySettingsDialog {advancedEnabled} onClose={goBack} />
+                        <FocusNotifySettingsDialog {advancedEnabled} onClose={requestBack} />
                     </div>
                 {/if}
             {/key}

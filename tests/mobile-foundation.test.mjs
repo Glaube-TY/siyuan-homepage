@@ -5,7 +5,14 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { disposeMobileDialogNavigation, registerMobileDialogNavigation } from "../src/libs/mobileDialogNavigation.ts";
 import { bindMobileThemeTokenGuard, disposeMobileThemeTokenGuard, resolveMobileThemeOverrides } from "../src/libs/mobileThemeTokenGuard.ts";
-import { applyMobileCardBackground, applyMobileCardBorder, isLegacyMobileCardBackground, markLegacyMobileCardBackground } from "../src/homepage/mobileHomepage/mobileWidgetAppearance.ts";
+import {
+    applyMobileCardBackground,
+    applyMobileCardBorder,
+    isLegacyMobileCardBackground,
+    markLegacyMobileCardBackground,
+    readMobileCardBackgroundMode,
+    readMobileCardSize,
+} from "../src/homepage/mobileHomepage/mobileWidgetAppearance.ts";
 
 test("native back consumes one layer and then forwards receiver, arguments and result", () => {
     const host = Object.assign(new EventTarget(), {
@@ -140,6 +147,114 @@ test("theme guard batches refresh and disconnects after its last host", () => {
     }
 });
 
+test("mobile card size uses the actual grid spans, including tall and full-width cards", () => {
+    const read = (gridColumn, gridRow) => readMobileCardSize({ gridColumn, gridRow });
+    assert.equal(read("", ""), 11);
+    assert.equal(read("span 2", "auto"), 12);
+    assert.equal(read("auto", "span 2 / auto"), 21);
+    assert.equal(read("span 2", "span 2"), 22);
+    assert.equal(read("auto / span 2", "span 3"), 32);
+    assert.equal(read("span 2 / auto", "span 4"), 42);
+    assert.equal(read("span 9", "span 2"), 11);
+});
+
+function readMobileSheetFunctions(file, names) {
+    const view = readFileSync(new URL(`../src/homepage/mobileHomepage/${file}.svelte`, import.meta.url), "utf8");
+    const script = view.match(/<script lang="ts">([\s\S]+?)<\/script>/)?.[1];
+    assert.ok(script);
+    const tree = ts.createSourceFile(file + ".ts", script, ts.ScriptTarget.Latest, true);
+    const statements = tree.statements
+        .filter((node) => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
+        .map((node) => node.getText(tree).replace(/^export\s+/, ""));
+    assert.equal(statements.length, names.length);
+    return ts.transpile(statements.join("\n"), { target: ts.ScriptTarget.ES2022 });
+}
+
+test("custom mode exposes a draft without a write; explicit changes and theme reset preserve borders", async () => {
+    const legacy = "rgba(255, 255, 255, 0.72)";
+    const inline = new Map();
+    const blockElement = {
+        dataset: { mobileBgMode: "legacy-default" },
+        style: {
+            backgroundColor: legacy,
+            borderColor: "#223344",
+            getPropertyValue: (name) => inline.get(name) ?? "",
+            getPropertyPriority: () => "",
+            setProperty(name, value) {
+                if (name === "background-color") this.backgroundColor = value;
+                else inline.set(name, value);
+            },
+            removeProperty: (name) => inline.delete(name),
+        },
+    };
+    let allowSave = true;
+    const submissions = [];
+    const code = readMobileSheetFunctions("MobileWidgetStyleSheet", ["commitBackground", "selectBackgroundMode"]);
+    const page = runInNewContext(
+        `let backgroundMode = readMobileCardBackgroundMode(blockElement), styleSaving = false;
+        ${code}
+        ({ mode: () => backgroundMode, selectBackgroundMode, commitBackground });`,
+        { blockElement, readMobileCardBackgroundMode, applyMobileCardBackground, onStyleChanged: () => {
+            submissions.push(blockElement.style.backgroundColor);
+            return allowSave;
+        } },
+    );
+    assert.equal(page.mode(), "theme");
+    await page.selectBackgroundMode("theme");
+    await page.selectBackgroundMode("custom");
+    assert.equal(page.mode(), "custom");
+    assert.equal(submissions.length, 0);
+    assert.equal(blockElement.style.backgroundColor, legacy);
+    assert.equal(blockElement.dataset.mobileBgMode, "legacy-default");
+
+    await page.commitBackground(legacy);
+    assert.equal(readMobileCardBackgroundMode(blockElement), "custom");
+    assert.equal(inline.get("--hp-mobile-custom-card-background"), "1");
+    allowSave = false;
+    await page.selectBackgroundMode("theme");
+    assert.equal(page.mode(), "custom");
+    assert.equal(blockElement.style.backgroundColor, legacy);
+    assert.equal(inline.get("--hp-mobile-custom-card-background"), "1");
+    allowSave = true;
+    await page.selectBackgroundMode("theme");
+    assert.equal(page.mode(), "theme");
+    assert.equal(readMobileCardBackgroundMode(blockElement), "theme");
+    assert.equal(blockElement.style.backgroundColor, "");
+    assert.equal(inline.size, 0);
+    assert.equal(blockElement.style.borderColor, "#223344");
+    assert.deepEqual(submissions, [legacy, "", ""]);
+});
+
+test("content sheet back climbs each subpage and exits existing settings directly", () => {
+    const source = readMobileSheetFunctions("MobileWidgetContentSheet", ["requestBack"]);
+    const createPage = (view, directEdit, busy = false) => runInNewContext(
+        `let subpageRevision = 0, closed = 0, selectedContentType = "favorites";
+        function onClose() { closed++; }
+        ${source}
+        ({ requestBack, state: () => [view, subpageRevision, closed, selectedContentType] });`,
+        { view, directEdit, busy },
+    );
+    for (const subpage of ["music-cloud", "favorites-manager", "countdown-center", "review-notify", "focus-notify"]) {
+        const page = createPage(subpage, true);
+        assert.equal(page.requestBack(), true);
+        assert.deepEqual(Array.from(page.state()), ["settings", 1, 0, "favorites"]);
+        page.requestBack();
+        assert.equal(page.state()[2], 1);
+    }
+    const addPage = createPage("settings", false);
+    for (const next of ["widgets", "categories"]) {
+        addPage.requestBack();
+        assert.equal(addPage.state()[0], next);
+        assert.equal(addPage.state()[2], 0);
+        assert.equal(addPage.state()[3], "");
+    }
+    addPage.requestBack();
+    assert.equal(addPage.state()[2], 1);
+    const saving = createPage("favorites-manager", true, true);
+    assert.equal(saving.requestBack(), true);
+    assert.deepEqual(Array.from(saving.state()), ["favorites-manager", 0, 0, "favorites"]);
+});
+
 test("legacy styling remains render-only; border changes preserve an explicit or historical background", () => {
     const white = "rgba(255, 255, 255, 0.72)";
     assert.equal(isLegacyMobileCardBackground("rgba(255,255,255,0.72) "), true);
@@ -150,6 +265,7 @@ test("legacy styling remains render-only; border changes preserve an explicit or
     const block = { dataset: {}, style: {
         backgroundColor: white,
         getPropertyValue: (name) => inline.get(name) ?? "",
+        getPropertyPriority: () => "",
         setProperty: (name, value) => inline.set(name, value),
         removeProperty: (name) => inline.delete(name),
     }};
@@ -161,6 +277,7 @@ test("legacy styling remains render-only; border changes preserve an explicit or
     applyMobileCardBackground(block, white);
     markLegacyMobileCardBackground(block);
     assert.equal(block.dataset.mobileBgMode, undefined);
+    assert.equal(readMobileCardBackgroundMode(block), "custom");
 });
 
 const componentFile = new URL("../src/components/utils/widgetBlock/widget/visualChart/visualChart.svelte", import.meta.url);

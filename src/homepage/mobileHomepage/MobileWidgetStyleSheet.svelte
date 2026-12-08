@@ -3,7 +3,13 @@
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import { setBlockSize } from "../../components/utils/widgetBlock/utils/block-size-handler";
     import { getMobileWidgetLabel } from "./mobile-widget-categories";
-    import { applyMobileCardBackground, applyMobileCardBorder } from "./mobileWidgetAppearance";
+    import {
+        applyMobileCardBackground,
+        applyMobileCardBorder,
+        readMobileCardBackgroundMode,
+        readMobileCardSize,
+        type MobileCardBackgroundMode,
+    } from "./mobileWidgetAppearance";
     import type { MobileHomepageSection } from "./mobileSectionLayout";
 
     interface Props {
@@ -33,7 +39,9 @@
     let borderEnabled = $state(true);
     let borderColor = $state("#e5e7eb");
     let borderWidth = $state(1);
-    let sizeSaving = $state(false);
+    let selectedSize = $state(11);
+    let backgroundMode = $state<MobileCardBackgroundMode>("theme");
+    let styleSaving = $state(false);
 
     const sizeOptions = [
         { label: "小卡片", detail: "1x1", value: 11, cells: [0] },
@@ -65,29 +73,64 @@
         return `#${toPair(r)}${toPair(g)}${toPair(b)}`;
     }
 
-    async function commitBackground(): Promise<void> {
-        applyMobileCardBackground(blockElement, hexToRgba(backgroundColor, backgroundOpacity));
-        await onStyleChanged();
+    async function commitBackground(color: string | null): Promise<boolean> {
+        if (styleSaving) return false;
+        styleSaving = true;
+        const restoreBackground = applyMobileCardBackground(blockElement, color);
+        try {
+            if (await onStyleChanged()) return true;
+            restoreBackground();
+            return false;
+        } finally {
+            styleSaving = false;
+        }
+    }
+
+    async function selectBackgroundMode(mode: MobileCardBackgroundMode): Promise<void> {
+        if (mode === backgroundMode || styleSaving) return;
+        if (mode === "theme" && !(await commitBackground(null))) return;
+        backgroundMode = mode;
+    }
+
+    function commitCustomBackground(): void {
+        void commitBackground(hexToRgba(backgroundColor, backgroundOpacity));
     }
 
     async function commitBorder(): Promise<void> {
-        applyMobileCardBorder(blockElement, borderColor, borderEnabled ? borderWidth : 0);
-        await onStyleChanged();
+        if (styleSaving) return;
+        styleSaving = true;
+        try {
+            applyMobileCardBorder(blockElement, borderColor, borderEnabled ? borderWidth : 0);
+            await onStyleChanged();
+        } finally {
+            styleSaving = false;
+        }
     }
 
     async function applySize(size: number): Promise<void> {
-        if (sizeSaving) return;
-        sizeSaving = true;
+        if (styleSaving || size === selectedSize) return;
+        styleSaving = true;
+        const { style } = blockElement;
+        const { gridColumn, gridRow, aspectRatio } = style;
+        const previousSize = selectedSize;
+        selectedSize = size;
         try {
-            await setBlockSize(blockElement, size, 2);
-            if (await onStyleChanged()) onClose();
+            await setBlockSize(blockElement, size, Math.max(2, Math.floor(size / 10)));
+            if (!(await onStyleChanged())) {
+                style.gridColumn = gridColumn;
+                style.gridRow = gridRow;
+                style.aspectRatio = aspectRatio;
+                selectedSize = previousSize;
+            }
         } finally {
-            sizeSaving = false;
+            styleSaving = false;
         }
     }
 
     onMount(() => {
         const computed = window.getComputedStyle(blockElement);
+        backgroundMode = readMobileCardBackgroundMode(blockElement);
+        selectedSize = readMobileCardSize(blockElement.style);
         const storedBackground = blockElement.style.backgroundColor || computed.backgroundColor;
         const bgHex = toHex(storedBackground);
         if (bgHex) backgroundColor = bgHex;
@@ -108,14 +151,14 @@
     });
 </script>
 
-<button class="mobile-widget-sheet-backdrop" type="button" aria-label="关闭样式设置" onclick={onClose}></button>
+<button class="mobile-widget-sheet-backdrop" type="button" aria-label="关闭样式设置" disabled={styleSaving} onclick={onClose}></button>
 <div class="mobile-widget-sheet mobile-widget-style-sheet" role="dialog" aria-modal="true" aria-label="组件样式设置">
     <header class="mobile-widget-sheet-header">
         <div>
             <div class="mobile-widget-sheet-eyebrow">样式设置</div>
             <h3>{getMobileWidgetLabel(widgetType)}</h3>
         </div>
-        <button class="mobile-widget-sheet-close" type="button" aria-label="关闭" onclick={onClose}>
+        <button class="mobile-widget-sheet-close" type="button" aria-label="关闭" disabled={styleSaving} onclick={onClose}>
             <SiyuanIcon name="cancel" size={16} />
         </button>
     </header>
@@ -125,7 +168,7 @@
             <h4>主页分区</h4>
             <label class="mobile-field-row mobile-field-row-wide">
                 <span>显示位置</span>
-                <select value={sectionId} onchange={(event) => void onSectionChanged(
+                <select value={sectionId} disabled={styleSaving} onchange={(event) => void onSectionChanged(
                     (event.currentTarget as HTMLSelectElement).value,
                 )}>
                     {#each sections as section}
@@ -139,7 +182,17 @@
             <h4>卡片尺寸</h4>
             <div class="mobile-size-grid">
                 {#each sizeOptions as option}
-                    <button type="button" class="mobile-size-option" disabled={sizeSaving} onclick={() => applySize(option.value)}>
+                    <button
+                        type="button"
+                        class="mobile-size-option"
+                        class:active={selectedSize === option.value}
+                        aria-pressed={selectedSize === option.value}
+                        disabled={styleSaving}
+                        onclick={() => applySize(option.value)}
+                    >
+                        {#if selectedSize === option.value}
+                            <SiyuanIcon className="mobile-size-selected" name="check" size={16} />
+                        {/if}
                         <span class="mobile-size-preview" aria-hidden="true">
                             {#each [0, 1, 2, 3, 4, 5, 6, 7] as cell}
                                 <span class:active={option.cells.includes(cell)}></span>
@@ -154,22 +207,34 @@
 
         <section class="mobile-style-section">
             <h4>背景</h4>
-            <label class="mobile-field-row">
-                <span>颜色</span>
-                <input type="color" bind:value={backgroundColor} onchange={() => void commitBackground()} />
-            </label>
-            <label class="mobile-field-row">
-                <span>透明度</span>
-                <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.01"
-                    bind:value={backgroundOpacity}
-                    onchange={() => void commitBackground()}
-                />
-                <em>{Math.round(backgroundOpacity * 100)}%</em>
-            </label>
+            <div class="mobile-background-mode" role="group" aria-label="卡片背景">
+                <button type="button" aria-pressed={backgroundMode === "theme"} disabled={styleSaving} onclick={() => selectBackgroundMode("theme")}>
+                    跟随主题
+                </button>
+                <button type="button" aria-pressed={backgroundMode === "custom"} disabled={styleSaving} onclick={() => selectBackgroundMode("custom")}>
+                    自定义颜色
+                </button>
+            </div>
+            {#if backgroundMode === "custom"}
+                <label class="mobile-field-row">
+                    <span>颜色</span>
+                    <input type="color" aria-label="背景颜色" bind:value={backgroundColor} disabled={styleSaving} onchange={commitCustomBackground} />
+                    <em>{backgroundColor.toUpperCase()}</em>
+                </label>
+                <label class="mobile-field-row">
+                    <span>透明度</span>
+                    <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        bind:value={backgroundOpacity}
+                        disabled={styleSaving}
+                        onchange={commitCustomBackground}
+                    />
+                    <em>{Math.round(backgroundOpacity * 100)}%</em>
+                </label>
+            {/if}
         </section>
 
         <section class="mobile-style-section">
@@ -180,16 +245,17 @@
                     type="checkbox"
                     class="b3-switch fn__flex-center"
                     bind:checked={borderEnabled}
+                    disabled={styleSaving}
                     onchange={() => void commitBorder()}
                 />
             </label>
             <label class="mobile-field-row">
                 <span>颜色</span>
-                <input type="color" bind:value={borderColor} onchange={() => void commitBorder()} />
+                <input type="color" aria-label="边框颜色" bind:value={borderColor} disabled={styleSaving} onchange={() => void commitBorder()} />
             </label>
             <label class="mobile-field-row">
                 <span>粗细</span>
-                <select bind:value={borderWidth} onchange={() => void commitBorder()}>
+                <select bind:value={borderWidth} disabled={styleSaving} onchange={() => void commitBorder()}>
                     {#each [0, 1, 2, 3, 4] as width}
                         <option value={width}>{width}px</option>
                     {/each}
@@ -200,7 +266,7 @@
         <section class="mobile-style-section mobile-danger-section">
             <h4>危险操作</h4>
             <p>从移动端主页移除此组件。</p>
-            <button type="button" class="mobile-danger-button" onclick={onDelete}>
+            <button type="button" class="mobile-danger-button" disabled={styleSaving} onclick={onDelete}>
                 <SiyuanIcon name="delete" size={16} />
                 <span>删除组件</span>
             </button>

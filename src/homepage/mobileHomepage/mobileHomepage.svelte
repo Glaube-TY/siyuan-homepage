@@ -83,6 +83,7 @@
     let widgetEventsBound = false;
 
     let mobileHomepageWidgetContainer: HTMLElement | null = $state(null);
+    let mobileSectionBar: HTMLElement | undefined = $state();
     let editMode = $state(false);
     let layoutSaving = $state(false);
     let activeSectionId = $state(DEFAULT_MOBILE_SECTION_ID);
@@ -95,6 +96,7 @@
     let sectionSwitcherOpen = $state(false);
     let menuSheetOpen = $state(false);
     let contentSheet: ContentSheetState | null = $state(null);
+    let contentSheetView: ReturnType<typeof MobileWidgetContentSheet> | undefined = $state();
     let styleSheetBlock: HTMLElement | null = $state(null);
     let deleteSheetBlock: HTMLElement | null = $state(null);
     let totalWidgetCount = $state(0);
@@ -581,8 +583,9 @@
         if (layoutSaving) return;
         if (deleteSheetBlock) deleteSheetBlock = null;
         else if (styleSheetBlock) styleSheetBlock = null;
-        else if (contentSheet) contentSheet = null;
-        else if (sectionSheetOpen) sectionSheetOpen = false;
+        else if (contentSheet) {
+            if (!contentSheetView?.requestBack()) contentSheet = null;
+        } else if (sectionSheetOpen) sectionSheetOpen = false;
         else if (addSheetOpen) addSheetOpen = false;
         else if (actionSheetOpen) closeSelectedActionSheet();
         else if (sectionSwitcherOpen) sectionSwitcherOpen = false;
@@ -737,7 +740,6 @@
 
     async function beginLayoutEdit(): Promise<void> {
         menuSheetOpen = false;
-        activeSectionId = MOBILE_ALL_SECTION_ID;
         await toggleEditMode();
     }
 
@@ -790,8 +792,16 @@
     }
 
     async function handleContentConfirm(contentTypeJson: string): Promise<void> {
-        if (!contentSheet) return;
-        const sheet = contentSheet;
+        if (!contentSheet || layoutSaving) return;
+        layoutSaving = true;
+        try {
+            await saveContentSheet(contentSheet, contentTypeJson);
+        } finally {
+            layoutSaving = false;
+        }
+    }
+
+    async function saveContentSheet(sheet: ContentSheetState, contentTypeJson: string): Promise<void> {
         let block = mobileHomepageWidgetContainer?.querySelector(`#${CSS.escape(sheet.blockId)}`) as HTMLElement | null;
         let createdConfig = false;
         let targetSectionId: string | undefined;
@@ -1013,6 +1023,22 @@
         updateSortableState();
     });
 
+    $effect(() => {
+        const sectionId = activeSectionId;
+        const bar = mobileSectionBar;
+        if (!bar || bar.scrollWidth <= bar.clientWidth) return;
+        const current = bar.querySelector<HTMLButtonElement>(`[data-section-id="${CSS.escape(sectionId)}"]`);
+        if (!current) return;
+        const rail = bar.getBoundingClientRect();
+        const item = current.getBoundingClientRect();
+        if (Math.abs(item.left + item.width / 2 - rail.left - rail.width / 2) < 1) return;
+        current.scrollIntoView({
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+            inline: "center",
+            block: "nearest",
+        });
+    });
+
     // 编辑中或保存中收到外部 storage changed 时只标记 pending；
     // 用户退出编辑且保存完成（editMode/layoutSaving 均为 false）后自动恢复最新 storage。
     $effect(() => {
@@ -1028,6 +1054,7 @@
     class="mobile-homepage"
     bind:this={mobileHomepageRootElement}
     class:mobile-homepage--editing={editMode}
+    class:mobile-homepage--sorting={editMode && activeSectionId === MOBILE_ALL_SECTION_ID}
     class:mobile-homepage--preview={previewMode}
 >
     {#if advanced}
@@ -1067,6 +1094,37 @@
             {/if}
         </header>
 
+        <nav class="mobile-homepage-section-bar" aria-label="主页分区" bind:this={mobileSectionBar}>
+            {#each sections as section (section.id)}
+                <button
+                    type="button"
+                    title={section.name}
+                    data-section-id={section.id}
+                    aria-current={activeSectionId === section.id ? "page" : undefined}
+                    disabled={layoutSaving}
+                    onclick={() => selectSection(section.id)}
+                ><span>{section.name}</span></button>
+            {/each}
+            <button
+                type="button"
+                data-section-id={MOBILE_ALL_SECTION_ID}
+                aria-current={activeSectionId === MOBILE_ALL_SECTION_ID ? "page" : undefined}
+                disabled={layoutSaving}
+                onclick={() => selectSection(MOBILE_ALL_SECTION_ID)}
+            ><span>全部</span></button>
+        </nav>
+
+        {#if editMode}
+            <div class="mobile-homepage-edit-banner">
+                {#if activeSectionId === MOBILE_ALL_SECTION_ID}
+                    <span>按住组件右上角手柄拖拽调整顺序</span>
+                {:else}
+                    <span>点 ⋯ 编辑组件，切到「全部」排序</span>
+                    <button type="button" disabled={layoutSaving} onclick={() => selectSection(MOBILE_ALL_SECTION_ID)}>去排序</button>
+                {/if}
+            </div>
+        {/if}
+
         <main class="mobile-homepage-scroll">
             <div class="mobile-homepage-widget" bind:this={mobileHomepageWidgetContainer}></div>
             {#if layoutRestoreStatus === "loading"}
@@ -1083,15 +1141,19 @@
                         onclick={() => void (lastRestoreConfirmedEmptyLayout ? runExternalStorageRefresh() : initMobileHomepageLayout())}
                     >重新加载</button>
                 </div>
-            {:else if totalWidgetCount === 0}
-                <div class="mobile-homepage-empty">
-                    <strong>还没有移动端组件</strong>
-                    <span>点击右上角更多菜单，选择“添加组件”。</span>
-                </div>
             {:else if visibleWidgetCount === 0}
                 <div class="mobile-homepage-empty">
-                    <strong>这个分区还没有组件</strong>
-                    <span>添加新组件，或在组件设置中调整所属分区。</span>
+                    <strong>{totalWidgetCount === 0 ? "还没有移动端组件" : "这个分区还没有组件"}</strong>
+                    <span>添加组件后，即可在此查看。</span>
+                    <div class="mobile-homepage-empty-actions">
+                        <button type="button" class="mobile-homepage-add-button" disabled={layoutSaving} onclick={openAddSheet}>
+                            <SiyuanIcon name="create" size={16} />
+                            添加组件
+                        </button>
+                        {#if totalWidgetCount > 0}
+                            <button type="button" disabled={layoutSaving} onclick={openSectionManager}>管理分区</button>
+                        {/if}
+                    </div>
                 </div>
             {/if}
         </main>
@@ -1112,9 +1174,12 @@
 
         {#if contentSheet}
             <MobileWidgetContentSheet
+                bind:this={contentSheetView}
                 {plugin}
                 currentBlockId={contentSheet.blockId}
                 initialContentType={contentSheet.initialContentType || selectedWidgetType}
+                directEdit={!contentSheet.isNew}
+                busy={layoutSaving}
                 onClose={() => (contentSheet = null)}
                 onConfirm={handleContentConfirm}
                 {deviceViewContext}
@@ -1131,6 +1196,8 @@
                 onDelete={requestDeleteSelectedWidget}
                 onSectionChanged={(sectionId) => assignWidgetSection(styleSheetBlock!.id, sectionId)}
                 onStyleChanged={async () => {
+                    if (layoutSaving) return false;
+                    layoutSaving = true;
                     try {
                         const result = await saveLayout(plugin, mobileHomepageWidgetContainer, {
                             expectedRevision: editBaseLayoutRevision ?? undefined,
@@ -1145,6 +1212,8 @@
                             showMessage("移动主页样式保存失败，请重试。", 5000, "error");
                         }
                         return false;
+                    } finally {
+                        layoutSaving = false;
                     }
                 }}
             />

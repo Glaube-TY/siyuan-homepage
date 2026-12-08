@@ -62,10 +62,6 @@
             <SiyuanIcon name="refresh" size={18} />
             <span>刷新组件</span>
         </button>
-        <button type="button" class="danger" onclick={onDelete}>
-            <SiyuanIcon name="delete" size={18} />
-            <span>删除组件</span>
-        </button>
     </div>
 
     {#if canDrag}
@@ -73,4 +69,11 @@
     {:else}
         <p class="mobile-widget-action-tip">当前分区可浏览和设置组件；拖动排序请切换到“全部组件”。</p>
     {/if}
+
+    <div class="mobile-widget-action-danger">
+        <button type="button" class="mobile-danger-button" onclick={onDelete}>
+            <SiyuanIcon name="delete" size={18} />
+            <span>删除组件</span>
+        </button>
+    </div>
 </div>

@@ -13,6 +13,12 @@
 
 <button class="mobile-widget-sheet-backdrop" type="button" aria-label="关闭主页菜单" onclick={onClose}></button>
 <div class="mobile-widget-sheet mobile-homepage-menu-sheet" role="dialog" aria-modal="true" aria-label="主页操作">
+    <header class="mobile-widget-sheet-header">
+        <h3>主页操作</h3>
+        <button class="mobile-widget-sheet-close" type="button" aria-label="关闭" onclick={onClose}>
+            <SiyuanIcon name="cancel" size={16} />
+        </button>
+    </header>
     <div class="mobile-homepage-menu-list">
         <button type="button" onclick={onAddWidget}>
             <span class="mobile-homepage-menu-icon"><SiyuanIcon name="create" size={18} /></span>
