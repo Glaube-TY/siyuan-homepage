@@ -52,6 +52,7 @@
 
 .siyuan-homepage-mobile-overlay-layer {
     position: absolute;
+    isolation: isolate;
     inset: 0;
     display: flex;
     width: 100%;
@@ -62,6 +63,10 @@
     box-sizing: border-box;
     color: var(--b3-theme-on-background);
     background: var(--b3-theme-background);
+}
+
+:is(.siyuan-homepage-mobile-dialog-portal, [data-siyuan-homepage-mobile-quick-actions="true"], .mobile-homepage) svg.lucide[fill="none"] {
+    fill: none;
 }
 
 .siyuan-homepage-mobile-dialog__surface {

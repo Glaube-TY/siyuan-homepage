@@ -1,8 +1,9 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
-    import AccountingIcon from "@/components/utils/widgetBlock/widget/accounting/AccountingIcon.svelte";
-    import Headphones from "@lucide/svelte/icons/headphones";
+    import MobileQuickActionIcon from "./MobileQuickActionIcon.svelte";
+    import { registerMobileDialogNavigation } from "@/libs/mobileDialogNavigation";
+    import { bindMobileThemeTokenGuard } from "@/libs/mobileThemeTokenGuard";
     import { subscribeMusicPlaybackPresence } from "@/components/utils/widgetBlock/widget/musicPlayer/musicPlaybackPresence";
     import {
         DEFAULT_MOBILE_QUICK_ACTION_BOTTOM_GAP,
@@ -196,12 +197,6 @@
         }
     }
 
-    function handleDocumentKeydown(event: KeyboardEvent): void {
-        if (expanded && event.key === "Escape") {
-            closeActions();
-        }
-    }
-
     async function handleActionClick(action: MobileQuickAction): Promise<void> {
         if (action.disabled || busyActionId) return;
         closeActions();
@@ -221,7 +216,8 @@
             musicPlaybackActive = presence.isPlaying;
         });
         document.addEventListener("pointerdown", handleDocumentPointerDown);
-        document.addEventListener("keydown", handleDocumentKeydown);
+        const host = rootEl?.closest<HTMLElement>("[data-siyuan-homepage-mobile-quick-actions=true]");
+        if (host) return bindMobileThemeTokenGuard(host);
     });
 
     onDestroy(() => {
@@ -229,7 +225,12 @@
         unsubscribeMusicPlayback?.();
         unsubscribeMusicPlayback = null;
         document.removeEventListener("pointerdown", handleDocumentPointerDown);
-        document.removeEventListener("keydown", handleDocumentKeydown);
+    });
+
+    $effect(() => {
+        if (expanded && rootEl) {
+            return registerMobileDialogNavigation(closeActions, undefined, rootEl).unregister;
+        }
     });
 
     $effect(() => {
@@ -261,13 +262,7 @@
                     onclick={() => void handleActionClick(action)}
                 >
                     <span class="siyuan-homepage-mobile-quick-actions__item-icon">
-                        {#if action.icon === "wallet"}
-                            <AccountingIcon name="wallet" size={18} />
-                        {:else if action.icon === "headphones"}
-                            <Headphones size={19} strokeWidth={2.2} />
-                        {:else}
-                            <SiyuanIcon name={action.icon || "open"} size={18} />
-                        {/if}
+                        <MobileQuickActionIcon name={action.icon} />
                     </span>
                     <span class="siyuan-homepage-mobile-quick-actions__item-text">
                         <span class="siyuan-homepage-mobile-quick-actions__item-label">{action.label}</span>

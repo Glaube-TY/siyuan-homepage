@@ -141,7 +141,7 @@
         const handleDocumentVisibilityChange = () => {
             const wasActive = autoRefreshActive;
             documentVisible = document.visibilityState !== "hidden";
-            syncRefreshActivity(!wasActive && autoRefreshActive);
+            syncRefreshActivity(wasActive);
         };
         window.addEventListener("homepage-advanced-ready", enable);
         window.addEventListener("homepage-advanced-unavailable", disable);
@@ -151,7 +151,7 @@
             visibilityObserver = new IntersectionObserver((entries) => {
                 const wasActive = autoRefreshActive;
                 widgetVisible = entries.some((entry) => entry.isIntersecting && entry.intersectionRatio > 0);
-                syncRefreshActivity(!wasActive && autoRefreshActive);
+                syncRefreshActivity(wasActive);
             });
             visibilityObserver.observe(rootElement);
         }

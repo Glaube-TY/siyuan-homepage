@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { registerMobileDialogNavigation } from "@/libs/mobileDialogNavigation";
   import { onMount, untrack } from "svelte";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
   import { openDocs } from "@/components/tools/openDocs";
@@ -177,12 +178,26 @@
     }
   }
 
+  let calendarRoot: HTMLDivElement | undefined = $state();
+
+  $effect(() => {
+    if (dayPanelOpen && calendarRoot?.closest(".siyuan-homepage-mobile-overlay-layer")) {
+      return registerMobileDialogNavigation(() => (dayPanelOpen = false), undefined, calendarRoot).unregister;
+    }
+  });
+
+  $effect(() => {
+    if (editorOpen && calendarRoot?.closest(".siyuan-homepage-mobile-overlay-layer")) {
+      return registerMobileDialogNavigation(() => (editorOpen = false), undefined, calendarRoot).unregister;
+    }
+  });
+
   onMount(() => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) selectedDate = formatCalendarDate(new Date());
   });
 </script>
 
-<div class="calendar-detail">
+<div class="calendar-detail" bind:this={calendarRoot}>
   <header class="detail-header">
     <div class="title-block">
       <span class="eyebrow">全局日历</span>

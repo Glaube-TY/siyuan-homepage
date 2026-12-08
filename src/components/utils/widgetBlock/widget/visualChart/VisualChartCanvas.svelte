@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte";
+    import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
     import * as echarts from "@/utils/charts/echarts";
     import "echarts-wordcloud";
     import { buildVisualChartOption } from "@/features/visual-chart/visual-chart-option";
@@ -18,7 +19,8 @@
 
     function css(name: string, fallback: string): string {
         if (!container) return fallback;
-        return getComputedStyle(container).getPropertyValue(name).trim() || fallback;
+        const value = getComputedStyle(container).getPropertyValue(name).trim();
+        return echarts.color.parse(value) ? value : fallback;
     }
 
     function render(): void {
@@ -50,6 +52,7 @@
             observer = new ResizeObserver(scheduleRender);
             observer.observe(container);
         }
+        return subscribeMobileTheme(scheduleRender);
     });
 
     onDestroy(() => {

@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from "svelte";
+    import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
     import * as echarts from "@/utils/charts/echarts";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import LocalIndexEmptyState from "../common/LocalIndexEmptyState.svelte";
@@ -38,11 +39,9 @@
     // 图表容器本地引用
     let chartContainer = $state<HTMLDivElement | null>(null);
     // 主题观察器
-    let themeObserver: MutationObserver | null = null;
+    let unsubscribeTheme: (() => void) | undefined;
     // 主题调度 timeout id
-    let themeScheduleTimeout: ReturnType<typeof setTimeout> | null = null;
     // 上次主题签名
-    let lastThemeSignature: string = "";
     // ResizeObserver
     let resizeObserver: ResizeObserver | null = null;
     // 图表渲染调度 raf id
@@ -204,7 +203,8 @@
 
         if (!chartInstance) {
             chartInstance = echarts.init(chartContainer, undefined, { renderer: "canvas" });
-            setupThemeObserver();
+            unsubscribeTheme = subscribeMobileTheme(scheduleHeatmapRender);
+            document.addEventListener("visibilitychange", handleVisibilityChange);
         }
         applyChartTheme();
     }
@@ -228,13 +228,18 @@
     }
 
     function applyChartTheme() {
-        if (!chartInstance) return;
+        if (!chartInstance || !chartContainer) return;
 
-        const theme = getComputedStyle(document.documentElement);
-        const dark = window.siyuan?.config?.appearance?.mode === 1;
-        const ink = theme.getPropertyValue("--b3-theme-on-background").trim() || (dark ? "#e0e0e0" : "#242424");
-        const themeTextColor = theme.getPropertyValue("--b3-theme-on-surface-light").trim() || ink;
-        const surface = echarts.color.parse(theme.getPropertyValue("--b3-theme-surface").trim())
+        const theme = getComputedStyle(chartContainer);
+        const dark = document.documentElement.dataset.themeMode === "dark"
+            || (!document.documentElement.dataset.themeMode && window.siyuan?.config?.appearance?.mode === 1);
+        const color = (name: string, fallback: string) => {
+            const value = theme.getPropertyValue(name).trim();
+            return echarts.color.parse(value) ? value : fallback;
+        };
+        const ink = color("--b3-theme-on-background", dark ? "#e0e0e0" : "#242424");
+        const themeTextColor = color("--b3-theme-on-surface-light", ink);
+        const surface = echarts.color.parse(color("--b3-theme-surface", dark ? "#202020" : "#f8f8f8"))
             ?? (dark ? [32, 32, 32, 1] : [248, 248, 248, 1]);
         const emptyFill = echarts.color.modifyAlpha(ink, dark ? 0.08 : 0.12) || "rgba(127, 127, 127, 0.16)";
         const colorGradient = getColorGradient(colorPreset, customColor);
@@ -340,84 +345,6 @@
         chartInstance.resize();
     }
 
-    function getThemeSignature(): string {
-        const theme = getComputedStyle(document.documentElement);
-        const mode = window.siyuan?.config?.appearance?.mode ?? 0;
-        const colors = ["--b3-theme-surface", "--b3-theme-on-background", "--b3-theme-on-surface-light"];
-        return [mode, ...colors.map((color) => theme.getPropertyValue(color).trim())].join("|");
-    }
-
-    function scheduleThemeUpdate() {
-        if (themeScheduleTimeout) {
-            clearTimeout(themeScheduleTimeout);
-        }
-        themeScheduleTimeout = setTimeout(() => {
-            if (isDestroyed) return;
-            const newSignature = getThemeSignature();
-            if (newSignature !== lastThemeSignature) {
-                lastThemeSignature = newSignature;
-                if (chartInstance) {
-                    applyChartTheme();
-                }
-            }
-        }, 50);
-    }
-
-    function setupThemeObserver() {
-        // 初始化主题签名
-        lastThemeSignature = getThemeSignature();
-
-        // 观察 document.documentElement 和 document.body 的属性变化
-        themeObserver = new MutationObserver(() => {
-            if (isDestroyed) return;
-            // 调度主题更新（去重 + 延后）
-            scheduleThemeUpdate();
-        });
-
-        // 观察 html 和 body 的 class/style 变化
-        themeObserver.observe(document.documentElement, {
-            attributes: true,
-            attributeFilter: ["class", "style", "data-theme"],
-        });
-
-        if (document.body) {
-            themeObserver.observe(document.body, {
-                attributes: true,
-                attributeFilter: ["class", "style", "data-theme"],
-            });
-        }
-
-        // 观察 head 中的主题样式表变化
-        const headObserver = new MutationObserver((mutations) => {
-            if (isDestroyed) return;
-            for (const mutation of mutations) {
-                if (mutation.type === "childList") {
-                    const addedNodes = Array.from(mutation.addedNodes);
-                    const hasThemeStyle = addedNodes.some((node: any) => {
-                        if (node.nodeName === "LINK" || node.nodeName === "STYLE") {
-                            const href = node.getAttribute?.("href") || "";
-                            return href.includes("theme") || href.includes("appearance");
-                        }
-                        return false;
-                    });
-                    if (hasThemeStyle) {
-                        scheduleThemeUpdate();
-                    }
-                }
-            }
-        });
-
-        headObserver.observe(document.head, {
-            childList: true,
-        });
-
-        // 保存引用以便清理
-        (themeObserver as any)._headObserver = headObserver;
-
-        // 监听页面可见性变化
-        document.addEventListener("visibilitychange", handleVisibilityChange);
-    }
-
     function setupResizeObserver() {
         if (!chartContainer || typeof ResizeObserver === "undefined") return;
 
@@ -440,21 +367,7 @@
     onDestroy(() => {
         isDestroyed = true;
 
-        // 清理主题调度 timeout
-        if (themeScheduleTimeout) {
-            clearTimeout(themeScheduleTimeout);
-            themeScheduleTimeout = null;
-        }
-
-        // 断开主题观察器
-        if (themeObserver) {
-            themeObserver.disconnect();
-            // 断开 head observer
-            if ((themeObserver as any)._headObserver) {
-                (themeObserver as any)._headObserver.disconnect();
-            }
-            themeObserver = null;
-        }
+        unsubscribeTheme?.();
 
         // 断开 ResizeObserver
         if (resizeObserver) {

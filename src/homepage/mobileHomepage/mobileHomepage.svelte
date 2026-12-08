@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { bindMobileThemeTokenGuard } from "@/libs/mobileThemeTokenGuard";
     import { onMount, tick } from "svelte";
     import Sortable from "sortablejs";
     import { showMessage } from "siyuan";
@@ -125,12 +126,17 @@
     // editBaseLayoutRevision：一次编辑会话开始时固定的 base revision；保存时作为 expectedRevision。
     let renderedLayoutRevision: number | null = null;
     let editBaseLayoutRevision: number | null = null;
+    let committedEditOrder = "";
 
     function getWidgetBlocks(): HTMLElement[] {
         const container = mobileHomepageWidgetContainer;
         if (!container) return [];
         return Array.from(container.querySelectorAll(".widget-block"))
             .filter((block): block is HTMLElement => block instanceof HTMLElement);
+    }
+
+    function mobileEditOrder(): string {
+        return JSON.stringify(getWidgetBlocks().map((block) => [block.id, block.getAttribute("style")]));
     }
 
     function setSelectedBlock(block: HTMLElement | null): void {
@@ -423,6 +429,7 @@
         if (editMode) return true;
         if (renderedLayoutRevision != null) {
             editBaseLayoutRevision = renderedLayoutRevision;
+            committedEditOrder = mobileEditOrder();
             editMode = true;
             updateSortableState();
             return true;
@@ -437,6 +444,7 @@
             if (storageOrder.length === domOrder.length && storageOrder.every((id, i) => id === domOrder[i])) {
                 renderedLayoutRevision = current.revision;
                 editBaseLayoutRevision = current.revision;
+                committedEditOrder = mobileEditOrder();
                 editMode = true;
                 updateSortableState();
                 return true;
@@ -494,6 +502,7 @@
         renderedLayoutRevision = committedRevision;
         if (stillEditing) {
             editBaseLayoutRevision = committedRevision;
+            committedEditOrder = mobileEditOrder();
         }
     }
 
@@ -567,6 +576,32 @@
         }
         updateSortableState();
     }
+
+    export function requestBack(): void | Promise<void> {
+        if (layoutSaving) return;
+        if (deleteSheetBlock) deleteSheetBlock = null;
+        else if (styleSheetBlock) styleSheetBlock = null;
+        else if (contentSheet) contentSheet = null;
+        else if (sectionSheetOpen) sectionSheetOpen = false;
+        else if (addSheetOpen) addSheetOpen = false;
+        else if (actionSheetOpen) closeSelectedActionSheet();
+        else if (sectionSwitcherOpen) sectionSwitcherOpen = false;
+        else if (menuSheetOpen) menuSheetOpen = false;
+        else if (!editMode) close();
+        else if (committedEditOrder !== mobileEditOrder()) return toggleEditMode();
+        else {
+            editBaseLayoutRevision = null;
+            setSelectedBlock(null);
+            editMode = false;
+            updateSortableState();
+        }
+    }
+
+    $effect(() => {
+        if (previewMode && mobileHomepageRootElement) {
+            return bindMobileThemeTokenGuard(mobileHomepageRootElement);
+        }
+    });
 
     async function handleClose(): Promise<void> {
         // Guard against re-entrance

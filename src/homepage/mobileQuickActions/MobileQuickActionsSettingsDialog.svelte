@@ -3,7 +3,7 @@
     import Sortable from "sortablejs";
     import { showMessage } from "siyuan";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
-    import AccountingIcon from "@/components/utils/widgetBlock/widget/accounting/AccountingIcon.svelte";
+    import MobileQuickActionIcon from "./MobileQuickActionIcon.svelte";
     import MobileNotificationQuickSettingsPage from "@/features/notification-center/components/MobileNotificationQuickSettingsPage.svelte";
     import {
         loadHomepageSettingConfig,
@@ -358,11 +358,7 @@
                                 onclick={() => setMobileAutoOpenTarget(definition.id)}
                             >
                                 <span class="shp-mobile-quick-settings__action-icon">
-                                    {#if definition.icon === "wallet"}
-                                        <AccountingIcon name="wallet" size={18} />
-                                    {:else}
-                                        <SiyuanIcon name={definition.icon} size={18} />
-                                    {/if}
+                                    <MobileQuickActionIcon name={definition.icon} />
                                 </span>
                                 <span class="shp-mobile-quick-settings__action-text">
                                     <strong>{definition.label}</strong>
@@ -432,11 +428,7 @@
                     <section class="shp-mobile-quick-settings__action-card" data-action-id={item.id}>
                         <span class="shp-mobile-quick-settings__action-drag-handle" aria-label="拖拽排序" title="拖拽排序">⋮⋮</span>
                         <span class="shp-mobile-quick-settings__action-icon">
-                            {#if definition?.icon === "wallet"}
-                                <AccountingIcon name="wallet" size={18} />
-                            {:else}
-                                <SiyuanIcon name={definition?.icon || "open"} size={18} />
-                            {/if}
+                            <MobileQuickActionIcon name={definition?.icon || "open"} />
                         </span>
                         <span class="shp-mobile-quick-settings__action-text">
                             <strong>{definition?.label || item.id}</strong>

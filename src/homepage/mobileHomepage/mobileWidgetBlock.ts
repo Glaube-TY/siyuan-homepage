@@ -12,6 +12,7 @@ import {
     type WidgetContextMenuActionContext,
 } from "@/components/utils/widgetBlock/widgetContextMenuActions";
 import { saveWidgetContentPreservingSize } from "@/components/utils/widgetBlock/styleUtils";
+import { markLegacyMobileCardBackground } from "./mobileWidgetAppearance";
 
 type MobileWidgetEventName =
     | "mobile-widget-action"
@@ -78,7 +79,7 @@ export class WidgetBlock {
         this.deviceViewContext = runtimeContext.deviceViewContext || getCurrentDeviceViewContext(plugin, "mobile-homepage");
         this.style =
             style ||
-            "aspect-ratio: 1 / 1;background-color: rgba(255, 255, 255, 0.72);border: 1px solid var(--b3-border-color);box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);transition: transform 0.2s ease, box-shadow 0.2s ease;border-radius: 12px;position: relative;overflow: hidden;";
+            "aspect-ratio: 1 / 1;border: 1px solid var(--b3-border-color);box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);transition: transform 0.2s ease, box-shadow 0.2s ease;border-radius: 12px;position: relative;overflow: hidden;";
         this.loadcontent = loadcontent || "";
 
         this.element = document.createElement("div");
@@ -87,6 +88,7 @@ export class WidgetBlock {
         this.element.dataset.widgetMountState = "idle";
         this.element.innerHTML = this.renderControls();
         this.element.setAttribute("style", this.style);
+        markLegacyMobileCardBackground(this.element);
         this.element.style.gridColumn = clampGridSpan(this.element.style.gridColumn, 2);
         this.element.style.gridRow = clampGridSpan(this.element.style.gridRow, 4);
 

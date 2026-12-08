@@ -323,6 +323,7 @@ export const svelteDialog = (args: {
     mobileHeader?: MobileDialogHeader;
     mobileCloseControl?: MobileDialogCloseControl;
     closeOnMobileBack?: boolean;
+    onMobileBackRequest?: (component: Record<string, any>) => boolean | void | Promise<boolean | void>;
     callback?: () => void;
 }) => {
     const presentation = args.mobilePresentation ?? "workspace";
@@ -334,6 +335,9 @@ export const svelteDialog = (args: {
             header: args.mobileHeader ?? "auto",
             closeControl: args.mobileCloseControl ?? "portal",
             closeOnBack: args.closeOnMobileBack !== false,
+            onBackRequest: args.onMobileBackRequest
+                ? () => { if (component) return args.onMobileBackRequest?.(component); }
+                : undefined,
             onDestroy: () => {
                 if (component) unmount(component);
                 args.callback?.();

@@ -72,6 +72,8 @@ import EnhancedDiaryWorkspacePage from "./components/utils/widgetBlock/widget/en
 import KbPremiumGatePanel from "@/features/kb/components/panels/kb-premium-gate-panel.svelte";
 import KbSettingsPanel from "@/features/kb/components/panels/kb-settings-panel.svelte";
 import { createOpenHomepageSetting } from "./homepage/header/quick-button";
+import { disposeMobileDialogNavigation } from "@/libs/mobileDialogNavigation";
+import { disposeMobileThemeTokenGuard } from "@/libs/mobileThemeTokenGuard";
 import { KB_SETTINGS_CHANGED_EVENT, setKbSettingsPlugin } from "@/features/kb/services/settings/kb-settings-service";
 import { setReferenceNavigationPlugin } from "@/features/kb/services/siyuan/reference-navigation";
 import { setNotebrainPlugin } from "@/features/kb/services/agent-workbench/storage";
@@ -1037,6 +1039,8 @@ export default class PluginHomepage extends Plugin {
     }
 
     async onunload() {
+        disposeMobileDialogNavigation();
+        disposeMobileThemeTokenGuard();
         this.homepageEntitlementDisposed = true;
         this.disposeHomepageSharedRuntimeRefresh();
         this.homepageEntitlementGeneration += 1;
@@ -3039,6 +3043,7 @@ export default class PluginHomepage extends Plugin {
             title: "移动主页",
             mobileHeader: "hidden",
             mobileCloseControl: "content",
+            onMobileBackRequest: (component) => component.requestBack(),
             constructor: (containerEl: HTMLElement) => {
                 return mount(MobileHomepage as any, {
                     target: containerEl,

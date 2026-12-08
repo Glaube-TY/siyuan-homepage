@@ -1,7 +1,9 @@
-import { registerMobileDialogNavigation } from "./mobileDialogNavigation";
+import { registerMobileDialogNavigation, type MobileBackRequest } from "./mobileDialogNavigation";
+import { bindMobileThemeTokenGuard } from "./mobileThemeTokenGuard";
 
 const PORTAL_ID = "siyuan-homepage-mobile-dialog-portal";
 const BODY_OPEN_CLASS = "siyuan-homepage-mobile-overlay-open";
+const releaseThemeByHost = new WeakMap<HTMLElement, () => void>();
 const FOCUSABLE_SELECTOR = [
     "button:not([disabled])",
     "a[href]",
@@ -27,6 +29,7 @@ interface CreateMobileDialogPortalOptions {
     closeControl: MobileDialogCloseControl;
     closeOnBack: boolean;
     onDestroy: () => void;
+    onBackRequest?: MobileBackRequest;
 }
 
 function getPortalHost(): HTMLElement {
@@ -42,13 +45,32 @@ function getPortalHost(): HTMLElement {
     host.dataset.siyuanHomepageMobileDialogPortal = "true";
     document.body.classList.add(BODY_OPEN_CLASS);
     document.body.appendChild(host);
+    releaseThemeByHost.set(host, bindMobileThemeTokenGuard(host));
     return host;
 }
 
 function cleanupPortalHost(host: HTMLElement): void {
     if (host.childElementCount !== 0) return;
+    releaseThemeByHost.get(host)?.();
+    releaseThemeByHost.delete(host);
     host.remove();
     document.body.classList.remove(BODY_OPEN_CLASS);
+}
+
+function updatePortalLayers(host: HTMLElement): void {
+    const top = host.lastElementChild;
+    for (const layer of host.children) {
+        if (!(layer instanceof HTMLElement)) continue;
+        layer.inert = layer !== top;
+        if (layer.inert) layer.setAttribute("aria-hidden", "true");
+        else layer.removeAttribute("aria-hidden");
+    }
+}
+
+function canRestoreFocus(element: Element | null): element is HTMLElement {
+    return element instanceof HTMLElement && element.isConnected &&
+        !element.isContentEditable && !element.matches("input, textarea, select, [contenteditable]") &&
+        !element.closest("[inert], [aria-hidden=true]") && !!element.getClientRects().length;
 }
 
 function createCloseButton(): HTMLButtonElement {
@@ -69,6 +91,7 @@ export function createMobileDialogPortal(options: CreateMobileDialogPortalOption
     content: HTMLElement;
     close: () => void;
 } {
+    const opener = document.activeElement;
     const host = getPortalHost();
     const layer = document.createElement("section");
     const surface = document.createElement("div");
@@ -113,6 +136,8 @@ export function createMobileDialogPortal(options: CreateMobileDialogPortalOption
     surface.appendChild(content);
     layer.appendChild(surface);
     host.appendChild(layer);
+    surface.focus({ preventScroll: true });
+    updatePortalLayers(host);
 
     layer.addEventListener("keydown", (event) => {
         if (event.key !== "Tab") return;
@@ -138,15 +163,23 @@ export function createMobileDialogPortal(options: CreateMobileDialogPortalOption
     const destroyNative = (): void => {
         if (destroyed) return;
         destroyed = true;
+        const wasTopLayer = host.lastElementChild === layer;
         try {
             options.onDestroy();
         } finally {
             layer.remove();
+            updatePortalLayers(host);
             cleanupPortalHost(host);
+            if (wasTopLayer) {
+                const top = host.lastElementChild;
+                const fallback = top?.querySelector<HTMLElement>(".siyuan-homepage-mobile-dialog__surface");
+                if (canRestoreFocus(opener) && (!top || top.contains(opener))) opener.focus({ preventScroll: true });
+                else fallback?.focus({ preventScroll: true });
+            }
         }
     };
     close = options.closeOnBack
-        ? registerMobileDialogNavigation(destroyNative).close
+        ? registerMobileDialogNavigation(destroyNative, options.onBackRequest, layer).close
         : destroyNative;
 
     const dialog: MobilePortalDialogHandle = {

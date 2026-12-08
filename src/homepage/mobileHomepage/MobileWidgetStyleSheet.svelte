@@ -3,6 +3,7 @@
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import { setBlockSize } from "../../components/utils/widgetBlock/utils/block-size-handler";
     import { getMobileWidgetLabel } from "./mobile-widget-categories";
+    import { applyMobileCardBackground, applyMobileCardBorder } from "./mobileWidgetAppearance";
     import type { MobileHomepageSection } from "./mobileSectionLayout";
 
     interface Props {
@@ -64,11 +65,13 @@
         return `#${toPair(r)}${toPair(g)}${toPair(b)}`;
     }
 
-    async function commitStyle(): Promise<void> {
-        blockElement.style.backgroundColor = hexToRgba(backgroundColor, backgroundOpacity);
-        blockElement.style.borderStyle = borderEnabled && borderWidth > 0 ? "solid" : "none";
-        blockElement.style.borderColor = borderColor;
-        blockElement.style.borderWidth = borderEnabled ? `${borderWidth}px` : "0";
+    async function commitBackground(): Promise<void> {
+        applyMobileCardBackground(blockElement, hexToRgba(backgroundColor, backgroundOpacity));
+        await onStyleChanged();
+    }
+
+    async function commitBorder(): Promise<void> {
+        applyMobileCardBorder(blockElement, borderColor, borderEnabled ? borderWidth : 0);
         await onStyleChanged();
     }
 
@@ -85,9 +88,10 @@
 
     onMount(() => {
         const computed = window.getComputedStyle(blockElement);
-        const bgHex = toHex(computed.backgroundColor);
+        const storedBackground = blockElement.style.backgroundColor || computed.backgroundColor;
+        const bgHex = toHex(storedBackground);
         if (bgHex) backgroundColor = bgHex;
-        const rgba = computed.backgroundColor.match(/rgba?\(([^)]+)\)/i);
+        const rgba = storedBackground.match(/rgba?\(([^)]+)\)/i);
         if (rgba) {
             const parts = rgba[1].split(",").map((part) => Number(part.trim()));
             if (parts.length >= 4 && !Number.isNaN(parts[3])) {
@@ -152,7 +156,7 @@
             <h4>背景</h4>
             <label class="mobile-field-row">
                 <span>颜色</span>
-                <input type="color" bind:value={backgroundColor} onchange={() => void commitStyle()} />
+                <input type="color" bind:value={backgroundColor} onchange={() => void commitBackground()} />
             </label>
             <label class="mobile-field-row">
                 <span>透明度</span>
@@ -162,7 +166,7 @@
                     max="1"
                     step="0.01"
                     bind:value={backgroundOpacity}
-                    oninput={() => void commitStyle()}
+                    onchange={() => void commitBackground()}
                 />
                 <em>{Math.round(backgroundOpacity * 100)}%</em>
             </label>
@@ -176,16 +180,16 @@
                     type="checkbox"
                     class="b3-switch fn__flex-center"
                     bind:checked={borderEnabled}
-                    onchange={() => void commitStyle()}
+                    onchange={() => void commitBorder()}
                 />
             </label>
             <label class="mobile-field-row">
                 <span>颜色</span>
-                <input type="color" bind:value={borderColor} onchange={() => void commitStyle()} />
+                <input type="color" bind:value={borderColor} onchange={() => void commitBorder()} />
             </label>
             <label class="mobile-field-row">
                 <span>粗细</span>
-                <select bind:value={borderWidth} onchange={() => void commitStyle()}>
+                <select bind:value={borderWidth} onchange={() => void commitBorder()}>
                     {#each [0, 1, 2, 3, 4] as width}
                         <option value={width}>{width}px</option>
                     {/each}

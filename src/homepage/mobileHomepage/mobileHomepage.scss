@@ -1,3 +1,7 @@
+[data-theme-mode="dark"] .mobile-homepage .widget-block[data-mobile-bg-mode="legacy-default"] {
+    background-color: var(--b3-theme-surface, var(--b3-theme-background)) !important;
+}
+
 .mobile-homepage {
     width: 100%;
     height: 100%;
@@ -105,6 +109,7 @@
 
     .widget-block {
         position: relative;
+        background-color: var(--b3-theme-surface, var(--b3-theme-background));
         min-width: 0;
         min-height: 0;
         overflow: hidden;
@@ -1051,7 +1056,7 @@
 
         &.active {
             background: var(--b3-theme-primary);
-            color: white;
+            color: var(--b3-theme-on-primary);
             border-color: var(--b3-theme-primary);
         }
     }
