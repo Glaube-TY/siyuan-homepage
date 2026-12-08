@@ -25,6 +25,8 @@
 - SQL、索引、SQLite、业务数据、视图 scope、JSON 存储、schema/version 或迁移：[`docs/agent/data-and-indexing.md`](docs/agent/data-and-indexing.md)。
 - 系统/移动通知、Webhook、飞书、通知规则、历史或移动计划：[`docs/agent/notification-center.md`](docs/agent/notification-center.md)。
 - 启动、bundle、ECharts、定时器、可见性、并发或大数据加载：[`docs/agent/performance.md`](docs/agent/performance.md)。
+- Planner–Executor 任务交接、RFC 审查、回执与审阅返工：[`docs/agent/handoff-protocol.md`](docs/agent/handoff-protocol.md)。
+- 移动端开发部署、测试空间同步核验与 Android 真机实测：[`docs/agent/mobile-dev-workflow.md`](docs/agent/mobile-dev-workflow.md)。
 
 `docs/agent/` 是按需开发规则目录，不是全局第一原则目录。各文件引用的 `docs/` 架构文档负责当前实现事实；两者冲突时先修正规则和文档边界，再改代码。
 
