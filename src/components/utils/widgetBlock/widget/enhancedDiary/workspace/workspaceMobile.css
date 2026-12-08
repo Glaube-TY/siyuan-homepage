@@ -39,13 +39,13 @@
     min-width: 0;
     min-height: 0;
     max-width: 100%;
-    margin-bottom: calc(var(--wk-mobile-nav-height) + 66px + env(safe-area-inset-bottom));
-    padding: 16px 12px calc(var(--wk-mobile-nav-height) + 84px + env(safe-area-inset-bottom)) !important;
+    margin-bottom: calc(var(--wk-mobile-nav-height) + env(safe-area-inset-bottom));
+    padding: 16px 12px 24px !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    scroll-padding-bottom: calc(var(--wk-mobile-nav-height) + 120px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: 24px;
 }
 
 .workspace-page--mobile .workspace-sidebar {
@@ -58,7 +58,7 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
     width: 100% !important;
     max-width: 100%;
-    min-height: var(--wk-mobile-nav-height);
+    min-height: calc(var(--wk-mobile-nav-height) + env(safe-area-inset-bottom));
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     gap: 2px;
     overflow: hidden !important;
@@ -191,24 +191,6 @@
 
 .workspace-page--mobile .command-palette footer span:last-child {
     display: none;
-}
-
-.workspace-page--mobile .quick-create-fab {
-    position: absolute;
-    z-index: 70;
-    right: 14px;
-    bottom: calc(var(--wk-mobile-nav-height) + 14px + env(safe-area-inset-bottom));
-    max-width: calc(100% - 28px);
-}
-
-.workspace-page--mobile .quick-create-fab .fab-menu {
-    width: min(230px, calc(100vw - 28px));
-    max-height: min(50vh, 340px);
-    overflow-y: auto;
-}
-
-.workspace-page--mobile .quick-create-fab .fab-menu button {
-    min-height: 48px;
 }
 
 .workspace-page--mobile .task-floating-detail {
@@ -492,8 +474,9 @@
 }
 
 .workspace-page--mobile .settings-page .settings-save-bar {
-    bottom: calc(var(--wk-mobile-nav-height) + env(safe-area-inset-bottom));
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    bottom: 0;
+    margin-top: 0;
+    padding-block: 8px;
 }
 
 .enhanced-diary-workspace-child-dialog--mobile .b3-dialog__container {
@@ -588,8 +571,7 @@
 
 @media (max-width: 380px) {
     .workspace-page--mobile .workspace-layout > main {
-        padding-right: 10px;
-        padding-left: 10px;
+        padding-inline: 10px !important;
     }
 
     .workspace-page--mobile .record-panel .record-insights,

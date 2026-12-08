@@ -1,20 +1,35 @@
+<script module lang="ts">
+    import type { WorkspaceIconName } from "./WorkspaceIcon.svelte";
+
+    export interface WorkspaceQuickCreateAction {
+        label: string;
+        badge: string;
+        icon: WorkspaceIconName;
+        run: () => void | Promise<void>;
+    }
+
+    export function getWorkspaceQuickCreateActions(
+        taskManagementEnabled: boolean,
+        onCreateTask: () => void,
+        onCreateRecord: () => void,
+        onOpenAndAppendTemplate: () => void | Promise<void>,
+    ): WorkspaceQuickCreateAction[] {
+        const createTask: WorkspaceQuickCreateAction = {
+            label: "新建任务", badge: "任务", icon: "tasks", run: onCreateTask,
+        };
+        return [
+            ...(taskManagementEnabled ? [createTask] : []),
+            { label: "快速记录", badge: "记录", icon: "records", run: onCreateRecord },
+            { label: "打开并补模板", badge: "日记", icon: "diary", run: onOpenAndAppendTemplate },
+        ];
+    }
+</script>
+
 <script lang="ts">
     import { closeOnMobileBack } from "@/libs/mobileDialogNavigation";
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
 
-    interface Props {
-        onCreateTask: () => void;
-        onCreateRecord: () => void;
-        onOpenAndAppendTemplate: () => void | Promise<void>;
-        taskManagementEnabled?: boolean;
-    }
-
-    let {
-        onCreateTask,
-        onCreateRecord,
-        onOpenAndAppendTemplate,
-        taskManagementEnabled = true,
-    }: Props = $props();
+    let { actions }: { actions: readonly WorkspaceQuickCreateAction[] } = $props();
 
     let expanded = $state(false);
 
@@ -27,20 +42,12 @@
 <div class="quick-create-fab">
     {#if expanded}
         <div class="fab-menu" use:closeOnMobileBack={() => (expanded = false)}>
-            {#if taskManagementEnabled}
-                <button type="button" onclick={() => runAction(onCreateTask)}>
-                    <span>任务</span>
-                    <strong>新建任务</strong>
+            {#each actions as action (action.icon)}
+                <button type="button" onclick={() => runAction(action.run)}>
+                    <span>{action.badge}</span>
+                    <strong>{action.label}</strong>
                 </button>
-            {/if}
-            <button type="button" onclick={() => runAction(onCreateRecord)}>
-                <span>记录</span>
-                <strong>快速记录</strong>
-            </button>
-            <button type="button" onclick={() => runAction(onOpenAndAppendTemplate)}>
-                <span>日记</span>
-                <strong>打开并补模板</strong>
-            </button>
+            {/each}
         </div>
     {/if}
 

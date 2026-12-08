@@ -43,6 +43,23 @@ test("mobile notification status ignores WebView notification permission", () =>
     }
 });
 
+test("diary quick create keeps the same actions when tasks are disabled", async () => {
+    const source = readFileSync(new URL("../src/components/utils/widgetBlock/widget/enhancedDiary/workspace/components/WorkspaceQuickCreateFab.svelte", import.meta.url), "utf8");
+    const [, actionModule] = source.match(/^<script module lang="ts">([\s\S]+?)<\/script>/);
+    const compiled = ts.transpileModule(actionModule, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+    const exports = {};
+    runInNewContext(compiled, { exports });
+    const calls = [];
+    const callbacks = [() => calls.push("task"), () => calls.push("record"), async () => calls.push("diary")];
+    const allActions = exports.getWorkspaceQuickCreateActions(true, ...callbacks);
+    const basicActions = exports.getWorkspaceQuickCreateActions(false, ...callbacks);
+    assert.deepEqual(Array.from(allActions, (action) => action.label), ["新建任务", "快速记录", "打开并补模板"]);
+    assert.deepEqual(Array.from(basicActions, (action) => action.label), ["快速记录", "打开并补模板"]);
+    for (const action of allActions) await action.run();
+    for (const action of basicActions) await action.run();
+    assert.deepEqual(calls, ["task", "record", "diary", "record", "diary"]);
+});
+
 test("native back consumes one layer and then forwards receiver, arguments and result", () => {
     const host = Object.assign(new EventTarget(), {
         JSAndroid: {},

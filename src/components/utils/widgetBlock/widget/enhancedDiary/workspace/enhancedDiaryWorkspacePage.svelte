@@ -14,7 +14,7 @@
     import WorkspaceProjectPanel from "./components/WorkspaceProjectPanel.svelte";
     import WorkspacePlanPanel from "./components/WorkspacePlanPanel.svelte";
     import WorkspaceCommandPalette from "./components/WorkspaceCommandPalette.svelte";
-    import WorkspaceQuickCreateFab from "./components/WorkspaceQuickCreateFab.svelte";
+    import WorkspaceQuickCreateFab, { getWorkspaceQuickCreateActions } from "./components/WorkspaceQuickCreateFab.svelte";
     import WorkspaceEmptyState from "./components/WorkspaceEmptyState.svelte";
     import WorkspaceSettingsPage from "./components/WorkspaceSettingsPage.svelte";
     import { searchWorkspaceContent, type WorkspaceCommand } from "./enhancedDiaryWorkspaceSearch";
@@ -137,6 +137,13 @@
     let deletingRecord = $state<EnhancedDiaryWorkspaceRecord | null>(null);
     let migratingTask = $state<EnhancedDiaryWorkspaceTask | null>(null);
     let commandPaletteOpen = $state(false);
+    let quickCreateMenuOpen = $state(false);
+    const quickCreateActions = $derived(state ? getWorkspaceQuickCreateActions(
+        taskManagementEnabled,
+        () => openCreateTaskDialog(),
+        openQuickRecordDialogForWorkspace,
+        openTodayAndAppendTemplate,
+    ) : []);
     let mainScrollElement = $state<HTMLElement | null>(null);
     let taskStatusFilter = $state<WorkspaceTaskStatusFilter>("active");
     let taskCompletionScopeFilter = $state<WorkspaceTaskCompletionScope>("active");
@@ -501,6 +508,10 @@
     let pendingTaskVersion = $state(0);
     let failedRefreshVersion = -1;
 
+    function refreshFromControl(): void {
+        void refresh({ forceTaskIndexRefresh: true });
+    }
+
     function refresh(options: { forceTaskIndexRefresh?: boolean } = {}): Promise<boolean> {
         if (!componentAlive || !advancedEnabled) return Promise.resolve(false);
         const forceTaskIndexRefresh = options.forceTaskIndexRefresh === true;
@@ -765,6 +776,7 @@
     }
 
     function selectTab(tab: WorkspaceTab): void {
+        quickCreateMenuOpen = false;
         const tabChanged = activeTab !== tab;
         activeTab = tab;
         if (tab === "review") {
@@ -801,6 +813,11 @@
         }
     }
 
+    function openCommandPalette(): void {
+        quickCreateMenuOpen = false;
+        commandPaletteOpen = true;
+    }
+
     function handleWorkspaceKeydown(event: KeyboardEvent): void {
         if (event.defaultPrevented || commandPaletteOpen) return;
         if (editingTask || editingRecord || deletingTask || deletingRecord || migratingTask) return;
@@ -815,7 +832,7 @@
 
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
             event.preventDefault();
-            commandPaletteOpen = true;
+            openCommandPalette();
         }
     }
 
@@ -1978,9 +1995,11 @@
         <WorkspaceHeader
             today={state?.today || ""}
             {loading}
-            onRefresh={() => refresh({ forceTaskIndexRefresh: true })}
+            onRefresh={refreshFromControl}
             onOpenAndAppendTemplate={openTodayAndAppendTemplate}
-            onOpenCommandPalette={() => (commandPaletteOpen = true)}
+            onOpenCommandPalette={openCommandPalette}
+            {quickCreateActions}
+            bind:quickCreateMenuOpen
             todayTaskCount={todayTaskCount}
             overdueTaskCount={overdueTaskCount}
             recordCount={state?.records?.length || 0}
@@ -2004,6 +2023,9 @@
                 notificationCount={unhandledNotificationCount}
                 taskManagementEnabled={taskManagementEnabled}
                 onSelect={selectTab}
+                onRefresh={refreshFromControl}
+                refreshing={loading}
+                onOpenMore={() => (quickCreateMenuOpen = false)}
             />
             <main bind:this={mainScrollElement}>
                 {#if pendingTask}
@@ -2199,6 +2221,8 @@
                 notificationCount={0}
                 taskManagementEnabled={isEnhancedDiaryTaskManagementEnabled(recoveryConfig)}
                 onSelect={selectTab}
+                onRefresh={refreshFromControl}
+                refreshing={loading}
             />
             <main>
                 <WorkspaceSettingsPage
@@ -2230,13 +2254,8 @@
         onClose={() => (commandPaletteOpen = false)}
     />
 
-    {#if state}
-        <WorkspaceQuickCreateFab
-            taskManagementEnabled={taskManagementEnabled}
-            onCreateTask={() => openCreateTaskDialog()}
-            onCreateRecord={openQuickRecordDialogForWorkspace}
-            onOpenAndAppendTemplate={openTodayAndAppendTemplate}
-        />
+    {#if state && !mobile}
+        <WorkspaceQuickCreateFab actions={quickCreateActions} />
     {/if}
 </div>
 {:else}

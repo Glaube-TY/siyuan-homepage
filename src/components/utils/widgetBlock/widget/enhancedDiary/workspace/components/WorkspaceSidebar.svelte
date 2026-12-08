@@ -10,9 +10,15 @@
         notificationCount?: number;
         taskManagementEnabled?: boolean;
         mobile?: boolean;
+        onRefresh?: () => void;
+        refreshing?: boolean;
+        onOpenMore?: () => void;
     }
 
-    let { activeTab, onSelect, notificationCount = 0, taskManagementEnabled = true, mobile = false }: Props = $props();
+    let {
+        activeTab, onSelect, notificationCount = 0, taskManagementEnabled = true, mobile = false,
+        onRefresh, refreshing = false, onOpenMore,
+    }: Props = $props();
     let moreSheetOpen = $state(false);
 
     const mainTabs: Array<{ key: WorkspaceTab; label: string; icon: WorkspaceIconName; requiresTasks?: boolean }> = [
@@ -75,7 +81,10 @@
             {@render tabButton(tab)}
         {/each}
         <button type="button" class:active={moreTabs.some((tab) => tab.key === activeTab)}
-            aria-haspopup="dialog" aria-expanded={moreSheetOpen} onclick={() => (moreSheetOpen = true)}>
+            aria-haspopup="dialog" aria-expanded={moreSheetOpen} onclick={() => {
+                onOpenMore?.();
+                moreSheetOpen = true;
+            }}>
             <span class="tab-icon" aria-hidden="true"><WorkspaceIcon name="more" size={16} /></span>
             <span class="tab-label">更多</span>
             {#if notificationCount > 0}<span class="notification-badge" aria-label={`${notificationCount} 条未读通知`}>{badge}</span>{/if}
@@ -114,6 +123,17 @@
             {#each moreTabs as tab (tab.key)}
                 {@render tabButton(tab, true)}
             {/each}
+            {#if onRefresh}
+                <div class="sheet-actions">
+                    <button type="button" disabled={refreshing} onclick={() => {
+                        moreSheetOpen = false;
+                        onRefresh();
+                    }}>
+                        <span class="tab-icon"><WorkspaceIcon name="refresh" size={16} /></span>
+                        <span class="tab-label">{refreshing ? "刷新中…" : "刷新数据"}</span>
+                    </button>
+                </div>
+            {/if}
         </div>
     </dialog>
 {/if}
@@ -374,7 +394,7 @@
         padding: 0;
     }
 
-    .sheet-options button {
+    .workspace-more-sheet .sheet-options button[type="button"] {
         width: 100%;
         min-height: 48px;
         flex-direction: row;
@@ -387,6 +407,21 @@
         display: block;
         flex: 1;
         font-size: inherit;
+    }
+
+    .sheet-actions {
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px solid var(--wk-border-subtle);
+    }
+
+    .sheet-actions button {
+        color: var(--wk-ink-secondary);
+    }
+
+    .sheet-actions button:disabled {
+        opacity: 0.5;
+        cursor: default;
     }
 
     .sheet-options .notification-badge {
