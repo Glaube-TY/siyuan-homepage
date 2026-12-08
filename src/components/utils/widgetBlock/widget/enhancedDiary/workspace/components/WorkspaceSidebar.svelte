@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { closeOnMobileBack } from "@/libs/mobileDialogNavigation";
     import WorkspaceIcon, { type WorkspaceIconName } from "./WorkspaceIcon.svelte";
 
     export type WorkspaceTab = "overview" | "tasks" | "projects" | "records" | "plans" | "review" | "calendar" | "notifications" | "settings";
@@ -8,9 +9,11 @@
         onSelect: (tab: WorkspaceTab) => void;
         notificationCount?: number;
         taskManagementEnabled?: boolean;
+        mobile?: boolean;
     }
 
-    let { activeTab, onSelect, notificationCount = 0, taskManagementEnabled = true }: Props = $props();
+    let { activeTab, onSelect, notificationCount = 0, taskManagementEnabled = true, mobile = false }: Props = $props();
+    let moreSheetOpen = $state(false);
 
     const mainTabs: Array<{ key: WorkspaceTab; label: string; icon: WorkspaceIconName; requiresTasks?: boolean }> = [
         { key: "overview", label: "总览", icon: "overview" },
@@ -28,47 +31,92 @@
     ];
 
     const visibleMainTabs = $derived(mainTabs.filter((tab) => taskManagementEnabled || !tab.requiresTasks));
+    const mobileTabs = $derived(visibleMainTabs.filter((tab) => tab.key !== "plans" && (tab.key !== "review" || !taskManagementEnabled)));
+    const moreTabs = $derived([...visibleMainTabs.filter((tab) => !mobileTabs.includes(tab)), ...auxTabs]);
+    const badge = $derived(notificationCount > 99 ? "99+" : notificationCount);
 
-    function isTabActive(tabKey: WorkspaceTab): boolean {
-        return activeTab === tabKey;
+    function openMoreSheet(dialog: HTMLDialogElement) {
+        dialog.showModal();
+        return { destroy: () => dialog.close() };
+    }
+
+    function handleMoreBackdropClick(event: MouseEvent & { currentTarget: HTMLDialogElement }): void {
+        if (event.target === event.currentTarget && event.clientY < event.currentTarget.getBoundingClientRect().top) {
+            moreSheetOpen = false;
+        }
     }
 </script>
 
+{#snippet tabButton(tab: (typeof mainTabs)[number], sheet = false)}
+    <button
+        type="button"
+        class:active={activeTab === tab.key}
+        aria-current={activeTab === tab.key ? "page" : undefined}
+        title={tab.label}
+        onclick={() => {
+            moreSheetOpen = false;
+            onSelect(tab.key);
+        }}
+    >
+        <span class="tab-icon" aria-hidden="true"><WorkspaceIcon name={tab.icon} size={16} /></span>
+        <span class="tab-label">{tab.label}</span>
+        {#if tab.key === "notifications" && notificationCount > 0}
+            <span class="notification-badge" aria-label={`${notificationCount} 条未读通知`}>{badge}</span>
+        {/if}
+        {#if sheet && activeTab === tab.key}
+            <WorkspaceIcon name="check" size={16} />
+        {/if}
+    </button>
+{/snippet}
+
 <nav class="workspace-sidebar" aria-label="强化日记工作台导航">
-    <div class="nav-group">
-        <div class="nav-section-label">工作区</div>
-        {#each visibleMainTabs as tab}
-            <button
-                type="button"
-                class:active={isTabActive(tab.key)}
-                onclick={() => onSelect(tab.key)}
-                title={tab.label}
-            >
-                <span class="tab-icon" aria-hidden="true"><WorkspaceIcon name={tab.icon} size={16} /></span>
-                <span class="tab-label">{tab.label}</span>
-            </button>
+    {#if mobile}
+        {#each mobileTabs as tab (tab.key)}
+            {@render tabButton(tab)}
         {/each}
-    </div>
+        <button type="button" class:active={moreTabs.some((tab) => tab.key === activeTab)}
+            aria-haspopup="dialog" aria-expanded={moreSheetOpen} onclick={() => (moreSheetOpen = true)}>
+            <span class="tab-icon" aria-hidden="true"><WorkspaceIcon name="more" size={16} /></span>
+            <span class="tab-label">更多</span>
+            {#if notificationCount > 0}<span class="notification-badge" aria-label={`${notificationCount} 条未读通知`}>{badge}</span>{/if}
+        </button>
+    {:else}
+        <div class="nav-group">
+            <div class="nav-section-label">工作区</div>
+            {#each visibleMainTabs as tab}
+                {@render tabButton(tab)}
+            {/each}
+        </div>
 
-    <div class="nav-divider"></div>
+        <div class="nav-divider"></div>
 
-    <div class="nav-group">
-        {#each auxTabs as tab}
-            <button
-                type="button"
-                class:active={isTabActive(tab.key)}
-                onclick={() => onSelect(tab.key)}
-                title={tab.label}
-            >
-                <span class="tab-icon" aria-hidden="true"><WorkspaceIcon name={tab.icon} size={16} /></span>
-                <span class="tab-label">{tab.label}</span>
-                {#if tab.key === "notifications" && notificationCount > 0}
-                    <span class="notification-badge">{notificationCount > 99 ? "99+" : notificationCount}</span>
-                {/if}
-            </button>
-        {/each}
-    </div>
+        <div class="nav-group">
+            {#each auxTabs as tab}
+                {@render tabButton(tab)}
+            {/each}
+        </div>
+    {/if}
 </nav>
+
+{#if mobile && moreSheetOpen}
+    <dialog class="workspace-more-sheet" aria-label="更多功能"
+        use:openMoreSheet use:closeOnMobileBack={() => (moreSheetOpen = false)}
+        onclick={handleMoreBackdropClick}
+        oncancel={(event) => { event.preventDefault(); moreSheetOpen = false; }}>
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <header>
+            <h2>更多功能</h2>
+            <button type="button" aria-label="关闭更多功能" onclick={() => (moreSheetOpen = false)}>
+                <WorkspaceIcon name="close" size={18} />
+            </button>
+        </header>
+        <div class="sheet-options">
+            {#each moreTabs as tab (tab.key)}
+                {@render tabButton(tab, true)}
+            {/each}
+        </div>
+    </dialog>
+{/if}
 
 <style>
     .workspace-sidebar {
@@ -274,5 +322,74 @@
             padding: 0 4px;
             font-size: 11px;
         }
+    }
+
+    .workspace-more-sheet::backdrop {
+        background: rgb(0 0 0 / 42%);
+    }
+
+    .workspace-more-sheet {
+        position: fixed;
+        inset: auto 0 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: 85dvh;
+        margin: 0;
+        border: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+        border-radius: 18px 18px 0 0;
+        background: var(--b3-theme-background);
+        color: var(--b3-theme-on-background);
+    }
+
+    .sheet-handle {
+        width: 36px;
+        height: 4px;
+        margin: 0 auto;
+        border-radius: 4px;
+        background: var(--b3-border-color);
+    }
+
+    .workspace-more-sheet header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-inline-start: 8px;
+    }
+
+    .workspace-more-sheet h2 {
+        margin: 0;
+        font-size: 16px;
+    }
+
+    .workspace-more-sheet header button {
+        justify-content: center;
+        align-items: center;
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        padding: 0;
+    }
+
+    .sheet-options button {
+        width: 100%;
+        min-height: 48px;
+        flex-direction: row;
+        padding: 8px 12px;
+        font-size: 14px;
+        text-align: left;
+    }
+
+    .sheet-options .tab-label {
+        display: block;
+        flex: 1;
+        font-size: inherit;
+    }
+
+    .sheet-options .notification-badge {
+        position: static;
     }
 </style>

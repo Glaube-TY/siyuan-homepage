@@ -31,7 +31,9 @@
             <div class="task-list">
                 {#each focusTasks as task (task.blockId)}
                     <article class="task-row">
-                        <input type="checkbox" checked={task.completed} aria-label={`完成任务：${task.taskname}`} title="完成任务" onchange={() => void onToggleTask(task)} />
+                        <label class="task-check">
+                            <input type="checkbox" checked={task.completed} aria-label={`完成任务：${task.taskname}`} title="完成任务" onchange={() => void onToggleTask(task)} />
+                        </label>
                         <button type="button" class="task-body" onclick={() => onOpenTask(task)}>
                             <strong title={task.taskname}>{task.taskname}</strong>
                             <span class="task-meta">
@@ -70,6 +72,7 @@
     .task-list, .plan-list { display: grid; gap: 4px; min-width: 0; }
     .task-row { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: start; gap: 10px; min-width: 0; padding: 10px 8px; border-bottom: 1px solid var(--wk-divider); }
     .task-row:last-child { border-bottom: 0; }
+    .task-check { display: contents; }
     input { width: 15px; height: 15px; margin: 3px 0 0; accent-color: var(--wk-primary); cursor: pointer; }
     .task-body { display: grid; gap: 5px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--wk-ink-secondary); text-align: left; cursor: pointer; }
     .task-body strong { overflow: hidden; font-size: var(--wk-text-base); text-overflow: ellipsis; white-space: nowrap; }
@@ -86,5 +89,16 @@
     .plan-list article > div { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
     .plan-list small { color: var(--wk-ink-muted); }
     .plan-list p { margin: 0; overflow: hidden; color: var(--wk-ink-secondary); font-size: var(--wk-text-sm); text-overflow: ellipsis; white-space: nowrap; }
-    @container (max-width: 520px) { .task-meta { display: grid; gap: 4px; } .project-path { max-width: 100%; } }
+    @container (max-width: 620px) {
+        .task-row { grid-template-columns: 44px minmax(0, 1fr); align-items: center; padding-block: 4px; }
+        .task-check { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+        .task-check input { width: 18px; height: 18px; margin: 0; }
+        .task-body { min-height: 44px; align-content: center; }
+        .footer-action { min-height: 44px; }
+    }
+    @container (max-width: 520px) {
+        .focus-card { padding: 14px; }
+        .task-meta { display: grid; gap: 4px; }
+        .project-path { max-width: 100%; }
+    }
 </style>

@@ -317,8 +317,19 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
+        .budget-track {
+            height: 0.52rem;
+            background: color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 12%, var(--b3-theme-surface, Canvas));
+        }
+
+        .recent-head button {
+            min-height: 44px;
+            padding: 0.45rem 0.85rem;
+        }
+
         .recent-row {
             grid-template-columns: auto minmax(0, 1fr) auto;
+            min-height: 48px;
         }
 
         .recent-date {

@@ -209,6 +209,7 @@
                                         role="button"
                                         tabindex="0"
                                         title="删除"
+                                        aria-label="删除流水"
                                         onclick={(event) => {
                                             event.stopPropagation();
                                             void onDelete(record);
@@ -463,7 +464,22 @@
         }
 
         .record-row {
-            grid-template-columns: auto minmax(0, 1fr);
+            grid-template-columns: auto minmax(0, 1fr) auto auto;
+            min-height: 52px;
+        }
+
+        .filter-chip,
+        .filter-select,
+        .record-delete {
+            min-height: 44px;
+        }
+
+        .filter-select {
+            font-size: 16px;
+        }
+
+        .record-delete {
+            min-width: 44px;
         }
 
         .record-amount,

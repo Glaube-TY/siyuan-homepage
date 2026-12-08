@@ -62,6 +62,12 @@
     .stat-unit.danger .stat-icon { background: var(--wk-error-bg); color: var(--wk-error); }
     .stat-unit.danger .stat-copy strong { color: var(--wk-error); }
     @container (max-width: 820px) { .stats-units { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @container (max-width: 460px) { .stats-units { grid-template-columns: 1fr; } }
+    @container (max-width: 520px) {
+        .stat-unit { padding: 10px; gap: 8px; }
+        .stat-icon { width: 28px; height: 28px; }
+        .stat-copy strong { font-size: 22px; }
+        .stat-label { font-size: 12px; }
+        .stat-copy small { font-size: 11px; }
+    }
     @media (prefers-reduced-motion: reduce) { .stat-unit { transition: none; } }
 </style>

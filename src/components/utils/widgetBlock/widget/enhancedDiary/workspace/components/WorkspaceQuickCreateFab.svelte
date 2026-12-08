@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { closeOnMobileBack } from "@/libs/mobileDialogNavigation";
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
 
     interface Props {
@@ -25,7 +26,7 @@
 
 <div class="quick-create-fab">
     {#if expanded}
-        <div class="fab-menu">
+        <div class="fab-menu" use:closeOnMobileBack={() => (expanded = false)}>
             {#if taskManagementEnabled}
                 <button type="button" onclick={() => runAction(onCreateTask)}>
                     <span>任务</span>

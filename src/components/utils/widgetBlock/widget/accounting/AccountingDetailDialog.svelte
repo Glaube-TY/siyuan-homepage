@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
+    import { fitMobileDialogViewport } from "@/libs/mobileDialogPortal";
     import { confirmDialogBoolean, safeConfirmContent } from "@/libs/dialog";
     import AccountingIcon from "./AccountingIcon.svelte";
     import type { AccountingIconName } from "./accountingIconTypes";
@@ -104,7 +105,7 @@
     const tabs: Array<{ key: DialogTab; label: string; icon?: AccountingIconName }> = [
         { key: "overview", label: "概览", icon: "wallet" },
         { key: "transactions", label: "流水", icon: "records" },
-        { key: "record", label: "记一笔" },
+        { key: "record", label: "记一笔", icon: "plus" },
         { key: "analytics", label: "分析", icon: "chartColumn" },
         { key: "settings", label: "设置", icon: "settings" },
         { key: "assets", label: "资产", icon: "landmark" },
@@ -332,7 +333,7 @@
     }
 </script>
 
-<div class="accounting-dialog" role="dialog" aria-label="记账详情">
+<div class="accounting-dialog" role="dialog" aria-label="记账详情" use:fitMobileDialogViewport>
         <header class="dialog-header">
             <div class="dialog-title">
                 <span class="dialog-icon"><AccountingIcon name="wallet" size={19} /></span>
@@ -365,7 +366,11 @@
                             }
                         }}
                     >
-                        {#if tab.icon}<AccountingIcon name={tab.icon} size={15} />{/if}
+                        {#if tab.key === "record" && tab.icon}
+                            <span class="record-tab-icon" aria-hidden="true"><AccountingIcon name={tab.icon} size={15} /></span>
+                        {:else if tab.icon}
+                            <AccountingIcon name={tab.icon} size={15} />
+                        {/if}
                         <span>{tab.label}</span>
                     </button>
                 {/each}
@@ -485,6 +490,12 @@
 
 <style lang="scss">
     .currency-filter { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .record-tab-icon { display: none; }
+
+    :global(.accounting-detail-dialog-host--mobile) .record-tab-icon {
+        display: inline-flex;
+    }
+
     .accounting-dialog {
         width: 100%;
         height: 100%;
@@ -699,12 +710,27 @@
             border-radius: 0;
         }
 
+        .dialog-header {
+            padding-top: max(0.75rem, var(--siyuan-homepage-mobile-safe-area-top, env(safe-area-inset-top)));
+        }
+
+        .dialog-title p {
+            color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
+        }
+
+        .dialog-close {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+        }
+
         .dialog-tabs {
             display: flex;
             overflow-x: auto;
             overflow-y: hidden;
             scrollbar-width: none;
             -ms-overflow-style: none;
+            scroll-padding-inline: 0.35rem;
         }
 
         .dialog-tabs::-webkit-scrollbar {
@@ -714,6 +740,14 @@
         .dialog-tabs button {
             flex: 0 0 auto;
             min-width: 5.5rem;
+            min-height: 44px;
+            padding: 0 0.75rem;
+            touch-action: manipulation;
+        }
+
+        .dialog-body {
+            padding: 0.75rem 0.75rem max(1rem, env(safe-area-inset-bottom));
+            scrollbar-gutter: auto;
         }
     }
 </style>

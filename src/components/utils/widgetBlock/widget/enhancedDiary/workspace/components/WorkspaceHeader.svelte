@@ -274,12 +274,34 @@
     }
 
     .workspace-header--mobile .header-top {
+        flex-direction: row;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
+    }
+
+    .workspace-header--mobile .header-brand {
+        min-width: 0;
+    }
+
+    .workspace-header--mobile h1,
+    .workspace-header--mobile .header-date {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .workspace-header--mobile h1 {
+        font-size: 17px;
+    }
+
+    .workspace-header--mobile .header-date {
+        margin-top: 2px;
+        font-size: 11px;
     }
 
     .workspace-header--mobile .header-right {
         min-width: 0;
+        gap: 4px;
     }
 
     .workspace-header--mobile .command-entry,
@@ -294,6 +316,13 @@
         flex: 0 0 44px;
         justify-content: center;
         padding: 0;
+    }
+
+    .workspace-header--mobile .open-today-button {
+        flex: 0 0 auto;
+        padding: 0 10px;
+        font-size: 13px;
+        white-space: nowrap;
     }
 
     .workspace-header--mobile .command-entry kbd,
@@ -331,32 +360,20 @@
     }
 
     .workspace-header--mobile .daily-pulse :global(.wk-inline-stat) {
-        min-height: 40px;
+        min-height: 44px;
+        padding: 0 8px;
         flex: 0 0 auto;
         white-space: nowrap;
     }
 
-    @container (max-width: 620px) {
+    @container (max-width: 339px) {
         .workspace-header--mobile .header-top {
+            flex-direction: column;
             align-items: stretch;
-        }
-
-        .workspace-header--mobile .header-right {
-            width: 100%;
         }
 
         .workspace-header--mobile .open-today-button {
             flex: 1;
-        }
-    }
-
-    @container (max-width: 360px) {
-        .workspace-header--mobile h1 {
-            font-size: 19px;
-        }
-
-        .workspace-header--mobile .header-date {
-            font-size: 12px;
         }
     }
 </style>

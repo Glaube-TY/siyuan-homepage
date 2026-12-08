@@ -39,7 +39,8 @@
     min-width: 0;
     min-height: 0;
     max-width: 100%;
-    padding: 16px 12px calc(var(--wk-mobile-nav-height) + 48px + env(safe-area-inset-bottom)) !important;
+    margin-bottom: calc(var(--wk-mobile-nav-height) + 66px + env(safe-area-inset-bottom));
+    padding: 16px 12px calc(var(--wk-mobile-nav-height) + 84px + env(safe-area-inset-bottom)) !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
@@ -53,37 +54,19 @@
     left: 0 !important;
     right: 0 !important;
     bottom: 0 !important;
-    display: flex !important;
-    flex: 0 0 auto;
-    flex-direction: row !important;
-    justify-content: flex-start;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     width: 100% !important;
     max-width: 100%;
     min-height: var(--wk-mobile-nav-height);
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     gap: 2px;
-    overflow-x: auto !important;
-    overflow-y: visible !important;
+    overflow: hidden !important;
     border: 0;
     border-top: 1px solid var(--wk-border-subtle);
     border-radius: 0 !important;
     background: var(--b3-theme-surface);
     box-shadow: 0 -2px 10px color-mix(in srgb, var(--b3-theme-on-background) 8%, transparent);
-    scrollbar-width: none;
-    overscroll-behavior-inline: contain;
-    touch-action: pan-x;
-}
-
-.workspace-page--mobile .workspace-sidebar::-webkit-scrollbar,
-.workspace-page--mobile .workspace-sidebar .nav-group::-webkit-scrollbar {
-    display: none;
-}
-
-.workspace-page--mobile .workspace-sidebar .nav-group {
-    display: flex !important;
-    flex: 0 0 auto;
-    flex-direction: row !important;
-    gap: 2px;
 }
 
 .workspace-page--mobile .workspace-sidebar .nav-section-label,
@@ -92,14 +75,13 @@
 }
 
 .workspace-page--mobile .workspace-sidebar button {
-    width: auto !important;
-    min-width: 58px;
+    width: 100% !important;
+    min-width: 0;
     min-height: 50px;
-    flex: 0 0 auto;
     flex-direction: column !important;
     justify-content: center;
     gap: 3px;
-    padding: 5px 9px;
+    padding: 5px 4px;
     border-radius: 10px;
     text-align: center;
     touch-action: manipulation;
@@ -115,6 +97,7 @@
 }
 
 .workspace-page--mobile .workspace-sidebar .tab-label {
+    display: block;
     flex: 0 0 auto;
     font-size: 12px;
     white-space: nowrap;
@@ -607,12 +590,6 @@
     .workspace-page--mobile .workspace-layout > main {
         padding-right: 10px;
         padding-left: 10px;
-    }
-
-    .workspace-page--mobile .workspace-sidebar button {
-        min-width: 55px;
-        padding-right: 7px;
-        padding-left: 7px;
     }
 
     .workspace-page--mobile .record-panel .record-insights,

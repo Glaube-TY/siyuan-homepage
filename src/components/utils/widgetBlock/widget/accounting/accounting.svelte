@@ -163,6 +163,7 @@
             });
             detailDialogRef = dialog;
             dialog.dialog.element.classList.add("accounting-detail-dialog-host");
+            if (dialog.mobile) dialog.dialog.element.classList.add("accounting-detail-dialog-host--mobile");
         } catch {
             detailDialogRef = null;
             status = { ...status, message: "打开记账详情失败" };

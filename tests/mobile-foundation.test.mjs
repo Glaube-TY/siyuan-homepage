@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
-import { disposeMobileDialogNavigation, registerMobileDialogNavigation } from "../src/libs/mobileDialogNavigation.ts";
+import { closeOnMobileBack, disposeMobileDialogNavigation, registerMobileDialogNavigation } from "../src/libs/mobileDialogNavigation.ts";
 import { bindMobileThemeTokenGuard, disposeMobileThemeTokenGuard, resolveMobileThemeOverrides } from "../src/libs/mobileThemeTokenGuard.ts";
 import {
     applyMobileCardBackground,
@@ -58,6 +58,41 @@ test("pending close claims repeated back and cancellation retains the layer", as
         assert.equal(requests, 2);
         cancel(false);
         await new Promise(setImmediate);
+    } finally {
+        disposeMobileDialogNavigation();
+    }
+});
+
+test("mobile child navigation consumes one layer and unregisters a dismissed child", () => {
+    const host = Object.assign(new EventTarget(), { JSAndroid: {}, goBack: () => "host" });
+    globalThis.window = host;
+    globalThis.document = { activeElement: null };
+    const closed = [];
+    const desktop = { closest: () => null };
+    const mobile = { closest: (selector) => selector === ".siyuan-homepage-mobile-overlay-layer" ? {} : null };
+    try {
+        assert.equal(closeOnMobileBack(desktop, () => assert.fail("Desktop registered")), undefined);
+        registerMobileDialogNavigation(() => closed.push("workspace"));
+        const sheet = closeOnMobileBack(mobile, () => closed.push("sheet"));
+        let settingsDetailOpen = true;
+        const settings = registerMobileDialogNavigation(
+            () => closed.push("settings"),
+            () => {
+                if (settingsDetailOpen) {
+                    settingsDetailOpen = false;
+                    closed.push("settings category");
+                } else {
+                    settings.close();
+                }
+            },
+        );
+        host.goBack();
+        host.goBack();
+        assert.deepEqual(closed, ["settings category", "settings"]);
+        sheet.destroy();
+        host.goBack();
+        assert.deepEqual(closed, ["settings category", "settings", "workspace"]);
+        assert.equal(host.goBack(), "host");
     } finally {
         disposeMobileDialogNavigation();
     }

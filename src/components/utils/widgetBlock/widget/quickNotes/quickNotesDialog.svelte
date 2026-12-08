@@ -1,6 +1,9 @@
 <script lang="ts">
+    import { onMount } from "svelte";
     import { showMessage } from "siyuan";
+    import { getBlockInfo } from "@/api";
     import { writeQuickNote } from "@/features/quick-note/quick-note-write-service";
+    import { fitMobileDialogViewport } from "@/libs/mobileDialogPortal";
 
     interface Props {
         quickNotesPosition: string;
@@ -18,6 +21,20 @@
 
     let quickNotesContent = $state("");
     let submitting = $state(false);
+    let root: HTMLDivElement;
+    let mobile = $state(false);
+    let targetTitle = $state("");
+    const targetId = $derived(quickNotesPosition.trim());
+    const targetLabel = $derived(targetTitle || (targetId ? `…${targetId.slice(-7)}` : "未设置目标"));
+
+    onMount(() => {
+        if (!root.closest(".siyuan-homepage-mobile-overlay-layer")) return;
+        mobile = true;
+        if (!targetId) return;
+        void getBlockInfo(targetId).then((info) => {
+            if (root.isConnected && typeof info?.rootTitle === "string") targetTitle = info.rootTitle.trim();
+        }).catch(() => {});
+    });
 
     async function addQuickNote() {
         if (submitting) return;
@@ -48,7 +65,13 @@
     }
 </script>
 
-<div class="content-display">
+<div class="content-display" class:mobile bind:this={root} use:fitMobileDialogViewport>
+    {#if mobile}
+        <div class="target-info">
+            <span class="target-title" title={targetTitle || targetId}>写入至：{targetLabel}</span>
+            <span>{quickNotesAddPosition === "top" ? "顶部插入" : "底部追加"} · {quickNotesTimestampEnabled ? "含时间戳" : "无时间戳"}</span>
+        </div>
+    {/if}
     <textarea
         name="content"
         aria-label="快速笔记内容"
@@ -56,6 +79,7 @@
         bind:value={quickNotesContent}
     ></textarea>
     <div class="button-group">
+        {#if mobile}<span class="character-count">{quickNotesContent.trim().length} 字</span>{/if}
         <button type="button" onclick={close} disabled={submitting}>取消</button>
         <button type="button" class="primary" onclick={addQuickNote} disabled={submitting} aria-busy={submitting}>
             {submitting ? "添加中…" : "添加"}
@@ -155,6 +179,63 @@
                     min-width: 0;
                 }
             }
+        }
+    }
+
+    .content-display.mobile {
+        gap: 12px;
+        padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+        overflow: auto;
+
+        .target-info {
+            display: grid;
+            flex: 0 0 auto;
+            gap: 3px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: var(--b3-theme-surface);
+            color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
+            font-size: 12px;
+        }
+
+        .target-title {
+            overflow: hidden;
+            color: var(--b3-theme-on-background);
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        textarea {
+            min-height: 120px;
+            height: auto;
+            background: var(--b3-theme-surface);
+
+            &:focus {
+                border-color: var(--b3-theme-primary);
+            }
+        }
+
+        .button-group {
+            display: grid;
+            flex: 0 0 auto;
+            grid-template-columns: auto repeat(2, minmax(0, 1fr));
+            align-items: center;
+
+            button {
+                width: 100%;
+                min-width: 0;
+                background: var(--b3-theme-surface);
+            }
+
+            button.primary {
+                background: var(--b3-theme-primary);
+            }
+        }
+
+        .character-count {
+            color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
+            font-size: 12px;
+            white-space: nowrap;
         }
     }
 </style>

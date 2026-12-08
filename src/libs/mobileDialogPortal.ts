@@ -22,6 +22,28 @@ export interface MobilePortalDialogHandle {
     destroy: () => void;
 }
 
+export function fitMobileDialogViewport(element: HTMLElement) {
+    const layer = element.closest<HTMLElement>(".siyuan-homepage-mobile-overlay-layer");
+    const viewport = window.visualViewport;
+    if (!layer || !viewport) return;
+
+    const fit = () => {
+        layer.style.height = `${viewport.height}px`;
+        layer.style.top = `${viewport.offsetTop}px`;
+    };
+    fit();
+    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    return {
+        destroy() {
+            viewport.removeEventListener("resize", fit);
+            viewport.removeEventListener("scroll", fit);
+            layer.style.removeProperty("height");
+            layer.style.removeProperty("top");
+        },
+    };
+}
+
 interface CreateMobileDialogPortalOptions {
     title: string;
     presentation: Exclude<MobileDialogPresentation, "disabled">;

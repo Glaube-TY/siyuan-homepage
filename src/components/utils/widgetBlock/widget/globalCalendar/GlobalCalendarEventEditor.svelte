@@ -102,5 +102,17 @@
   .weekday-options button { width: 34px; height: 30px; border: 1px solid var(--b3-border-color); border-radius: 7px; background: var(--b3-theme-surface); } .weekday-options button.active { color: var(--b3-theme-primary); border-color: var(--b3-theme-primary); background: color-mix(in srgb, var(--b3-theme-primary) 9%, var(--b3-theme-surface)); }
   footer { justify-content: flex-end; border-top: 1px solid var(--b3-border-color); border-bottom: 0; } footer span { flex: 1; } footer button { min-height: 34px; padding: 6px 13px; border: 1px solid var(--b3-border-color); border-radius: 8px; background: var(--b3-theme-surface); }
   footer .primary { color: var(--b3-theme-on-primary); border-color: var(--b3-theme-primary); background: var(--b3-theme-primary); } footer .danger { color: var(--b3-theme-error); }
-  @media (max-width: 600px) { .editor-backdrop { padding: 8px; } .form-grid { grid-template-columns: 1fr; padding: 14px; } .wide { grid-column: auto; } }
+  @media (max-width: 600px) {
+    .editor-backdrop { padding: 8px; }
+    .form-grid { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+    .wide { grid-column: auto; }
+    .close { width: 44px; height: 44px; }
+    input:not([type="checkbox"]), select, textarea { min-height: 44px; font-size: 16px; }
+    .check { min-height: 44px; padding-bottom: 0; }
+    .weekday-options, .colors { flex-wrap: wrap; }
+    .weekday-options button { min-width: 40px; min-height: 40px; }
+    .colors button { width: 32px; height: 32px; }
+    footer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    footer button { min-height: 44px; }
+  }
 </style>

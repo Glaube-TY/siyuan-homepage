@@ -389,14 +389,31 @@
   .agenda-events { padding: 0; overflow: visible; }
   @media (max-width: 700px) {
     .icon-button { width: 44px; min-height: 44px; flex-basis: 44px; }
-    .detail-header { align-items: flex-start; flex-direction: column; gap: 10px; padding: 12px 14px; }
-    .title-block { width: 100%; }
-    .primary-controls { width: 100%; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
-    .close-button { margin-left: auto; }
+    .detail-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "title close" "navigation create" "views views";
+      column-gap: 8px;
+      row-gap: 6px;
+      padding: max(10px, var(--siyuan-homepage-mobile-safe-area-top, env(safe-area-inset-top))) 12px 8px;
+    }
+    .title-block { grid-area: title; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+    .title-block h2 { margin: 0; font-size: 18px; white-space: nowrap; }
+    .eyebrow { flex-shrink: 0; }
+    .primary-controls { display: contents; }
+    .month-nav { grid-area: navigation; flex-wrap: nowrap; }
+    .today-button, .create-button, .view-switch button { min-height: 44px; }
+    .create-button { grid-area: create; justify-self: end; }
+    .close-button { grid-area: close; justify-self: end; }
+    .view-switch { grid-area: views; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .view-switch button { padding: 0 4px; }
     .filter-bar { padding-inline: 14px; }
+    .filter-label { flex: 0 0 auto; white-space: nowrap; }
+    .source-filter { flex: 0 0 auto; min-height: 44px; }
     main { padding: 10px 10px 14px; }
     .calendar-panel { min-height: 500px; }
-    .day-panel { top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: min(68vh, 520px); }
+    .day-panel { top: auto; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); left: 8px; width: auto; max-height: min(68vh, 520px); }
+    .day-panel .event-card { min-height: 48px; }
     .agenda-day { grid-template-columns: 58px minmax(0, 1fr); padding-inline: 10px; }
     .source-name { display: none; }
   }

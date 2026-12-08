@@ -152,6 +152,12 @@
     saveMessage = "";
   }
 
+  export function requestMobileBack(): boolean {
+    if (mobileView !== "detail") return false;
+    backToMobileList();
+    return true;
+  }
+
   function getMobileTabDescription(tabId: TabId): string {
     switch (tabId) {
       case "basic":

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { createEventDispatcher, onMount, onDestroy } from "svelte";
+  import { closeOnMobileBack } from "@/libs/mobileDialogNavigation";
   import { Button } from "siyuan-kit-svelte";
   import { showMessage } from "siyuan";
   import { CHAT_MODES, type ChatMode, isChatModeAvailable } from "../../constants/chat-modes";
@@ -1088,7 +1089,8 @@
           </button>
 
           {#if showMobileActions}
-            <div class="mobile-actions-menu" role="dialog" aria-label="提问选项" tabindex="-1">
+            <div class="mobile-actions-menu" role="dialog" aria-label="提问选项" tabindex="-1"
+              use:closeOnMobileBack={closeMobileActions}>
               <div class="mobile-actions-header">
                 <span class="mobile-actions-title">提问选项</span>
                 <button type="button" class="mobile-actions-close" on:click={closeMobileActions} aria-label="关闭">
@@ -1396,7 +1398,8 @@
 
     <!-- Doc search popover (upward) -->
     {#if showDocSearch}
-      <div class="doc-search-container" role="presentation" on:click|stopPropagation>
+      <div class="doc-search-container" role="presentation" on:click|stopPropagation
+        use:closeOnMobileBack={() => (showDocSearch = false)}>
         <div class="doc-search-popover">
           <div class="doc-quick-add">
             <button

@@ -119,6 +119,11 @@ export function registerMobileDialogNavigation(
     return { close, unregister };
 }
 
+export function closeOnMobileBack(element: HTMLElement, close: () => void) {
+    if (!element.closest(".siyuan-homepage-mobile-overlay-layer")) return;
+    return { destroy: registerMobileDialogNavigation(close, undefined, element).unregister };
+}
+
 export function disposeMobileDialogNavigation(): void {
     removeHostWrapper?.();
     removeHostWrapper = undefined;

@@ -15,6 +15,7 @@
   export let conversations: KbConversationSession[] = [];
   export let activeConversationId: string = "";
   export let open: boolean = true;
+  export let mobile = false;
   // 禁用状态（回答生成中）
   export let disabled: boolean = false;
   // 展示模式：sidebar=内嵌侧栏（260px + 自带标题/关闭按钮）；dialog=弹窗内铺满（标题/关闭按钮由 svelteDialog 提供）
@@ -154,12 +155,12 @@
 </script>
 
 {#if open}
-  <aside class="conversation-sidebar" class:dialog-presentation={presentation === "dialog"} class:disabled>
+  <aside class="conversation-sidebar" class:dialog-presentation={presentation === "dialog"} class:disabled class:mobile>
     <!-- 头部（dialog 模式下由 svelteDialog 提供标题与关闭按钮，不重复渲染） -->
     {#if presentation !== "dialog"}
       <div class="sidebar-header">
         <h3 class="sidebar-title">会话历史</h3>
-        <button type="button" class="close-btn" on:click={handleClose} title="关闭">
+        <button type="button" class="close-btn" on:click={handleClose} title="关闭" aria-label="关闭会话历史">
           <span class="close-icon"><SiyuanIcon name="iconClose" size={14} /></span>
         </button>
       </div>
@@ -266,20 +267,22 @@
               <button
                 type="button"
                 class="action-btn rename-btn"
+                aria-label="重命名会话"
                 on:click|stopPropagation={() => handleRename(item.conversation.id, item.conversation.title)}
                 title={disabled ? "回答生成中，请稍后切换会话" : "重命名"}
                 disabled={disabled || !isCurrentConversationRecord(item.conversation)}
               >
-                <SiyuanIcon name="iconEdit" size={12} />
+                <SiyuanIcon name="iconEdit" size={mobile ? 15 : 12} />
               </button>
               <button
                 type="button"
                 class="action-btn delete-btn"
+                aria-label="删除会话"
                 on:click|stopPropagation={() => handleDelete(item.conversation.id, item.conversation.title)}
                 title={disabled ? "回答生成中，请稍后切换会话" : "删除"}
                 disabled={disabled || conversations.length <= 1}
               >
-                <SiyuanIcon name="iconTrashcan" size={12} />
+                <SiyuanIcon name="iconTrashcan" size={mobile ? 15 : 12} />
               </button>
             </div>
           </div>
@@ -639,5 +642,51 @@
 
   .delete-btn:hover {
     color: #d32f2f;
+  }
+
+  .conversation-sidebar.mobile {
+    min-width: 0;
+    box-sizing: border-box;
+    opacity: 1;
+    padding-top: max(12px, var(--siyuan-homepage-mobile-safe-area-top, env(safe-area-inset-top)));
+
+    .sidebar-header {
+      padding-block: 4px;
+    }
+
+    .close-btn,
+    .search-clear-btn,
+    .action-btn {
+      width: 44px;
+      height: 44px;
+    }
+
+    .new-conversation-btn {
+      min-height: 44px;
+      color: var(--b3-theme-on-primary);
+    }
+
+    .search-box {
+      height: 44px;
+    }
+
+    .search-input {
+      font-size: 16px;
+    }
+
+    .conversation-list {
+      min-height: 0;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+
+    .conversation-item {
+      min-height: 52px;
+      box-sizing: border-box;
+      padding-block: 4px;
+    }
+
+    .conversation-actions {
+      opacity: 1;
+    }
   }
 </style>

@@ -39,6 +39,7 @@
   } from "../../types/chat-model-selection";
   import type { KbAssistantActionAlignment, KbChatAppearanceSettings } from "../../types/settings";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
+  import { closeOnMobileBack, registerMobileDialogNavigation } from "@/libs/mobileDialogNavigation";
   import DocContentEditConfirmationModal from "../common/doc-content-edit-confirmation-modal.svelte";
   import { writeTextToClipboard } from "@/libs/clipboard";
   import AgentToolPermissionModal from "../common/agent-tool-permission-modal.svelte";
@@ -60,7 +61,8 @@
   export let onOpenSettings: (() => void) | undefined = undefined;
   export let onClose: (() => void) | undefined = undefined;
   let sessionHydrationReady = false;
-  let kbSettingsReady = false;
+  let sessionHydrationFailed = false;
+  let kbSettingsLoadState: "loading" | "ready" | "error" = "loading";
 
   /** 当前面板实例的稳定路由 ID；不会在会话切换时变化。 */
   const panelInstanceId = `kb-panel-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -171,6 +173,7 @@
   // 会话侧边栏状态
   let conversationSidebarOpen = false;
   let mobileSettingsOpen = false;
+  let mobileSettingsPanel: { requestMobileBack: () => boolean } | undefined;
 
   // Dock 会话管理弹窗（单实例，通过统一 svelteDialog 打开）
   let conversationManagerOpen = false;
@@ -191,6 +194,15 @@
   $: activeConversation = conversations.find((conversation) => conversation.id === activeConversationId);
   // Unknown/corrupt records are fail-closed like Legacy archives.
   $: legacyReadOnly = !isCurrentConversationRecord(activeConversation);
+  $: composerPlaceholder = sessionHydrationReady && legacyReadOnly
+    ? "旧版会话为只读归档"
+    : sessionHydrationFailed
+      ? "会话读取失败，暂不可用"
+      : !sessionHydrationReady || kbSettingsLoadState === "loading"
+        ? "正在加载会话与设置…"
+        : kbSettingsLoadState === "error"
+          ? "设置读取失败，暂不可用"
+          : placement === "mobile" ? "输入问题…" : "输入问题，按 Enter 发送";
 
   $: availableModes = placement === "tab" ? TAB_CHAT_MODES : undefined;
 
@@ -241,7 +253,7 @@
   }
 
   async function handleSend(e: CustomEvent<{ question: string; mode?: ChatMode; thinkingMode?: import("../../types/session").ThinkingMode; attachedDocIds?: string[]; attachedDocs?: import("../../types/chat").AttachedKbDoc[]; webAccessMode?: "off" | "smart" | "required" }>) {
-    if (!sessionHydrationReady || !kbSettingsReady) return;
+    if (!sessionHydrationReady || kbSettingsLoadState !== "ready") return;
     if (asking) return;
     const payload = normalizeSendPayload(e.detail);
     const { question, mode: effectiveMode, thinkingMode: submittedThinkingMode, attachedDocIds, attachedDocs, webAccessMode: submittedWebAccessMode } = payload;
@@ -823,6 +835,17 @@
     mobileSettingsOpen = false;
   }
 
+  function handleMobileSettingsBack() {
+    if (!mobileSettingsPanel?.requestMobileBack()) handleCloseMobileSettings();
+  }
+
+  function registerMobileSettingsBack(element: HTMLElement) {
+    if (!element.closest(".siyuan-homepage-mobile-overlay-layer")) return;
+    return {
+      destroy: registerMobileDialogNavigation(handleCloseMobileSettings, handleMobileSettingsBack, element).unregister,
+    };
+  }
+
   // 创建新会话（增加 asking 保护）
   function handleCreateConversation() {
     if (!canMutateConversations(asking, sessionHydrationReady)) return;
@@ -1093,7 +1116,7 @@
    * 统一提问入口：调用 orchestration 层
    */
   async function handleAskByMode(mode: ChatMode, question: string, submittedThinkingMode?: import("../../types/session").ThinkingMode, customDocIds?: string[], attachedDocs?: import("../../types/chat").AttachedKbDoc[], submittedWebAccessMode?: "off" | "smart" | "required", prevalidatedChatModelSelection?: ChatModelSelection) {
-    if (!kbSettingsReady) {
+    if (kbSettingsLoadState !== "ready") {
       appendKbErrorMessage("知识库设置读取失败，当前无法启动 Agent，请检查设置存储后重试。");
       return;
     }
@@ -1221,7 +1244,7 @@
     submittedWebAccessMode?: "off" | "smart" | "required",
     recovery?: import("../../types/chat").AgentRecoveryState,
   ) {
-    if (!kbSettingsReady) {
+    if (kbSettingsLoadState !== "ready") {
       appendKbErrorMessage("知识库设置读取失败，当前无法启动 Agent，请检查设置存储后重试。");
       return;
     }
@@ -1331,7 +1354,7 @@
     const detail = (event as CustomEvent).detail;
     const nextSettings = detail?.settings ?? detail;
     if (nextSettings && typeof nextSettings === "object") {
-      kbSettingsReady = true;
+      kbSettingsLoadState = "ready";
     }
     if (nextSettings?.assistantActionAlignment) {
       assistantActionAlignment = nextSettings.assistantActionAlignment;
@@ -1402,7 +1425,7 @@
         await kbSessionStore.hydrateConversations();
         sessionHydrationReady = true;
       } catch (error) {
-        sessionHydrationReady = false;
+        sessionHydrationFailed = true;
         console.warn("[KbMainPanel] 聊天记录恢复失败，已禁用发送：", error);
         return;
       }
@@ -1415,9 +1438,9 @@
         workbenchDisplayMode = settings.workbenchProcessDisplayMode ?? "collapsed";
         reasoningDisplayMode = settings.reasoningProcessDisplayMode ?? "collapsed";
         chatAppearance = settings.chatAppearance ?? DEFAULT_CHAT_APPEARANCE_SETTINGS;
-        kbSettingsReady = true;
+        kbSettingsLoadState = "ready";
       } catch (error) {
-        kbSettingsReady = false;
+        kbSettingsLoadState = "error";
         showMessage("知识库设置读取失败，当前无法启动 Agent，请检查设置存储后重试。", 5000, "error");
         console.warn("[KbMainPanel] 知识库设置读取失败，已禁用发送：", error);
       }
@@ -1552,9 +1575,14 @@
 <div class={`kb-main-panel style-${chatAppearance.style}`} class:empty-chat={messages.length === 0} class:has-sidebar={conversationPanelView.hasSidebar} class:mobile={placement === "mobile"}>
   <!-- 会话侧边栏（Dock 不使用内嵌侧栏，会话管理走统一弹窗） -->
   {#if conversationPanelView.renderInlineSidebar}
+    {#if placement === "mobile" && conversationSidebarOpen}
+      <button type="button" class="mobile-sidebar-backdrop" aria-label="关闭会话抽屉"
+        on:click={handleCloseConversationSidebar} use:closeOnMobileBack={handleCloseConversationSidebar}></button>
+    {/if}
     <ConversationSidebar
       {conversations}
       {activeConversationId}
+      mobile={placement === "mobile"}
       open={conversationSidebarOpen}
       disabled={asking || !sessionHydrationReady}
       on:create={handleCreateConversation}
@@ -1566,8 +1594,8 @@
   {/if}
 
   <!-- 主内容区 -->
-  <div class="main-content">
-    {#if legacyReadOnly}
+  <div class="main-content" inert={placement === "mobile" && (conversationSidebarOpen || mobileSettingsOpen)}>
+    {#if sessionHydrationReady && legacyReadOnly}
       <div class="legacy-archive-banner" role="status">
         旧版会话归档：仅支持查看、搜索和删除，不会启动 Agent、恢复运行或压缩上下文。
       </div>
@@ -1665,8 +1693,8 @@
           bind:this={chatInputBarRef}
           selectedMode={selectedMode}
           value={draftQuestion ?? ""}
-          disabled={asking || !sessionHydrationReady || !kbSettingsReady || legacyReadOnly}
-          placeholder={legacyReadOnly ? "旧版会话为只读归档" : kbSettingsReady ? "输入问题，按 Enter 发送" : "设置读取失败，暂不可用"}
+          disabled={asking || !sessionHydrationReady || kbSettingsLoadState !== "ready" || legacyReadOnly}
+          placeholder={composerPlaceholder}
           asking={asking}
           modelOptions={chatModelOptions}
           selectedModelKey={selectedChatModelKey}
@@ -1698,8 +1726,8 @@
   </div>
 
   {#if placement === "mobile" && mobileSettingsOpen}
-    <div class="mobile-settings-overlay">
-      <KbSettingsPanel mobile={true} close={handleCloseMobileSettings} />
+    <div class="mobile-settings-overlay" use:registerMobileSettingsBack>
+      <KbSettingsPanel bind:this={mobileSettingsPanel} mobile={true} close={handleCloseMobileSettings} />
     </div>
   {/if}
 </div>
@@ -2034,12 +2062,26 @@
       width: min(86vw, 320px);
       max-width: 320px;
       z-index: 30;
-      box-shadow: 12px 0 28px rgba(15, 23, 42, 0.18);
+      animation: none;
+      box-shadow: 12px 0 28px rgb(0 0 0 / 18%);
+    }
+
+    &.has-sidebar .mobile-close-btn {
+      visibility: hidden;
+    }
+
+    .mobile-sidebar-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 29;
+      padding: 0;
+      border: 0;
+      background: rgb(0 0 0 / 42%);
     }
 
     .top-toolbar {
       min-height: 44px;
-      padding: 6px 10px;
+      padding: max(6px, var(--siyuan-homepage-mobile-safe-area-top, env(safe-area-inset-top))) 10px 6px;
       gap: 6px;
       flex-wrap: nowrap;
       box-shadow: none;
@@ -2078,6 +2120,7 @@
       :global(.chat-input-wrapper) {
         margin-top: 0;
         padding-top: 0;
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
       }
     }
 

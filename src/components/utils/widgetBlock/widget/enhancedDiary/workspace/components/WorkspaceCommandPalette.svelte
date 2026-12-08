@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { closeOnMobileBack } from "@/libs/mobileDialogNavigation";
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
 
     import type { WorkspaceCommand } from "../enhancedDiaryWorkspaceSearch";
@@ -73,6 +74,7 @@
 {#if open}
     <dialog
         bind:this={paletteDialog}
+        use:closeOnMobileBack={closePalette}
         class="command-palette"
         aria-label="搜索工作台"
         onclick={closeFromBackdrop}

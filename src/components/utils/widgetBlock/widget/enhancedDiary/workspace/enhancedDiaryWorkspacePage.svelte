@@ -1987,7 +1987,7 @@
             projectCount={state?.projects?.length || 0}
             reviewStatusText={reviewStatusText}
             {taskManagementEnabled}
-            showPulse={mobile || activeTab !== "overview"}
+            showPulse={activeTab !== "overview"}
             onGoTasks={(f) => goTasks(f as WorkspaceTaskStatusFilter)}
             onGoRecords={() => goRecords({ mode: "today" })}
             onGoProjects={() => selectTab("projects")}
@@ -2000,6 +2000,7 @@
         <div class="workspace-layout">
             <WorkspaceSidebar
                 {activeTab}
+                {mobile}
                 notificationCount={unhandledNotificationCount}
                 taskManagementEnabled={taskManagementEnabled}
                 onSelect={selectTab}
@@ -2194,6 +2195,7 @@
         <div class="workspace-layout">
             <WorkspaceSidebar
                 {activeTab}
+                {mobile}
                 notificationCount={0}
                 taskManagementEnabled={isEnhancedDiaryTaskManagementEnabled(recoveryConfig)}
                 onSelect={selectTab}

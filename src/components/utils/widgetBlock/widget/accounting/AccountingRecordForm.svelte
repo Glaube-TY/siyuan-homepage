@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { onMount, tick } from "svelte";
+    import { closeOnMobileBack } from "@/libs/mobileDialogNavigation";
     import AccountingIcon from "./AccountingIcon.svelte";
     import {
         EXPENSE_CATEGORIES,
@@ -75,6 +77,53 @@
     let assetPickerStyle = $state("");
     let datePickerStyle = $state("");
     let pendingRecordId = "";
+    let entryRoot: HTMLDivElement;
+    let focusedTextInput = $state<HTMLInputElement | null>(null);
+
+    function revealTextControls(): void {
+        const input = focusedTextInput;
+        if (!input?.isConnected) return;
+        input.scrollIntoView({ block: "nearest" });
+        if (input.matches(".qe-note-input")) {
+            entryRoot.querySelector(".qe-action-row")?.scrollIntoView({ block: "nearest" });
+        }
+    }
+
+    function startTextEditing(event: FocusEvent & { currentTarget: HTMLInputElement }): void {
+        if (!entryRoot.closest(".siyuan-homepage-mobile-overlay-layer")) return;
+        focusedTextInput = event.currentTarget;
+        void tick().then(revealTextControls);
+    }
+
+    function leaveTextInput(event: FocusEvent): void {
+        if (event.relatedTarget instanceof HTMLElement && event.relatedTarget.matches(".qe-keyboard-done")) return;
+        focusedTextInput = null;
+    }
+
+    function finishTextEditing(): void {
+        focusedTextInput?.blur();
+        focusedTextInput = null;
+    }
+
+    onMount(() => {
+        const viewport = window.visualViewport;
+        if (!viewport || !entryRoot.closest(".siyuan-homepage-mobile-overlay-layer")) return;
+        let restingHeight = viewport.height;
+        let keyboardVisible = false;
+        const resize = () => {
+            if (!focusedTextInput) {
+                restingHeight = viewport.height;
+                keyboardVisible = false;
+                return;
+            }
+            const shrunk = restingHeight - viewport.height > 96;
+            if (keyboardVisible && !shrunk) finishTextEditing();
+            keyboardVisible = shrunk;
+            void tick().then(revealTextControls);
+        };
+        viewport.addEventListener("resize", resize);
+        return () => viewport.removeEventListener("resize", resize);
+    });
 
     let categories = $derived(
         appSettings
@@ -333,7 +382,7 @@
     });
 </script>
 
-<div class="quick-entry">
+<div class="quick-entry" bind:this={entryRoot}>
     <div class="qe-phone-panel">
         <!-- Type Switch -->
         <div class="qe-type-switch" role="radiogroup" aria-label="记账类型">
@@ -415,6 +464,9 @@
             type="text"
             bind:value={draft.note}
             placeholder="点击输入备注…"
+            aria-label="备注"
+            onfocus={startTextEditing}
+            onblur={leaveTextInput}
         />
         <div class="qe-amount-area">
             <span class="qe-currency">{draft.currency === "CNY" ? "¥" : draft.currency}</span>
@@ -440,17 +492,24 @@
         >
             {showMore ? "收起" : "更多"}
         </button>
+        {#if focusedTextInput}
+            <button type="button" class="qe-action-pill qe-keyboard-done"
+                onpointerdown={(event) => event.preventDefault()}
+                onclick={finishTextEditing} onblur={leaveTextInput}>完成</button>
+        {/if}
     </div>
 
     {#if showMore}
         <div class="qe-more-panel">
             <label class="qe-field">
                 <span>标题</span>
-                <input type="text" bind:value={draft.title} placeholder="选填，不填则使用分类名" />
+                <input type="text" bind:value={draft.title} placeholder="选填，不填则使用分类名"
+                    onfocus={startTextEditing} onblur={leaveTextInput} />
             </label>
             <label class="qe-field">
                 <span>标签</span>
-                <input type="text" bind:value={draft.tags} placeholder="逗号分隔" />
+                <input type="text" bind:value={draft.tags} placeholder="逗号分隔"
+                    onfocus={startTextEditing} onblur={leaveTextInput} />
             </label>
         </div>
     {/if}
@@ -461,12 +520,13 @@
     {/if}
 
     <!-- Numpad & Actions -->
+    {#if !focusedTextInput}
     <div class="qe-numpad">
         <div class="qe-numpad-grid">
             <button class="qe-key" onclick={() => handleNumpadKey("1")}>1</button>
             <button class="qe-key" onclick={() => handleNumpadKey("2")}>2</button>
             <button class="qe-key" onclick={() => handleNumpadKey("3")}>3</button>
-            <button class="qe-key qe-key-fn" onclick={() => handleNumpadKey("backspace")}>
+            <button class="qe-key qe-key-fn" aria-label="退格" onclick={() => handleNumpadKey("backspace")}>
                 <AccountingIcon name="close" size={16} strokeWidth={2.5} />
             </button>
 
@@ -494,12 +554,13 @@
             {/if}
         </div>
     </div>
+    {/if}
 </div>
 </div>
 
 <!-- Asset Picker Modal -->
 {#if assetPickerOpen}
-    <div class="asset-picker-overlay" onclick={closeAssetPicker} onkeydown={(e) => e.key === 'Escape' && closeAssetPicker()} role="dialog" aria-modal="true" aria-label="选择账户" tabindex="-1">
+    <div class="asset-picker-overlay" use:closeOnMobileBack={closeAssetPicker} onclick={closeAssetPicker} onkeydown={(e) => e.key === 'Escape' && closeAssetPicker()} role="dialog" aria-modal="true" aria-label="选择账户" tabindex="-1">
         <div class="asset-picker-panel" style={assetPickerStyle} role="presentation" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
             <div class="asset-picker-header">
                 <strong>选择账户</strong>
@@ -540,11 +601,11 @@
 {/if}
 
 {#if datePickerOpen}
-    <div class="date-picker-overlay" onclick={closeDatePicker} onkeydown={(e) => e.key === 'Escape' && closeDatePicker()} role="dialog" aria-modal="true" aria-label="选择日期" tabindex="-1">
+    <div class="date-picker-overlay" use:closeOnMobileBack={closeDatePicker} onclick={closeDatePicker} onkeydown={(e) => e.key === 'Escape' && closeDatePicker()} role="dialog" aria-modal="true" aria-label="选择日期" tabindex="-1">
         <div class="date-picker-panel" style={datePickerStyle} role="presentation" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
             <div class="date-picker-header">
                 <strong>选择日期</strong>
-                <button class="date-picker-close" onclick={closeDatePicker}>
+                <button class="date-picker-close" aria-label="关闭日期选择" onclick={closeDatePicker}>
                     <AccountingIcon name="close" size={18} />
                 </button>
             </div>
@@ -1209,10 +1270,80 @@
         .qe-amount-value {
             font-size: 2rem;
         }
+    }
+
+    .qe-keyboard-done {
+        background: var(--b3-theme-primary);
+        color: var(--b3-theme-on-primary);
+    }
+
+    @media (max-width: 640px) {
+        .qe-type-btn,
+        .qe-action-pill,
+        .qe-note-input,
+        .qe-field input {
+            min-height: 44px;
+        }
+
+        .qe-note-input,
+        .qe-field input,
+        .date-picker-field input {
+            font-size: 16px;
+        }
+
+        .qe-cat-btn {
+            min-height: 52px;
+            aspect-ratio: auto;
+            padding-block: 4px;
+        }
+
+        .qe-secondary {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            padding-block: 4px;
+            scrollbar-width: none;
+            overscroll-behavior-inline: contain;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-x;
+        }
+
+        .qe-sec-chip {
+            flex: 0 0 auto;
+            min-height: 44px;
+            padding: 0 0.9rem;
+            font-size: 0.84rem;
+        }
 
         .qe-key {
-            min-height: 2.6rem;
+            min-height: 46px;
             font-size: 1rem;
+        }
+
+        .asset-picker-overlay,
+        .date-picker-overlay {
+            background: rgb(0 0 0 / 36%);
+        }
+
+        .asset-picker-panel,
+        .date-picker-panel {
+            inset: auto 0 0;
+            width: 100%;
+            max-height: min(80dvh, 540px);
+            box-sizing: border-box;
+            border-radius: 18px 18px 0 0;
+            padding-bottom: max(0.9rem, env(safe-area-inset-bottom));
+        }
+
+        .asset-picker-close,
+        .date-picker-close {
+            width: 44px;
+            height: 44px;
+        }
+
+        .asset-picker-item,
+        .date-picker-chip,
+        .date-picker-field input {
+            min-height: 44px;
         }
     }
 </style>
