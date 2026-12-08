@@ -303,7 +303,7 @@
     });
 </script>
 
-<div class="content-display" data-widget-part="root">
+<div class="content-display" class:mobile-task-plus={isMobilePlacement} data-widget-part="root">
     <WidgetSemanticTitle
         widgetType="TaskManPlus"
         configuredTitle={TaskManPlusTitle}
@@ -589,6 +589,42 @@
                     color: var(--b3-theme-on-surface);
                 }
             }
+        }
+    }
+    .mobile-task-plus .tasks-list-container {
+        overflow: visible;
+        gap: 6px;
+
+        .task-item {
+            padding: 0 8px 4px;
+
+            .checkbox-label {
+                grid-template-columns: 44px minmax(0, 1fr);
+                align-items: center;
+                gap: 4px;
+            }
+
+            .task-checkbox {
+                width: 20px;
+                height: 20px;
+                margin: 0;
+                justify-self: center;
+            }
+
+            .task-name {
+                min-height: 44px;
+                color: var(--b3-theme-on-background);
+            }
+
+            .tasks-details {
+                margin-top: 0;
+                padding-inline-start: 48px;
+                color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
+            }
+        }
+
+        .empty-tips {
+            color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
         }
     }
 </style>

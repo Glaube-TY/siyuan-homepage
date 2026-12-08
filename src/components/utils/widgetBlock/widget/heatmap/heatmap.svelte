@@ -522,4 +522,7 @@
             font-weight: 600;
         }
     }
+    :global(.mobile-homepage) .heatmap-empty-state {
+        color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
+    }
 </style>

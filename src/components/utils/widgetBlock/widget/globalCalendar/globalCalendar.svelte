@@ -105,7 +105,7 @@
   });
 </script>
 
-<div class="global-calendar-widget" bind:this={root} data-widget-part="root" class:compact>
+<div class="global-calendar-widget" bind:this={root} data-widget-part="root" class:compact class:mobile-calendar-card={placement === "mobile"}>
   {#if !advancedEnabled}
     <AdvancedFeatureLock compact title="全局日历" subtitle="汇总任务、日记和重要日期" icon="calendar" />
   {:else}
@@ -133,6 +133,7 @@
       showAdjacentDays={config.showAdjacentDays}
       showEventCount={config.showEventCount}
       {compact}
+      showHoverTooltip={placement !== "mobile"}
       onSelectDate={selectDate}
     />
   </div>
@@ -158,6 +159,8 @@
   .source-warning { position: absolute; right: 8px; bottom: 7px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 6px; color: var(--b3-theme-error); background: color-mix(in srgb, var(--b3-theme-error) 8%, var(--b3-theme-surface)); font-size: 10px; }
   .global-calendar-widget.compact .widget-header { padding-bottom: 0; }
   .global-calendar-widget.compact .widget-header :global(.widget-title) { display: none; }
+  .mobile-calendar-card .widget-header { padding-block: 0; }
+  .mobile-calendar-card .widget-actions button { min-width: 44px; height: 44px; }
   @container (max-height: 300px) { .calendar-body { min-height: 150px; } }
   @container (max-width: 300px) { .widget-header { padding-right: 38px; } .widget-actions .month-button { font-size: 11px; } }
 </style>

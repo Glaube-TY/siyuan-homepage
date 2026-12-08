@@ -262,9 +262,10 @@
             {:else if displayedTasks.length > 0}
                 {#each displayedTasks as task (task.id + "-" + task.updated)}
                     <div class="mobile-task-row" class:completed={task.checked}>
-                        <label class="mobile-task-check" aria-label="切换任务完成状态">
+                        <label class="mobile-task-check">
                             <input
                                 type="checkbox"
+                                aria-label="切换任务完成状态"
                                 bind:checked={task.checked}
                                 onchange={(e) => {
                                     e.stopPropagation();
@@ -527,12 +528,12 @@
     }
 
     .mobile-task-row {
-        min-height: 42px;
+        min-height: 44px;
         display: grid;
-        grid-template-columns: 28px minmax(0, 1fr);
+        grid-template-columns: 44px minmax(0, 1fr);
         align-items: center;
-        gap: 5px;
-        padding: 5px;
+        gap: 4px;
+        padding: 0 8px 0 0;
         border-radius: 9px;
         background: color-mix(in srgb, var(--b3-theme-surface) 78%, transparent);
 
@@ -542,8 +543,8 @@
     }
 
     .mobile-task-check {
-        width: 28px;
-        height: 28px;
+        min-width: 44px;
+        min-height: 44px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -557,6 +558,8 @@
 
     .mobile-task-main {
         min-width: 0;
+        min-height: 44px;
+        justify-content: center;
         border: none;
         background: transparent;
         color: inherit;
@@ -578,7 +581,7 @@
         }
 
         small {
-            color: var(--b3-theme-secondary);
+            color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
             font-size: 11px;
             line-height: 1.2;
         }
@@ -586,7 +589,7 @@
 
     .mobile-task-empty {
         padding: 6px 8px;
-        color: var(--b3-theme-secondary);
+        color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
         font-size: 12px;
         text-align: center;
     }

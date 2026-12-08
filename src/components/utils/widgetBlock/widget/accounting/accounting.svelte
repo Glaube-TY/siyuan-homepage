@@ -25,11 +25,12 @@
     interface Props {
         plugin: any;
         contentTypeJson?: string;
+        placement?: string;
     }
 
     type DetailTab = "overview" | "transactions" | "record" | "analytics" | "settings" | "assets";
 
-    let { plugin, contentTypeJson = "{}" }: Props = $props();
+    let { plugin, contentTypeJson = "{}", placement = "homepage" }: Props = $props();
 
     let parsedContent = $derived(parseContent(contentTypeJson));
     let config = $derived(normalizeAccountingWidgetConfig(parsedContent.data));
@@ -169,7 +170,7 @@
     }
 </script>
 
-<div class="accounting-widget" data-widget-part="root">
+<div class="accounting-widget" class:mobile-accounting={placement === "mobile"} data-widget-part="root">
     {#if !advancedEnabled}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
@@ -532,5 +533,47 @@
         color: var(--b3-theme-on-surface-light);
         text-align: center;
         font-size: 0.78rem;
+    }
+    .mobile-accounting {
+        padding: 8px;
+        gap: 6px;
+
+        .card-header button {
+            width: 44px;
+            height: 44px;
+        }
+
+        .accounting-card {
+            gap: 8px;
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+            padding-bottom: 10px;
+        }
+
+        .card-body,
+        .card-actions,
+        .recent-section {
+            flex: 0 0 auto;
+        }
+
+        .card-body {
+            gap: 8px;
+            padding: 8px;
+        }
+
+        .card-actions button,
+        .recent-row {
+            min-height: 44px;
+        }
+
+        .recent-section {
+            padding-top: 8px;
+            border-top: 1px solid var(--b3-border-color);
+        }
+
+        .recent-list {
+            flex: 0 0 auto;
+            overflow: visible;
+        }
     }
 </style>

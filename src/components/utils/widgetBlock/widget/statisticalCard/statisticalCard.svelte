@@ -36,6 +36,20 @@
     let isInitializing = $state(false);
     let destroyed = false;
 
+    const titleColor = $derived(isMobilePlacement && isDefaultStatisticalColor(statisticalCardTitleColor)
+        ? "var(--b3-theme-on-surface-light, var(--b3-theme-on-surface))"
+        : statisticalCardTitleColor);
+    const countColor = $derived(isMobilePlacement && isDefaultStatisticalColor(statisticalCardCountColor)
+        ? "var(--b3-theme-on-background)"
+        : statisticalCardCountColor);
+
+    function isDefaultStatisticalColor(color: unknown): boolean {
+        if (typeof color !== "string") return true;
+        const value = color.trim().toLowerCase();
+        return value === "" || value === "#000" || value === "#000000" ||
+            /^rgb\(\s*(?:0\s*,\s*0\s*,\s*0|0\s+0\s+0)\s*\)$/.test(value);
+    }
+
     let advancedEnabled = $state(false);
 
     async function loadStatisticalData() {
@@ -102,7 +116,7 @@
         <div class="card-header">
             <div
                 class="card-title"
-                style="font-size: {statisticalCardTitleSize}rem; color: {statisticalCardTitleColor};"
+                style="font-size: {statisticalCardTitleSize}rem;" style:color={titleColor}
             >
                 {statisticalCardTitle}
             </div>
@@ -134,7 +148,7 @@
             {:else}
                 <div
                     class="statistical-count"
-                    style="font-size: {statisticalCardCountSize}rem; color: {statisticalCardCountColor};"
+                    style="font-size: {statisticalCardCountSize}rem;" style:color={countColor}
                 >
                     {statisticalCount}
                 </div>
@@ -256,7 +270,6 @@
 
         .card-title {
             font-size: 13px !important;
-            color: var(--b3-theme-secondary) !important;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -264,6 +277,11 @@
 
         .card-body {
             padding-top: 0;
+
+            .statistical-disabled span,
+            .statistical-hint {
+                color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
+            }
         }
 
         .statistical-count {

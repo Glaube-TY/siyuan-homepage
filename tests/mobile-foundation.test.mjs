@@ -158,8 +158,8 @@ test("mobile card size uses the actual grid spans, including tall and full-width
     assert.equal(read("span 9", "span 2"), 11);
 });
 
-function readMobileSheetFunctions(file, names) {
-    const view = readFileSync(new URL(`../src/homepage/mobileHomepage/${file}.svelte`, import.meta.url), "utf8");
+function readSvelteFunctions(file, names) {
+    const view = readFileSync(new URL(`../src/${file}.svelte`, import.meta.url), "utf8");
     const script = view.match(/<script lang="ts">([\s\S]+?)<\/script>/)?.[1];
     assert.ok(script);
     const tree = ts.createSourceFile(file + ".ts", script, ts.ScriptTarget.Latest, true);
@@ -189,7 +189,7 @@ test("custom mode exposes a draft without a write; explicit changes and theme re
     };
     let allowSave = true;
     const submissions = [];
-    const code = readMobileSheetFunctions("MobileWidgetStyleSheet", ["commitBackground", "selectBackgroundMode"]);
+    const code = readSvelteFunctions("homepage/mobileHomepage/MobileWidgetStyleSheet", ["commitBackground", "selectBackgroundMode"]);
     const page = runInNewContext(
         `let backgroundMode = readMobileCardBackgroundMode(blockElement), styleSaving = false;
         ${code}
@@ -226,7 +226,7 @@ test("custom mode exposes a draft without a write; explicit changes and theme re
 });
 
 test("content sheet back climbs each subpage and exits existing settings directly", () => {
-    const source = readMobileSheetFunctions("MobileWidgetContentSheet", ["requestBack"]);
+    const source = readSvelteFunctions("homepage/mobileHomepage/MobileWidgetContentSheet", ["requestBack"]);
     const createPage = (view, directEdit, busy = false) => runInNewContext(
         `let subpageRevision = 0, closed = 0, selectedContentType = "favorites";
         function onClose() { closed++; }
@@ -253,6 +253,20 @@ test("content sheet back climbs each subpage and exits existing settings directl
     const saving = createPage("favorites-manager", true, true);
     assert.equal(saving.requestBack(), true);
     assert.deepEqual(Array.from(saving.state()), ["favorites-manager", 0, 0, "favorites"]);
+});
+
+test("statistical cards recognize legacy black and preserve user-selected colors", () => {
+    const source = readSvelteFunctions(
+        "components/utils/widgetBlock/widget/statisticalCard/statisticalCard",
+        ["isDefaultStatisticalColor"],
+    );
+    const isDefault = runInNewContext(`${source}\nisDefaultStatisticalColor`);
+    for (const color of [undefined, null, "", " #000 ", "#000000", "rgb(0, 0, 0)", "RGB(0 0 0)"]) {
+        assert.equal(isDefault(color), true, String(color));
+    }
+    for (const color of ["#010000", "#00a268", "#00000080", "rgba(0, 0, 0, .5)", "rgb(0, 2, 0)"]) {
+        assert.equal(isDefault(color), false, color);
+    }
 });
 
 test("legacy styling remains render-only; border changes preserve an explicit or historical background", () => {

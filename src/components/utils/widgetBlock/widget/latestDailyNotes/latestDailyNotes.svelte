@@ -668,7 +668,7 @@
     });
 </script>
 
-<div class="content-display" data-widget-part="root">
+<div class="content-display" class:mobile-journals={isMobilePlacement} data-widget-part="root">
     {#if dailyNotesLimited}<p class="daily-data-status" role="status">{dailyNotesModeLabel}：{dailyNotesStatusMessage}</p>{/if}
     {#if dailyNotesReadFailed}
         <div class="daily-empty-state" data-widget-part="empty" role="status"><strong>日记读取失败</strong><span>{dailyNotesStatusMessage}</span></div>
@@ -906,5 +906,8 @@
         height: 1.2em;
         vertical-align: middle;
         margin-right: 0.3em;
+    }
+    .mobile-journals .daily-empty-state {
+        color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
     }
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
     import { mount, onMount } from "svelte";
+    import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
     import { showMessage } from "siyuan";
     import { svelteDialog, confirmDialogBoolean, inputDialogSync } from "@/libs/dialog";
@@ -52,6 +53,8 @@
 
     let { plugin, contentTypeJson = "{}", placement = "homepage" }: Props = $props();
     const isMobilePlacement = $derived(placement === "mobile");
+    let showMobileFilters = $state(false);
+    let mobileItemDetails = $state("");
 
     let advancedEnabled = $state(false);
     let isLoading = $state(true);
@@ -448,7 +451,7 @@
     }
 </script>
 
-<div class="review-docs-widget" data-widget-part="root">
+<div class="review-docs-widget" class:mobile-review={isMobilePlacement} data-widget-part="root">
     {#if !advancedEnabled}
         <AdvancedFeatureLock
             title="复习文档"
@@ -470,6 +473,12 @@
                 compact={isMobilePlacement}
                 summary={isMobilePlacement ? `${summary.today + summary.overdue} 待复习` : undefined}
             />
+            {#if isMobilePlacement}
+                <button class="review-filter-toggle" type="button" aria-label="筛选与排序" title="筛选与排序"
+                    aria-expanded={showMobileFilters} onclick={() => (showMobileFilters = !showMobileFilters)}>
+                    <SiyuanIcon name="settings" size={16} />
+                </button>
+            {/if}
         </div>
 
         <div class="review-docs-body" data-widget-part="body">
@@ -501,6 +510,7 @@
             {/if}
         {/if}
 
+        {#if !isMobilePlacement || showMobileFilters}
         <div class="toolbar" data-widget-part="actions">
             <select bind:value={currentView} aria-label="复习视图">
                 <option value="due">待复习</option>
@@ -534,6 +544,7 @@
 
             <input type="search" bind:value={searchText} placeholder="搜索标题、路径、备注" />
         </div>
+        {/if}
 
         <div class="review-list" data-widget-part="list" aria-busy={isLoading}>
             {#if isLoading}
@@ -586,12 +597,24 @@
                             >
                                 <span class="type-icon">{item.type === "doc" ? "📄" : "▣"}</span>
                                 <span class="title-text">{item.title}</span>
+                                {#if isMobilePlacement && (item.dueStatus === "today" || item.dueStatus === "overdue")}
+                                    <span class="mobile-review-status" class:overdue={item.dueStatus === "overdue"}>{statusLabel(item)}</span>
+                                {/if}
                             </button>
-                            {#if config.reviewDocsShowPath && (item.hpath || item.path)}
+                            {#if isMobilePlacement}
+                                <button class="review-item-toggle" type="button"
+                                    aria-label={mobileItemDetails === item.id ? "收起复习操作" : "展开复习操作"}
+                                    aria-expanded={mobileItemDetails === item.id}
+                                    onclick={() => (mobileItemDetails = mobileItemDetails === item.id ? "" : item.id)}>
+                                    <SiyuanIcon name="more" size={17} />
+                                </button>
+                            {/if}
+                            {#if (!isMobilePlacement || mobileItemDetails === item.id) && config.reviewDocsShowPath && (item.hpath || item.path)}
                                 <div class="path-text">{item.hpath || item.path}</div>
                             {/if}
                         </div>
 
+                        {#if !isMobilePlacement || mobileItemDetails === item.id}
                         <div class="meta-row">
                             <span class="date-pill">{item.attrs.nextDate}</span>
                             <span class={`status-pill ${item.dueStatus}`}>{statusLabel(item)}</span>
@@ -658,6 +681,7 @@
                                 删除计划
                             </button>
                         </div>
+                        {/if}
                     </article>
                 {/each}
             {/if}
@@ -985,6 +1009,118 @@
 
         .postpone-select {
             max-width: 100%;
+        }
+    }
+    .review-docs-widget.mobile-review {
+        gap: 6px;
+        padding: 8px;
+
+        .review-docs-header.mobile-titlebar {
+            flex-direction: row;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .review-docs-header :global(.hp-widget-title) {
+            min-width: 0;
+        }
+
+        .review-docs-body,
+        .review-list {
+            gap: 4px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 4px;
+        }
+
+        .stat-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 44px;
+            padding: 3px 2px;
+            text-align: center;
+
+            span {
+                max-width: 100%;
+                font-size: 10px;
+                opacity: 1;
+                color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
+            }
+
+            strong {
+                margin-top: 2px;
+                font-size: 15px;
+            }
+
+            &.danger strong {
+                color: var(--b3-theme-error, #d14343);
+            }
+        }
+
+        .review-filter-toggle,
+        .review-item-toggle {
+            width: 44px;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--b3-theme-on-surface);
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .review-filter-toggle {
+            flex: 0 0 44px;
+        }
+
+        .review-card {
+            gap: 4px;
+            padding: 0 8px;
+        }
+
+        .card-main {
+            position: relative;
+            padding-inline-end: 44px;
+        }
+
+        .title-button {
+            min-height: 44px;
+        }
+
+        .review-item-toggle {
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline-end: -8px;
+        }
+
+        .mobile-review-status {
+            margin-inline-start: auto;
+            flex: 0 0 auto;
+            color: var(--b3-theme-primary);
+            font-size: 11px;
+
+            &.overdue {
+                color: var(--b3-theme-error, #d14343);
+            }
+        }
+
+        .action-row {
+            padding-bottom: 8px;
+        }
+
+        .action-row button,
+        .postpone-select,
+        .toolbar select,
+        .toolbar input {
+            min-height: 44px;
         }
     }
 </style>

@@ -12,6 +12,7 @@
     showAdjacentDays?: boolean;
     showEventCount?: boolean;
     compact?: boolean;
+    showHoverTooltip?: boolean;
     onSelectDate?: (date: string) => void;
   }
 
@@ -24,6 +25,7 @@
     showAdjacentDays = true,
     showEventCount = true,
     compact = false,
+    showHoverTooltip = true,
     onSelectDate,
   }: Props = $props();
 
@@ -42,6 +44,7 @@
     showAdjacentDays;
     showEventCount;
     compact;
+    showHoverTooltip;
     scheduleDraw();
   });
 
@@ -106,6 +109,7 @@
     chart.setOption({
       animation: false,
       tooltip: {
+        show: showHoverTooltip,
         trigger: "item",
         confine: true,
         renderMode: "richText",

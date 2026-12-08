@@ -1416,6 +1416,12 @@
         color: var(--b3-theme-on-surface, var(--b3-theme-on-background));
     }
 
+    .enhanced-diary-container.is-mobile-placement .enhanced-diary-quick-action {
+        width: 44px;
+        height: 44px;
+        flex: 0 1 44px;
+    }
+
     .enhanced-diary-quick-action:hover,
     .enhanced-diary-quick-action:focus-visible,
     .enhanced-diary-section-link:hover,

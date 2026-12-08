@@ -186,7 +186,7 @@
     });
 </script>
 
-<div class="content-display" data-widget-part="root">
+<div class="content-display" class:mobile-sql={isMobilePlacement} data-widget-part="root">
     <WidgetSemanticTitle
         widgetType="sql"
         configuredTitle={sqlTitle}
@@ -342,5 +342,8 @@
                 }
             }
         }
+    }
+    .mobile-sql .sql-display-content .sql-empty-state {
+        color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
     }
 </style>

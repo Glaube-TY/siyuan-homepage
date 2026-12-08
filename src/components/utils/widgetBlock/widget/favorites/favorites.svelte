@@ -830,7 +830,7 @@
     }
 
     .mobile-favorite-row {
-        min-height: 38px;
+        min-height: 44px;
         padding: 5px;
         border: none;
         border-radius: 10px;
@@ -877,7 +877,7 @@
         }
 
         small {
-            color: var(--b3-theme-secondary);
+            color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
             font-size: 11px;
             line-height: 1.2;
         }
@@ -885,7 +885,7 @@
 
     .mobile-favorites-empty {
         padding: 6px 8px;
-        color: var(--b3-theme-secondary);
+        color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
         font-size: 12px;
         text-align: center;
     }

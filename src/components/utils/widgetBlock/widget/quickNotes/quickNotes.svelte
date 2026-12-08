@@ -7,6 +7,7 @@
     import { getChildBlocks, deleteBlock } from "@/api";
     import { loadHomepageSharedCapabilityConfig } from "@/homepage/configLoader";
     import { writeTextToClipboard } from "@/libs/clipboard";
+    import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
 
     interface Props {
@@ -168,7 +169,7 @@
     }
 </script>
 
-<div class="content-display" data-widget-part="root">
+<div class="content-display" class:mobile-notes={isMobilePlacement} data-widget-part="root">
     <WidgetSemanticTitle
         widgetType="quick-notes"
         configuredTitle={quickNotesTitle}
@@ -191,19 +192,23 @@
                 {#each quickNotesList as note}
                     <div class="note-card" data-widget-part="item">
                         <button
+                            type="button"
                             class="delete-btn"
                             data-widget-part="actions"
                             title="删除该条笔记"
                             onclick={() => handleDelete(note.id)}
                         >
-                            ×
+                            {#if isMobilePlacement}<SiyuanIcon name="delete" size={17} />{:else}×{/if}
                         </button>
                         <button
+                            type="button"
                             class="copy-btn"
                             data-widget-part="actions"
                             title="复制笔记"
-                            onclick={() => void handleCopy(note.content)}>C</button
+                            onclick={() => void handleCopy(note.content)}
                         >
+                            {#if isMobilePlacement}<SiyuanIcon name="iconCopy" size={17} />{:else}C{/if}
+                        </button>
                         <div class="note-content" data-widget-part="primary">
                             {@html note.htmlContent}
                         </div>
@@ -328,6 +333,46 @@
                     }
                 }
             }
+        }
+    }
+
+    .mobile-notes .quick-notes-content-container .notes-grid .note-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 44px 44px;
+        gap: 4px;
+
+        .note-content {
+            grid-area: 2 / 1 / 3 / -1;
+            min-width: 0;
+
+            &::before {
+                content: none;
+            }
+
+            :global(.note-timestamp) {
+                color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
+            }
+        }
+
+        .copy-btn,
+        .delete-btn {
+            position: static;
+            width: 44px;
+            height: 44px;
+            opacity: 1;
+            background: var(--b3-theme-surface);
+            border: 1px solid var(--b3-border-color);
+            border-radius: 8px;
+            color: var(--b3-theme-on-surface);
+        }
+
+        .copy-btn {
+            grid-area: 1 / 2;
+        }
+
+        .delete-btn {
+            grid-area: 1 / 3;
+            color: var(--b3-theme-error);
         }
     }
 
