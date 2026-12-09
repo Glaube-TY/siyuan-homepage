@@ -101,12 +101,18 @@
 
         quickNotesList = quickNotes
             .filter((note) => note.markdown && note.markdown.trim() !== "")
-            .map((note) => ({
-                ...note,
-                htmlContent: renderQuickNoteHtml(note.markdown),
-                created: "",
-                updated: "",
-            }));
+            .map((note) => {
+                const footer = isMobilePlacement
+                    ? /(?:^|\s)🕒[ \t]*(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)\s*$/.exec(note.markdown)
+                    : null;
+                return {
+                    ...note,
+                    htmlContent: renderQuickNoteHtml(footer ? note.markdown.slice(0, footer.index).trimEnd() : note.markdown),
+                    timestamp: footer?.[1],
+                    created: "",
+                    updated: "",
+                };
+            });
 
         if (quickNotesSort === "UPD" && quickNotesList.length > 0) {
             const result = await selectByIdsBatched(
@@ -191,27 +197,45 @@
             <div class="notes-grid" data-widget-part="list">
                 {#each quickNotesList as note}
                     <div class="note-card" data-widget-part="item">
-                        <button
-                            type="button"
-                            class="delete-btn"
-                            data-widget-part="actions"
-                            title="删除该条笔记"
-                            onclick={() => handleDelete(note.id)}
-                        >
-                            {#if isMobilePlacement}<SiyuanIcon name="delete" size={17} />{:else}×{/if}
-                        </button>
-                        <button
-                            type="button"
-                            class="copy-btn"
-                            data-widget-part="actions"
-                            title="复制笔记"
-                            onclick={() => void handleCopy(note.content)}
-                        >
-                            {#if isMobilePlacement}<SiyuanIcon name="iconCopy" size={17} />{:else}C{/if}
-                        </button>
-                        <div class="note-content" data-widget-part="primary">
-                            {@html note.htmlContent}
-                        </div>
+                        {#snippet deleteNoteButton()}
+                            <button
+                                type="button"
+                                class="delete-btn"
+                                data-widget-part="actions"
+                                title="删除该条笔记"
+                                onclick={() => handleDelete(note.id)}
+                            >
+                                {#if isMobilePlacement}<SiyuanIcon name="delete" size={17} />{:else}×{/if}
+                            </button>
+                        {/snippet}
+                        {#snippet copyNoteButton()}
+                            <button
+                                type="button"
+                                class="copy-btn"
+                                data-widget-part="actions"
+                                title="复制笔记"
+                                onclick={() => void handleCopy(note.content)}
+                            >
+                                {#if isMobilePlacement}<SiyuanIcon name="iconCopy" size={17} />{:else}C{/if}
+                            </button>
+                        {/snippet}
+                        {#snippet noteBody()}
+                            <div class="note-content" data-widget-part="primary">
+                                {@html note.htmlContent}
+                            </div>
+                        {/snippet}
+                        {#if isMobilePlacement}
+                            {@render noteBody()}
+                            <div class="note-footer">
+                                <span class="note-time" data-widget-part="meta">{note.timestamp ?? ""}</span>
+                                {@render copyNoteButton()}
+                                {@render deleteNoteButton()}
+                            </div>
+                        {:else}
+                            {@render deleteNoteButton()}
+                            {@render copyNoteButton()}
+                            {@render noteBody()}
+                        {/if}
                     </div>
                 {/each}
             </div>
@@ -337,43 +361,74 @@
     }
 
     .mobile-notes .quick-notes-content-container .notes-grid .note-card {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 44px 44px;
-        align-items: start;
-        gap: 4px;
+        min-width: 0;
+        padding: 10px 12px 6px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--hp-mobile-note-surface, var(--b3-theme-surface));
 
         .note-content {
-            grid-area: 1 / 1;
             min-width: 0;
+            color: var(--b3-theme-on-background);
+            line-height: 1.55;
 
             &::before {
                 content: none;
             }
 
-            :global(.note-timestamp) {
-                color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
+            :global(a[href]) {
+                display: inline-block;
+                max-width: 100%;
+                min-height: 28px;
+                padding: 3px 4px;
+                box-sizing: border-box;
+                line-height: 1.55;
+                overflow-wrap: anywhere;
+                color: var(--b3-theme-on-background);
+                text-decoration: underline;
             }
+
+            :global(img) {
+                max-width: 100%;
+                height: auto;
+            }
+        }
+
+        .note-footer {
+            display: flex;
+            align-items: center;
+            margin-top: 6px;
+            padding-top: 2px;
+        }
+
+        .note-time {
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere;
+            color: var(--hp-mobile-note-secondary, var(--b3-theme-on-background));
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
         }
 
         .copy-btn,
         .delete-btn {
             position: static;
+            flex: 0 0 44px;
             width: 44px;
             height: 44px;
             opacity: 1;
-            background: var(--b3-theme-surface);
-            border: 1px solid var(--b3-border-color);
+            background: transparent;
+            border: 0;
             border-radius: 8px;
-            color: var(--b3-theme-on-surface);
-        }
+            color: var(--b3-theme-on-background);
 
-        .copy-btn {
-            grid-area: 1 / 2;
+            &:active {
+                background: var(--b3-list-hover);
+            }
         }
 
         .delete-btn {
-            grid-area: 1 / 3;
-            color: var(--b3-theme-error);
+            color: var(--hp-mobile-note-overdue, var(--b3-theme-error));
         }
     }
 

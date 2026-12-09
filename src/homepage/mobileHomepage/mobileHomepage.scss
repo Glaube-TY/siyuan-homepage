@@ -1679,7 +1679,11 @@
         [data-widget-type="recent-journals"],
         [data-widget-type="childDocs"],
         [data-widget-type="conditionDocs"],
-        [data-widget-type="reviewDocs"]
+        [data-widget-type="reviewDocs"],
+        [data-widget-type="TaskMan"],
+        [data-widget-type="TaskManPlus"],
+        [data-widget-type="quick-notes"],
+        [data-widget-type="enhancedDiary"]
     ) {
         --hp-mobile-note-surface: color-mix(in srgb, var(--b3-theme-surface) 95%, var(--b3-theme-on-background));
         --hp-mobile-note-count: var(--b3-theme-on-background);

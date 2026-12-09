@@ -514,7 +514,7 @@
         padding: 3px 7px;
         border-radius: 999px;
         background: color-mix(in srgb, var(--b3-theme-primary) 12%, var(--b3-theme-surface));
-        color: var(--b3-theme-primary);
+        color: var(--hp-mobile-note-count, var(--b3-theme-on-background));
         font-size: 11px;
         font-weight: 700;
     }
@@ -537,8 +537,10 @@
         border-radius: 9px;
         background: color-mix(in srgb, var(--b3-theme-surface) 78%, transparent);
 
-        &.completed {
-            opacity: 0.62;
+        &.completed .mobile-task-main span {
+            color: var(--hp-mobile-note-secondary, var(--b3-theme-on-surface));
+            font-weight: 500;
+            text-decoration: line-through;
         }
     }
 
@@ -581,7 +583,7 @@
         }
 
         small {
-            color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
+            color: var(--hp-mobile-note-secondary, var(--b3-theme-on-background));
             font-size: 11px;
             line-height: 1.2;
         }

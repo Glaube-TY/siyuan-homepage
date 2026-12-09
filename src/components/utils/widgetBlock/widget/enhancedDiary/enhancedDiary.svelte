@@ -1134,6 +1134,7 @@
                 onclick={() => openWorkspace("overview")}
             >
                 <WorkspaceOverviewIcon name="dashboard" size={16} />
+                {#if isMobilePlacement}<span>工作台</span>{/if}
             </button>
             {#if taskManagementEnabled}
                 <button
@@ -1145,6 +1146,7 @@
                     disabled={actionBusy}
                 >
                     <WorkspaceOverviewIcon name="taskAdd" size={16} />
+                    {#if isMobilePlacement}<span>新建任务</span>{/if}
                 </button>
             {/if}
             <button
@@ -1156,6 +1158,7 @@
                 disabled={actionBusy}
             >
                 <WorkspaceOverviewIcon name="recordAdd" size={16} />
+                {#if isMobilePlacement}<span>快速记录</span>{/if}
             </button>
         </div>
 
@@ -1207,13 +1210,20 @@
                         <div class="enhanced-diary-focus-list">
                             {#each homepageSnapshot.focusTasks as task (task.blockId)}
                                 <div class="enhanced-diary-focus-row">
-                                    <input
-                                        type="checkbox"
-                                        checked={task.completed}
-                                        aria-label={`完成任务：${task.taskname}`}
-                                        disabled={focusTaskBusyId === task.blockId}
-                                        onchange={() => void handleToggleFocusTask(task)}
-                                    />
+                                    {#snippet focusCheckbox()}
+                                        <input
+                                            type="checkbox"
+                                            checked={task.completed}
+                                            aria-label={`完成任务：${task.taskname}`}
+                                            disabled={focusTaskBusyId === task.blockId}
+                                            onchange={() => void handleToggleFocusTask(task)}
+                                        />
+                                    {/snippet}
+                                    {#if isMobilePlacement}
+                                        <label class="enhanced-diary-focus-check">{@render focusCheckbox()}</label>
+                                    {:else}
+                                        {@render focusCheckbox()}
+                                    {/if}
                                     <button
                                         class="enhanced-diary-focus-task"
                                         type="button"
@@ -1416,10 +1426,80 @@
         color: var(--b3-theme-on-surface, var(--b3-theme-on-background));
     }
 
-    .enhanced-diary-container.is-mobile-placement .enhanced-diary-quick-action {
-        width: 44px;
-        height: 44px;
-        flex: 0 1 44px;
+    .enhanced-diary-container.is-mobile-placement {
+        .enhanced-diary-quick-dock {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
+            width: 100%;
+            gap: 8px;
+            padding: 0;
+            background: transparent;
+        }
+
+        .enhanced-diary-quick-action {
+            width: 100%;
+            height: auto;
+            min-height: 44px;
+            gap: 6px;
+            padding: 0 8px;
+            border-radius: 10px;
+            background: var(--hp-mobile-note-surface, var(--b3-theme-surface));
+            color: var(--b3-theme-on-background);
+            font-size: 13px;
+            white-space: nowrap;
+
+            &:active {
+                background: var(--b3-list-hover);
+            }
+        }
+
+        .enhanced-diary-focus-check {
+            flex: 0 0 44px;
+            min-height: 44px;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+
+            input {
+                width: 18px;
+                height: 18px;
+            }
+        }
+
+        .enhanced-diary-section-link,
+        .enhanced-diary-focus-task,
+        .enhanced-diary-metric,
+        .enhanced-diary-attention-item {
+            min-height: 44px;
+        }
+
+        .enhanced-diary-section-link {
+            padding-inline: 8px;
+        }
+
+        .enhanced-diary-today-copy > span,
+        .enhanced-diary-section-link,
+        .enhanced-diary-focus-hint,
+        .enhanced-diary-section-note,
+        .enhanced-diary-period-marker,
+        .enhanced-diary-metric > span > span,
+        .enhanced-diary-period-copy > span,
+        .enhanced-diary-period-countdown {
+            color: var(--hp-mobile-note-secondary, var(--b3-theme-on-background));
+            opacity: 1;
+        }
+
+        .enhanced-diary-focus-hint--danger,
+        .enhanced-diary-attention .enhanced-diary-section-title,
+        .status-overdue .enhanced-diary-period-marker,
+        .status-missing_template .enhanced-diary-period-marker {
+            color: var(--hp-mobile-note-overdue, var(--b3-theme-error));
+        }
+
+        .status-completed .enhanced-diary-period-marker {
+            color: color-mix(in srgb, var(--b3-theme-success, var(--b3-theme-primary)) 45%, var(--b3-theme-on-background));
+        }
     }
 
     .enhanced-diary-quick-action:hover,

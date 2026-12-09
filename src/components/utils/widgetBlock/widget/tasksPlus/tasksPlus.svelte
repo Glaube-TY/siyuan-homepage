@@ -317,14 +317,17 @@
         {#if Array.isArray(tasksListFormat) && tasksListFormat.length > 0}
             {#each tasksListFormat as task}
                 <div class="task-item" data-widget-part="item">
-                    <label class="checkbox-label">
+                    {#snippet checkbox()}
                         <input
                             type="checkbox"
+                            aria-label={isMobilePlacement ? `切换任务完成状态：${task.taskname || "未命名任务"}` : undefined}
                             checked={task.taskCheck?.includes("X") ||
                                 task.taskCheck?.includes("x")}
                             class="task-checkbox"
                             onchange={(e) => handleCheck(e, task)}
                         />
+                    {/snippet}
+                    {#snippet title()}
                         <button
                             type="button"
                             class="task-name"
@@ -334,7 +337,18 @@
                         >
                             {task.taskname || "未命名任务"}
                         </button>
-                    </label>
+                    {/snippet}
+                    {#if isMobilePlacement}
+                        <div class="task-row-header">
+                            <label class="task-check">{@render checkbox()}</label>
+                            {@render title()}
+                        </div>
+                    {:else}
+                        <label class="checkbox-label">
+                            {@render checkbox()}
+                            {@render title()}
+                        </label>
+                    {/if}
                     <div class="tasks-details" data-widget-part="meta">
                         <div class="meta-row">
                             {#if task.parsed.startDate || task.parsed.deadline}
@@ -596,12 +610,22 @@
         gap: 6px;
 
         .task-item {
-            padding: 0 8px 4px;
+            padding: 0 8px 5px;
+            border-radius: 10px;
+            background: var(--hp-mobile-note-surface, var(--b3-theme-surface));
 
-            .checkbox-label {
+            .task-row-header {
+                display: grid;
                 grid-template-columns: 44px minmax(0, 1fr);
                 align-items: center;
                 gap: 4px;
+            }
+
+            .task-check {
+                min-height: 44px;
+                display: grid;
+                place-items: center;
+                cursor: pointer;
             }
 
             .task-checkbox {
@@ -614,12 +638,49 @@
             .task-name {
                 min-height: 44px;
                 color: var(--b3-theme-on-background);
+                font-size: 14px;
+                font-weight: 600;
             }
 
             .tasks-details {
+                display: grid;
+                grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+                align-items: center;
+                gap: 2px 8px;
                 margin-top: 0;
                 padding-inline-start: 48px;
-                color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
+                color: var(--hp-mobile-note-secondary, var(--b3-theme-on-background));
+                font-size: 12px;
+                line-height: 1.25;
+                overflow-wrap: anywhere;
+
+                .meta-row {
+                    grid-column: 1 / -1;
+                    gap: 2px 6px;
+                }
+
+                .date-group,
+                .tags {
+                    gap: 2px 6px;
+                }
+
+                .tag {
+                    padding: 1px 5px;
+                    background: color-mix(in srgb, var(--b3-theme-on-background) 5%, transparent);
+                }
+
+                .tag,
+                .hpath {
+                    font-size: 12px;
+                }
+
+                .hpath {
+                    opacity: 1;
+                }
+
+                .hpath:not(.tags + .hpath) {
+                    grid-column: 1 / -1;
+                }
             }
         }
 
