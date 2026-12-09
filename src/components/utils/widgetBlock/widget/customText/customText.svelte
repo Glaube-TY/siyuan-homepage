@@ -4,9 +4,11 @@
 
     interface Props {
         contentTypeJson?: string;
+        placement?: string;
     }
 
-    let { contentTypeJson = "{}" }: Props = $props();
+    let { contentTypeJson = "{}", placement = "homepage" }: Props = $props();
+    const mobile = $derived(placement === "mobile");
 
     let customTextContent: string = "";
     let htmlContent: string = $state("");
@@ -20,7 +22,7 @@
                 typeof data.data[0]?.customText === "string"
             ) {
                 customTextContent = data.data[0].customText;
-                htmlContent = mdToHtml(customTextContent);
+                htmlContent = mdToHtml(mobile && !customTextContent.trim() ? "" : customTextContent);
             }
         } catch (e) {
             console.error("无法解析 contentTypeJson", e);
@@ -28,8 +30,12 @@
     });
 </script>
 
-<div class="content-display">
-    <div class="custom-text">{@html htmlContent}</div>
+<div class="content-display" class:mobile>
+    {#if mobile && !htmlContent}
+        <p class="text-empty">尚未配置文字内容，请在组件设置中编辑。</p>
+    {:else}
+        <div class="custom-text">{@html htmlContent}</div>
+    {/if}
 </div>
 
 <style lang="scss">
@@ -40,6 +46,46 @@
         flex-direction: column;
         padding: 10px;
         box-sizing: border-box;
+    }
+
+    .content-display.mobile {
+        min-width: 0;
+        min-height: 0;
+        color: var(--b3-theme-on-background);
+        overflow-wrap: anywhere;
+        word-break: break-word;
+
+        .custom-text {
+            min-width: 0;
+            min-height: 0;
+        }
+
+        :global(pre), :global(code) {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            background: var(--b3-theme-surface);
+        }
+
+        :global(table) {
+            table-layout: fixed;
+        }
+
+        :global(a) {
+            color: var(--b3-theme-on-background);
+            padding-block: 4px;
+            text-underline-offset: 0.16em;
+        }
+
+        :global(blockquote) {
+            color: inherit;
+            margin-inline: 0;
+        }
+    }
+
+    .text-empty {
+        margin: auto 0;
+        text-align: center;
     }
 
     .custom-text {

@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onDestroy, onMount, tick } from "svelte";
     import { Protyle } from "siyuan";
+    import { checkBlockExist } from "@/api";
     import { getContentBearingRootDocumentCandidates } from "@/components/tools/siyuanComponentDataApi";
     import { openDocs } from "@/components/tools/openDocs";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
@@ -24,9 +25,11 @@
     interface Props {
         plugin: any;
         contentTypeJson?: string;
+        placement?: string;
     }
 
-    let { plugin, contentTypeJson = "{}" }: Props = $props();
+    let { plugin, contentTypeJson = "{}", placement = "homepage" }: Props = $props();
+    const mobile = $derived(placement === "mobile");
 
     function parseContentTypeJson(raw: string): any {
         try {
@@ -45,6 +48,11 @@
         showDocumentTitle: displayConfig.showDocumentTitle,
     }));
     let blockID = $state("");
+    let validatedBlockID = $state("");
+    let retryVersion = $state(0);
+    let unavailableRandomDoc = $state(false);
+    let statusMessage = $state("");
+    const mountedBlockID = $derived(mobile && validatedBlockID !== blockID ? "" : blockID);
 
     // 文档来源变化时更新目标。漫游结果异步返回，generation 用于丢弃旧请求。
     $effect(() => {
@@ -52,21 +60,65 @@
 
         const generation = ++sourceGeneration;
         if (isRandomDoc) {
+            if (mobile) void retryVersion;
             blockID = "";
-            void getRandomDocID(generation);
+            unavailableRandomDoc = false;
+            void getRandomDocID(generation).then((found) => {
+                if (mobile && !isDestroyed && generation === sourceGeneration) unavailableRandomDoc = !found;
+            }).catch(() => {
+                if (mobile && !isDestroyed && generation === sourceGeneration) unavailableRandomDoc = true;
+            });
         } else {
             blockID = configuredBlockID;
         }
     });
 
+    $effect(() => {
+        if (!mobile || !isMounted) return;
+        void retryVersion;
+        const targetID = blockID;
+        validatedBlockID = "";
+        statusMessage = "";
+        if (!targetID) {
+            if (unavailableRandomDoc) statusMessage = "没有可用的随机文档。";
+            return;
+        }
+        if (!isValidSiyuanBlockId(targetID)) {
+            statusMessage = "文档或块 ID 格式无效，请检查配置。";
+            return;
+        }
+
+        let pending = true;
+        function finish(exists: boolean | null): void {
+            if (!pending) return;
+            pending = false;
+            window.clearTimeout(deadline);
+            if (exists === true) {
+                validatedBlockID = targetID;
+            } else {
+                statusMessage = exists === false
+                    ? "未找到对应文档或块，请检查配置 ID。"
+                    : "暂时无法校验文档或块。";
+            }
+        }
+        const deadline = window.setTimeout(() => finish(null), 5000);
+        void checkBlockExist(targetID)
+            .then((exists) => finish(typeof exists === "boolean" ? exists : null))
+            .catch(() => finish(null));
+        return () => {
+            pending = false;
+            window.clearTimeout(deadline);
+        };
+    });
+
     // 只在组件挂载、bind:this 与布局稳定后创建编辑器。
     $effect(() => {
         void protyleOptionsKey;
-        if (!isMounted || !blockID || !isValidSiyuanBlockId(blockID)) {
+        if (!isMounted || !mountedBlockID || !isValidSiyuanBlockId(mountedBlockID)) {
             destroyProtyle();
             return;
         }
-        destroyAndCreateProtyle(blockID);
+        destroyAndCreateProtyle(mountedBlockID);
     });
 
     let divProtyle: HTMLDivElement = $state();
@@ -108,6 +160,10 @@
                 });
             } catch (error) {
                 console.warn("[Protyle] new Protyle failed:", error);
+                if (mobile) {
+                    validatedBlockID = "";
+                    statusMessage = "暂时无法加载文档或块。";
+                }
             }
         });
     }
@@ -119,27 +175,42 @@
         isMounted = true;
     });
 
-    async function getRandomDocID(generation: number): Promise<void> {
+    async function getRandomDocID(generation: number): Promise<boolean> {
         const docs = await getContentBearingRootDocumentCandidates(200);
         if (isDestroyed || generation !== sourceGeneration || docs.length === 0) {
-            return;
+            return false;
         }
         const candidates = docs.filter((doc) => isValidSiyuanBlockId(doc.id));
-        if (candidates.length === 0) return;
+        if (candidates.length === 0) return false;
         const candidate = candidates[Math.floor(Math.random() * candidates.length)];
         blockID = candidate.id;
+        return true;
     }
 </script>
 
 <div
     class="content-display"
+    class:mobile
+    class:show-mobile-status={mobile && !mountedBlockID}
     class:content-full-width={displayConfig.contentWidthMode === "full"}
     class:content-padding-custom={displayConfig.contentPadding !== "system"}
     class:inner-card={displayConfig.innerCard}
     style={`--protyle-outer-padding:${displayConfig.outerPadding}px;--protyle-content-padding:${displayConfig.contentPadding === "system" ? 0 : displayConfig.contentPadding}px;`}
 >
     <div id="protyle" bind:this={divProtyle}></div>
-    {#if !displayConfig.showBreadcrumb && blockID && isValidSiyuanBlockId(blockID)}
+    {#if mobile && !mountedBlockID}
+        <div class="document-status" data-mobile-embed-state role={statusMessage ? "alert" : "status"}>
+            {#if statusMessage}
+                <p>{statusMessage}</p>
+                <button type="button" onclick={() => retryVersion += 1}>重试</button>
+            {:else if !blockID && !isRandomDoc}
+                <p>尚未配置文档或块 ID，请在组件设置中选择或输入。</p>
+            {:else}
+                <p>正在校验文档或块…</p>
+            {/if}
+        </div>
+    {/if}
+    {#if !displayConfig.showBreadcrumb && mountedBlockID && isValidSiyuanBlockId(mountedBlockID)}
         <button
             type="button"
             class="open-source-button"
@@ -147,7 +218,7 @@
             aria-label="在思源中打开原文"
             onclick={(event) => {
                 event.stopPropagation();
-                openDocs(plugin, blockID);
+                openDocs(plugin, mountedBlockID);
             }}
         >
             <SiyuanIcon name="open" size={15} />
@@ -235,5 +306,55 @@
         .open-source-button {
             opacity: 0.72;
         }
+    }
+
+    .mobile.show-mobile-status {
+        padding: 6px;
+    }
+
+    .show-mobile-status #protyle {
+        display: none;
+    }
+
+    .document-status {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        flex-direction: column;
+        align-items: center;
+        justify-content: safe center;
+        gap: 4px;
+        overflow: auto;
+        color: var(--b3-theme-on-background);
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    .document-status p {
+        margin: 0;
+    }
+
+    .document-status button {
+        box-sizing: border-box;
+        min-width: 88px;
+        min-height: 44px;
+        flex: 0 0 auto;
+        border: 1px solid var(--b3-border-color);
+        border-radius: 8px;
+        background: var(--b3-theme-surface);
+        color: inherit;
+        font: inherit;
+        touch-action: manipulation;
+    }
+
+    .mobile :global(.protyle-breadcrumb) {
+        min-height: 44px;
+    }
+
+    .mobile :global(.protyle-breadcrumb) :global(:is(.protyle-breadcrumb__icon, .block__icon)),
+    .mobile .open-source-button {
+        box-sizing: border-box;
+        min-width: 44px;
+        min-height: 44px;
     }
 </style>

@@ -4,9 +4,11 @@
 
     interface Props {
         contentTypeJson?: string;
+        placement?: string;
     }
 
-    let { contentTypeJson = "{}" }: Props = $props();
+    let { contentTypeJson = "{}", placement = "homepage" }: Props = $props();
+    const mobile = $derived(placement === "mobile");
 
     // 运行环境
     let runtimeKind: "electron" | "mobile" | "browser" = $state("browser");
@@ -62,6 +64,16 @@
     }
     let isValidWebUrl = $derived(isValidNormalizedWebUrl(normalizedUrl));
 
+    function validateMobileUrl(url: string): string {
+        try {
+            const { protocol } = new URL(url);
+            if (protocol === "http:" || protocol === "https:") return url;
+        } catch {
+            return "about:blank";
+        }
+        return "about:blank";
+    }
+
     onMount(() => {
         runtimeKind = getRuntimeKind();
 
@@ -75,10 +87,10 @@
         }
 
         const nextUrl = normalizeWebviewUrl(rawUrl);
-        normalizedUrl = nextUrl;
+        normalizedUrl = mobile ? validateMobileUrl(nextUrl) : nextUrl;
 
         // Web/Docker 模式下，有效 URL 时启动 loading 状态
-        if (runtimeKind === "browser" && isValidNormalizedWebUrl(nextUrl)) {
+        if (!mobile && runtimeKind === "browser" && isValidNormalizedWebUrl(nextUrl)) {
             startIframeLoading();
         }
     });
@@ -124,8 +136,12 @@
     }
 </script>
 
-<div class="web-container">
-    {#if runtimeKind === "electron"}
+<div class="web-container" class:mobile>
+    {#if mobile && !isValidWebUrl}
+        <div class="web-placeholder" data-mobile-embed-state>
+            <p>{rawUrl.trim() ? "网页地址格式无效，请检查是否以 http:// 或 https:// 开头。" : "尚未配置网页地址，请在组件设置中输入网址。"}</p>
+        </div>
+    {:else if !mobile && runtimeKind === "electron"}
         {#if isValidWebUrl}
             <webview class="web-view" src={normalizedUrl}></webview>
         {:else}
@@ -133,7 +149,7 @@
                 <p>请在设置中配置有效的网页地址</p>
             </div>
         {/if}
-    {:else if runtimeKind === "mobile"}
+    {:else if mobile || runtimeKind === "mobile"}
         {#if !isValidWebUrl}
             <div class="web-placeholder">
                 <p>请在设置中配置有效的网页地址</p>
@@ -302,5 +318,44 @@
         text-decoration: underline;
         padding: 0;
         font-size: inherit;
+    }
+
+    .web-container.mobile {
+        min-width: 0;
+        min-height: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .mobile .web-placeholder,
+    .mobile .web-compat-title,
+    .mobile .web-compat-desc,
+    .mobile .web-status-tip {
+        color: var(--b3-theme-on-background);
+    }
+
+    .mobile .web-placeholder {
+        padding: 8px;
+        text-align: center;
+    }
+
+    .mobile .web-compat-card {
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .mobile :is(.web-open-link, .web-try-iframe, .web-inline-link) {
+        min-width: 44px;
+        min-height: 44px;
+        color: var(--b3-theme-on-background);
+        touch-action: manipulation;
+    }
+
+    .mobile .web-open-link {
+        color: var(--b3-theme-background);
+        background: var(--b3-theme-on-background);
+    }
+
+    .mobile .web-view {
+        min-height: 0;
     }
 </style>

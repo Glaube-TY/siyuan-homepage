@@ -2434,6 +2434,7 @@
 
 <form
   class="mobile-content-form"
+  data-widget-type={widgetType}
   onsubmit={(event) => {
     event.preventDefault();
     void submit();
