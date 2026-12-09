@@ -1,9 +1,10 @@
 <script lang="ts">
     interface Props {
         data: Record<string, any>;
+        mobile?: boolean;
     }
 
-    let { data }: Props = $props();
+    let { data, mobile = false }: Props = $props();
 
     const indexItems = [
         { key: "all", label: "整体指数" },
@@ -26,7 +27,7 @@
     }
 </script>
 
-<div class="fortune-card">
+<div class="fortune-card" class:mobile>
     <section class="fortune-card1" aria-label="运势指数">
         {#each indexItems as item}
             <div class="fortune-item">
@@ -108,6 +109,31 @@
         .fortune-card1,
         .fortune-card2 {
             grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .fortune-card.mobile {
+        gap: 8px;
+
+        .fortune-card1,
+        .fortune-card2 {
+            gap: 6px;
+        }
+
+        .fortune-item {
+            padding: 8px 10px;
+            color: var(--b3-theme-on-background);
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        h4 {
+            color: var(--b3-theme-on-background);
+            font-size: 14px;
+        }
+
+        p {
+            color: var(--b3-theme-on-background);
         }
     }
 </style>

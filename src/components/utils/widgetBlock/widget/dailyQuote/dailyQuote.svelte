@@ -20,9 +20,11 @@
     interface Props {
         plugin: any;
         contentTypeJson?: string;
+        placement?: string;
     }
 
-    let { plugin, contentTypeJson = "{}" }: Props = $props();
+    let { plugin, contentTypeJson = "{}", placement = "homepage" }: Props = $props();
+    const mobile = $derived(placement === "mobile");
     const parsed = $derived(JSON.parse(contentTypeJson));
 
     const dailyQuoteMode = $derived(parsed.data?.dailyQuoteMode || "custom");
@@ -62,6 +64,11 @@
         quoteError = result.reason === "no_model"
             ? "请先在 AI 中心配置可用模型"
             : "AI 每日一句暂时不可用";
+    }
+
+    function retry(): void {
+        if (quoteLoading) return;
+        void loadQuote(true);
     }
 
     async function loadQuote(forceRefresh = false): Promise<void> {
@@ -167,6 +174,7 @@
                 quoteError = "AI 每日一句暂时不可用";
             } else {
                 dailyQuote = "今日语录加载失败，请稍后再试";
+                quoteError = "今日语录加载失败";
             }
         } finally {
             if (isCurrentQuoteRequest(version, controller.signal)) {
@@ -219,6 +227,7 @@
 
 <div
     class="content-display"
+    class:mobile
     style="
         background-image: url({dailyQuoteBgSelect === 'remote'
         ? dailyQuoteRemoteBg
@@ -229,7 +238,13 @@
     <div class="overlay"></div>
     {#if advancedEnabled || dailyQuoteMode === "custom"}
         <div class="daily-quote-content-container">
-            <div class="daily-quote-text" aria-live="polite">
+            {#if mobile && quoteError}
+                <div class="daily-quote-state" role="alert">
+                    <span>{quoteError}</span>
+                    <button type="button" onclick={retry}>重试</button>
+                </div>
+            {:else}
+                <div class="daily-quote-text" aria-live="polite">
                 {#if quoteLoading && !dailyQuote && dailyQuoteMode === "ai"}
                     正在生成今日一句…
                 {:else if dailyQuote}
@@ -239,7 +254,8 @@
                 {:else}
                     每日一言加载中...
                 {/if}
-            </div>
+                </div>
+            {/if}
             {#if dailyQuoteMode === "ai" && advancedEnabled}
                 <div class="daily-quote-ai-actions">
                     {#if quoteError && dailyQuote}
@@ -442,5 +458,99 @@
             gap: 1rem;
             z-index: 2;
         }
+    }
+
+    .content-display.mobile {
+        padding: 8px;
+        color: var(--b3-theme-on-background);
+    }
+
+    .content-display.mobile .overlay {
+        display: none;
+    }
+
+    .content-display.mobile .daily-quote-content-container {
+        border-color: color-mix(in srgb, var(--b3-border-color) 80%, transparent);
+        background-color: color-mix(in srgb, var(--b3-theme-surface) 92%, transparent);
+        color: var(--b3-theme-on-background);
+    }
+
+    .content-display.mobile .daily-quote-content-container::before,
+    .content-display.mobile .daily-quote-content-container::after {
+        z-index: 0;
+        font-size: 1.7em;
+        opacity: 0.2;
+        pointer-events: none;
+    }
+
+    .content-display.mobile .daily-quote-content-container::before {
+        top: 0;
+        left: 2px;
+    }
+
+    .content-display.mobile .daily-quote-content-container::after {
+        right: 2px;
+        bottom: 0;
+    }
+
+    .content-display.mobile .daily-quote-text {
+        position: relative;
+        z-index: 1;
+        display: block;
+        flex: 0 0 auto;
+        width: 100%;
+        min-height: auto;
+        margin-block: auto;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    .content-display.mobile .daily-quote-state {
+        display: flex;
+        width: 100%;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-block: auto;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    .content-display.mobile .daily-quote-state span {
+        color: var(--b3-theme-on-background);
+        font-size: 13px;
+        line-height: 1.35;
+    }
+
+    .content-display.mobile .daily-quote-state button {
+        box-sizing: border-box;
+        min-width: 96px;
+        min-height: 44px;
+        padding: 8px 16px;
+        border: 1px solid var(--b3-border-color);
+        border-radius: 8px;
+        background: var(--b3-theme-background);
+        color: var(--b3-theme-on-background);
+        font: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+
+    .content-display.mobile .daily-quote-ai-actions {
+        margin-top: 2px;
+    }
+
+    .content-display.mobile .daily-quote-ai-actions button {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--b3-theme-on-background) 8%, transparent);
+        color: var(--b3-theme-on-background);
+    }
+
+    .content-display.mobile .daily-quote-ai-error {
+        margin-right: 6px;
+        font-size: 11px;
     }
 </style>

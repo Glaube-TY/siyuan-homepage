@@ -822,6 +822,15 @@
     }
 }
 
+.mobile-content-form .premium-select {
+    width: 100%;
+}
+
+.mobile-content-form .premium-select__trigger {
+    box-sizing: border-box;
+    min-height: 44px;
+}
+
 .mobile-switch {
     position: relative;
     width: 48px;
@@ -2186,17 +2195,20 @@
 
     .widget-block[data-widget-type="dailyQuote"] {
         .content-display {
-            padding: 10px !important;
+            padding: 8px !important;
         }
 
         .daily-quote-content-container {
             min-height: 0 !important;
-            padding: 12px !important;
+            padding: 8px 10px !important;
             line-height: 1.6 !important;
-            overflow: hidden !important;
-            display: -webkit-box !important;
-            -webkit-line-clamp: 5;
-            -webkit-box-orient: vertical;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: flex-start !important;
+            overscroll-behavior-y: contain;
+            -webkit-overflow-scrolling: touch;
         }
     }
 }

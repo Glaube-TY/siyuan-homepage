@@ -5,9 +5,11 @@
 
     interface Props {
         contentTypeJson?: string;
+        placement?: string;
     }
 
-    let { contentTypeJson = "{}" }: Props = $props();
+    let { contentTypeJson = "{}", placement = "homepage" }: Props = $props();
+    const mobile = $derived(placement === "mobile");
 
     // 热搜通用数据结构定义
     interface HotItem {
@@ -20,6 +22,8 @@
     let loading: boolean = $state(true);
     let error: string | null = $state(null);
     let widgetTitle: string = $state("热榜🔥");
+    let activeSource: string = $state("bilibili");
+    let requestVersion = 0;
 
     // 解析函数集合
     const parsers = {
@@ -175,6 +179,10 @@
     }
 
     async function fetchData(source: string) {
+        const version = ++requestVersion;
+        activeSource = source;
+        loading = true;
+        error = null;
         let url = "";
         let data: any = {};
         if (source === "bilibili") {
@@ -334,11 +342,29 @@
         }
     }
 
+    async function loadSource(source: string): Promise<void> {
+        const expectedVersion = requestVersion + 1;
+        try {
+            await fetchData(source);
+        } catch (err) {
+            console.error(err);
+            if (requestVersion !== expectedVersion) return;
+            error = `加载${widgetTitle}失败`;
+            loading = false;
+        }
+    }
+
+    function retry(): void {
+        if (loading) return;
+        void loadSource(activeSource);
+    }
+
     onMount(() => {
         try {
             const config = JSON.parse(contentTypeJson);
             const source = config?.data?.source || "bilibili"; // 默认是 B站
-            fetchData(source);
+            activeSource = source;
+            void loadSource(source);
         } catch (e) {
             console.error("配置解析失败", e);
             error = "配置错误";
@@ -347,13 +373,20 @@
     });
 </script>
 
-<div class="content-display" data-widget-part="root">
+<div class="content-display" class:mobile data-widget-part="root">
     <WidgetSemanticTitle widgetType="HOT" configuredTitle={widgetTitle} semanticLabel="热搜" fallbackIcon="iconList" />
     <div class="HOT-content-container" data-widget-part="body">
         {#if loading}
             <p data-widget-part="loading">加载中...</p>
         {:else if error}
-            <p data-widget-part="error">{error}</p>
+            {#if mobile}
+                <div class="hot-error" role="alert">
+                    <p data-widget-part="error">{error}</p>
+                    <button type="button" class="hot-retry" onclick={retry}>重试</button>
+                </div>
+            {:else}
+                <p data-widget-part="error">{error}</p>
+            {/if}
         {:else}
             <ul class="hot-list" data-widget-part="list">
                 {#each hotList as item, index}
@@ -473,5 +506,86 @@
     .hot-item:hover {
         transform: translateY(-2px);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .hot-error {
+        display: flex;
+        min-height: 100%;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        text-align: center;
+    }
+
+    .hot-error p {
+        margin: 0;
+    }
+
+    .hot-retry {
+        box-sizing: border-box;
+        min-width: 96px;
+        min-height: 44px;
+        padding: 8px 16px;
+        border: 1px solid var(--b3-border-color);
+        border-radius: 8px;
+        background: var(--b3-theme-surface);
+        color: var(--b3-theme-on-background);
+        font: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+
+    .content-display.mobile {
+        padding: 8px;
+    }
+
+    .content-display.mobile .hot-item {
+        margin-bottom: 6px;
+        padding: 0;
+    }
+
+    .content-display.mobile .hot-item a {
+        gap: 4px;
+        min-height: 44px;
+        padding: 6px 10px;
+        box-sizing: border-box;
+    }
+
+    .content-display.mobile .rank-icon {
+        margin-right: 4px;
+        font-size: 12px;
+    }
+
+    .content-display.mobile .rank {
+        flex: 0 0 auto;
+        min-width: 18px;
+        color: var(--b3-theme-on-surface);
+    }
+
+    .content-display.mobile .title {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0;
+        max-height: 2.7em;
+        overflow: hidden;
+        white-space: normal;
+        text-overflow: clip;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        font-feature-settings: "halt";
+        line-height: 1.35;
+        color: var(--b3-theme-on-background);
+    }
+
+    .content-display.mobile .heat {
+        flex: 0 0 auto;
+        background: color-mix(in srgb, var(--b3-theme-on-background) 10%, transparent);
+        color: var(--b3-theme-on-background);
+    }
+
+    .content-display.mobile .hot-item:hover {
+        transform: none;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
     }
 </style>

@@ -16,11 +16,13 @@
     interface Props {
         plugin: any;
         contentTypeJson?: string;
+        placement?: string;
     }
 
     type LoadState = "idle" | "loading" | "ready" | "error";
 
-    let { plugin, contentTypeJson = "{}" }: Props = $props();
+    let { plugin, contentTypeJson = "{}", placement = "homepage" }: Props = $props();
+    const mobile = $derived(placement === "mobile");
 
     function parseContentTypeJson(raw: string): Record<string, any> {
         try {
@@ -106,7 +108,7 @@
     }
 </script>
 
-<div class="content-display" data-widget-part="root">
+<div class="content-display" class:mobile data-widget-part="root">
     {#if advancedEnabled}
         {#if constellationStyle === "classic"}
             <WidgetSemanticTitle
@@ -114,13 +116,14 @@
                 configuredTitle={constellationData?.title || getConstellationDisplayName(selectedConstellation)}
                 semanticLabel="星座运势"
                 fallbackIcon="iconGraph"
+                compact={mobile}
             />
         {/if}
 
         {#if loadState === "ready" && constellationData}
             <div class="constellation-body" data-widget-part="body">
                 {#if constellationStyle === "classic"}
-                    <ClassicConstellation data={constellationData} />
+                    <ClassicConstellation data={constellationData} {mobile} />
                 {:else}
                     <ElegantConstellation
                         data={constellationData}
@@ -130,7 +133,7 @@
             </div>
         {:else if loadState === "error"}
             <div class="constellation-state constellation-state-error" data-widget-part="body" role="alert">
-                <span class="state-mark">!</span>
+                {#if !mobile}<span class="state-mark">!</span>{/if}
                 <div>
                     <strong>运势信息暂时不可用</strong>
                     <small>{loadError || "接口没有返回有效数据"}</small>
@@ -262,5 +265,73 @@
         align-items: center;
         justify-content: center;
         gap: 1rem;
+    }
+
+    .content-display.mobile {
+        padding: 8px;
+
+        :global(.hp-widget-title) {
+            margin-bottom: 4px;
+            padding-bottom: 0;
+            border-bottom: none;
+            font-size: 13px;
+        }
+    }
+
+    .content-display.mobile .constellation-state {
+        min-height: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        padding: 2px 4px;
+        text-align: center;
+        color: var(--b3-theme-on-surface);
+    }
+
+    .content-display.mobile .constellation-state > div {
+        flex: 0 0 auto;
+        gap: 2px;
+    }
+
+    .content-display.mobile:has(.constellation-state-error) {
+        padding-block: 4px;
+    }
+
+    .content-display.mobile .constellation-state-error {
+        gap: 2px;
+        padding-block: 0;
+    }
+
+    .content-display.mobile .constellation-state strong {
+        font-size: 12px;
+        line-height: 1.3;
+    }
+
+    .content-display.mobile .constellation-state small {
+        font-size: 11px;
+        line-height: 1.3;
+    }
+
+    .content-display.mobile .constellation-state-error small {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .content-display.mobile .state-mark {
+        width: 1.1rem;
+        height: 1.1rem;
+        margin: 0 auto;
+        font-size: 10px;
+    }
+
+    .content-display.mobile .constellation-state button {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 6px 10px;
+        font-size: 12px;
+        touch-action: manipulation;
     }
 </style>

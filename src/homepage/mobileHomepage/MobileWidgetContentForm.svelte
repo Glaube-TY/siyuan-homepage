@@ -533,6 +533,19 @@
       );
     }
 
+    if (type === "constellation") {
+      next.selectedConstellation = normalizeConstellationValue(
+        next.selectedConstellation,
+      );
+      next.constellationStyle = normalizeConstellationStyle(
+        next.constellationStyle,
+      );
+    }
+
+    if (type === "historyDays" && next.historyDaysType === "card") {
+      next.historyDaysType = "img";
+    }
+
     return next;
   }
 
@@ -2168,7 +2181,10 @@
             label: "资讯类型",
             options: [
               option("daily-news-bulletin", "每日早报"),
-              option("news", "新闻资讯"),
+              option("daily-news-bulletin-v2", "每日早报 v2"),
+              option("daily-news-bulletin-v3", "国内要闻"),
+              option("daily-news-bulletin-weather", "每日早报 + 天气"),
+              option("daily-news-zhihu", "知乎日报"),
             ],
           },
         ];
@@ -2193,7 +2209,7 @@
             key: "historyDaysType",
             type: "select",
             label: "显示方式",
-            options: [option("list", "列表"), option("card", "卡片")],
+            options: [option("list", "列表"), option("img", "图片")],
           },
         ];
       case "PicCaro":
