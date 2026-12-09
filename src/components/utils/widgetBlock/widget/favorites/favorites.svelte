@@ -834,7 +834,7 @@
         padding: 5px;
         border: none;
         border-radius: 10px;
-        background: color-mix(in srgb, var(--b3-theme-surface) 78%, transparent);
+        background: var(--hp-mobile-note-surface, color-mix(in srgb, var(--b3-theme-surface) 78%, transparent));
         color: inherit;
         display: grid;
         grid-template-columns: 28px minmax(0, 1fr);

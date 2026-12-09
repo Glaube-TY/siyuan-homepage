@@ -117,84 +117,104 @@
             {#each displayedDocs as doc (doc.id + "-" + doc.updated)}
                 {@const iconResult = getDocIcon(doc)}
                 <li class="document-item" data-widget-part="item">
-                    <div
-                        class="document-item-content"
-                        data-widget-part="primary"
-                        onkeydown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
+                    {#if isMobilePlacement}
+                        <button type="button" class="hp-mobile-note-row" data-widget-part="primary" onclick={() => openDocs(plugin, doc.id, 0)}>
+                            <span class="hp-mobile-note-icon" aria-hidden="true">
+                                {#if iconResult.type === "image"}
+                                    <img src={iconResult.value} alt="" />
+                                {:else}
+                                    {iconResult.value}
+                                {/if}
+                            </span>
+                            <span class="hp-mobile-note-text">
+                                <strong>{doc.content}</strong>
+                                {#if showConditionDocsDetails && conditionDocsSortOrder === "updated"}
+                                    <small data-widget-part="meta">更新于 {formatDateShort(doc.updated)}</small>
+                                {:else if showConditionDocsDetails && conditionDocsSortOrder === "created"}
+                                    <small data-widget-part="meta">创建于 {formatDateShort(doc.created)}</small>
+                                {/if}
+                            </span>
+                        </button>
+                    {:else}
+                        <div
+                            class="document-item-content"
+                            data-widget-part="primary"
+                            onkeydown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    openDocs(plugin, doc.id, 0);
+                                }
+                            }}
+                            onmouseenter={(e) => {
+                                if (showConditionDocsFloatDoc && !plugin.isMobile &&
+                                    window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+                                    // 清除之前的定时器
+                                    if (floatDocTimeout) {
+                                        clearTimeout(floatDocTimeout);
+                                    }
+                                    // 设置新的定时器
+                                    floatDocTimeout = window.setTimeout(() => {
+                                        createFloatingDocPopup(doc, e, plugin);
+                                        floatDocTimeout = null;
+                                    }, conditionDocsFloatDocShowTime * 1000);
+                                }
+                            }}
+                            onmouseleave={() => {
+                                // 延迟隐藏，让用户有时间移入弹窗
+                                if (showConditionDocsFloatDoc && !plugin.isMobile) {
+                                    // 清除悬浮窗显示定时器
+                                    if (floatDocTimeout) {
+                                        clearTimeout(floatDocTimeout);
+                                        floatDocTimeout = null;
+                                    }
+                                    // 清除之前的 mouseleave timeout
+                                    if (mouseLeaveTimeout) {
+                                        clearTimeout(mouseLeaveTimeout);
+                                    }
+                                    mouseLeaveTimeout = window.setTimeout(() => {
+                                        setMouseOnTrigger(false);
+                                        mouseLeaveTimeout = null;
+                                    }, 150);
+                                }
+                            }}
+                            onclick={() => {
+                                // 点击时立即隐藏弹窗并打开文档
+                                if (showConditionDocsFloatDoc && !plugin.isMobile) {
+                                    hideImmediately();
+                                }
                                 openDocs(plugin, doc.id, 0);
-                            }
-                        }}
-                        onmouseenter={(e) => {
-                            if (showConditionDocsFloatDoc && !plugin.isMobile &&
-                                window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-                                // 清除之前的定时器
-                                if (floatDocTimeout) {
-                                    clearTimeout(floatDocTimeout);
-                                }
-                                // 设置新的定时器
-                                floatDocTimeout = window.setTimeout(() => {
-                                    createFloatingDocPopup(doc, e, plugin);
-                                    floatDocTimeout = null;
-                                }, conditionDocsFloatDocShowTime * 1000);
-                            }
-                        }}
-                        onmouseleave={() => {
-                            // 延迟隐藏，让用户有时间移入弹窗
-                            if (showConditionDocsFloatDoc && !plugin.isMobile) {
-                                // 清除悬浮窗显示定时器
-                                if (floatDocTimeout) {
-                                    clearTimeout(floatDocTimeout);
-                                    floatDocTimeout = null;
-                                }
-                                // 清除之前的 mouseleave timeout
-                                if (mouseLeaveTimeout) {
-                                    clearTimeout(mouseLeaveTimeout);
-                                }
-                                mouseLeaveTimeout = window.setTimeout(() => {
-                                    setMouseOnTrigger(false);
-                                    mouseLeaveTimeout = null;
-                                }, 150);
-                            }
-                        }}
-                        onclick={() => {
-                            // 点击时立即隐藏弹窗并打开文档
-                            if (showConditionDocsFloatDoc && !plugin.isMobile) {
-                                hideImmediately();
-                            }
-                            openDocs(plugin, doc.id, 0);
-                        }}
-                        role="button"
-                        tabindex="0"
-                        aria-label="打开最近文档：{doc.content}"
-                    >
-                        {#if iconResult.type === "image"}
-                            <img class="doc-icon-image" src={iconResult.value} alt="" />
-                        {:else}
-                            <span class="doc-icon">{iconResult.value}</span>
-                        {/if}
-                        <span class="doc-title" data-widget-part="primary">{doc.content}</span>
-                    </div>
-                    {#if showConditionDocsDetails}
-                        {#if conditionDocsSortOrder === "updated"}
-                            <div class="document-updated-container" data-widget-part="meta">
-                                <span class="document-updated">
-                                    更新于：📅{formatDateShort(doc.updated)}
-                                </span>
-                            </div>
-                        {:else if conditionDocsSortOrder === "created"}
-                            <div class="document-updated-container" data-widget-part="meta">
-                                <span class="document-updated">
-                                    创建于：📅{formatDateShort(doc.created)}
-                                </span>
-                            </div>
+                            }}
+                            role="button"
+                            tabindex="0"
+                            aria-label="打开最近文档：{doc.content}"
+                        >
+                            {#if iconResult.type === "image"}
+                                <img class="doc-icon-image" src={iconResult.value} alt="" />
+                            {:else}
+                                <span class="doc-icon">{iconResult.value}</span>
+                            {/if}
+                            <span class="doc-title" data-widget-part="primary">{doc.content}</span>
+                        </div>
+                        {#if showConditionDocsDetails}
+                            {#if conditionDocsSortOrder === "updated"}
+                                <div class="document-updated-container" data-widget-part="meta">
+                                    <span class="document-updated">
+                                        更新于：📅{formatDateShort(doc.updated)}
+                                    </span>
+                                </div>
+                            {:else if conditionDocsSortOrder === "created"}
+                                <div class="document-updated-container" data-widget-part="meta">
+                                    <span class="document-updated">
+                                        创建于：📅{formatDateShort(doc.created)}
+                                    </span>
+                                </div>
+                            {/if}
                         {/if}
                     {/if}
                 </li>
             {/each}
         {:else}
-            <p data-widget-part="empty">暂无文档</p>
+            <p data-widget-part="empty">{isMobilePlacement ? ((conditionDocsCondition === "keyword" && conditionDocsKeyWord.trim()) || (conditionDocsCondition === "tag" && conditionDocsTag.trim()) ? "当前条件暂无匹配文档" : "尚未配置筛选条件") : "暂无文档"}</p>
         {/if}
     </ul>
     </div>

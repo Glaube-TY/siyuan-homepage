@@ -687,61 +687,76 @@
                 {#each displayedDocs as doc (doc.id + "-" + doc.updated)}
                     {@const iconResult = getDocIcon(doc)}
                     <li class="document-item" data-widget-part="item">
-                        <div
-                            class="document-item-content"
-                            data-widget-part="primary"
-                            onkeydown={(e) => {
-                                if (e.key === "Enter" || e.key === " ") {
+                        {#if isMobilePlacement}
+                            <button type="button" class="hp-mobile-note-row" data-widget-part="primary" onclick={() => openDocs(plugin, doc.id, 0)}>
+                                <span class="hp-mobile-note-icon" aria-hidden="true">
+                                    {#if useBuiltinDocIcon && iconResult.type === "image"}
+                                        <img src={iconResult.value} alt="" />
+                                    {:else if useBuiltinDocIcon}
+                                        {iconResult.value}
+                                    {:else}
+                                        <SiyuanIcon name="calendar" size={16} />
+                                    {/if}
+                                </span>
+                                <span class="hp-mobile-note-text">{doc.content || "(无标题)"}</span>
+                            </button>
+                        {:else}
+                            <div
+                                class="document-item-content"
+                                data-widget-part="primary"
+                                onkeydown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                        openDocs(plugin, doc.id, 0);
+                                    }
+                                }}
+                                onclick={() => {
+                                    if (showLatestDailyNotesFloatDoc && !plugin.isMobile) {
+                                        hideImmediately();
+                                    }
                                     openDocs(plugin, doc.id, 0);
-                                }
-                            }}
-                            onclick={() => {
-                                if (showLatestDailyNotesFloatDoc && !plugin.isMobile) {
-                                    hideImmediately();
-                                }
-                                openDocs(plugin, doc.id, 0);
-                            }}
-                            onmouseenter={(e) => {
-                                if (showLatestDailyNotesFloatDoc && !plugin.isMobile) {
-                                    // 清除之前的定时器
-                                    if (listFloatDocTimeout) {
-                                        clearTimeout(listFloatDocTimeout);
+                                }}
+                                onmouseenter={(e) => {
+                                    if (showLatestDailyNotesFloatDoc && !plugin.isMobile) {
+                                        // 清除之前的定时器
+                                        if (listFloatDocTimeout) {
+                                            clearTimeout(listFloatDocTimeout);
+                                        }
+                                        // 设置新的定时器
+                                        listFloatDocTimeout = window.setTimeout(() => {
+                                            createFloatingDocPopup(doc, e, plugin);
+                                            listFloatDocTimeout = null;
+                                        }, latestDailyNotesFloatDocShowTime * 1000);
                                     }
-                                    // 设置新的定时器
-                                    listFloatDocTimeout = window.setTimeout(() => {
-                                        createFloatingDocPopup(doc, e, plugin);
-                                        listFloatDocTimeout = null;
-                                    }, latestDailyNotesFloatDocShowTime * 1000);
-                                }
-                            }}
-                            onmouseleave={() => {
-                                if (showLatestDailyNotesFloatDoc && !plugin.isMobile) {
-                                    // 清除悬浮窗显示定时器
-                                    if (listFloatDocTimeout) {
-                                        clearTimeout(listFloatDocTimeout);
-                                        listFloatDocTimeout = null;
+                                }}
+                                onmouseleave={() => {
+                                    if (showLatestDailyNotesFloatDoc && !plugin.isMobile) {
+                                        // 清除悬浮窗显示定时器
+                                        if (listFloatDocTimeout) {
+                                            clearTimeout(listFloatDocTimeout);
+                                            listFloatDocTimeout = null;
+                                        }
+                                        // 清除之前的 mouseleave timeout
+                                        if (listMouseLeaveTimeout) {
+                                            clearTimeout(listMouseLeaveTimeout);
+                                        }
+                                        listMouseLeaveTimeout = window.setTimeout(() => {
+                                            setMouseOnTrigger(false);
+                                            listMouseLeaveTimeout = null;
+                                        }, 150);
                                     }
-                                    // 清除之前的 mouseleave timeout
-                                    if (listMouseLeaveTimeout) {
-                                        clearTimeout(listMouseLeaveTimeout);
-                                    }
-                                    listMouseLeaveTimeout = window.setTimeout(() => {
-                                        setMouseOnTrigger(false);
-                                        listMouseLeaveTimeout = null;
-                                    }, 150);
-                                }
-                            }}
-                            role="button"
-                            tabindex="0"
-                            aria-label="打开最近日记：{doc.content}"
-                        >
-                            {#if iconResult.type === "image"}
-                                <img class="doc-icon-image" src={iconResult.value} alt="" />
-                            {:else}
-                                <span class="doc-icon">{iconResult.value}</span>
-                            {/if}
-                            <span class="doc-title" data-widget-part="primary">{doc.content || "(无标题)"}</span>
-                        </div>
+                                }}
+                                role="button"
+                                tabindex="0"
+                                aria-label="打开最近日记：{doc.content}"
+                            >
+                                {#if iconResult.type === "image"}
+                                    <img class="doc-icon-image" src={iconResult.value} alt="" />
+                                {:else}
+                                    <span class="doc-icon">{iconResult.value}</span>
+                                {/if}
+                                <span class="doc-title" data-widget-part="primary">{doc.content || "(无标题)"}</span>
+                            </div>
+                        {/if}
                     </li>
                 {/each}
             {:else}

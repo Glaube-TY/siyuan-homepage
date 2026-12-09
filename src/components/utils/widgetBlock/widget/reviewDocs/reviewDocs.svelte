@@ -596,9 +596,13 @@
                                 }}
                             >
                                 <span class="type-icon">{item.type === "doc" ? "📄" : "▣"}</span>
-                                <span class="title-text">{item.title}</span>
-                                {#if isMobilePlacement && (item.dueStatus === "today" || item.dueStatus === "overdue")}
-                                    <span class="mobile-review-status" class:overdue={item.dueStatus === "overdue"}>{statusLabel(item)}</span>
+                                {#if isMobilePlacement}
+                                    <span class="mobile-review-heading">
+                                        <span class="title-text">{item.title}</span>
+                                        <span class="mobile-review-status" class:overdue={item.dueStatus === "overdue"}>{statusLabel(item)}</span>
+                                    </span>
+                                {:else}
+                                    <span class="title-text">{item.title}</span>
                                 {/if}
                             </button>
                             {#if isMobilePlacement}
@@ -1038,7 +1042,9 @@
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 4px;
+            gap: 0;
+            border-radius: 8px;
+            background: var(--hp-mobile-note-surface, var(--b3-theme-surface));
         }
 
         .stat-card {
@@ -1048,6 +1054,8 @@
             align-items: center;
             min-height: 44px;
             padding: 3px 2px;
+            border: 0;
+            background: transparent;
             text-align: center;
 
             span {
@@ -1063,7 +1071,7 @@
             }
 
             &.danger strong {
-                color: var(--b3-theme-error, #d14343);
+                color: var(--hp-mobile-note-overdue, var(--b3-theme-error));
             }
         }
 
@@ -1092,29 +1100,43 @@
         }
 
         .card-main {
-            position: relative;
-            padding-inline-end: 44px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 44px;
+            align-items: center;
         }
 
         .title-button {
             min-height: 44px;
+            color: var(--b3-theme-on-background);
+            font-size: 14px;
+            font-weight: 600;
         }
 
-        .review-item-toggle {
-            position: absolute;
-            inset-block-start: 0;
-            inset-inline-end: -8px;
+        .path-text {
+            grid-column: 1 / -1;
+        }
+
+        .mobile-review-heading {
+            display: grid;
+            min-width: 0;
+            gap: 2px;
+            line-height: 1.3;
         }
 
         .mobile-review-status {
-            margin-inline-start: auto;
-            flex: 0 0 auto;
-            color: var(--b3-theme-primary);
+            color: var(--hp-mobile-note-secondary, var(--b3-theme-on-surface));
             font-size: 11px;
 
             &.overdue {
-                color: var(--b3-theme-error, #d14343);
+                color: var(--hp-mobile-note-overdue, var(--b3-theme-error));
             }
+        }
+
+        :global(.local-index-empty-state button) {
+            min-width: 88px;
+            min-height: 44px;
+            padding-inline: 16px;
+            border-radius: 10px;
         }
 
         .action-row {
