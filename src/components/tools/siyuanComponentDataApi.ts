@@ -1,3 +1,4 @@
+import { getHomepageReadScope, type HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import {
     fullTextSearchBlock,
     getBlockAttrsChecked,
@@ -1059,7 +1060,8 @@ export interface TaskIndexSnapshot {
     items: ComponentTaskInfo[];
 }
 
-export async function readTaskIndexSnapshot(): Promise<TaskIndexSnapshot> {
+export async function readTaskIndexSnapshot(readScope?: HomepageReadScope): Promise<TaskIndexSnapshot> {
+    if (readScope) return readScope.read(TASK_INDEX_PATH, () => readTaskIndexSnapshot(), (snapshot) => snapshot.fileExists);
     const raw = await getFileOrNullChecked(TASK_INDEX_PATH);
     if (raw === null) return { fileExists: false, items: [] };
     const parsed = await fileContentToObject(raw);
@@ -1253,8 +1255,7 @@ export async function getTaskIndexResult(
     notebookIds: string[] = [],
     plugin?: any,
 ): Promise<ComponentDataResult<ComponentTaskInfo>> {
-    void plugin;
-    const { fileExists, items: rows } = await readTaskIndexSnapshot();
+    const { fileExists, items: rows } = await readTaskIndexSnapshot(getHomepageReadScope(plugin));
     const filtered = notebookIds.length > 0
         ? rows.filter((item) => item.box && notebookIds.includes(item.box))
         : rows;

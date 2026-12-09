@@ -31,6 +31,7 @@
 <section
     class={`hp-banner ${className}`.trim()}
     class:hp-banner--empty={banner.emptyReason === "unconfigured" && !banner.imageSrc && !banner.fallbackReason}
+    class:hp-banner--awaiting-image={banner.integrated && !banner.imageSrc}
     data-hp-context-region="banner"
     {style}
     aria-label={ariaLabel}

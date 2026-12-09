@@ -37,7 +37,8 @@ function isLocalPath(url: string): boolean {
     return false;
 }
 
-export async function getImage(url: string): Promise<string> {
+export async function getImage(url: string, signal?: AbortSignal): Promise<string> {
+    signal?.throwIfAborted();
     const normalizedUrl = url.trim();
     if (!normalizedUrl) return "";
 
@@ -61,6 +62,7 @@ export async function getImage(url: string): Promise<string> {
 
         try {
             const result = await getImageAsBase64(remoteUrl, 10000);
+            signal?.throwIfAborted();
             if (result) {
                 setCachedImage(normalizedUrl, result);
                 return result;
@@ -68,6 +70,7 @@ export async function getImage(url: string): Promise<string> {
             console.warn("getImage: proxy returned empty for", remoteUrl);
             return remoteUrl;
         } catch (error) {
+            signal?.throwIfAborted();
             console.warn("getImage: proxy failed for", remoteUrl, error);
             return remoteUrl;
         }

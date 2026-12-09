@@ -226,6 +226,14 @@
         display: none !important;
     }
 
+    .mobile-widget-retry {
+        position: absolute;
+        inset: 50% auto auto 50%;
+        transform: translate(-50%, -50%);
+        min-height: 44px;
+        max-width: calc(100% - 16px);
+    }
+
     .mobile-widget-chrome {
         position: absolute;
         top: 4px;

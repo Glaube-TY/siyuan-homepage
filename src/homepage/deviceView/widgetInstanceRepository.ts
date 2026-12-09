@@ -1,3 +1,4 @@
+import type { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import type { DeviceViewContext, DeviceWidgetDocument } from "./deviceViewTypes";
 import { readDeviceWidget, removeDeviceWidget, writeDeviceWidget } from "./deviceViewStorage";
 import { DeviceViewRevisionConflictError } from "./deviceViewErrors";
@@ -14,15 +15,17 @@ export function createWidgetInstanceId(): string {
 export async function loadWidgetInstanceConfig(
     context: DeviceViewContext,
     instanceId: string,
+    readScope?: HomepageReadScope,
 ): Promise<Record<string, unknown> | null> {
-    return (await readDeviceWidget(context, instanceId))?.config ?? null;
+    return (await readDeviceWidget(context, instanceId, readScope))?.config ?? null;
 }
 
 export async function readWidgetInstanceDocument(
     context: DeviceViewContext,
     instanceId: string,
+    readScope?: HomepageReadScope,
 ): Promise<DeviceWidgetDocument | null> {
-    return readDeviceWidget(context, instanceId);
+    return readDeviceWidget(context, instanceId, readScope);
 }
 
 export async function saveWidgetInstanceConfig(

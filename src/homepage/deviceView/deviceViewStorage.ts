@@ -1,3 +1,4 @@
+import type { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import {
     getFileOrNullChecked,
     putFileChecked,
@@ -351,10 +352,12 @@ function validateDeviceDescriptor(value: unknown, context: DeviceViewContext, pa
     return value as unknown as DeviceDescriptor;
 }
 
-async function readDocument<T>(path: string, validate: (value: unknown) => T): Promise<T | null> {
-    const raw = await getFileOrNullChecked(path);
-    if (raw === null) return null;
-    return validate(await decodeJson(raw, path));
+async function readDocument<T>(path: string, validate: (value: unknown) => T, readScope?: HomepageReadScope): Promise<T | null> {
+    const load = async () => {
+        const raw = await getFileOrNullChecked(path);
+        return raw === null ? null : validate(await decodeJson(raw, path));
+    };
+    return readScope ? readScope.read(path, load) : load();
 }
 
 function metadata(context: DeviceViewContext, revision: number): DeviceViewMetadata {
@@ -424,29 +427,29 @@ export function createEmptySettings(context: DeviceViewContext): DeviceViewSetti
 
 export async function readDeviceViewLayout(
     context: DeviceViewContext,
-    options?: { allowUnmigrated?: boolean },
+    options?: { allowUnmigrated?: boolean; readScope?: HomepageReadScope },
 ): Promise<DeviceViewLayout | null> {
     assertStorageContext(context);
     const path = getSurfaceLayoutPath(context);
-    return readDocument(path, (value) => validateLayout(value, context, path, options));
+    return readDocument(path, (value) => validateLayout(value, context, path, options), options?.allowUnmigrated ? undefined : options?.readScope);
 }
 
-export async function readDeviceViewSettings(context: DeviceViewContext): Promise<DeviceViewSettings | null> {
+export async function readDeviceViewSettings(context: DeviceViewContext, readScope?: HomepageReadScope): Promise<DeviceViewSettings | null> {
     assertStorageContext(context);
     const path = getSurfaceViewPath(context);
-    return readDocument(path, (value) => validateSettings(value, context, path));
+    return readDocument(path, (value) => validateSettings(value, context, path), readScope);
 }
 
-export async function readDeviceViewManifest(context: DeviceViewContext): Promise<DeviceViewManifest | null> {
+export async function readDeviceViewManifest(context: DeviceViewContext, readScope?: HomepageReadScope): Promise<DeviceViewManifest | null> {
     assertStorageContext(context);
     const path = getSurfaceManifestPath(context);
-    return readDocument(path, (value) => validateManifest(value, context, path));
+    return readDocument(path, (value) => validateManifest(value, context, path), readScope);
 }
 
-export async function readDeviceWidget(context: DeviceViewContext, instanceId: string): Promise<DeviceWidgetDocument | null> {
+export async function readDeviceWidget(context: DeviceViewContext, instanceId: string, readScope?: HomepageReadScope): Promise<DeviceWidgetDocument | null> {
     assertStorageContext(context);
     const path = getWidgetPath(context, instanceId);
-    return readDocument(path, (value) => validateWidget(value, context, instanceId, path));
+    return readDocument(path, (value) => validateWidget(value, context, instanceId, path), readScope);
 }
 
 export async function readDeviceDescriptor(context: DeviceViewContext): Promise<DeviceDescriptor | null> {

@@ -1,3 +1,4 @@
+import type { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import { unmount } from "svelte";
 import { renderSiyuanIcon } from "@/components/tools/siyuanIcon";
 import { mountWidgetContent, type WidgetRuntimeContext } from "../../components/utils/widgetBlock/widgetMountRegistry";
@@ -60,6 +61,8 @@ export class WidgetBlock {
     private readonly currentBlockForSettingsRef: { value: HTMLElement | null };
     private readonly previewMode: boolean;
     private readonly deviceViewContext: DeviceViewContext;
+    private contentGeneration = 0;
+    private pendingContent: Promise<void> | undefined;
     private mountedWidget: Record<string, any> | null = null;
     private longPressTimer: number | null = null;
     private pointerStart: { x: number; y: number } | null = null;
@@ -178,8 +181,7 @@ export class WidgetBlock {
     }
 
     public destroy(): void {
-        this.clearLongPressTimer();
-        this.cleanupMountedWidget();
+        this.suspendContent();
         (this.element as any).__widgetBlockInstance = null;
     }
 
@@ -193,6 +195,53 @@ export class WidgetBlock {
 
     public hasMountedContent(): boolean {
         return this.mountedWidget !== null && this.element.dataset.widgetMountState === "ready";
+    }
+
+    public ensureContent(isCurrent: () => boolean, readScope?: HomepageReadScope): Promise<void> {
+        if (!isCurrent() || this.hasMountedContent()) return Promise.resolve();
+        if (this.pendingContent) return this.pendingContent;
+        const generation = this.contentGeneration;
+        const isActive = () => generation === this.contentGeneration && isCurrent();
+        const task = (async () => {
+            try {
+                this.element.dataset.widgetMountState = "loading";
+                const content = stringifyWidgetConfigForMount(
+                    await loadWidgetInstanceConfig(this.deviceViewContext, this.id, readScope),
+                );
+                if (!isActive() || this.hasMountedContent()) return;
+                if (!content) throw new Error("组件配置缺失或无效");
+                this.loadcontent = content;
+                this.updateContent(content);
+                if (!this.hasMountedContent()) throw new Error("组件挂载失败");
+            } catch (error) {
+                if (!isActive()) return;
+                this.cleanupMountedWidget();
+                this.element.innerHTML = this.renderControls();
+                this.element.dataset.widgetMountState = "failed";
+                const retry = document.createElement("button");
+                retry.type = "button";
+                retry.className = "mobile-homepage-done-button mobile-widget-retry";
+                retry.textContent = "重新加载组件";
+                retry.onclick = () => void this.ensureContent(isCurrent);
+                this.element.appendChild(retry);
+                console.warn(`[MobileLayout] 组件 ${this.id} 暂时无法加载:`, error);
+            }
+        })().finally(() => {
+            if (this.pendingContent !== task) return;
+            this.pendingContent = undefined;
+            if (this.element.dataset.widgetMountState === "loading") this.element.dataset.widgetMountState = "idle";
+        });
+        this.pendingContent = task;
+        return task;
+    }
+
+    public suspendContent(): void {
+        this.contentGeneration += 1;
+        this.pendingContent = undefined;
+        this.clearLongPressTimer();
+        if (this.element.dataset.widgetMountState === "idle") return;
+        this.cleanupMountedWidget();
+        this.element.innerHTML = this.renderControls();
     }
 
     private createContextMenuActionContext(widgetType: string): WidgetContextMenuActionContext {
@@ -263,8 +312,9 @@ export class WidgetBlock {
     }
 
     public async refreshContent(): Promise<void> {
+        const generation = this.contentGeneration;
         const widgetConfig = await loadWidgetInstanceConfig(this.deviceViewContext, this.id);
-        if (!widgetConfig) {
+        if (generation !== this.contentGeneration || !widgetConfig) {
             return;
         }
         const contentJson = stringifyWidgetConfigForMount(widgetConfig);

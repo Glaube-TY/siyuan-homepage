@@ -1,5 +1,8 @@
 <script lang="ts">
     import { bindMobileThemeTokenGuard } from "@/libs/mobileThemeTokenGuard";
+    import { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
+    import { mapWithConcurrency } from "@/utils/async/mapWithConcurrency";
+    import { isMobileWidgetNearViewport, isMobileWidgetSectionVisible, MOBILE_WIDGET_PRELOAD_MARGIN } from "./mobileWidgetViewport";
     import { onMount, tick } from "svelte";
     import Sortable from "sortablejs";
     import { showMessage } from "siyuan";
@@ -8,6 +11,7 @@
     import {
         MOBILE_SORTABLE_FILTER_SELECTOR,
         type MobileWidgetContextAction,
+        type WidgetBlock,
     } from "./mobileWidgetBlock";
     import MobileWidgetActionSheet from "./MobileWidgetActionSheet.svelte";
     import MobileWidgetContentSheet from "./MobileWidgetContentSheet.svelte";
@@ -118,6 +122,8 @@
     // ── 外部主页存储（Homepage Agent）刷新调度器 ──
     // Agent 修改 mobile-homepage 持久化 storage 后，已打开的移动主页在可见且非编辑态时
     // 自动恢复最新 storage；编辑/保存/隐藏期间只标记 pending，稍后再恢复。
+    let mobileWidgetViewportObserver: IntersectionObserver | null = null;
+    let mobileOpenReadScope: HomepageReadScope | undefined;
     let mobileHomepageRootElement: HTMLElement | undefined = $state(undefined);
     let pendingExternalStorageRefresh = false;
     let externalStorageRefreshGeneration = 0;
@@ -224,16 +230,59 @@
         });
     }
 
-    async function applySectionFilter(): Promise<void> {
+
+    async function applySectionFilter(readScope?: HomepageReadScope): Promise<void> {
         const blocks = getWidgetBlocks();
         const fallbackSectionId = sections[0]?.id || DEFAULT_MOBILE_SECTION_ID;
-        blocks.forEach((block) => {
+        const viewport = mobileHomepageWidgetContainer?.closest<HTMLElement>(".mobile-homepage-scroll");
+        const visible = !destroyed && !document.hidden && isMobileHomepageVisibleAndMountable();
+        mobileWidgetViewportObserver?.disconnect();
+        mobileWidgetViewportObserver = null;
+
+        const visibleBlocks: HTMLElement[] = [];
+        for (const block of blocks) {
             const widgetSection = sectionAssignments[block.id] || fallbackSectionId;
             block.dataset.mobileSection = widgetSection;
-            const visible = activeSectionId === MOBILE_ALL_SECTION_ID || widgetSection === activeSectionId;
-            block.classList.toggle("mobile-widget-hidden-by-section", !visible);
-        });
+            const sectionVisible = isMobileWidgetSectionVisible(widgetSection, activeSectionId, MOBILE_ALL_SECTION_ID);
+            block.classList.toggle("mobile-widget-hidden-by-section", !sectionVisible);
+            if (visible && sectionVisible) visibleBlocks.push(block);
+            else getMobileWidgetInstance(block)?.suspendContent();
+        }
         syncWidgetCount();
+        if (!viewport || visibleBlocks.length === 0) return;
+
+        const isCurrent = (block: HTMLElement) => (
+            !destroyed && !document.hidden && isMobileHomepageVisibleAndMountable()
+            && block.parentElement === mobileHomepageWidgetContainer
+            && (activeSectionId === MOBILE_ALL_SECTION_ID
+                || (sectionAssignments[block.id] || sections[0]?.id || DEFAULT_MOBILE_SECTION_ID) === activeSectionId)
+        );
+        const mountBlocks = (targets: HTMLElement[]) => mapWithConcurrency(targets, 4, async (block) => {
+            if (!isCurrent(block)) return;
+            await getMobileWidgetInstance(block)?.ensureContent(() => isCurrent(block), readScope);
+        });
+
+        const viewportRect = viewport.getBoundingClientRect();
+        const nearViewport = visibleBlocks.filter((block) => isMobileWidgetNearViewport(block.getBoundingClientRect(), viewportRect));
+        const observer = new IntersectionObserver((entries) => {
+            if (mobileWidgetViewportObserver !== observer) return;
+            const targets: HTMLElement[] = [];
+            for (const entry of entries) {
+                if (!entry.isIntersecting || !(entry.target instanceof HTMLElement) || !isCurrent(entry.target)) continue;
+                observer.unobserve(entry.target);
+                targets.push(entry.target);
+            }
+            void mountBlocks(targets);
+        }, { root: viewport, rootMargin: `${MOBILE_WIDGET_PRELOAD_MARGIN}px 0px` });
+        mobileWidgetViewportObserver = observer;
+        for (const block of visibleBlocks) {
+            if (!nearViewport.includes(block) && !getMobileWidgetInstance(block)?.hasMountedContent()) observer.observe(block);
+        }
+        await mountBlocks(nearViewport);
+    }
+
+    function getMobileWidgetInstance(block: HTMLElement): WidgetBlock | undefined {
+        return (block as HTMLElement & { __widgetBlockInstance?: WidgetBlock }).__widgetBlockInstance;
     }
 
     async function initMobileHomepageLayout(options: { confirmedEmptyLayout?: boolean } = {}): Promise<void> {
@@ -247,6 +296,8 @@
         const startGeneration = externalStorageRefreshGeneration;
         lastRestoreConfirmedEmptyLayout = options.confirmedEmptyLayout === true;
         layoutRestoreStatus = "loading";
+        const readScope = new HomepageReadScope(plugin);
+        mobileOpenReadScope = readScope;
 
         initInFlight = (async () => {
             await tick();
@@ -266,6 +317,8 @@
             const restored = await restoreLayout(plugin, currentBlockForSettingsRef, mobileHomepageWidgetContainer, {
                 previewMode,
                 confirmedEmptyLayout: options.confirmedEmptyLayout,
+                readScope,
+                isCurrent: () => advanced && !destroyed && version === restoreVersion,
             });
 
             if (!advanced) {
@@ -302,7 +355,9 @@
                 menuSheetOpen = false;
             }
 
-            await applySectionFilter();
+            await applySectionFilter(readScope);
+            if (version !== restoreVersion || destroyed) return;
+            container.dataset.layoutRestoreState = restored.status;
             layoutRestoreStatus = restored.status;
             updateSortableState();
         })().catch((error: unknown) => {
@@ -315,6 +370,8 @@
         try {
             await initInFlight;
         } finally {
+            readScope.close();
+            if (mobileOpenReadScope === readScope) mobileOpenReadScope = undefined;
             initInFlight = null;
             // 若恢复期间收到了更新的外部 storage 事件，则基于最新 storage 再恢复一次，
             // 避免“in-flight 期间收到事件 → 完成后被丢弃”导致 pending 永远丢失。
@@ -375,6 +432,7 @@
     function handleAgentStorageChanged(event: Event): void {
         const detail = (event as CustomEvent<HomepageAgentStorageChangedDetail>).detail;
         if (!detail || detail.surface !== "mobile-homepage") return;
+        mobileOpenReadScope?.invalidate();
         restoreVersion += 1;
         externalStorageRefreshGeneration += 1;
         pendingExternalStorageRefresh = true;
@@ -386,12 +444,13 @@
         teardownMobileHomepageVisibilityObserver();
         const root = mobileHomepageRootElement;
         if (!root) return;
-        mobileHomepageVisibilityObserver = new ResizeObserver(() => {
-            if (isMobileHomepageVisibleAndMountable() && pendingExternalStorageRefresh) {
-                scheduleExternalStorageRefresh();
-            }
-        });
+        mobileHomepageVisibilityObserver = new ResizeObserver(updateMobileHomepageVisibility);
         mobileHomepageVisibilityObserver.observe(root);
+    }
+
+    function updateMobileHomepageVisibility(): void {
+        void applySectionFilter(mobileOpenReadScope);
+        if (isMobileHomepageVisibleAndMountable() && pendingExternalStorageRefresh) scheduleExternalStorageRefresh();
     }
 
     function teardownMobileHomepageVisibilityObserver(): void {
@@ -407,6 +466,9 @@
 
     function cleanupSortableState(): void {
         destroyed = true;
+        mobileOpenReadScope?.close();
+        mobileWidgetViewportObserver?.disconnect();
+        mobileWidgetViewportObserver = null;
         if (sortable) {
             sortable.destroy();
             sortable = null;
@@ -997,11 +1059,13 @@
         }
 
         setupMobileHomepageVisibilityObserver();
+        document.addEventListener("visibilitychange", updateMobileHomepageVisibility);
 
         return () => {
             window.removeEventListener("homepage-advanced-ready", handleAdvancedReady);
             window.removeEventListener("homepage-advanced-unavailable", handleAdvancedUnavailable);
             window.removeEventListener(HOMEPAGE_AGENT_STORAGE_CHANGED_EVENT, handleAgentStorageChanged as EventListener);
+            document.removeEventListener("visibilitychange", updateMobileHomepageVisibility);
             teardownMobileHomepageVisibilityObserver();
             cleanupSortableState();
 
@@ -1014,12 +1078,13 @@
 
     $effect(() => {
         activeSectionId;
-        void applySectionFilter();
+        void applySectionFilter(mobileOpenReadScope);
         updateSortableState();
     });
 
     $effect(() => {
         editMode;
+        void tick().then(updateMobileHomepageVisibility);
         updateSortableState();
     });
 

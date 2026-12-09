@@ -1,3 +1,4 @@
+import type { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import type { Plugin } from 'siyuan';
 import { isHomepageEntitlementGranted } from "@/features/entitlement/homepage-entitlement";
 import {
@@ -134,6 +135,7 @@ export interface RestoreLayoutOptions {
     componentSectionContainers?: ReadonlyMap<string, HTMLElement>;
     deviceViewContext?: DeviceViewContext;
     readOnly?: boolean;
+    readScope?: HomepageReadScope;
     expectedLayoutRevision?: number;
     expectedWidgetIds?: readonly string[];
     /**
@@ -328,12 +330,12 @@ export interface LayoutSnapshot {
 
 export async function loadLayoutSnapshotForContext(
     context: DeviceViewContext,
-    options: { assumeReady?: boolean } = {},
+    options: { assumeReady?: boolean; readScope?: HomepageReadScope } = {},
 ): Promise<LayoutSnapshot> {
     if (options.assumeReady !== true) {
-        await ensureCurrentDeviceViewReady(context);
+        await ensureCurrentDeviceViewReady(context, options.readScope);
     }
-    const deviceLayout = await readDeviceViewLayout(context);
+    const deviceLayout = await readDeviceViewLayout(context, { readScope: options.readScope });
     if (!deviceLayout) {
         throw new Error(`当前设备 ${context.surface} 的 layout.json 缺失，无法获取布局快照`);
     }
@@ -397,6 +399,7 @@ export async function loadWidgetConfigWithRetry(
     widgetId: string,
     surface: DeviceViewSurface = "desktop-homepage",
     fixedContext?: DeviceViewContext,
+    readScope?: HomepageReadScope,
 ): Promise<Record<string, unknown> | null> {
     const delays = [0, 80, 200];
     let lastError: unknown = null;
@@ -410,7 +413,7 @@ export async function loadWidgetConfigWithRetry(
             if (!fixedContext) {
                 await ensureCurrentDeviceViewReady(context);
             }
-            const value: Record<string, unknown> | null = await loadWidgetInstanceConfig(context, widgetId);
+            const value: Record<string, unknown> | null = await loadWidgetInstanceConfig(context, widgetId, readScope);
             if (value === null) {
                 unstableObservation = true;
                 lastError = new Error(`组件 ${widgetId} 配置暂时缺失`);
@@ -418,6 +421,7 @@ export async function loadWidgetConfigWithRetry(
             }
             const normalized = normalizeWidgetConfigData(value);
             if (isStrictlyValidWidgetConfig(normalized)) return normalized;
+            if (readScope) return loadWidgetConfigWithRetry(plugin, widgetId, surface, fixedContext);
             unstableObservation = true;
             lastError = new Error(`组件 ${widgetId} 的数据格式无效`);
         } catch (error) {
@@ -468,6 +472,7 @@ async function scanStoredWidgetInventory(
     layout: WidgetLayoutData | null,
     layoutFileName: DeviceViewSurface,
     fixedContext?: DeviceViewContext,
+    readScope?: HomepageReadScope,
 ): Promise<StoredWidgetInventory> {
     const knownItems = collectKnownLayoutItems(layout);
     const widgetIds = [...collectReferencedWidgetIds(layout)].sort();
@@ -475,7 +480,7 @@ async function scanStoredWidgetInventory(
     const widgetSignatures: string[] = [];
     const discovered = await mapWithConcurrency(widgetIds, HOMEPAGE_WIDGET_READ_CONCURRENCY, async (widgetId, index): Promise<LayoutItem | null> => {
         try {
-            const content = await loadWidgetConfigWithRetry(plugin, widgetId, layoutFileName, fixedContext);
+            const content = await loadWidgetConfigWithRetry(plugin, widgetId, layoutFileName, fixedContext, readScope);
             if (!content) {
                 widgetFilesComplete = false;
                 return null;
@@ -703,8 +708,8 @@ export function assertDesktopHomepageCoordinatedSnapshot(
     }
 }
 
-export async function readCoordinatedSnapshotForContext(context: DeviceViewContext): Promise<CoordinatedSnapshot> {
-    await ensureCurrentDeviceViewReady(context);
+export async function readCoordinatedSnapshotForContext(context: DeviceViewContext, readScope?: HomepageReadScope): Promise<CoordinatedSnapshot> {
+    await ensureCurrentDeviceViewReady(context, readScope);
     const expectsView = deviceViewSurfaceHasSettings(context.surface);
     const retryDelays = [0, 25, 75] as const;
     let lastInstability = "";
@@ -712,8 +717,8 @@ export async function readCoordinatedSnapshotForContext(context: DeviceViewConte
     for (const delayMs of retryDelays) {
         await waitForLayoutRetry(delayMs);
         const [layout, view] = await Promise.all([
-            loadLayoutSnapshotForContext(context, { assumeReady: true }),
-            expectsView ? readDeviceViewSettings(context) : Promise.resolve(null),
+            loadLayoutSnapshotForContext(context, { assumeReady: true, readScope }),
+            expectsView ? readDeviceViewSettings(context, readScope) : Promise.resolve(null),
         ]);
         if (expectsView && !view) {
             throw new Error(`当前设备 ${context.surface} 的 view.json 缺失，无法建立协调快照`);
@@ -723,6 +728,11 @@ export async function readCoordinatedSnapshotForContext(context: DeviceViewConte
         }
         if (view && (view.deviceId !== context.scopeId || view.surface !== context.surface)) {
             throw new Error("协调 view 与固定设备 context 不一致");
+        }
+
+        if (readScope) {
+            readScope.assertCurrent();
+            return { layout, view };
         }
 
         const [layoutRecheck, viewRecheck] = await Promise.all([
@@ -1395,7 +1405,8 @@ export async function saveLayoutForContainerExpected(
 async function findMissingComponents(
     context: DeviceViewContext,
     deviceOrder: LayoutItem[],
-    defaultOrder: LayoutItem[]
+    defaultOrder: LayoutItem[],
+    readScope?: HomepageReadScope,
 ): Promise<LayoutItem[]> {
     if (defaultOrder.length === 0) {
         return [];
@@ -1406,7 +1417,7 @@ async function findMissingComponents(
     const results = await mapWithConcurrency(
         candidates,
         HOMEPAGE_WIDGET_READ_CONCURRENCY,
-        async (item) => (await readWidgetInstanceDocument(context, item.id)) ? item : null,
+        async (item) => (await readWidgetInstanceDocument(context, item.id, readScope)) ? item : null,
     );
     return results.filter((item): item is LayoutItem => item !== null);
 }
@@ -1416,13 +1427,14 @@ async function reconcileDeviceOrder(
     deviceOrder: LayoutItem[],
     defaultOrder: LayoutItem[],
     layoutFileName: string,
+    readScope?: HomepageReadScope,
 ): Promise<{ order: LayoutItem[]; hasChanges: boolean }> {
     // 只对当前设备桌面主页启用补齐逻辑。
     if (layoutFileName !== "desktop-homepage") {
         return { order: deviceOrder, hasChanges: false };
     }
 
-    const missingItems = await findMissingComponents(context, deviceOrder, defaultOrder);
+    const missingItems = await findMissingComponents(context, deviceOrder, defaultOrder, readScope);
 
     if (missingItems.length === 0) {
         return { order: deviceOrder, hasChanges: false };
@@ -1573,6 +1585,7 @@ export async function restoreLayoutForContainer(
     options: RestoreLayoutOptions
 ): Promise<RestoreLayoutResult> {
     const container = options.containerEl;
+    const readScope = options.confirmedEmptyLayout ? undefined : options.readScope;
     const finish = (
         status: RestoreLayoutStatus,
         layoutRevision: number,
@@ -1608,6 +1621,7 @@ export async function restoreLayoutForContainer(
     try {
         layoutSnapshot = await loadLayoutSnapshotForContext(deviceViewContext, {
             assumeReady: Boolean(options.deviceViewContext),
+            readScope,
         });
     } catch (error) {
         return finish(
@@ -1665,7 +1679,7 @@ export async function restoreLayoutForContainer(
     let inventory: StoredWidgetInventory;
     if (!sectionModeActive || !activeSectionExists) {
         try {
-            inventory = await scanStoredWidgetInventory(plugin, layout, options.layoutFileName, deviceViewContext);
+            inventory = await scanStoredWidgetInventory(plugin, layout, options.layoutFileName, deviceViewContext, readScope);
         } catch (error) {
             return finish(
                 "fatal",
@@ -1747,6 +1761,7 @@ export async function restoreLayoutForContainer(
                 finalOrder,
                 defaultOrder,
                 options.layoutFileName,
+                readScope,
             );
             finalOrder = reconcileResult.order;
         } catch (error) {
@@ -1769,7 +1784,7 @@ export async function restoreLayoutForContainer(
         inventory.items.forEach((item) => expectedEvidenceIds.add(item.id));
         collectReferencedWidgetIds(layout).forEach((id) => expectedEvidenceIds.add(id));
     }
-    const manifest = await readDeviceViewManifest(deviceViewContext);
+    const manifest = await readDeviceViewManifest(deviceViewContext, readScope);
     if (!manifest) {
         return finish("fatal", layoutRevision, [], "设备视图 manifest 缺失");
     }
@@ -1797,9 +1812,10 @@ export async function restoreLayoutForContainer(
     );
     const verifyRestoreDataSnapshot = async (): Promise<string | null> => {
         try {
+            readScope?.assertCurrent();
             const [latestSnapshot, latestManifest] = await Promise.all([
-                loadLayoutSnapshotForContext(deviceViewContext, { assumeReady: true }),
-                readDeviceViewManifest(deviceViewContext),
+                loadLayoutSnapshotForContext(deviceViewContext, { assumeReady: true, readScope }),
+                readDeviceViewManifest(deviceViewContext, readScope),
             ]);
             if (latestSnapshot.revision !== layoutRevision) {
                 return "布局 revision 在恢复事务中发生变化";
@@ -1826,7 +1842,7 @@ export async function restoreLayoutForContainer(
                 HOMEPAGE_WIDGET_READ_CONCURRENCY,
                 async ([widgetId, expectedDocument]): Promise<string | null> => {
                     try {
-                        const latestDocument = await readWidgetInstanceDocument(deviceViewContext, widgetId);
+                        const latestDocument = await readWidgetInstanceDocument(deviceViewContext, widgetId, readScope);
                         return latestDocument
                             && latestDocument.revision === expectedDocument.revision
                             && hasSameJsonSemantic(latestDocument.config, expectedDocument.config)
@@ -1837,6 +1853,7 @@ export async function restoreLayoutForContainer(
                     }
                 },
             );
+            readScope?.assertCurrent();
             return documentErrors.find((error): error is string => error !== null) ?? null;
         } catch (error) {
             return `恢复数据复核失败：${error instanceof Error ? error.message : String(error)}`;
@@ -2265,7 +2282,7 @@ export async function restoreLayoutForContainer(
             HOMEPAGE_WIDGET_READ_CONCURRENCY,
             async ({ item, existingElement }): Promise<RestoreReadResult> => {
                 try {
-                    const widgetDocument = await readWidgetInstanceDocument(deviceViewContext, item.id);
+                    const widgetDocument = await readWidgetInstanceDocument(deviceViewContext, item.id, readScope);
                     const contentData = widgetDocument?.config ?? null;
                     const contentJson = contentData ? stringifyWidgetConfigForMount(contentData) : null;
                     if (!widgetDocument || !contentJson) {

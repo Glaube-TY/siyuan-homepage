@@ -1,6 +1,8 @@
+import { getHomepageReadScope, type HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import { getImage } from "@/components/tools/getImage";
 import { isElectronRuntime } from "@/components/tools/runtimeEnv";
 import { scheduleIdleTask } from "@/utils/runtime/idleTask";
+import { canDisplayHomepageImage, type DeferredAppearance } from "@/utils/runtime/deferredAppearance";
 import {
     BingDailyImageMetadataUnavailableError,
     resolveBingDailyImage,
@@ -155,19 +157,20 @@ export interface StrictHomepageConfigRead {
 export async function loadHomepageConfigDataStrict(
     plugin: any,
     surface: DeviceViewSurface = "desktop-homepage",
+    readScope?: HomepageReadScope,
 ): Promise<StrictHomepageConfigRead> {
     const context = getCurrentDeviceViewContext(plugin, surface);
     try {
-        await ensureCurrentDeviceViewReady(context);
+        await ensureCurrentDeviceViewReady(context, readScope);
     } catch (error) {
         if (error instanceof DeviceViewAccessBlockedError) {
             throw error;
         }
         throw error;
     }
-    const viewPromise = readDeviceViewSettings(context);
+    const viewPromise = readDeviceViewSettings(context, readScope);
     const layoutPromise = surface === "desktop-homepage"
-        ? readDeviceViewLayout(context)
+        ? readDeviceViewLayout(context, { readScope })
         : Promise.resolve(null);
     let settings: Awaited<ReturnType<typeof readDeviceViewSettings>>;
     try {
@@ -223,8 +226,9 @@ export async function loadHomepageSharedCapabilityConfig(
     surface: DeviceViewSurface = "desktop-homepage",
 ): Promise<Record<string, unknown>> {
     const context = getCurrentDeviceViewContext(plugin, surface);
-    await ensureCurrentDeviceViewReady(context);
-    const viewPromise = readDeviceViewSettings(context);
+    const readScope = getHomepageReadScope(plugin);
+    await ensureCurrentDeviceViewReady(context, readScope);
+    const viewPromise = readDeviceViewSettings(context, readScope);
     const sharedPromise = readHomepageSharedSettingsSnapshot(plugin);
     const [view, shared] = await Promise.all([viewPromise, sharedPromise]);
     if (!view) {
@@ -413,7 +417,7 @@ export function normalizeHomepageConfigData(config: any): HomepageConfig {
 export async function loadHomepageConfig(plugin: any): Promise<HomepageConfig> {
     let config: any = {};
     try {
-        config = (await loadHomepageConfigDataStrict(plugin)).data;
+        config = (await loadHomepageConfigDataStrict(plugin, "desktop-homepage", getHomepageReadScope(plugin))).data;
     } catch (error) {
         // 展示层可以使用内存默认值，但该回退对象绝不能进入任何保存流程。
         console.warn("[Homepage] 主页配置暂时不可读，本轮仅使用内存默认值:", error);
@@ -435,9 +439,10 @@ export interface BannerDisplaySettings {
 export async function loadBannerDisplaySettings(plugin: any): Promise<BannerDisplaySettings> {
     let config: Record<string, any> = {};
     const context = getCurrentDeviceViewContext(plugin, "desktop-homepage");
+    const readScope = getHomepageReadScope(plugin);
     try {
-        await ensureCurrentDeviceViewReady(context);
-        const settings = await readDeviceViewSettings(context);
+        await ensureCurrentDeviceViewReady(context, readScope);
+        const settings = await readDeviceViewSettings(context, readScope);
         if (!settings) throw new Error("当前设备 desktop-homepage 的 view.json 缺失");
         config = settings.config;
     } catch (error) {
@@ -507,9 +512,10 @@ export async function saveBannerDisplaySettings(
     await queue.enqueue(partialSettings);
 }
 
-export async function resolveBannerImage(
+async function resolveBannerImage(
     config: HomepageConfig,
     advanced: boolean,
+    signal: AbortSignal,
 ): Promise<BannerImageResult> {
     let bannerImgSrc = "";
     let remoteBannerImageData = "";
@@ -533,7 +539,7 @@ export async function resolveBannerImage(
             if (!hasRemoteUrl) {
                 return { bannerImgSrc, remoteBannerImageData, emptyReason: "unconfigured" };
             }
-            remoteBannerImageData = await getImage(remoteImageUrl);
+            remoteBannerImageData = await getImage(remoteImageUrl, signal);
             bannerImgSrc = remoteBannerImageData || remoteImageUrl;
         } else if (!hasLocalImage && !hasRemoteUrl) {
             return { bannerImgSrc, remoteBannerImageData, emptyReason: "unconfigured" };
@@ -548,23 +554,26 @@ export async function resolveBannerImage(
         };
         const legacyBingImageUrl = legacyBingUrlMap[config.bingApiType];
         if (legacyBingImageUrl) {
-            remoteBannerImageData = await getImage(legacyBingImageUrl);
+            remoteBannerImageData = await getImage(legacyBingImageUrl, signal);
             bannerImgSrc = remoteBannerImageData || legacyBingImageUrl;
         } else {
             try {
-                const bingImage = await resolveBingDailyImage(config.bingApiType);
+                const bingImage = await resolveBingDailyImage(config.bingApiType, { signal });
                 if (bingImage) {
-                    remoteBannerImageData = await getImage(bingImage.imageUrl);
+                    signal.throwIfAborted();
+                    remoteBannerImageData = await getImage(bingImage.imageUrl, signal);
+                    signal.throwIfAborted();
                     if (
                         !isElectronRuntime()
                         && bingImage.fallbackImageUrl
                         && remoteBannerImageData === bingImage.imageUrl
                     ) {
-                        remoteBannerImageData = await getImage(bingImage.fallbackImageUrl);
+                        remoteBannerImageData = await getImage(bingImage.fallbackImageUrl, signal);
                     }
                     bannerImgSrc = remoteBannerImageData || bingImage.imageUrl;
                 }
             } catch (error) {
+                signal.throwIfAborted();
                 const message = error instanceof Error ? error.message : "未知错误";
                 const failures = error instanceof BingDailyImageMetadataUnavailableError
                     ? error.failures
@@ -580,6 +589,7 @@ export async function resolveBannerImage(
 export async function resolveBackgroundImage(
     config: HomepageConfig,
     advanced: boolean,
+    signal?: AbortSignal,
 ): Promise<BackgroundImageResult> {
     let backgroundImageSrc = "";
     let remoteBackgroundImageData = "";
@@ -591,11 +601,64 @@ export async function resolveBackgroundImage(
     if (config.backgroundImageType === "local") {
         backgroundImageSrc = config.backgroundImageLocalData || "";
     } else if (config.backgroundImageType === "remote" && config.backgroundImageRemoteUrl) {
-        remoteBackgroundImageData = await getImage(config.backgroundImageRemoteUrl);
+        remoteBackgroundImageData = await getImage(config.backgroundImageRemoteUrl, signal);
         backgroundImageSrc = remoteBackgroundImageData || config.backgroundImageRemoteUrl;
     }
 
     return { backgroundImageSrc, remoteBackgroundImageData };
+}
+
+export const homepageBannerImageCache = new Map<string, BannerImageResult>();
+export const homepageBackgroundImageCache = new Map<string, BackgroundImageResult>();
+
+export function planHomepageBannerImage(
+    config: HomepageConfig,
+    advanced: boolean,
+): DeferredAppearance<BannerImageResult> & { reserveHeight: boolean } {
+    const initial: BannerImageResult = { bannerImgSrc: "", remoteBannerImageData: "" };
+    if (!config.bannerEnabled) return { initial, reserveHeight: false };
+    if (config.bannerGlobalType === "bing" && !advanced) {
+        return { initial: { ...initial, fallbackReason: "premium_required" }, reserveHeight: false };
+    }
+
+    const customSource = config.bannerType === "local"
+        ? config.bannerLocalData.trim()
+        : config.bannerType === "remote" ? config.bannerRemoteUrl.trim() : "";
+    if (config.bannerGlobalType === "custom") {
+        if (!customSource) return { initial: { ...initial, emptyReason: "unconfigured" }, reserveHeight: false };
+        if (config.bannerType === "local" || !/^(?:https?:)?\/\//i.test(customSource)) {
+            return { initial: { ...initial, bannerImgSrc: customSource }, reserveHeight: true };
+        }
+    }
+
+    return {
+        initial,
+        reserveHeight: true,
+        key: config.bannerGlobalType === "bing" ? `bing:${config.bingApiType}` : `custom:${customSource}`,
+        async load(signal) {
+            const result = await resolveBannerImage(config, advanced, signal);
+            if (await canDisplayHomepageImage(result.bannerImgSrc, signal, true)) return result;
+        },
+    };
+}
+
+export function planHomepageBackgroundImage(config: HomepageConfig, advanced: boolean): DeferredAppearance<BackgroundImageResult> {
+    const initial: BackgroundImageResult = { backgroundImageSrc: "", remoteBackgroundImageData: "" };
+    if (!advanced || !config.backgroundImageEnabled) return { initial };
+    if (config.backgroundImageType === "local") {
+        return { initial: { ...initial, backgroundImageSrc: config.backgroundImageLocalData || "" } };
+    }
+
+    const url = config.backgroundImageRemoteUrl.trim();
+    if (!/^(?:https?:)?\/\//i.test(url)) return { initial: { ...initial, backgroundImageSrc: url } };
+    return {
+        initial,
+        key: url,
+        async load(signal) {
+            const result = await resolveBackgroundImage(config, advanced, signal);
+            if (await canDisplayHomepageImage(result.backgroundImageSrc, signal)) return result;
+        },
+    };
 }
 
 export function resolveButtonsList(config: HomepageConfig): HomepageButtonItem[] {

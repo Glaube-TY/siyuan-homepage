@@ -60,13 +60,18 @@
     import type { FallingEffectConfig } from "./effects/fallingEffects";
     import {
         normalizeHomepageConfigData,
-        resolveBannerImage,
-        resolveBackgroundImage,
+        planHomepageBannerImage,
+        planHomepageBackgroundImage,
+        homepageBannerImageCache,
+        homepageBackgroundImageCache,
         resolveButtonsList,
         loadBannerDisplaySettings,
         saveBannerDisplaySettings,
         type HomepageStatusTextMode,
     } from "./configLoader";
+    import { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
+    import { getSurfaceLayoutPath, getSurfaceManifestPath, getSurfaceViewPath } from "./deviceView/deviceViewPaths";
+    import { createDeferredAppearanceUpdater } from "@/utils/runtime/deferredAppearance";
     import { getCurrentDeviceViewContext } from "./deviceView/deviceViewContext";
     import { readWidgetInstanceDocument } from "./deviceView/widgetInstanceRepository";
     import { readDeviceViewManifest, readDeviceViewSettings } from "./deviceView/deviceViewStorage";
@@ -186,7 +191,11 @@
     let bannerImage = $state<HTMLImageElement>();
     let bannerHeight = $state(300);
     let bannerImgSrc = $state("");
-    let loadedBannerImageSource = $state("");
+    let reserveBannerHeight = $state(false);
+    const bannerImageUpdater = createDeferredAppearanceUpdater(homepageBannerImageCache);
+    const backgroundImageUpdater = createDeferredAppearanceUpdater(homepageBackgroundImageCache);
+    let homepageOpenReadScope: HomepageReadScope | undefined;
+    let startDeferredHomepageImages: (() => void) | undefined;
     let bannerFallbackReason = $state<"premium_required" | undefined>(undefined);
     let bannerEmptyReason = $state<"unconfigured" | undefined>(undefined);
     const PREMIUM_BANNER_FALLBACK_HEIGHT = 100;
@@ -836,6 +845,7 @@
     interface SectionRestoreOptions {
         force?: boolean;
         fixedContext?: ReturnType<typeof getCurrentDeviceViewContext>;
+        readScope?: HomepageReadScope;
         expectedLayoutRevision?: number;
         expectedWidgetIds?: readonly string[];
         expectedDeclaredWidgetIds?: readonly string[];
@@ -857,8 +867,8 @@
         const fixedContext = options.fixedContext
             ?? getCurrentDeviceViewContext(plugin, "desktop-homepage");
         const [snapshot, manifest] = await Promise.all([
-            loadLayoutSnapshotForContext(fixedContext, { assumeReady: true }),
-            readDeviceViewManifest(fixedContext),
+            loadLayoutSnapshotForContext(fixedContext, { assumeReady: true, readScope: options.readScope }),
+            readDeviceViewManifest(fixedContext, options.readScope),
         ]);
         if (
             options.expectedLayoutRevision !== undefined
@@ -1027,6 +1037,7 @@
                     componentSectionContainers,
                     readOnly: true,
                     ...(options.fixedContext ? { deviceViewContext: options.fixedContext } : {}),
+                    readScope: options.readScope,
                     expectedLayoutRevision: options.expectedLayoutRevision,
                     expectedWidgetIds: options.expectedDeclaredWidgetIds ?? options.expectedWidgetIds,
                     confirmedEmptyLayout: options.confirmedEmptyLayout,
@@ -3030,7 +3041,7 @@
     }
 
     // 初始化主页组件区布局（Sortable、ResizeObserver、restoreLayout）
-    async function initCustomContentLayout(): Promise<void> {
+    async function initCustomContentLayout(readScope?: HomepageReadScope): Promise<void> {
         if (homepageComponentDestroyed) return;
         await tick();
         if (homepageComponentDestroyed) return;
@@ -3044,7 +3055,7 @@
             activateComponentSectionContainer(ROOT_COMPONENT_SECTION_ID);
             const rootContainer = getComponentSectionContainer(ROOT_COMPONENT_SECTION_ID);
             if (!rootContainer) return;
-            await ensureComponentSectionRestored(ROOT_COMPONENT_SECTION_ID);
+            await ensureComponentSectionRestored(ROOT_COMPONENT_SECTION_ID, { readScope });
             if (homepageComponentDestroyed) return;
         }
 
@@ -3053,7 +3064,7 @@
             activateComponentSectionContainer(activeComponentSectionId);
             const sectionContainer = getComponentSectionContainer(activeComponentSectionId);
             if (sectionContainer) {
-                await ensureComponentSectionRestored(activeComponentSectionId);
+                await ensureComponentSectionRestored(activeComponentSectionId, { readScope });
             }
         }
         if (homepageComponentDestroyed) return;
@@ -3138,6 +3149,9 @@
 
     function handleHomepageTabBeforeDestroy(): void {
         homepageComponentDestroyed = true;
+        homepageOpenReadScope?.close();
+        bannerImageUpdater.cancel();
+        backgroundImageUpdater.cancel();
         homepageOperationGuide.destroy();
         cancelDeferredHomepageEffects?.();
         cancelDeferredHomepageEffects = null;
@@ -3153,6 +3167,8 @@
     onMount(async () => {
         homepageComponentDestroyed = false;
         const startupTrace = createRuntimePerformanceTrace("homepage-startup");
+        const readScope = new HomepageReadScope(plugin);
+        homepageOpenReadScope = readScope;
         try {
         // 先添加事件监听器，确保不会错过 VIP 状态变化事件
         window.addEventListener("homepage-advanced-ready", handleAdvancedReady);
@@ -3189,13 +3205,13 @@
             }
             startupTrace.checkpoint("persistent-regions-ready");
             updateInitialLoadProgress(30, "正在读取配置与组件数据…");
-            await updateHomepage("initial-load");
+            await updateHomepage("initial-load", readScope);
             if (homepageComponentDestroyed) return;
             startupTrace.checkpoint("homepage-data-ready");
             updateInitialLoadProgress(68, "正在恢复当前分区…");
             await tick();
             if (homepageComponentDestroyed) return;
-            await initCustomContentLayout();
+            await initCustomContentLayout(readScope);
             if (homepageComponentDestroyed) return;
             startupTrace.checkpoint("visible-section-restored");
             updateInitialLoadProgress(84, "正在校准组件网格…");
@@ -3231,6 +3247,8 @@
         updateInitialLoadProgress(94, "正在完成主题绘制…");
         await revealInitializedHomepage();
         if (homepageComponentDestroyed) return;
+        startDeferredHomepageImages?.();
+        startDeferredHomepageImages = undefined;
         updateInitialLoadProgress(100, "主页已就绪");
         startupTrace.finish("homepage-visible");
 
@@ -3266,6 +3284,9 @@
             startupTrace.checkpoint("deferred-effects-ready");
         }, { timeout: 900 });
         } catch (error) {
+            bannerImageUpdater.cancel();
+            backgroundImageUpdater.cancel();
+            startDeferredHomepageImages = undefined;
             console.error("[Homepage] 初始主页恢复失败", error);
             startupTrace.finish("failed");
             if (!homepageComponentDestroyed) {
@@ -3276,11 +3297,18 @@
                     homepageInitialLoadDetail = "主页初始化失败，请刷新页面重试。如问题持续，请检查设备视图数据目录。";
                 }
             }
+        } finally {
+            readScope.close();
+            if (homepageOpenReadScope === readScope) homepageOpenReadScope = undefined;
         }
     });
 
     onDestroy(() => {
         homepageComponentDestroyed = true;
+        homepageOpenReadScope?.close();
+        bannerImageUpdater.cancel();
+        backgroundImageUpdater.cancel();
+        startDeferredHomepageImages = undefined;
         homepageOperationGuide.destroy();
         homepageThemeTransition?.trace.finish("destroyed");
         activeSectionPersistenceRequestId += 1;
@@ -3382,11 +3410,15 @@
     type HomepageUpdateMode = "initial-load" | "config-refresh" | "explicit-storage-refresh";
 
     // 更新加载主页配置
-    async function updateHomepage(mode: HomepageUpdateMode) {
+    async function updateHomepage(mode: HomepageUpdateMode, readScope?: HomepageReadScope) {
+        if (!readScope) homepageOpenReadScope?.invalidate();
         const currentVersion = ++updateHomepageVersion;
+        bannerImageUpdater.cancel();
+        backgroundImageUpdater.cancel();
+        startDeferredHomepageImages = undefined;
         const previousStatusAiConfigSignature = getStatusAiConfigSignature();
         const context = getCurrentDeviceViewContext(plugin, "desktop-homepage");
-        const coordinated = await readCoordinatedSnapshotForContext(context);
+        const coordinated = await readCoordinatedSnapshotForContext(context, readScope);
         const config = normalizeHomepageConfigData(
             deriveDesktopHomepageConfig(coordinated.layout.layout, coordinated.view.config, context.scopeId),
         );
@@ -3425,7 +3457,7 @@
         const globalOrder = normalizeLayoutItems(profile?.order || coordinated.layout.layout.order);
 
         // 读取 manifest 获取分栏级 unresolved 列表，只对可渲染的 ID 执行双重稳定读取。
-        const manifest = await readDeviceViewManifest(context);
+        const manifest = await readDeviceViewManifest(context, readScope);
         if (!manifest) throw new Error("当前桌面主页 manifest 缺失，无法刷新主页");
         const unresolvedLegacyWidgetIds = new Set(manifest.migration?.unresolvedLegacyWidgetIds ?? []);
         const initialSectionIdentity = nextEffectiveSectionsEnabled && nextActiveSectionId
@@ -3469,23 +3501,31 @@
         });
         const initialWidgetDocuments = new Map<string, Awaited<ReturnType<typeof readWidgetInstanceDocument>>>();
         const initialReadResults = await mapWithConcurrency(widgetIdsNeedingRead, 4, async (widgetId) => {
-            const document = await readWidgetInstanceDocument(context, widgetId);
+            const document = await readWidgetInstanceDocument(context, widgetId, readScope);
             if (!document) throw new Error(`主页组件 ${widgetId} 配置明确缺失，拒绝切换当前健康主页`);
             return [widgetId, document] as const;
         });
         for (const [widgetId, document] of initialReadResults) {
             initialWidgetDocuments.set(widgetId, document);
         }
-        const coordinatedRecheck = await readCoordinatedSnapshotForContext(context);
+        readScope?.assertCurrent();
+        readScope?.forget(getSurfaceLayoutPath(context));
+        readScope?.forget(getSurfaceViewPath(context));
+        readScope?.forget(getSurfaceManifestPath(context));
+        const [coordinatedRecheck, manifestRecheck] = await Promise.all([
+            readCoordinatedSnapshotForContext(context, readScope),
+            readScope ? readDeviceViewManifest(context, readScope) : Promise.resolve(manifest),
+        ]);
         if (
             coordinatedRecheck.layout.revision !== coordinated.layout.revision
             || !hasSameJsonSemantic(coordinatedRecheck.layout.layout, coordinated.layout.layout)
+            || !hasSameJsonSemantic(manifestRecheck, manifest)
             || coordinatedRecheck.view?.revision !== coordinated.view.revision
             || !hasSameJsonSemantic(coordinatedRecheck.view?.config, coordinated.view.config)
         ) {
             throw new Error("主页协调快照在 UI 切换前发生变化，已保留当前健康主页");
         }
-        await mapWithConcurrency(Array.from(initialWidgetDocuments), 4, async ([widgetId, initialDocument]) => {
+        if (!readScope) await mapWithConcurrency(Array.from(initialWidgetDocuments), 4, async ([widgetId, initialDocument]) => {
             const currentDocument = await readWidgetInstanceDocument(context, widgetId);
             if (
                 !currentDocument
@@ -3496,6 +3536,8 @@
                 throw new Error(`主页组件 ${widgetId} 在 UI 切换前发生变化，已保留当前健康主页`);
             }
         });
+
+        readScope?.assertCurrent();
 
         // 丢弃过期请求结果
         if (currentVersion !== updateHomepageVersion) return;
@@ -3624,6 +3666,7 @@
             const restored = await restoreComponentSectionWithRetry(targetSectionId, {
                 force: true,
                 fixedContext: context,
+                readScope,
                 expectedLayoutRevision: coordinated.layout.revision,
                 expectedWidgetIds: targetRenderableWidgetIds,
                 expectedDeclaredWidgetIds: targetWidgetIds,
@@ -3787,17 +3830,27 @@
         // 按钮列表
         buttonsList = resolveButtonsList(config);
 
-        // 横幅资源保持就绪，主题切换时只改变展示能力，无需重新加载主页。
-        const [bannerResult, backgroundResult] = await Promise.all([
-            resolveBannerImage(config, getAdvancedEnabled()),
-            resolveBackgroundImage(config, getAdvancedEnabled()),
-        ]);
-        if (currentVersion !== updateHomepageVersion) return;
+        if (homepageComponentDestroyed || currentVersion !== updateHomepageVersion) return;
         bannerHeight = config.bannerHeight;
-        bannerImgSrc = bannerResult.bannerImgSrc;
-        bannerFallbackReason = bannerResult.fallbackReason;
-        bannerEmptyReason = bannerResult.emptyReason;
-        backgroundImageSrc = backgroundResult.backgroundImageSrc;
+        const bannerPlan = planHomepageBannerImage(config, getAdvancedEnabled());
+        reserveBannerHeight = bannerPlan.reserveHeight;
+        const startBanner = bannerImageUpdater.prepare(bannerPlan, (result) => {
+            bannerImgSrc = result.bannerImgSrc;
+            bannerFallbackReason = result.fallbackReason;
+            bannerEmptyReason = result.emptyReason;
+        });
+        const startBackground = backgroundImageUpdater.prepare(
+            planHomepageBackgroundImage(config, getAdvancedEnabled()),
+            (result) => { backgroundImageSrc = result.backgroundImageSrc; },
+        );
+        startDeferredHomepageImages = () => {
+            startBanner();
+            startBackground();
+        };
+        if (homepageInitialLoadState === "ready") {
+            startDeferredHomepageImages();
+            startDeferredHomepageImages = undefined;
+        }
     }
 
     // 格式化状态语言，将变量替换为统计信息（异步处理）
@@ -4046,27 +4099,6 @@
         select: (sectionId: string) => handleComponentSectionSwitch(sectionId),
     });
 
-    $effect(() => {
-        const currentBannerImage = bannerImage;
-        const currentBannerSource = bannerImgSrc;
-        if (!currentBannerImage || !currentBannerSource) return;
-
-        const updateLoadedBannerSource = () => {
-            loadedBannerImageSource = currentBannerImage.getAttribute("src") === currentBannerSource
-                && currentBannerImage.complete
-                && currentBannerImage.naturalWidth > 0
-                ? currentBannerSource
-                : "";
-        };
-        currentBannerImage.addEventListener("load", updateLoadedBannerSource);
-        currentBannerImage.addEventListener("error", updateLoadedBannerSource);
-        updateLoadedBannerSource();
-        return () => {
-            currentBannerImage.removeEventListener("load", updateLoadedBannerSource);
-            currentBannerImage.removeEventListener("error", updateLoadedBannerSource);
-        };
-    });
-
     function setThemeBannerImageElement(element: HTMLImageElement | undefined): void {
         bannerImage = element;
         if (element) {
@@ -4102,14 +4134,11 @@
     });
 
     const showThemeBanner = $derived(supportsHomepageThemeBanner(themeResolution.definition) && bannerEnabled);
-    const hasActiveBannerImage = $derived(
-        showThemeBanner && Boolean(bannerImgSrc) && loadedBannerImageSource === bannerImgSrc && !bannerFallbackReason
-    );
-    const isBannerIntegrated = $derived(hasActiveBannerImage && homepageTopLayout.bannerContent === "all");
+    const isBannerIntegrated = $derived(showThemeBanner && reserveBannerHeight && homepageTopLayout.bannerContent === "all");
     const displayedBannerHeight = $derived(
         bannerFallbackReason === "premium_required"
             ? PREMIUM_BANNER_FALLBACK_HEIGHT
-            : hasActiveBannerImage ? bannerHeight : EMPTY_BANNER_HEIGHT
+            : reserveBannerHeight ? bannerHeight : EMPTY_BANNER_HEIGHT
     );
 
     const homepageThemeProps = $derived.by((): HomepageThemeProps => ({

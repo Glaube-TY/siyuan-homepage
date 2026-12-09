@@ -1,3 +1,4 @@
+import type { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import type { Plugin } from "siyuan";
 import { WidgetBlock } from "./mobileWidgetBlock";
 import { getCurrentDeviceViewContext } from "@/homepage/deviceView/deviceViewContext";
@@ -53,9 +54,9 @@ function readCurrentOrder(container: Element): LayoutItem[] {
         .map((element, index) => ({ id: element.id, style: element.getAttribute("style"), index })));
 }
 
-async function getReadyContext(plugin: Plugin): Promise<DeviceViewContext> {
+async function getReadyContext(plugin: Plugin, readScope?: HomepageReadScope): Promise<DeviceViewContext> {
     const context = getCurrentDeviceViewContext(plugin, MOBILE_LAYOUT_SURFACE);
-    await ensureCurrentDeviceViewReady(context);
+    await ensureCurrentDeviceViewReady(context, readScope);
     return context;
 }
 
@@ -115,6 +116,9 @@ export async function saveLayout(
     // If we wait until the queue processes this task, the DOM may have changed
     // due to subsequent edits or component destruction.
     const snapshot = readCurrentOrder(containerEl);
+    const deferredIds = new Set(Array.from(containerEl.children)
+        .filter((element) => element.getAttribute("data-widget-mount-state") !== "ready")
+        .map((element) => element.id));
 
     // Serial save queue: chain tasks so they execute one at a time in call order.
     const previous = mobileLayoutSaveQueue;
@@ -141,6 +145,11 @@ export async function saveLayout(
             }
 
             // 传递 expectedRevision 作为写队列内的第二层并发保护（防 read→write 竞态）。
+            await mapWithConcurrency(snapshot.filter((item) => deferredIds.has(item.id)), 4, async ({ id }) => {
+                if (!stringifyWidgetConfigForMount(await loadWidgetInstanceConfig(context, id))) {
+                    throw new Error(`移动组件 ${id} 配置缺失或无效，已保留原布局`);
+                }
+            });
             const result = await updateDeviceViewLayout(
                 context,
                 (latest) => applyMobileSectionOperation({ ...latest, order: snapshot }, options.sectionOperation),
@@ -220,33 +229,42 @@ export async function restoreLayout(
     plugin: Plugin,
     currentBlockForSettingsRef: { value: HTMLElement | null },
     containerEl?: HTMLElement | null,
-    runtimeContext: { previewMode?: boolean; deviceViewContext?: DeviceViewContext; confirmedEmptyLayout?: boolean } = {},
+    runtimeContext: {
+        previewMode?: boolean;
+        deviceViewContext?: DeviceViewContext;
+        confirmedEmptyLayout?: boolean;
+        readScope?: HomepageReadScope;
+        isCurrent?: () => boolean;
+    } = {},
 ): Promise<MobileRestoreLayoutResult> {
-    const { confirmedEmptyLayout = false, ...widgetRuntimeContext } = runtimeContext;
+    const { confirmedEmptyLayout = false, readScope, isCurrent = () => true, previewMode } = runtimeContext;
     const container = containerEl || document.querySelector(".mobile-homepage-widget");
     if (!(container instanceof HTMLElement)) return { layoutRevision: null, status: "incomplete", emptyCleared: false, sectionState: readMobileSectionState(null) };
     container.dataset.layoutRestoreState = "restoring";
-    const context = runtimeContext.deviceViewContext || await getReadyContext(plugin);
+    const context = runtimeContext.deviceViewContext || await getReadyContext(plugin, readScope);
 
     let layout;
     try {
-        layout = await readDeviceViewLayout(context);
+        layout = await readDeviceViewLayout(context, { readScope: confirmedEmptyLayout ? undefined : readScope });
         if (!layout) throw new Error("移动主页 layout.json 缺失");
     } catch (error) {
         container.dataset.layoutRestoreState = "incomplete";
         console.warn("[MobileLayout] 布局暂时不可读，保留已挂载组件:", error);
         return { layoutRevision: null, status: "incomplete", emptyCleared: false, sectionState: readMobileSectionState(null) };
     }
+    readScope?.assertCurrent();
+    if (!isCurrent() || !container.isConnected) {
+        return { layoutRevision: null, status: "incomplete", emptyCleared: false, sectionState: readMobileSectionState(null) };
+    }
     const renderedRevision = layout.revision;
     const sectionState = readMobileSectionState(layout);
 
     const order = validateLayoutItems(layout.order);
-    const prepared: Array<{ item: LayoutItem; contentJson: string }> = [];
     const existing = new Map<string, HTMLElement>();
     for (const child of Array.from(container.children)) {
         if (child instanceof HTMLElement && child.classList.contains("widget-block") && child.id) existing.set(child.id, child);
     }
-    if (order.length === 0 && [...existing.values()].some((element) => (element as any).__widgetBlockInstance?.hasMountedContent?.())) {
+    if (order.length === 0 && existing.size > 0) {
         if (confirmedEmptyLayout !== true) {
             // 普通恢复保护：同步临时空读/暂不可读时保留已挂载健康组件。
             container.dataset.layoutRestoreState = "incomplete";
@@ -255,7 +273,7 @@ export async function restoreLayout(
         }
         // 已验证的合法空布局（Agent external refresh）：双读确认 storage 仍为空后才允许清空。
         const confirmedEmpty = await verifyMobileEmptyLayout(context, layout.revision);
-        if (!confirmedEmpty) {
+        if (!confirmedEmpty || !isCurrent() || !container.isConnected) {
             // 双读不一致（例如并发写入了新组件）：停止本轮清空，保留现有 DOM，
             // pending 由 latest-wins 重新处理。
             container.dataset.layoutRestoreState = "incomplete";
@@ -275,79 +293,37 @@ export async function restoreLayout(
         return { layoutRevision: renderedRevision, status: "ready", emptyCleared: true, sectionState };
     }
 
-    let allWidgetsComplete = true;
-    const widgetReadResults = await mapWithConcurrency(order, 4, async (item) => {
-        const current = existing.get(item.id);
-        if ((current as any)?.__widgetBlockInstance?.hasMountedContent?.()) {
-            return { item, alreadyHealthy: true as const };
-        }
-        try {
-            const config = await loadWidgetInstanceConfig(context, item.id);
-            const contentJson = stringifyWidgetConfigForMount(config);
-            if (!contentJson) throw new Error(`移动组件 ${item.id} 配置缺失或无效`);
-            return { item, alreadyHealthy: false as const, contentJson };
-        } catch (error) {
-            return {
-                item,
-                alreadyHealthy: false as const,
-                error: error instanceof Error ? error.message : String(error),
-            };
-        }
-    });
-    for (const result of widgetReadResults) {
-        if (result.alreadyHealthy) continue;
-        if ("error" in result) {
-            allWidgetsComplete = false;
-            console.warn(`[MobileLayout] 组件 ${result.item.id} 暂时无法恢复，已继续处理其他健康组件:`, result.error);
-            continue;
-        }
-        prepared.push({ item: result.item, contentJson: result.contentJson });
-    }
-
-    for (const { item, contentJson } of prepared) {
-        let instance: WidgetBlock | null = null;
-        try {
-            instance = new WidgetBlock(plugin, currentBlockForSettingsRef, item.id, item.style || undefined, "", {
-                ...widgetRuntimeContext,
-                deviceViewContext: context,
-            });
-            const old = existing.get(item.id);
-            if (old?.parentElement === container) {
-                (old as any).__widgetBlockInstance?.destroy?.();
-                old.replaceWith(instance.element);
-            } else {
-                container.appendChild(instance.element);
-            }
-            instance.loadcontent = contentJson;
-            instance.updateContent(contentJson, { deviceViewContext: context });
-            existing.set(item.id, instance.element);
-        } catch (error) {
-            allWidgetsComplete = false;
-            try {
-                instance?.destroy();
-            } catch {
-                // 构造函数失败时实例可能尚未赋值；清理失败不能掩盖单组件隔离。
-            }
-            instance?.element.remove();
-            existing.delete(item.id);
-            console.warn(`[MobileLayout] 组件 ${item.id} 挂载失败，已保留其他健康组件:`, error);
-        }
-    }
-
     const expected = new Set(order.map((item) => item.id));
-    if (allWidgetsComplete) {
-        for (const [id, element] of existing) {
-            if (expected.has(id)) continue;
-            (element as any).__widgetBlockInstance?.destroy?.();
-            element.remove();
+    const removed = [...existing].filter(([id]) => !expected.has(id));
+    if (removed.length > 0) {
+        const currentLayout = await readDeviceViewLayout(context);
+        if (!isCurrent() || !container.isConnected || !currentLayout
+            || currentLayout.revision !== renderedRevision
+            || JSON.stringify(currentLayout.order) !== JSON.stringify(layout.order)) {
+            container.dataset.layoutRestoreState = "incomplete";
+            return { layoutRevision: null, status: "incomplete", emptyCleared: false, sectionState };
         }
+        readScope?.assertCurrent();
+    }
+
+    const staged = document.createDocumentFragment();
+    for (const item of order) {
+        if (existing.has(item.id)) continue;
+        const widget = new WidgetBlock(plugin, currentBlockForSettingsRef, item.id, item.style || undefined, "", {
+            previewMode,
+            deviceViewContext: context,
+        });
+        staged.appendChild(widget.element);
+        existing.set(item.id, widget.element);
+    }
+    container.appendChild(staged);
+    for (const [, element] of removed) {
+        (element as any).__widgetBlockInstance?.destroy?.();
+        element.remove();
     }
     for (const item of order) {
         const element = existing.get(item.id);
         if (element) container.appendChild(element);
     }
-    const healthyCount = order.filter((item) => (existing.get(item.id) as any)?.__widgetBlockInstance?.hasMountedContent?.()).length;
-    const allHealthy = allWidgetsComplete && healthyCount === order.length;
-    container.dataset.layoutRestoreState = allHealthy ? "ready" : "incomplete";
-    return { layoutRevision: renderedRevision, status: allHealthy ? "ready" : "incomplete", emptyCleared: false, sectionState };
+    return { layoutRevision: renderedRevision, status: "ready", emptyCleared: false, sectionState };
 }

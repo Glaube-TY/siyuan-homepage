@@ -1,3 +1,4 @@
+import { getHomepageReadScope, invalidateHomepageReads } from "@/utils/runtime/homepageReadScope";
 import { ACCOUNTING_MUTATION_RPC, setAccountingMutationDispatcher } from "@/components/utils/widgetBlock/widget/accounting/accountingLocalStore";
 import { FIXED_ASSETS_MUTATION_RPC, setFixedAssetMutationDispatcher } from "@/components/utils/widgetBlock/widget/fixedAssets/fixedAssetsData";
 import { RobotKernelClient, getPluginKernelPort } from "@/features/robot-assistant/runtime/robot-kernel-client";
@@ -17,6 +18,7 @@ import {
 } from "siyuan";
 import { setSiyuanRuntimePort } from "@/runtime/siyuan-runtime-port";
 import { scheduleIdleTask } from "@/utils/runtime/idleTask";
+import { createDeferredAppearanceUpdater } from "@/utils/runtime/deferredAppearance";
 import { createRuntimePerformanceTrace } from "@/utils/performance/runtimePerformance";
 import { openDocsInClientRuntime, setOpenDocsRuntime } from "@/components/tools/openDocs";
 import {
@@ -38,7 +40,8 @@ import {
     loadHomepageConfigDataStrict,
     loadHomepageSharedCapabilityConfig,
     normalizeHomepageConfigData,
-    resolveBackgroundImage,
+    homepageBackgroundImageCache,
+    planHomepageBackgroundImage,
 } from "./homepage/configLoader";
 import { readHomepageSharedSettingsSnapshot } from "./homepage/sharedSettings/homepageSharedSettings";
 import { getCurrentDeviceViewContext } from "./homepage/deviceView/deviceViewContext";
@@ -396,6 +399,7 @@ export default class PluginHomepage extends Plugin {
 
     // 全局背景异步刷新版本号：防止旧请求覆盖新状态
     private globalBackgroundApplyVersion = 0;
+    private readonly globalBackgroundUpdater = createDeferredAppearanceUpdater(homepageBackgroundImageCache);
 
     // 设备视图访问阻断状态：结构化错误被捕获后保存，用于阻止依赖设备视图的功能
     private deviceViewBlocked: Readonly<DeviceViewAccessBlockedError> | null = null;
@@ -590,21 +594,23 @@ export default class PluginHomepage extends Plugin {
 
     private async applyGlobalBackgroundImageStyle(config?: PluginConfig): Promise<void> {
         const version = ++this.globalBackgroundApplyVersion;
+        this.globalBackgroundUpdater.cancel();
         const resolvedConfig = config
             ? normalizeHomepageConfigData(config)
             : await loadHomepageConfig(this);
         if (version !== this.globalBackgroundApplyVersion) return;
         const advancedEnabled = isHomepageEntitlementGranted();
-        const { backgroundImageSrc } = await resolveBackgroundImage(resolvedConfig, advancedEnabled);
-        if (version !== this.globalBackgroundApplyVersion) return;
-        updateGlobalBackgroundImageStyle({
-            advanced: advancedEnabled,
-            backgroundImageEnabled: resolvedConfig.backgroundImageEnabled,
-            backgroundImageGlobalEnabled: resolvedConfig.backgroundImageGlobalEnabled,
-            backgroundImageSrc,
-            backgroundImageOpacity: resolvedConfig.backgroundImageOpacity,
-            backgroundImageBlur: resolvedConfig.backgroundImageBlur,
-        });
+        this.globalBackgroundUpdater.prepare(
+            planHomepageBackgroundImage(resolvedConfig, advancedEnabled && resolvedConfig.backgroundImageGlobalEnabled),
+            ({ backgroundImageSrc }) => updateGlobalBackgroundImageStyle({
+                advanced: advancedEnabled,
+                backgroundImageEnabled: resolvedConfig.backgroundImageEnabled,
+                backgroundImageGlobalEnabled: resolvedConfig.backgroundImageGlobalEnabled,
+                backgroundImageSrc,
+                backgroundImageOpacity: resolvedConfig.backgroundImageOpacity,
+                backgroundImageBlur: resolvedConfig.backgroundImageBlur,
+            }),
+        )();
     }
 
     private registerBaseIndependentListeners(): void {
@@ -622,17 +628,20 @@ export default class PluginHomepage extends Plugin {
     }
 
     private handleHomepageSyncStart(): void {
+        invalidateHomepageReads();
         this.homepageSyncInProgress = true;
         console.debug("[Homepage] entitlement", { state: "sync_start" });
     }
 
     private handleHomepageSyncEnd(): void {
+        invalidateHomepageReads();
         this.homepageSyncInProgress = false;
         console.debug("[Homepage] entitlement", { state: "sync_end" });
         this.scheduleHomepageEntitlementExternalRefresh("sync-end");
     }
 
     private handleHomepageSyncFail(): void {
+        invalidateHomepageReads();
         this.homepageSyncInProgress = false;
         console.debug("[Homepage] entitlement", { state: "sync_fail" });
         this.scheduleHomepageEntitlementExternalRefresh("sync-fail");
@@ -1106,6 +1115,7 @@ export default class PluginHomepage extends Plugin {
         this.baseEventListenersRegistered = false;
         this.contentMenuListenerRegistered = false;
         this.globalBackgroundApplyVersion++;
+        this.globalBackgroundUpdater.cancel();
         cleanupGlobalBackgroundImageStyle();
 
         // 销毁 Homepage 组件实例
@@ -3125,7 +3135,7 @@ export default class PluginHomepage extends Plugin {
 
     private async getPluginConfig(): Promise<PluginConfig> {
         const surface = this.isMobileFrontend() ? "mobile-homepage" : "desktop-homepage";
-        return (await loadHomepageConfigDataStrict(this, surface)).data as PluginConfig;
+        return (await loadHomepageConfigDataStrict(this, surface, getHomepageReadScope(this))).data as PluginConfig;
     }
 
     private unregisterSidebarDock(): void {

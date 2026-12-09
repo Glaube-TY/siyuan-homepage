@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
+import { HomepageReadScope, invalidateHomepageReads, withHomepageFileMutation } from "../src/utils/runtime/homepageReadScope.ts";
+import { isMobileWidgetNearViewport, isMobileWidgetSectionVisible } from "../src/homepage/mobileHomepage/mobileWidgetViewport.ts";
 import { closeOnMobileBack, disposeMobileDialogNavigation, registerMobileDialogNavigation } from "../src/libs/mobileDialogNavigation.ts";
 import { bindMobileThemeTokenGuard, disposeMobileThemeTokenGuard, resolveMobileThemeOverrides } from "../src/libs/mobileThemeTokenGuard.ts";
 import { resolveMobileQuickActionsPlacement } from "../src/homepage/mobileQuickActions/mobileQuickActionsConfig.ts";
@@ -471,4 +473,160 @@ test("early intersection loads when config arrives; hiding pauses refresh and de
     await new Promise(setImmediate);
     assert.equal(chart.state().dataset, settled);
     assert.equal(chart.timers.size, 0);
+});
+
+test("deferred appearance presents the cached value before external resolution", async () => {
+    const file = new URL("../src/utils/runtime/deferredAppearance.ts", import.meta.url);
+    const compiled = ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+    const exported = {};
+    const scheduled = [];
+    runInNewContext(compiled, {
+        exports: exported,
+        AbortController,
+        require: () => ({
+            scheduleIdleTask(callback) {
+                const scheduledTask = { callback, canceled: false };
+                scheduled.push(scheduledTask);
+                return () => { scheduledTask.canceled = true; };
+            },
+        }),
+    });
+    const cache = new Map([["bing", "old"]]);
+    const applied = [];
+    const updater = exported.createDeferredAppearanceUpdater(cache);
+    const deferred = Promise.withResolvers();
+    let signal;
+    const start = updater.prepare({
+        key: "bing",
+        initial: "empty",
+        load: (nextSignal) => {
+            signal = nextSignal;
+            return deferred.promise;
+        },
+    }, (value) => applied.push(value));
+    assert.deepEqual(applied, ["old"]);
+    start();
+    start();
+    assert.equal(scheduled.length, 1);
+    scheduled.shift().callback();
+    await Promise.resolve();
+    updater.prepare({ initial: "local" }, (value) => applied.push(value))();
+    assert.equal(signal.aborted, true);
+    deferred.resolve("stale");
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(applied, ["old", "local"]);
+    assert.equal(cache.get("bing"), "old");
+
+    updater.prepare({
+        key: "bing", initial: "empty", load: () => { throw Error("proxy timeout"); },
+    }, (value) => applied.push(value))();
+    scheduled.shift().callback();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(applied, ["old", "local", "old"]);
+    assert.equal(cache.get("bing"), "old");
+});
+
+test("homepage reads reuse validated snapshots and leave write verification on the live read path", async () => {
+    const scope = new HomepageReadScope({});
+    const path = "/data/storage/petal/siyuan-homepage/device-views/mobile-shared/mobile-homepage/layout.json";
+    let revision = 4;
+    let reads = 0;
+    const load = async () => ({ config: { width: 2 }, revision, read: ++reads });
+    try {
+        const [left, right] = await Promise.all([scope.read(path, load), scope.read(path, load)]);
+        assert.equal(reads, 1);
+        left.config.width = 5;
+        assert.equal(right.config.width, 2);
+        await withHomepageFileMutation([path], async () => { revision += 1; });
+        assert.throws(() => scope.assertCurrent());
+        const verified = await load();
+        assert.equal(verified.revision, 5);
+        assert.equal((await scope.read(path, load)).revision, 5);
+        assert.equal(reads, 3);
+        invalidateHomepageReads();
+        assert.equal((await scope.read(path, load)).read, 4);
+    } finally {
+        scope.close();
+    }
+});
+
+test("homepage read scope discards invalidated in-flight reads and retries missing or invalid JSON", async () => {
+    const scope = new HomepageReadScope({});
+    const stale = Promise.withResolvers();
+    let reads = 0;
+    const load = async () => ++reads === 1 ? stale.promise : { revision: 2 };
+    try {
+        const inFlight = scope.read("/layout.json", load);
+        await Promise.resolve();
+        await withHomepageFileMutation(["/layout.json"], async () => undefined);
+        stale.resolve({ revision: 1 });
+        assert.deepEqual(await inFlight, { revision: 2 });
+        assert.equal(await scope.read("/missing.json", async () => null), null);
+        assert.deepEqual(await scope.read("/missing.json", async () => ({ revision: 3 })), { revision: 3 });
+        await assert.rejects(scope.read("/bad.json", async () => { throw new SyntaxError("bad JSON"); }), SyntaxError);
+        assert.deepEqual(await scope.read("/bad.json", async () => ({ revision: 4 })), { revision: 4 });
+    } finally {
+        scope.close();
+    }
+});
+
+test("mobile viewport only initiates nearby active-section work or the requested all view", () => {
+    const widgets = [
+        { section: "diary", top: 50, bottom: 180, height: 130 },
+        { section: "diary", top: 930, bottom: 1060, height: 130 },
+        { section: "diary", top: 1110, bottom: 1240, height: 130 },
+        { section: "stats", top: 200, bottom: 330, height: 130 },
+    ];
+    const viewport = { top: 0, bottom: 873 };
+    const mount = (activeSection) => widgets
+        .filter((widget) => isMobileWidgetSectionVisible(widget.section, activeSection, "all"))
+        .filter((widget) => isMobileWidgetNearViewport(widget, viewport));
+    assert.deepEqual(mount("diary"), widgets.slice(0, 2));
+    assert.deepEqual(mount("stats"), [widgets[3]]);
+    assert.deepEqual(mount("all"), [widgets[0], widgets[1], widgets[3]]);
+});
+
+test("a deferred mobile card starts work only in its active section and disposes it on exit", async () => {
+    const file = new URL("../src/homepage/mobileHomepage/mobileWidgetBlock.ts", import.meta.url);
+    const compiled = ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+    const exported = {};
+    const operations = [];
+    const options = {
+        svelte: { unmount: (widget) => operations.push([widget.type, "dispose"]) },
+        "@/components/tools/siyuanIcon": { renderSiyuanIcon: () => "" },
+        "../../components/utils/widgetBlock/widgetMountRegistry": {
+            mountWidgetContent(element, plugin, content) {
+                const widget = JSON.parse(content);
+                operations.push([widget.type, widget.type === "countdownTimer" ? "timer" : "sql"]);
+                return widget;
+            },
+        },
+        "../../components/utils/widgetBlock/utils/layout-shared": { stringifyWidgetConfigForMount: JSON.stringify },
+        "@/homepage/deviceView/widgetInstanceRepository": {
+            loadWidgetInstanceConfig: async (context, id) => {
+                operations.push([id, "read"]);
+                return { type: id };
+            },
+        },
+        "./mobileWidgetAppearance": { markLegacyMobileCardBackground: () => undefined },
+    };
+    runInNewContext(compiled, {
+        exports: exported,
+        document: {
+            createElement: () => ({ dataset: {}, style: { gridColumn: "", gridRow: "" }, setAttribute() {}, addEventListener() {} }),
+        },
+        require: (name) => options[name] ?? {},
+    });
+    const widgets = ["countdownTimer", "heatmap"].map((id) => new exported.WidgetBlock({}, { value: null }, id, "", "", { deviceViewContext: {} }));
+    let section = "notes";
+    const isCurrent = () => isMobileWidgetSectionVisible("tools", section, "all");
+    await Promise.all(widgets.map((widget) => widget.ensureContent(isCurrent)));
+    assert.deepEqual(operations, []);
+    section = "tools";
+    await Promise.all(widgets.map((widget) => widget.ensureContent(isCurrent)));
+    assert.deepEqual(operations, [["countdownTimer", "read"], ["heatmap", "read"], ["countdownTimer", "timer"], ["heatmap", "sql"]]);
+    section = "notes";
+    widgets.forEach((widget) => widget.suspendContent());
+    assert.deepEqual(operations.slice(-2), [["countdownTimer", "dispose"], ["heatmap", "dispose"]]);
+    assert.equal(widgets.some((widget) => widget.hasMountedContent()), false);
 });

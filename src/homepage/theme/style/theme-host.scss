@@ -332,6 +332,13 @@
     background: currentColor;
 }
 
+.homepage-container[data-hp-theme] .hp-top-layout[data-banner-content="all"]:has(.hp-banner--awaiting-image) {
+    --homepage-banner-title-color: var(--hp-text, var(--b3-theme-on-background, #111));
+    --homepage-banner-status-color: var(--hp-text, var(--b3-theme-on-background, #111));
+    --homepage-banner-button-color: var(--hp-text, var(--b3-theme-on-background, #111));
+    :is(.hp-identity__title, .hp-identity__icon, .hp-status__text, .hp-action, .hp-status__refresh) { text-shadow: none; }
+}
+
 @container hp-homepage (max-width: 760px) {
     .homepage-container[data-hp-theme] .hp-top-layout[data-content-layout="inline"] .hp-top-primary {
         flex-wrap: wrap !important;

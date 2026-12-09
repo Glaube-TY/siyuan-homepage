@@ -1,3 +1,4 @@
+import { withHomepageFileMutation } from "@/utils/runtime/homepageReadScope";
 /**
  * Copyright (c) 2023 frostime. All rights reserved.
  * https://github.com/frostime/sy-plugin-template-vite
@@ -984,30 +985,34 @@ export const getFileBlob = async (path: string): Promise<Blob | null> => {
 
 
 export async function putFile(path: string, isDir: boolean, file: any) {
-    const runtime = getSiyuanRuntimePort();
-    if (runtime.putFile) {
-        const response = await runtime.putFile(path, isDir, file);
-        return response.code === 0 ? response.data : null;
-    }
-    let form = new FormData();
-    form.append('path', path);
-    form.append('isDir', isDir.toString());
-    // Copyright (c) 2023, terwer.
-    // https://github.com/terwer/siyuan-plugin-importer/blob/v1.4.1/src/api/kernel-api.ts
-    // 思源内核通过 millisecond2Time 解析 modTime，必须传 Unix 毫秒时间戳。
-    // 传秒会把 2026 年的文件错误写成 1970 年，导致多设备同步无法可靠判断新旧。
-    form.append('modTime', Date.now().toString());
-    form.append('file', file);
-    let url = '/api/file/putFile';
-    return request(url, form);
+    return withHomepageFileMutation([path], async () => {
+        const runtime = getSiyuanRuntimePort();
+        if (runtime.putFile) {
+            const response = await runtime.putFile(path, isDir, file);
+            return response.code === 0 ? response.data : null;
+        }
+        let form = new FormData();
+        form.append('path', path);
+        form.append('isDir', isDir.toString());
+        // Copyright (c) 2023, terwer.
+        // https://github.com/terwer/siyuan-plugin-importer/blob/v1.4.1/src/api/kernel-api.ts
+        // 思源内核通过 millisecond2Time 解析 modTime，必须传 Unix 毫秒时间戳。
+        // 传秒会把 2026 年的文件错误写成 1970 年，导致多设备同步无法可靠判断新旧。
+        form.append('modTime', Date.now().toString());
+        form.append('file', file);
+        let url = '/api/file/putFile';
+        return request(url, form);
+    });
 }
 
 export async function removeFile(path: string) {
-    let data = {
-        path: path
-    }
-    let url = '/api/file/removeFile';
-    return request(url, data);
+    return withHomepageFileMutation([path], async () => {
+        let data = {
+            path: path
+        }
+        let url = '/api/file/removeFile';
+        return request(url, data);
+    });
 }
 
 
@@ -1169,6 +1174,7 @@ export async function httpProxyGetText(
     url: string,
     headers: Record<string, string> = {},
     timeoutMs: number = 7000,
+    signal?: AbortSignal,
 ): Promise<HttpProxyTextResponse> {
     const proxyHeaders = Object.fromEntries(
         Object.entries(headers).map(([name, value]) => [name, [value]]),
@@ -1178,7 +1184,7 @@ export async function httpProxyGetText(
         h: encodeBase64Url(JSON.stringify(proxyHeaders)),
         t: `${Math.max(1, Math.ceil(timeoutMs / 1000))}s`,
     });
-    const response = await fetch(`/api/network/proxy?${params.toString()}`, { method: "GET" });
+    const response = await fetch(`/api/network/proxy?${params.toString()}`, { method: "GET", signal });
     const responseHeaders: Record<string, string> = {};
     response.headers.forEach((value, name) => { responseHeaders[name] = value; });
     return {
@@ -2023,25 +2029,29 @@ export async function getAttributeViewKeysByAvIDChecked(avID: string): Promise<a
 }
 
 export async function putFileChecked(path: string, isDir: boolean, file: any): Promise<void> {
-    const runtime = getSiyuanRuntimePort();
-    if (runtime.putFile) {
-        const response = await runtime.putFile(path, isDir, file);
-        if (response.code !== 0) {
-            throw new SiyuanApiError(`[putFile] 思源 API 调用失败：code=${response.code}，msg=${response.msg ?? "(无)"}`, { siyuanCode: response.code, siyuanMsg: response.msg, url: path, label: "putFile" });
+    return withHomepageFileMutation([path], async () => {
+        const runtime = getSiyuanRuntimePort();
+        if (runtime.putFile) {
+            const response = await runtime.putFile(path, isDir, file);
+            if (response.code !== 0) {
+                throw new SiyuanApiError(`[putFile] 思源 API 调用失败：code=${response.code}，msg=${response.msg ?? "(无)"}`, { siyuanCode: response.code, siyuanMsg: response.msg, url: path, label: "putFile" });
+            }
+            return;
         }
-        return;
-    }
-    const form = new FormData();
-    form.append('path', path);
-    form.append('isDir', isDir.toString());
-    // 与 /api/file/putFile 的内核实现保持一致：modTime 使用 Unix 毫秒时间戳。
-    form.append('modTime', Date.now().toString());
-    form.append('file', file);
-    await requestChecked('/api/file/putFile', form, 'putFile');
+        const form = new FormData();
+        form.append('path', path);
+        form.append('isDir', isDir.toString());
+        // 与 /api/file/putFile 的内核实现保持一致：modTime 使用 Unix 毫秒时间戳。
+        form.append('modTime', Date.now().toString());
+        form.append('file', file);
+        await requestChecked('/api/file/putFile', form, 'putFile');
+    });
 }
 
 export async function removeFileChecked(path: string): Promise<void> {
-    await requestChecked('/api/file/removeFile', { path }, 'removeFile');
+    return withHomepageFileMutation([path], async () => {
+        await requestChecked('/api/file/removeFile', { path }, 'removeFile');
+    });
 }
 
 export async function readDirChecked(path: string): Promise<IResReadDir[]> {
@@ -2085,7 +2095,9 @@ export async function copyFileChecked(params: { path: string; targetPath: string
 }
 
 export async function renameFileChecked(path: string, newPath: string): Promise<void> {
-    await requestChecked('/api/file/renameFile', { path, newPath }, 'renameFile');
+    return withHomepageFileMutation([path, newPath], async () => {
+        await requestChecked('/api/file/renameFile', { path, newPath }, 'renameFile');
+    });
 }
 
 export async function getUniqueFilenameChecked(path: string): Promise<string> {

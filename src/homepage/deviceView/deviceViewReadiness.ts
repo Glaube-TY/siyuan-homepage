@@ -1,3 +1,4 @@
+import type { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import { readDirOrNullChecked } from "@/api";
 import { getCurrentDeviceInfo, type DeviceInfo } from "@/homepage/utils/deviceProfile";
 import {
@@ -40,17 +41,17 @@ function incomplete(context: DeviceViewContext, missingType: "layout" | "view" |
     });
 }
 
-async function verifyCurrentView(context: DeviceViewContext): Promise<void> {
+async function verifyCurrentView(context: DeviceViewContext, readScope?: HomepageReadScope): Promise<void> {
     const layout = context.surface === "desktop-homepage"
         ? await readDeviceViewLayout(context, { allowUnmigrated: true })
-        : await readDeviceViewLayout(context);
+        : await readDeviceViewLayout(context, { readScope });
     if (!layout) throw incomplete(context, "layout");
-    if (deviceViewSurfaceHasSettings(context.surface) && !await readDeviceViewSettings(context)) {
+    if (deviceViewSurfaceHasSettings(context.surface) && !await readDeviceViewSettings(context, readScope)) {
         throw incomplete(context, "view");
     }
     if (context.surface === "desktop-homepage") {
         await ensureDesktopHomepageSectionsMigrated(context);
-        if (!await readDeviceViewLayout(context)) throw incomplete(context, "layout");
+        if (!await readDeviceViewLayout(context, { readScope })) throw incomplete(context, "layout");
     }
 }
 
@@ -194,10 +195,10 @@ async function recoverLegacyRemoteView(context: DeviceViewContext, info: DeviceI
     return true;
 }
 
-async function verifyOrCreateCurrentView(context: DeviceViewContext): Promise<void> {
-    const manifest = await readDeviceViewManifest(context);
+async function verifyOrCreateCurrentView(context: DeviceViewContext, readScope?: HomepageReadScope): Promise<void> {
+    const manifest = await readDeviceViewManifest(context, readScope);
     if (manifest) {
-        await verifyCurrentView(context);
+        await verifyCurrentView(context, readScope);
         return;
     }
 
@@ -243,13 +244,13 @@ async function verifyOrCreateCurrentView(context: DeviceViewContext): Promise<vo
 /**
  * 确保当前 Schema 2 设备视图可读；仅在目录完全为空时创建当前格式的空视图。
  */
-export async function ensureCurrentDeviceViewReady(context: DeviceViewContext): Promise<void> {
+export async function ensureCurrentDeviceViewReady(context: DeviceViewContext, readScope?: HomepageReadScope): Promise<void> {
     const key = readinessKey(context);
     if (readyKeys.has(key)) return;
     const existing = readinessTasks.get(key);
     if (existing) return existing;
 
-    const task = verifyOrCreateCurrentView(context)
+    const task = verifyOrCreateCurrentView(context, readScope)
         .then(() => {
             readyKeys.add(key);
         })

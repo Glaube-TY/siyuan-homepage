@@ -1,3 +1,4 @@
+import { getHomepageReadScope, type HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import { getFileChecked, getTag, lsNotebooks, putFileChecked, sql } from "@/api";
 import type { ComponentMigrationStatus } from "@/components/utils/widgetBlock/widget/common/componentMigrationTypes";
 import {
@@ -167,7 +168,8 @@ async function fileContentToObject(raw: unknown): Promise<unknown> {
     return undefined;
 }
 
-async function readStatIndexWithMeta(): Promise<{ fileExists: boolean; invalid: boolean; payload: StatIndexPayload }> {
+async function readStatIndexWithMeta(readScope?: HomepageReadScope): Promise<{ fileExists: boolean; invalid: boolean; payload: StatIndexPayload }> {
+    if (readScope) return readScope.read(STAT_INDEX_PATH, () => readStatIndexWithMeta(), (snapshot) => snapshot.fileExists && !snapshot.invalid);
     try {
         const raw = await getFileChecked(STAT_INDEX_PATH);
         const parsed = await fileContentToObject(raw);
@@ -307,10 +309,10 @@ function validLocalDate(value: string): string {
         && date.getDate() === Number(match[3]) ? value : "";
 }
 
-async function readAllTaskStats(): Promise<Record<TaskStatKey, number> | null> {
+async function readAllTaskStats(readScope?: HomepageReadScope): Promise<Record<TaskStatKey, number> | null> {
     if (taskStatsPromise) return taskStatsPromise;
     const promise = (async () => {
-        const snapshot = await readTaskIndexSnapshot();
+        const snapshot = await readTaskIndexSnapshot(readScope);
         if (!snapshot.fileExists) return null;
         const rows = snapshot.items;
         const today = localDateString();
@@ -347,8 +349,8 @@ async function readAllTaskStats(): Promise<Record<TaskStatKey, number> | null> {
     return promise;
 }
 
-async function queryTaskIndexStat(type: TaskStatKey): Promise<StatisticalDataResult> {
-    const stats = await readAllTaskStats();
+async function queryTaskIndexStat(type: TaskStatKey, readScope?: HomepageReadScope): Promise<StatisticalDataResult> {
+    const stats = await readAllTaskStats(readScope);
     if (!stats) {
         return emptyStat("任务索引尚未建立，请到主页设置 → 检索管理建立任务索引。");
     }
@@ -374,16 +376,16 @@ async function queryEarliestBlockCreated(): Promise<string> {
     return normalizeCreated(firstRow?.created);
 }
 
-async function readStatIndexForFirstBlockCreated(): Promise<{ fileExists: boolean; invalid: boolean; payload: StatIndexPayload }> {
+async function readStatIndexForFirstBlockCreated(readScope?: HomepageReadScope): Promise<{ fileExists: boolean; invalid: boolean; payload: StatIndexPayload }> {
     try {
-        return await readStatIndexWithMeta();
+        return await readStatIndexWithMeta(readScope);
     } catch {
         throw new Error("统计索引损坏，无法读取或保存开始时间。请到主页设置 → 检索管理 → 重建统计索引。");
     }
 }
 
-export async function ensureFirstBlockCreated(): Promise<string> {
-    const current = await readStatIndexForFirstBlockCreated();
+export async function ensureFirstBlockCreated(readScope?: HomepageReadScope): Promise<string> {
+    const current = await readStatIndexForFirstBlockCreated(readScope);
     if (current.invalid) {
         throw new Error("统计索引损坏，无法保存开始时间。请到主页设置 → 检索管理 → 重建统计索引。");
     }
@@ -893,8 +895,8 @@ export async function getStatIndexStatus(): Promise<StatIndexStatus> {
     }
 }
 
-async function queryStatIndexStat(type: StatIndexKey): Promise<StatisticalDataResult> {
-    const { fileExists, invalid, payload } = await readStatIndexWithMeta();
+async function queryStatIndexStat(type: StatIndexKey, readScope?: HomepageReadScope): Promise<StatisticalDataResult> {
+    const { fileExists, invalid, payload } = await readStatIndexWithMeta(readScope);
     if (!fileExists) {
         return emptyStat("统计索引尚未建立。请到主页设置 → 检索管理 → 重建统计索引。");
     }
@@ -905,9 +907,9 @@ async function queryStatIndexStat(type: StatIndexKey): Promise<StatisticalDataRe
     return okStat(payload.totals[type] ?? 0, "index");
 }
 
-async function queryStartDate(): Promise<StatisticalDataResult> {
+async function queryStartDate(readScope?: HomepageReadScope): Promise<StatisticalDataResult> {
     try {
-        const created = await ensureFirstBlockCreated();
+        const created = await ensureFirstBlockCreated(readScope);
         return created
             ? okStat(formatCreatedDate(created), "index")
             : emptyStat("未检测到可用的开始时间。");
@@ -917,7 +919,7 @@ async function queryStartDate(): Promise<StatisticalDataResult> {
 }
 
 export async function getStatisticalData(statisticalType: string, plugin: any): Promise<StatisticalDataResult> {
-    void plugin;
+    const readScope = getHomepageReadScope(plugin);
     try {
         // `dailynotesCount` 是已落盘的统计键；组件表单曾使用驼峰写法，读取时统一到现行存储键。
         const normalizedType = statisticalType === "dailyNotesCount" ? "dailynotesCount" : statisticalType;
@@ -929,16 +931,16 @@ export async function getStatisticalData(statisticalType: string, plugin: any): 
             const tags = await getTag(1, true, "statisticalCard");
             return okStat(tags.length, "official_api");
         }
-        if (normalizedType === "startDate") return queryStartDate();
+        if (normalizedType === "startDate") return queryStartDate(readScope);
         const taskStatKeys: TaskStatKey[] = [
             "tasksCount", "doneTasksCount", "undoneTasksCount", "dueTodayTasksCount",
             "overdueTasksCount", "highPriorityTasksCount", "unscheduledTasksCount",
         ];
         if (taskStatKeys.includes(normalizedType as TaskStatKey)) {
-            return queryTaskIndexStat(normalizedType as TaskStatKey);
+            return queryTaskIndexStat(normalizedType as TaskStatKey, readScope);
         }
         if (STAT_KEYS.includes(normalizedType as StatIndexKey)) {
-            return queryStatIndexStat(normalizedType as StatIndexKey);
+            return queryStatIndexStat(normalizedType as StatIndexKey, readScope);
         }
         return unsupportedStat(`未知统计项：${normalizedType}`);
     } catch (error) {

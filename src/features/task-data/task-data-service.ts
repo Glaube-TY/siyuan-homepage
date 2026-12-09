@@ -1,3 +1,4 @@
+import { getHomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import {
   getTaskIndexResult,
   readTaskIndexSnapshot,
@@ -41,7 +42,7 @@ async function prepareTaskData(plugin: any, forceRefresh: boolean): Promise<{ ok
   }
   const flight = (async () => {
     try {
-      if (!(await readTaskIndexSnapshot()).fileExists) return { ok: true };
+      if (!(await readTaskIndexSnapshot(forceRefresh ? undefined : getHomepageReadScope(plugin))).fileExists) return { ok: true };
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : "任务索引读取失败。" };
     }

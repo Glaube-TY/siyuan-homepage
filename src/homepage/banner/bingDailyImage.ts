@@ -21,6 +21,7 @@ type BingMetadataRequest = (url: string) => Promise<unknown>;
 type BingMetadataFailureStage = "network" | "http_status" | "empty_body" | "body_encoding" | "json_parse" | "invalid_schema";
 
 export interface ResolveBingDailyImageOptions {
+    signal?: AbortSignal;
     random?: () => number;
     requestMetadata?: BingMetadataRequest;
 }
@@ -150,8 +151,8 @@ function buildFallbackImageUrl(origin: string, image: BingImageMetadataItem): st
     return `${origin}${url}`;
 }
 
-async function requestBingMetadata(url: string): Promise<unknown> {
-    return httpProxyGetText(url, BING_METADATA_HEADERS, 10000);
+async function requestBingMetadata(url: string, signal?: AbortSignal): Promise<unknown> {
+    return httpProxyGetText(url, BING_METADATA_HEADERS, 10000, signal);
 }
 
 function parseBingMetadataResponse(origin: string, responseValue: unknown): BingImageMetadataItem[] {
@@ -216,14 +217,16 @@ export async function resolveBingDailyImage(
 
     const isRandom = isRandomBingDailyImageType(apiType);
     const imageCount = isRandom ? 8 : 1;
-    const requestMetadata = options.requestMetadata ?? requestBingMetadata;
+    const requestMetadata = options.requestMetadata ?? ((url) => requestBingMetadata(url, options.signal));
     const random = options.random ?? Math.random;
     const failures: BingMetadataFailure[] = [];
 
     for (const origin of BING_METADATA_ORIGINS) {
+        options.signal?.throwIfAborted();
         let response: unknown = null;
         try {
             response = await requestMetadata(buildBingMetadataUrl(origin, imageCount));
+            options.signal?.throwIfAborted();
             const images = parseBingMetadataResponse(origin, response);
             const image = isRandom ? selectBingImage(images, random) : images[0];
             const imageUrl = buildImageUrl(origin, image, suffix);
@@ -243,6 +246,7 @@ export async function resolveBingDailyImage(
                 ...(fallbackImageUrl ? { fallbackImageUrl } : {}),
             };
         } catch (error) {
+            options.signal?.throwIfAborted();
             const failure = error instanceof BingMetadataFailureError
                 ? error.failure
                 : createFailure(

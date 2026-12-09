@@ -1,3 +1,4 @@
+import type { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import type { Plugin } from 'siyuan';
 import { WidgetBlock } from "../WidgetBlock";
 import {
@@ -17,6 +18,7 @@ export interface HomepageLayoutRuntimeOptions {
     componentSectionContainers?: ReadonlyMap<string, HTMLElement>;
     deviceViewContext?: DeviceViewContext;
     readOnly?: boolean;
+    readScope?: HomepageReadScope;
     expectedLayoutRevision?: number;
     expectedWidgetIds?: readonly string[];
     /** 已确认的合法空布局（仅 Agent explicit-storage-refresh 严格条件下传 true）。默认 false。 */
@@ -82,6 +84,7 @@ export async function restoreLayout(
         componentSectionContainers: runtimeOptions.componentSectionContainers,
         deviceViewContext: runtimeOptions.deviceViewContext,
         readOnly: runtimeOptions.readOnly,
+        readScope: runtimeOptions.readScope,
         expectedLayoutRevision: runtimeOptions.expectedLayoutRevision,
         expectedWidgetIds: runtimeOptions.expectedWidgetIds,
         confirmedEmptyLayout: runtimeOptions.confirmedEmptyLayout,
