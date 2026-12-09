@@ -13,6 +13,8 @@
         getGod,
     } from "@/components/tools/calendarCalculation";
 
+    let { mobile = false }: { mobile?: boolean } = $props();
+
     const solarDay = getSolarDay();
     const lunarDay = getLunarDay();
     const lunarSeason = getLunarSeason();
@@ -26,6 +28,32 @@
     const god = getGod();
 </script>
 
+{#if mobile}
+    <section class="mobile-paper" aria-label="传统黄历">
+        <header>
+            <p>{solarDay.yearNum}年{solarDay.monthNum}月{solarDay.dayNum}日 星期{solarDay.weekCN}</p>
+            <strong>{solarDay.dayNum}</strong>
+            <p>{lunarDay.lunarMonthStr}月 {lunarDay.lunarDayStr}</p>
+            <p>{sixtyCycle.sixtyCycleYearStr} {sixtyCycle.sixtyCycleMonthStr} {sixtyCycle.sixtyCycleDayStr}</p>
+            <p>{zodiac.zodiac} · {solarTerm.termStr} · {lunarSeason.lunarSeasonStr} · {phase.lunarPhaseStr}</p>
+        </header>
+        <div class="day-advice">
+            <section>
+                <h3 class="suitable">宜</h3>
+                <p>{taboo.taboosDayStr}</p>
+            </section>
+            <section>
+                <h3 class="unsuitable">忌</h3>
+                <p>{taboo.taboosDay2Str}</p>
+            </section>
+        </div>
+        <dl>
+            <dt>彭祖百忌</dt><dd>{pengZu.pengZuDayStr}</dd>
+            <dt>吉神宜趋</dt><dd>{god.goodGodsStr}</dd>
+            <dt>逐月胎神</dt><dd>{fetusMonth.fetusMonthStr}</dd>
+        </dl>
+    </section>
+{:else}
 <div class="content-display-tradition1">
     <svg viewBox="0 0 100 150">
         <rect x="0" y="0" width="100" height="150" fill="#E7D9C0" />
@@ -243,10 +271,70 @@
         </text>
     </svg>
 </div>
+{/if}
 
 <style lang="scss">
     .content-display-tradition1 {
         width: 100%;
         height: 100%;
+    }
+    .mobile-paper {
+        --hp-almanac-ink: var(--b3-theme-on-background, CanvasText);
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+        padding: 12px;
+        overflow: hidden auto;
+        overscroll-behavior-y: contain;
+        touch-action: pan-y;
+        -webkit-overflow-scrolling: touch;
+        color: var(--hp-almanac-ink);
+        background: color-mix(in srgb, var(--b3-theme-background, Canvas) 84%, #c99c6e);
+        overflow-wrap: anywhere;
+        font-size: 12px;
+        line-height: 1.45;
+
+        header {
+            text-align: center;
+
+            strong {
+                display: block;
+                margin-block: 4px;
+                font-family: Georgia, serif;
+                font-size: 34px;
+                line-height: 1;
+            }
+        }
+
+        h3,
+        p,
+        dl,
+        dd {
+            margin: 0;
+        }
+
+        .day-advice {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-block: 8px;
+            padding-block: 8px;
+            border-block: 1px solid color-mix(in srgb, var(--hp-almanac-ink) 26%, transparent);
+        }
+
+        .suitable {
+            color: color-mix(in srgb, var(--hp-almanac-ink) 70%, var(--b3-theme-success, #286d45));
+        }
+
+        .unsuitable {
+            color: color-mix(in srgb, var(--hp-almanac-ink) 70%, var(--b3-theme-error, #a83939));
+        }
+
+        dt {
+            margin-top: 4px;
+            font-weight: 650;
+        }
     }
 </style>

@@ -30,6 +30,7 @@
   interface Props {
     plugin: any;
     config: FocusTimerConfig;
+    mobile?: boolean;
     binding?: FocusBindingSnapshot;
     onApply: (config: FocusTimerConfig, binding?: FocusBindingSnapshot) => void | Promise<void>;
     onStart: () => void;
@@ -43,7 +44,7 @@
     order: number;
   }
 
-  let { plugin, config, binding, onApply, onStart, onClose }: Props = $props();
+  let { plugin, config, binding, mobile = false, onApply, onStart, onClose }: Props = $props();
   type Tab = "overview" | "binding" | "history";
   let tab = $state<Tab>("binding");
   let tasks = $state<ComponentTaskInfo[]>([]);
@@ -131,7 +132,7 @@
   });
 </script>
 
-<div class="center">
+<div class="center" class:mobile>
   <header><div><small>高级番茄钟</small><h2>把专注投入到真正重要的事</h2></div><button class="icon" type="button" title="关闭" aria-label="关闭专注中心" onclick={onClose}><SiyuanIcon name="close" size={18} /></button></header>
   <nav>
     <button class:active={tab === "binding"} onclick={() => tab = "binding"}>专注设置</button>
@@ -182,4 +183,30 @@
   @media(max-width:760px){.range-grid,.detail-settings,.display-settings{grid-template-columns:1fr}.setup-title{align-items:flex-start;flex-direction:column}.display-settings label{grid-template-columns:1fr}.range-row,.display-settings{grid-column:auto}}
   .binding-actions button{border:0;border-radius:10px;padding:9px 15px;background:var(--b3-theme-primary);color:var(--b3-theme-on-primary);cursor:pointer}.binding-actions button.secondary{background:var(--b3-theme-background);color:inherit;border:1px solid var(--b3-border-color)}
   @media(max-width:760px){header .icon{width:44px;height:44px}}
+  .center.mobile nav button,
+  .center.mobile .binding-actions button,
+  .center.mobile input[type="range"] {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .center.mobile header .icon {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .center.mobile header small,
+  .center.mobile output,
+  .center.mobile summary {
+    color: var(--b3-theme-on-background, CanvasText);
+  }
+
+  .center.mobile nav button {
+    color: var(--b3-theme-on-background, CanvasText);
+  }
+
+  .center.mobile nav button.active {
+    background: color-mix(in srgb, var(--b3-theme-primary, Highlight) 14%, var(--b3-theme-background, Canvas));
+  }
 </style>

@@ -8,9 +8,11 @@
     interface Props {
         plugin: any;
         contentTypeJson?: string;
+        placement?: string;
     }
 
-    let { plugin, contentTypeJson = "{}" }: Props = $props();
+    let { plugin, contentTypeJson = "{}", placement }: Props = $props();
+    const mobile = $derived(placement === "mobile");
 
     function parseContentTypeJson(raw: string): any {
         try {
@@ -33,9 +35,9 @@
 <div class="content-display">
     {#if advancedEnabled}
         {#if almanacStyle === "classic"}
-            <Classic></Classic>
+            <Classic {mobile}></Classic>
         {:else if almanacStyle === "tradition1"}
-            <Tradition1></Tradition1>
+            <Tradition1 {mobile}></Tradition1>
         {:else}
             <div class="almanac-display">
                 <div class="almanac-classic"></div>

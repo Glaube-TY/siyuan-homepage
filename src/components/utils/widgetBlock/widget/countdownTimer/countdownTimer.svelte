@@ -10,9 +10,15 @@
     interface Props {
         plugin: any;
         contentTypeJson?: string;
+        placement?: string;
     }
 
-    let { plugin, contentTypeJson = "{}" }: Props = $props();
+    let { plugin, contentTypeJson = "{}", placement }: Props = $props();
+    const mobile = $derived(placement === "mobile");
+    const fieldId = $props.id();
+    const hoursId = $derived(mobile ? `${fieldId}-hours` : "hours");
+    const minutesId = $derived(mobile ? `${fieldId}-minutes` : "minutes");
+    const secondsId = $derived(mobile ? `${fieldId}-seconds` : "seconds");
 
     let parsedContent = $derived(JSON.parse(contentTypeJson));
     let countdownTimerStyle = $derived(
@@ -32,12 +38,13 @@
     });
 </script>
 
-<div class="content-display">
+<div class="content-display" class:mobile>
     {#if advancedEnabled}
         {#if beforeCountdown}
             {#if countdownTimerStyle === "default"}
                 <Default
                     {plugin}
+                    {mobile}
                     hours={hours ?? 0}
                     minutes={minutes ?? 0}
                     seconds={seconds ?? 0}
@@ -46,6 +53,7 @@
             {:else if countdownTimerStyle === "ring1"}
                 <Ring1
                     {plugin}
+                    {mobile}
                     hours={hours ?? 0}
                     minutes={minutes ?? 0}
                     seconds={seconds ?? 0}
@@ -60,11 +68,11 @@
                 </div>
                 <div class="countdown-input-container">
                     <div class="time-input-group">
-                        <label for="hours">小时</label>
+                        <label for={hoursId}>{mobile ? "时" : "小时"}</label>
                         <input
                             type="number"
                             name="hours"
-                            id="hours"
+                            id={hoursId}
                             bind:value={hours}
                             min="0"
                             max="99"
@@ -74,11 +82,11 @@
                     </div>
                     <div class="time-separator">:</div>
                     <div class="time-input-group">
-                        <label for="minutes">分钟</label>
+                        <label for={minutesId}>{mobile ? "分" : "分钟"}</label>
                         <input
                             type="number"
                             name="minutes"
-                            id="minutes"
+                            id={minutesId}
                             bind:value={minutes}
                             min="0"
                             max="59"
@@ -88,11 +96,11 @@
                     </div>
                     <div class="time-separator">:</div>
                     <div class="time-input-group">
-                        <label for="seconds">秒钟</label>
+                        <label for={secondsId}>{mobile ? "秒" : "秒钟"}</label>
                         <input
                             type="number"
                             name="seconds"
-                            id="seconds"
+                            id={secondsId}
                             bind:value={seconds}
                             min="0"
                             max="59"
@@ -271,6 +279,50 @@
                 :global(svg) {
                     font-size: 0.75rem;
                 }
+            }
+        }
+    }
+    .content-display.mobile .content-not-started {
+        box-sizing: border-box;
+        gap: 4px;
+        padding: 2px 4px;
+
+        .countdown-header,
+        .time-separator,
+        .time-input-group .time-unit {
+            display: none;
+        }
+
+        .countdown-input-container {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            width: min(100%, 232px);
+            padding: 0;
+        }
+
+        .time-input-group {
+            gap: 0;
+
+            label {
+                color: var(--b3-theme-on-background, CanvasText);
+                line-height: 14px;
+            }
+
+            input {
+                width: 100%;
+                height: 44px;
+                color: var(--b3-theme-on-background, CanvasText);
+            }
+        }
+
+        .start-button {
+            flex-shrink: 0;
+            min-height: 44px;
+            touch-action: manipulation;
+
+            &:disabled {
+                color: var(--hp-mobile-note-secondary, var(--b3-theme-on-background, CanvasText));
+                border-color: color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 32%, var(--b3-theme-surface, ButtonFace));
             }
         }
     }

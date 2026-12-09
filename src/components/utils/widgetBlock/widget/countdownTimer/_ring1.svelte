@@ -3,6 +3,9 @@
 
     import { onMount, onDestroy } from "svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    import Play from "@lucide/svelte/icons/play";
+    import Pause from "@lucide/svelte/icons/pause";
+    import Square from "@lucide/svelte/icons/square";
 
     interface Props {
         plugin: any;
@@ -10,6 +13,7 @@
         minutes?: number;
         seconds?: number;
         beforeCountdown: boolean;
+        mobile?: boolean;
     }
 
     let {
@@ -17,6 +21,7 @@
         hours = 0,
         minutes = 0,
         seconds = 0,
+        mobile = false,
         beforeCountdown = $bindable()
     }: Props = $props();
 
@@ -109,7 +114,7 @@
     });
 </script>
 
-<div class="content-display-ring1">
+<div class="content-display-ring1" class:mobile>
     {#if advancedEnabled}
         <svg class="progress-ring" viewBox="0 0 100 100">
             <!-- 背景圆环 -->
@@ -136,6 +141,11 @@
                 stroke-linecap="round"
                 transform="rotate(-90 50 50)"
             />
+            {#if mobile}
+                <text class="mobile-time" x="50" y="50" text-anchor="middle" dominant-baseline="middle">
+                    {formatTimeText()}
+                </text>
+            {:else}
             <!-- 时间显示 -->
             <g class="time-display">
                 <text
@@ -263,7 +273,23 @@
                     style="pointer-events: none;"
                 />
             </g>
+            {/if}
         </svg>
+        {#if mobile}
+            <div class="mobile-controls">
+                <button
+                    type="button"
+                    onclick={togglePause}
+                    disabled={!isRunning}
+                    aria-label={isPaused ? "继续倒计时" : "暂停倒计时"}
+                >
+                    {#if isPaused}<Play size={18} />{:else}<Pause size={18} />{/if}
+                </button>
+                <button type="button" onclick={stopCountdown} aria-label="停止倒计时">
+                    <Square size={18} />
+                </button>
+            </div>
+        {/if}
     {:else}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
@@ -314,6 +340,45 @@
                     0 0 4px color-mix(in srgb, var(--b3-theme-primary) 30%, transparent)
                 );
             }
+        }
+    }
+    .content-display-ring1.mobile {
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 4px;
+
+        .progress-ring {
+            width: auto;
+            height: min(100px, calc(100% - 48px));
+            min-height: 0;
+            max-width: 100%;
+        }
+
+        .mobile-time {
+            fill: var(--b3-theme-on-background, CanvasText);
+            font-size: 19px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .mobile-controls {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 8px;
+
+        button {
+            display: grid;
+            width: 44px;
+            height: 44px;
+            place-items: center;
+            border: 1px solid var(--b3-border-color, ButtonBorder);
+            border-radius: 8px;
+            background: var(--b3-theme-surface, ButtonFace);
+            color: var(--b3-theme-on-background, CanvasText);
+            touch-action: manipulation;
+            cursor: pointer;
         }
     }
 </style>

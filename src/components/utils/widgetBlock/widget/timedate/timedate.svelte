@@ -17,9 +17,10 @@
     interface Props {
         contentTypeJson?: string;
         plugin: any;
+        placement?: string;
     }
 
-    let { contentTypeJson = "{}", plugin }: Props = $props();
+    let { contentTypeJson = "{}", plugin, placement }: Props = $props();
 
     // 时钟组件相关变量
     let timeType: string = $state("classic");
@@ -40,7 +41,7 @@
 </script>
 
 {#if timeType === "classic"}
-    <Classic {contentTypeJson}></Classic>
+    <Classic {contentTypeJson} mobile={placement === "mobile"}></Classic>
 {:else if timeType === "simple1"}
     <Simple1 {contentTypeJson}></Simple1>
 {:else if timeType === "simple2"}

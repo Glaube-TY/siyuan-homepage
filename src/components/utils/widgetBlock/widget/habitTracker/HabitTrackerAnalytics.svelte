@@ -1,11 +1,12 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import * as echarts from "@/utils/charts/echarts";
+  import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
   import { HABIT_COLOR_OPTIONS, type HabitDefinition, type HabitLog } from "@/features/habit-tracker/habit-tracker-store";
   import { buildHabitAnalytics } from "@/features/habit-tracker/habit-tracker-math";
 
-  interface Props { habits: HabitDefinition[]; logs: HabitLog[] }
-  let { habits, logs }: Props = $props();
+  interface Props { habits: HabitDefinition[]; logs: HabitLog[]; mobile?: boolean }
+  let { habits, logs, mobile = false }: Props = $props();
   let selectedId = $state("");
   let lineElement: HTMLDivElement;
   let barElement: HTMLDivElement;
@@ -20,10 +21,11 @@
   function renderCharts(): void {
     if (!lineChart || !barChart || !pieChart) return;
     const styles = getComputedStyle(lineElement);
-    const axisColor = styles.getPropertyValue("--b3-theme-on-surface").trim() || "#6b7280";
+    const axisColor = mobile ? styles.color : styles.getPropertyValue("--b3-theme-on-surface").trim() || "#6b7280";
     const gridColor = styles.getPropertyValue("--b3-border-color").trim() || "#d7dce3";
+    const animationDuration = mobile ? 0 : 280;
     lineChart.setOption({
-      animationDuration: 280,
+      animationDuration,
       tooltip: { trigger: "axis", valueFormatter: (value: unknown) => `${value}%` },
       grid: { left: 40, right: 18, top: 18, bottom: 28 },
       xAxis: { type: "category", boundaryGap: false, data: analytics.dates.map((date) => date.slice(5)), axisLabel: { color: axisColor, interval: 4 }, axisLine: { lineStyle: { color: gridColor } } },
@@ -31,7 +33,7 @@
       series: [{ type: "line", smooth: .3, symbol: "none", data: analytics.dailyRates, lineStyle: { width: 3, color: "#4f86e8" }, areaStyle: { color: "rgba(79,134,232,.12)" } }],
     }, true);
     barChart.setOption({
-      animationDuration: 280,
+      animationDuration,
       tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (value: unknown) => `${value}%` },
       grid: { left: 16, right: 18, top: 14, bottom: 42, containLabel: true },
       xAxis: { type: "category", data: allAnalytics.habits.map((item) => item.name), axisLabel: { color: axisColor, interval: 0, overflow: "truncate", width: 70 }, axisLine: { lineStyle: { color: gridColor } } },
@@ -39,7 +41,7 @@
       series: [{ type: "bar", barMaxWidth: 28, data: allAnalytics.habits.map((item) => ({ value: item.rate, itemStyle: { color: colorMap[item.color] || "#4f86e8", borderRadius: [6, 6, 2, 2] } })) }],
     }, true);
     pieChart.setOption({
-      animationDuration: 280,
+      animationDuration,
       tooltip: { trigger: "item" },
       legend: { bottom: 0, textStyle: { color: axisColor } },
       series: [{ type: "pie", radius: ["56%", "76%"], center: ["50%", "44%"], label: { show: false }, data: [{ name: "已达标", value: analytics.completed, itemStyle: { color: "#34a66f" } }, { name: "待完成", value: Math.max(0, analytics.due - analytics.completed), itemStyle: { color: "#d9dee7" } }] }],
@@ -58,8 +60,9 @@
     pieChart = echarts.init(pieElement);
     const observer = new ResizeObserver(() => { lineChart?.resize(); barChart?.resize(); pieChart?.resize(); });
     observer.observe(lineElement.parentElement!);
+    const releaseTheme = mobile ? subscribeMobileTheme(renderCharts) : undefined;
     renderCharts();
-    return () => { observer.disconnect(); lineChart?.dispose(); barChart?.dispose(); pieChart?.dispose(); };
+    return () => { releaseTheme?.(); observer.disconnect(); lineChart?.dispose(); barChart?.dispose(); pieChart?.dispose(); };
   });
 </script>
 

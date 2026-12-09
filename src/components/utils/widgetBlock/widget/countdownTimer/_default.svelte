@@ -13,6 +13,7 @@
         minutes?: number;
         seconds?: number;
         beforeCountdown: boolean;
+        mobile?: boolean;
     }
 
     let {
@@ -20,6 +21,7 @@
         hours = 0,
         minutes = 0,
         seconds = 0,
+        mobile = false,
         beforeCountdown = $bindable()
     }: Props = $props();
 
@@ -88,7 +90,7 @@
     });
 </script>
 
-<div class="content-display-default">
+<div class="content-display-default" class:mobile>
     {#if advancedEnabled}
         <div class="countdown-header">
             <div class="countdown-item">
@@ -118,8 +120,8 @@
                 class="control-button pause-button"
                 onclick={togglePause}
                 disabled={!isRunning}
-                aria-label={isPaused ? "Resume countdown" : "Pause countdown"}
-                title={isPaused ? "Resume countdown" : "Pause countdown"}
+                aria-label={mobile ? (isPaused ? "继续倒计时" : "暂停倒计时") : (isPaused ? "Resume countdown" : "Pause countdown")}
+                title={mobile ? (isPaused ? "继续倒计时" : "暂停倒计时") : (isPaused ? "Resume countdown" : "Pause countdown")}
             >
                 {#if isPaused}
                     <Play size={18} />
@@ -130,8 +132,8 @@
             <button
                 class="control-button stop-button"
                 onclick={stopCountdown}
-                aria-label="Stop countdown"
-                title="Stop countdown"
+                aria-label={mobile ? "停止倒计时" : "Stop countdown"}
+                title={mobile ? "停止倒计时" : "Stop countdown"}
             >
                 <Square size={18} />
             </button>
@@ -260,6 +262,45 @@
                     color: var(--b3-theme-on-surface-light, GrayText);
                     cursor: not-allowed;
                 }
+            }
+        }
+    }
+    .content-display-default.mobile {
+        gap: 4px;
+
+        .countdown-header {
+            gap: 4px;
+
+            .countdown-item {
+                gap: 2px;
+
+                .time-number {
+                    color: var(--b3-theme-on-background, CanvasText);
+                    font-size: 22px;
+                }
+
+                .time-label {
+                    color: var(--hp-mobile-note-secondary, var(--b3-theme-on-background, CanvasText));
+                }
+            }
+
+            .countdown-separator {
+                padding: 0;
+                margin: 0;
+                font-size: 22px;
+                line-height: 1;
+            }
+        }
+
+        .countdown-controls {
+            gap: 8px;
+
+            .control-button {
+                justify-content: center;
+                width: 44px;
+                height: 44px;
+                padding: 0;
+                touch-action: manipulation;
             }
         }
     }

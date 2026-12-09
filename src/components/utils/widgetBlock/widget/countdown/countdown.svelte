@@ -33,8 +33,10 @@
   interface Props {
     plugin: any;
     contentTypeJson?: string;
+    placement?: string;
   }
-  let { plugin, contentTypeJson = "{}" }: Props = $props();
+  let { plugin, contentTypeJson = "{}", placement }: Props = $props();
+  const mobile = $derived(placement === "mobile");
   const advancedEnabled = $derived(Boolean(plugin?.ADVANCED));
   function parse(raw: string): any {
     try {
@@ -286,6 +288,7 @@
 
 <div
   class="shp-countdown-widget"
+  class:mobile
   bind:this={root}
   data-view={view.viewMode}
   data-display-system={displaySystem}
@@ -820,5 +823,61 @@
     .shp-countdown-widget-list-icon {
       display: none;
     }
+  }
+  .shp-countdown-widget.mobile .shp-countdown-widget-list-main {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, max-content);
+    grid-template-areas: "icon name value" "date date date" "note note note";
+    min-height: 44px;
+    gap: 2px 6px;
+    padding: 4px 8px;
+  }
+
+  .shp-countdown-widget.mobile .shp-countdown-widget-list.classic .shp-countdown-widget-list-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+    grid-template-areas: "name value" "date date" "note note";
+  }
+
+  .mobile .shp-countdown-widget-list-icon {
+    grid-area: icon;
+    width: 22px;
+    height: 22px;
+  }
+
+  .mobile .shp-countdown-widget-list-copy,
+  .mobile .shp-countdown-widget-list-classic-copy {
+    display: contents;
+  }
+
+  .mobile .shp-countdown-widget-list-main strong {
+    grid-area: name;
+  }
+
+  .mobile .shp-countdown-widget-list-main small {
+    grid-area: date;
+    color: var(--hp-mobile-note-secondary, var(--b3-theme-on-background, CanvasText));
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    line-height: 1.35;
+  }
+
+  .mobile .shp-countdown-widget-list-main p {
+    grid-area: note;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile .shp-countdown-widget-list-main em {
+    grid-area: value;
+    max-width: min(42cqw, 12rem);
+    color: color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 76%, var(--b3-theme-primary, LinkText));
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+
+  .mobile .shp-countdown-widget-linked {
+    flex-basis: 44px;
+    min-height: 44px;
   }
 </style>

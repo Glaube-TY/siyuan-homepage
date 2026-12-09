@@ -34,6 +34,8 @@
         getGod,
     } from "@/components/tools/calendarCalculation";
 
+    let { mobile = false }: { mobile?: boolean } = $props();
+
     const solarDay = getSolarDay();
     const lunarDay = getLunarDay();
     const lunarSeason = getLunarSeason();
@@ -68,7 +70,12 @@
     const god = getGod();
 </script>
 
-<div class="content-display-classic">
+<div
+    class="content-display-classic"
+    class:mobile
+    role={mobile ? "region" : undefined}
+    aria-label={mobile ? "经典黄历" : undefined}
+>
     <table>
         <tbody>
             <tr>
@@ -152,7 +159,7 @@
         </tr>
         <tr>
             <td rowspan="4">九星</td>
-            <td style="color: black;">年</td>
+            <td style={mobile ? undefined : "color: black;"}>年</td>
             <td>{nineStar.nineStarYearStr} </td>
         </tr>
         <tr>
@@ -169,7 +176,7 @@
         </tr>
         <tr>
             <td rowspan="4">北斗九星</td>
-            <td style="color: black;">年</td>
+            <td style={mobile ? undefined : "color: black;"}>年</td>
             <td>{dipper.dipperYearStr}</td>
         </tr>
         <tr>
@@ -206,7 +213,7 @@
         </tr>
         <tr>
             <td rowspan="2">彭祖百忌</td>
-            <td style="color: black;">日百忌</td>
+            <td style={mobile ? undefined : "color: black;"}>日百忌</td>
             <td>{pengZu.pengZuDayStr}</td>
         </tr>
         <tr>
@@ -258,7 +265,7 @@
         </tr>
         <tr>
             <td rowspan="4">宜忌</td>
-            <td style="color: black;">日宜</td>
+            <td style={mobile ? undefined : "color: black;"}>日宜</td>
             <td colspan="2">{taboo.taboosDayStr}</td>
         </tr>
         <tr>
@@ -275,7 +282,7 @@
         </tr>
         <tr>
             <td rowspan="2">神煞</td>
-            <td style="color: black;">吉神宜趋</td>
+            <td style={mobile ? undefined : "color: black;"}>吉神宜趋</td>
             <td colspan="2">{god.goodGodsStr}</td>
         </tr>
         <tr>
@@ -320,6 +327,28 @@
         td:nth-child(2),
         td:nth-child(3) {
             color: var(--b3-theme-primary);
+        }
+    }
+    .content-display-classic.mobile {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+        padding: 6px;
+        overflow: hidden auto;
+        overscroll-behavior-y: contain;
+        touch-action: pan-y;
+        -webkit-overflow-scrolling: touch;
+
+        table {
+            table-layout: fixed;
+        }
+
+        td {
+            padding: 4px;
+            border: 1px solid color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 32%, var(--b3-theme-surface, Canvas));
+            color: var(--b3-theme-on-background, CanvasText);
+            overflow-wrap: anywhere;
         }
     }
 </style>

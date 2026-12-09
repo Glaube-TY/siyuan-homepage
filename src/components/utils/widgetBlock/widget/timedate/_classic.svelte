@@ -6,9 +6,10 @@
 
     interface Props {
         contentTypeJson?: string;
+        mobile?: boolean;
     }
 
-    let { contentTypeJson = "{}" }: Props = $props();
+    let { contentTypeJson = "{}", mobile = false }: Props = $props();
 
     // 时间相关状态
     let currentTime = $state(new Date());
@@ -134,6 +135,13 @@
 
     // 当前日期字符串（根据格式变化）
     let currentDateStr = $derived(formatDateString(currentTime));
+    const civilDate = $derived([showDate && currentDateStr, showWeek && weekDay && `星期${weekDay}`].filter(Boolean).join(" · "));
+    const traditionalDate = $derived([showLunar && lunarDayStr, showZodiac && zodiac, showSolarTerm && solarTerm].filter(Boolean).join(" · "));
+    const clockText = $derived(currentTime.toLocaleTimeString("zh-CN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: showSeconds ? "2-digit" : undefined,
+    }));
 
     // 获取今天零点的时间戳
     const getMidnightTimestamp = (): number => {
@@ -240,6 +248,7 @@
 
 <div
     class="content-display-classic"
+    class:mobile
     class:morning={timeOfDay === "morning"}
     class:afternoon={timeOfDay === "afternoon"}
     class:night={timeOfDay === "night"}
@@ -257,17 +266,20 @@
                 : nightBgImage});
     "
 >
+    {#if mobile}
+        <div class="mobile-time-info" style:--hp-clock-size={`${timedateFontSize}rem`}>
+            <span class="mobile-clock">{clockText}</span>
+            {#if civilDate}<span>{civilDate}</span>{/if}
+            {#if traditionalDate}<span>{traditionalDate}</span>{/if}
+        </div>
+    {:else}
     <!-- 时间 -->
     <div class="time-line">
         <span
             class="time text-overlay"
             style="font-size: {timedateFontSize}rem;"
         >
-            {currentTime.toLocaleTimeString("zh-CN", {
-                hour: "2-digit",
-                minute: "2-digit",
-                second: showSeconds ? "2-digit" : undefined,
-            })}
+            {clockText}
         </span>
     </div>
 
@@ -325,6 +337,7 @@
                 >{solarTerm}</span
             >
         </div>
+    {/if}
     {/if}
 </div>
 
@@ -424,5 +437,32 @@
             white-space: normal;
             max-width: 100%;
         }
+    }
+    .content-display-classic.mobile {
+        padding: 6px;
+        word-break: normal;
+    }
+
+    .mobile-time-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        box-sizing: border-box;
+        max-width: 100%;
+        padding: 6px;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--b3-theme-background, Canvas) 94%, transparent);
+        color: var(--b3-theme-on-background, CanvasText);
+        font-size: clamp(11px, 6.6cqw, 14px);
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .mobile-clock {
+        font-size: clamp(18px, min(var(--hp-clock-size), 15cqw), 32px);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+        white-space: nowrap;
     }
 </style>
