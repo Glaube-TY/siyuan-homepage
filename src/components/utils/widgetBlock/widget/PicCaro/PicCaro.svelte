@@ -5,8 +5,9 @@
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import { HOMEPAGE_THEME_TRANSITION_EVENT } from "../../../../../homepage/theme/runtime/themeTransitionEvents";
 
-    interface Props { plugin: any; contentTypeJson?: string }
-    let { plugin, contentTypeJson = "{}" }: Props = $props();
+    interface Props { plugin: any; contentTypeJson?: string; placement?: string }
+    let { plugin, contentTypeJson = "{}", placement }: Props = $props();
+    const mobile = $derived(placement === "mobile");
     let data = $derived.by(() => {
         try { const config = JSON.parse(contentTypeJson); return config.data === undefined ? {} : config.data; } catch { return null; }
     });
@@ -213,7 +214,7 @@
     });
 </script>
 
-<div class="content-display" bind:this={rootElement}>
+<div class="content-display" class:mobile bind:this={rootElement}>
     {#if advancedEnabled}
         {#if runtimeUnsupported}
             <div class="runtime-unsupported">
@@ -241,6 +242,7 @@
                     init="false"
                     use:initializeSwiper
                     class="piccaro-swiper"
+                    class:mobile-bullets={mobile && PicPaginationType === "bullets"}
                     slides-per-view={PicEffect === "slide" ? PicSlidesPerView : "1"}
                     speed="800"
                     loop="true"
@@ -342,6 +344,62 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
+    }
+
+    .content-display.mobile .error-message,
+    .content-display.mobile .empty-container {
+        color: var(--b3-theme-on-background);
+        overflow-wrap: anywhere;
+    }
+
+    .content-display.mobile .carousel-container {
+        padding: 6px;
+    }
+
+    .content-display.mobile .piccaro-swiper::part(button-prev),
+    .content-display.mobile .piccaro-swiper::part(button-next) {
+        box-sizing: border-box;
+        width: 44px;
+        height: 44px;
+        padding: 11px;
+        margin-top: -22px;
+        border-radius: 10px;
+        background: rgba(8, 16, 27, .86);
+        color: #fff;
+        touch-action: manipulation;
+    }
+
+    .mobile-bullets::part(pagination) {
+        box-sizing: border-box;
+        display: flex;
+        justify-content: center;
+        left: 50%;
+        right: auto;
+        bottom: 4px;
+        width: max-content;
+        max-width: calc(100% - 14px);
+        min-height: 44px;
+        padding-inline: 2px;
+        transform: translateX(-50%);
+        border-radius: 99px;
+        background: rgba(8, 16, 27, .86);
+    }
+
+    .mobile-bullets::part(bullet),
+    .mobile-bullets::part(bullet-active) {
+        box-sizing: border-box;
+        flex: 0 1 44px;
+        width: 44px;
+        min-width: 0;
+        height: 44px;
+        margin: 0;
+        opacity: 1;
+        background: radial-gradient(circle at center, #aebaca 0 4px, transparent 4.5px);
+        touch-action: manipulation;
+    }
+
+    .mobile-bullets::part(bullet-active) {
+        background: radial-gradient(circle at center, #fff 0 5px, transparent 5.5px);
     }
 
     .loading-spinner {

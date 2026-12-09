@@ -28,6 +28,7 @@
     interface Props {
         plugin: any;
         contentTypeJson?: string;
+        placement?: string;
     }
 
     type FixedAssetSortBy = "updated" | "dailyCost" | "totalCost" | "days" | "name";
@@ -49,7 +50,8 @@
         updatedAt?: string;
     };
 
-    let { plugin, contentTypeJson = "{}" }: Props = $props();
+    let { plugin, contentTypeJson = "{}", placement }: Props = $props();
+    const mobile = $derived(placement === "mobile");
 
     let parsedContent = $derived(parseContent(contentTypeJson));
     let widgetTitle = $derived(parsedContent.data?.fixedAssetsTitle || "固定资产");
@@ -369,7 +371,7 @@
     }
 </script>
 
-<div class="fixed-assets-widget" data-widget-part="root">
+<div class="fixed-assets-widget" class:mobile data-widget-part="root">
     {#if !advancedEnabled}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
@@ -425,7 +427,7 @@
                     {#each sortedAssets as asset (asset.id)}
                         {@const iconResult = getIconResult(asset.icon)}
                         <article class="asset-card">
-                            <button class="asset-main" onclick={() => openEditEditor(asset)} title="编辑资产">
+                            <button class="asset-main" onclick={() => openEditEditor(asset)} title="编辑资产" aria-label={mobile ? `编辑资产 ${asset.name}` : undefined}>
                                 <span class="asset-icon">
                                     {#if iconResult.type === "image"}
                                         <img class="asset-icon__image" src={iconResult.value} alt="" />
@@ -445,9 +447,10 @@
                                 <span class="asset-days">
                                     <strong>{getOwnedDays(asset)}</strong>
                                     <span>天</span>
+                                    {#if mobile}<span class="asset-edit-label">编辑</span>{/if}
                                 </span>
                             </button>
-                            <button class="asset-delete" onclick={() => handleDeleteAsset(asset)} title="删除资产">删除</button>
+                            <button class="asset-delete" onclick={() => handleDeleteAsset(asset)} title="删除资产" aria-label={mobile ? `删除资产 ${asset.name}` : undefined}>删除</button>
                         </article>
                     {/each}
                 </div>
@@ -1003,5 +1006,119 @@
 
     .editor-actions .ghost {
         background: transparent;
+    }
+
+    .fixed-assets-widget.mobile {
+        --asset-action-ink: color-mix(in srgb, var(--b3-theme-on-background) 75%, var(--b3-theme-primary));
+        --asset-muted-ink: color-mix(in srgb, var(--b3-theme-on-background) 78%, var(--b3-theme-background));
+
+        .asset-create-card,
+        .empty-state button,
+        .editor-actions button {
+            min-height: 44px;
+        }
+
+        .asset-create-card {
+            border-style: solid;
+            border-color: var(--asset-action-ink);
+            color: var(--asset-action-ink);
+        }
+
+        .summary-item strong,
+        .asset-days,
+        .asset-edit-label {
+            color: var(--asset-action-ink);
+        }
+
+        .asset-subtitle,
+        .summary-item span,
+        .asset-meta,
+        .asset-note,
+        .asset-icon-picker-text,
+        label {
+            color: var(--asset-muted-ink);
+        }
+
+        .summary-item strong,
+        .asset-name,
+        .asset-meta,
+        .asset-note,
+        .asset-days strong,
+        .editor-preview strong {
+            min-width: 0;
+            overflow: visible;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+
+        .asset-card,
+        .asset-card:hover,
+        .asset-card:focus-within {
+            grid-template-columns: minmax(0, 1fr) 44px;
+            gap: 5px;
+        }
+
+        .asset-main {
+            box-sizing: border-box;
+            min-height: 44px;
+            grid-template-columns: auto minmax(0, 1fr) minmax(0, max-content);
+            column-gap: 6px;
+            padding: 6px;
+        }
+
+        .asset-days {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            max-width: 4.5rem;
+        }
+
+        .asset-edit-label {
+            grid-column: 1 / -1;
+            justify-self: end;
+            font-size: .75rem;
+        }
+
+        .asset-delete {
+            box-sizing: border-box;
+            min-width: 44px;
+            min-height: 44px;
+            opacity: 1;
+            pointer-events: auto;
+            transform: none;
+            color: color-mix(in srgb, var(--b3-theme-on-background) 58%, var(--b3-theme-error));
+        }
+
+        .asset-editor {
+            min-width: 0;
+            overscroll-behavior-y: contain;
+            touch-action: pan-y;
+        }
+
+        .asset-editor > * {
+            flex-shrink: 0;
+        }
+
+        .asset-editor input,
+        .asset-editor select,
+        .asset-editor textarea,
+        .asset-icon-picker {
+            box-sizing: border-box;
+            min-height: 44px;
+        }
+
+        .asset-icon-picker {
+            min-width: 0;
+            max-width: 100%;
+            padding-inline: 6px;
+        }
+
+        .asset-icon-picker-text {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .editor-preview {
+            gap: 8px;
+        }
     }
 </style>

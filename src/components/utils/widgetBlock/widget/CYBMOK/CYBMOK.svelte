@@ -6,10 +6,12 @@
 
     interface Props {
         contentTypeJson?: string;
+        placement?: string;
         plugin: any;
     }
 
-    let { contentTypeJson = "{}", plugin }: Props = $props();
+    let { contentTypeJson = "{}", plugin, placement }: Props = $props();
+    const mobile = $derived(placement === "mobile");
 
     let parsedContent = $derived(JSON.parse(contentTypeJson));
     let CMKnockSound = $derived(parsedContent.data?.CMKnockSound || "普通");
@@ -114,8 +116,8 @@
     }
 </script>
 
-{#if advancedEnabled}
-    <svg viewBox="0 0 100 100">
+{#snippet woodVisual()}
+    <svg viewBox="0 0 100 100" aria-hidden={mobile || undefined}>
         <!-- 背景渐变定义 -->
         <defs>
             <linearGradient id="topGradient" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -171,7 +173,7 @@
             y={isKnocking ? "27.5" : "25"}
             width={isKnocking ? "45" : "50"}
             height={isKnocking ? "45" : "50"}
-            onclick={handleKnock}
+            onclick={mobile ? undefined : handleKnock}
             style="cursor: pointer; transition: all 0.2s ease-in-out;"
         />
 
@@ -227,6 +229,16 @@
             />
         </g>
     </svg>
+{/snippet}
+
+{#if advancedEnabled}
+    {#if mobile}
+        <button type="button" class="mobile-knock" aria-label="敲击木鱼" onclick={handleKnock}>
+            {@render woodVisual()}
+        </button>
+    {:else}
+        {@render woodVisual()}
+    {/if}
 {:else}
     <div class="content-not-advanced">
         <AdvancedFeatureLock
@@ -244,6 +256,32 @@
 {/if}
 
 <style lang="scss">
+    .mobile-knock {
+        width: 100%;
+        height: 100%;
+        min-width: 44px;
+        min-height: 44px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 0;
+        border-radius: inherit;
+        background: linear-gradient(#4a4a4a, #535353 50%, #2a2a2a 50%, #1a1a1a);
+        touch-action: manipulation;
+        cursor: pointer;
+    }
+
+    .mobile-knock svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    .mobile-knock:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: -4px;
+    }
+
     .content-not-advanced {
         width: 100%;
         height: 100%;

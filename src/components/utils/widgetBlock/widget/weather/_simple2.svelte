@@ -10,6 +10,7 @@
         wind_direction: string;
         wind_power: string;
         plugin: any;
+        mobile?: boolean;
     }
 
     let {
@@ -19,7 +20,8 @@
         humidity,
         wind_direction,
         wind_power,
-        plugin
+        plugin,
+        mobile = false
     }: Props = $props();
 
     let advancedEnabled = $state(false);
@@ -189,7 +191,20 @@
     class="content-display-simple1"
     style:background={`linear-gradient(135deg, #C0E3FF 0%, ${weatherGradientMap[weather] || weatherGradientMap["default"]} 100%)`}
 >
-    {#if advancedEnabled}
+    {#if advancedEnabled && mobile}
+        <div class="mobile-weather-details">
+            <div class="mobile-current">
+                <strong>{temperature === "未知" ? temperature : `${temperature}°`}</strong>
+                <span>{displayCity} · {weather}</span>
+                <img src={weatherIconPath} alt="" />
+            </div>
+            <dl>
+                <div><dt>湿度</dt><dd>{humidity === "未知" ? humidity : `${humidity}%`}</dd></div>
+                <div><dt>风向</dt><dd>{wind_direction}</dd></div>
+                <div><dt>风力</dt><dd>{wind_power === "未知" ? wind_power : `${wind_power}级`}</dd></div>
+            </dl>
+        </div>
+    {:else if advancedEnabled}
         <svg viewBox="0 0 100 100">
             <!-- 渐变定义 -->
             <defs>
@@ -304,6 +319,53 @@
 </div>
 
 <style lang="scss">
+    .mobile-weather-details {
+        box-sizing: border-box;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 4px;
+        height: 100%;
+        padding: 6px;
+        color: #17263d;
+        overflow-wrap: anywhere;
+    }
+
+    .mobile-current {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 33px;
+        align-content: center;
+        align-items: center;
+        font-size: 11px;
+    }
+
+    .mobile-current strong {
+        font-size: clamp(16px, 15cqw, 25px);
+        line-height: 1;
+    }
+
+    .mobile-current img {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        width: 33px;
+    }
+
+    .mobile-weather-details dl {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin: 0;
+        padding: 4px 2px;
+        border-radius: 6px;
+        background: #fff;
+        text-align: center;
+        font-size: 11px;
+        line-height: 1.2;
+    }
+
+    .mobile-weather-details dd {
+        margin: 0;
+        font-weight: 600;
+    }
+
     .content-display-simple1 {
         width: 100%;
         height: 100%;

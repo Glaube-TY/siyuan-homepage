@@ -48,13 +48,13 @@
     });
 </script>
 
-<div class="music-mobile-launcher">
+<div class="music-mobile-launcher" class:has-error={!!errorMessage}>
     {#if advancedEnabled}
         <button type="button" disabled={opening} onclick={() => void openPlayer()}>
             <span class="music-mobile-launcher__icon"><MusicPlayerIcon name="headphones" size={32} /></span>
             <span class="music-mobile-launcher__copy">
                 <strong>{opening ? "正在打开播放器…" : "打开 NAS 音乐播放器"}</strong>
-                <small>使用移动端常驻播放器，关闭主页后仍可继续播放</small>
+                <small>关闭主页后仍可继续播放</small>
             </span>
         </button>
         {#if errorMessage}<p role="status">{errorMessage}</p>{/if}
@@ -80,7 +80,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 12px;
+        padding: 8px;
         box-sizing: border-box;
     }
 
@@ -124,14 +124,30 @@
         }
 
         small {
-            color: var(--b3-theme-on-surface-light);
+            color: color-mix(in srgb, var(--b3-theme-on-background) 76%, var(--b3-theme-background));
             line-height: 1.4;
         }
     }
 
+    .has-error button {
+        min-height: 48px;
+        flex-shrink: 0;
+        padding-block: 4px;
+    }
+
+    .has-error .music-mobile-launcher__icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .has-error small {
+        display: none;
+    }
+
     p {
-        margin: 8px 0 0;
-        color: var(--b3-card-error-color, #dc2626);
+        margin: 4px 0 0;
+        color: color-mix(in srgb, var(--b3-theme-on-background) 67%, var(--b3-theme-error));
+        overflow-wrap: anywhere;
         font-size: 0.8rem;
         line-height: 1.45;
         text-align: center;

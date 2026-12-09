@@ -7,13 +7,15 @@
         temperature: string;
         weather: string;
         plugin: any;
+        mobile?: boolean;
     }
 
     let {
         city,
         temperature,
         weather,
-        plugin
+        plugin,
+        mobile = false
     }: Props = $props();
 
     let advancedEnabled = $state(false);
@@ -113,7 +115,15 @@
 </script>
 
 <div class="content-display-simple1" style:background-image={`url(${BGImgPath})`}>
-    {#if advancedEnabled}
+    {#if advancedEnabled && mobile}
+        <div class="mobile-conditions">
+            <div>
+                <span class="mobile-city"><img src={locationIconPath} alt="" />{city}</span>
+                <strong>{temperature === "未知" ? temperature : `${temperature}℃`}</strong>
+            </div>
+            <img class="mobile-icon" src={weatherIconPath} alt={weather} />
+        </div>
+    {:else if advancedEnabled}
         <svg viewBox="0 0 100 100">
             {#if weatherIconPath}
                 <image
@@ -168,6 +178,46 @@
 </div>
 
 <style lang="scss">
+    .mobile-conditions {
+        width: 100%;
+        height: 100%;
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) min(36%, 54px);
+        align-items: center;
+        gap: 6px;
+        padding: 8px;
+        background: rgba(8, 16, 28, .56);
+        color: #fff;
+        overflow-wrap: anywhere;
+    }
+
+    .mobile-city {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 12px;
+        line-height: 1.25;
+    }
+
+    .mobile-city img {
+        flex: 0 0 12px;
+        width: 12px;
+        height: 12px;
+    }
+
+    .mobile-conditions strong {
+        display: block;
+        margin-top: 3px;
+        font-size: clamp(18px, 17cqw, 29px);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+    }
+
+    .mobile-icon {
+        width: 100%;
+    }
+
     .content-display-simple1 {
         width: 100%;
         height: 100%;

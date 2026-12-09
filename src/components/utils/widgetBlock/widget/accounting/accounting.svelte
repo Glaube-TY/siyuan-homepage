@@ -536,6 +536,9 @@
         font-size: 0.78rem;
     }
     .mobile-accounting {
+        --accounting-action-ink: color-mix(in srgb, var(--b3-theme-on-background) 74%, var(--b3-theme-primary));
+        --accounting-secondary-ink: color-mix(in srgb, var(--b3-theme-on-background) 80%, var(--b3-theme-background));
+        --accounting-primary-fill: color-mix(in srgb, var(--b3-theme-primary) 82%, #071834);
         padding: 8px;
         gap: 6px;
 
@@ -565,6 +568,52 @@
         .card-actions button,
         .recent-row {
             min-height: 44px;
+        }
+
+        .balance-block span,
+        .mini-summary small,
+        .section-title,
+        .empty-recent {
+            color: var(--accounting-secondary-ink);
+        }
+
+        .balance-block strong,
+        .category {
+            color: var(--accounting-action-ink);
+        }
+
+        .mini-summary .income b,
+        .amount.income {
+            color: color-mix(in srgb, var(--b3-theme-on-background) 56%, var(--b3-theme-success));
+        }
+
+        .mini-summary .expense b,
+        .amount.expense {
+            color: color-mix(in srgb, var(--b3-theme-on-background) 56%, var(--b3-theme-error));
+        }
+
+        .card-actions button {
+            background: var(--accounting-primary-fill);
+            border-color: var(--accounting-primary-fill);
+            color: #fff;
+        }
+
+        .card-actions button.ghost {
+            background: transparent;
+            border-color: var(--accounting-action-ink);
+            color: var(--accounting-action-ink);
+        }
+
+        .balance-block strong,
+        .mini-summary b,
+        .amount {
+            min-width: 0;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .recent-row {
+            grid-template-columns: auto minmax(0, 1fr) minmax(0, max-content);
         }
 
         .recent-section {

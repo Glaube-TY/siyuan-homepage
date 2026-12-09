@@ -13,9 +13,11 @@
     interface Props {
         plugin: any;
         contentTypeJson?: string;
+        placement?: string;
     }
 
-    let { plugin = $bindable(), contentTypeJson = "{}" }: Props = $props();
+    let { plugin = $bindable(), contentTypeJson = "{}", placement }: Props = $props();
+    const mobile = $derived(placement === "mobile");
 
     function parseContentTypeJson(raw: string): any {
         try {
@@ -39,6 +41,8 @@
     let humidity: string = $state("加载中...");
     let reportTime: string = $state("加载中...");
     let destroyed = false;
+    let weatherStatus = $state<"loading" | "ready" | "failed">("loading");
+    let requestPending = false;
 
     function buildWeatherParams(cityName: string, cityCode: string): Record<string, string> {
         // cityCode 优先，因为更精确
@@ -60,50 +64,49 @@
         return response;
     }
 
-    onMount(() => {
-        void (async () => {
-            try {
-                const result = await loadWeather();
-
-                if (destroyed) return;
-
-                if (result) {
-                    city = result.city || "未知城市";
-                    temperature =
-                        result.temperature !== undefined
-                            ? `${result.temperature}`
-                            : "未知";
-                    weather = result.weather || "未知";
-
-                    wind_direction =
-                        result.wind_direction && result.wind_direction !== "无"
-                            ? `${result.wind_direction}`
-                            : "未知";
-                    wind_power =
-                        result.wind_power && result.wind_power !== "无"
-                            ? `${result.wind_power}`
-                            : "未知";
-                    humidity =
-                        result.humidity !== undefined
-                            ? `${result.humidity}`
-                            : "未知";
-                    reportTime = result.report_time ? `${result.report_time}` : "";
-                }
-            } catch (error) {
-                if (destroyed) return;
-                city = temperature = weather = wind_direction = wind_power = humidity =
-                    "加载失败";
+    async function refreshWeather(): Promise<void> {
+        if (requestPending) return;
+        requestPending = true;
+        weatherStatus = "loading";
+        try {
+            const result = await loadWeather();
+            if (destroyed) return;
+            if (!result) {
+                weatherStatus = "failed";
+                return;
             }
-        })();
+            city = result.city || "未知城市";
+            temperature = result.temperature !== undefined ? `${result.temperature}` : "未知";
+            weather = result.weather || "未知";
+            wind_direction = result.wind_direction && result.wind_direction !== "无" ? `${result.wind_direction}` : "未知";
+            wind_power = result.wind_power && result.wind_power !== "无" ? `${result.wind_power}` : "未知";
+            humidity = result.humidity !== undefined ? `${result.humidity}` : "未知";
+            reportTime = result.report_time ? `${result.report_time}` : "";
+            weatherStatus = "ready";
+        } catch {
+            if (destroyed) return;
+            if (!mobile) city = temperature = weather = wind_direction = wind_power = humidity = "加载失败";
+            weatherStatus = "failed";
+        } finally {
+            requestPending = false;
+        }
+    }
 
-        return () => {
-            destroyed = true;
-        };
+    onMount(() => {
+        void refreshWeather();
+        return () => { destroyed = true; };
     });
 </script>
 
-<div class="content-display">
-    {#if weatherStyle === "default"}
+<div class="content-display" class:mobile>
+    {#if mobile && (weatherStyle === "default" || plugin.ADVANCED) && weatherStatus !== "ready"}
+        <div class="mobile-weather-status">
+            <span role="status">{weatherStatus === "failed" ? "天气加载失败" : "正在加载天气…"}</span>
+            {#if weatherStatus === "failed"}
+                <button type="button" onclick={refreshWeather}>重试</button>
+            {/if}
+        </div>
+    {:else if weatherStyle === "default"}
         <div
             class="weather-default-content"
             style="display: flex; flex-direction: column; padding: 1rem; overflow: auto;"
@@ -135,9 +138,9 @@
             </div>
         </div>
     {:else if weatherStyle === "simple1"}
-        <Simple1 {city} {temperature} {weather} {plugin} />
+        <Simple1 {city} {temperature} {weather} {plugin} {mobile} />
     {:else if weatherStyle === "simple2"}
-        <Simple2 {city} {temperature} {weather} {humidity} {wind_direction} {wind_power} {plugin} />
+        <Simple2 {city} {temperature} {weather} {humidity} {wind_direction} {wind_power} {plugin} {mobile} />
     {/if}
 </div>
 
@@ -196,6 +199,60 @@
     .info-item :global(.weather-icon:hover) {
         transform: scale(1.1);
         transition: transform 0.2s ease-in-out;
+    }
+
+    .mobile-weather-status {
+        box-sizing: border-box;
+        min-width: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 6px;
+        border-radius: inherit;
+        background: #142237;
+        color: #f4f7fc;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .mobile-weather-status button {
+        box-sizing: border-box;
+        min-width: 72px;
+        min-height: 44px;
+        padding: 6px 12px;
+        border: 1px solid #9bb0cb;
+        border-radius: 8px;
+        background: #293e59;
+        color: inherit;
+        font: inherit;
+        touch-action: manipulation;
+    }
+
+    .content-display.mobile .weather-default-content {
+        padding: 8px !important;
+    }
+
+    .content-display.mobile .weather-info-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+        margin-bottom: 4px;
+    }
+
+    .content-display.mobile .info-item {
+        min-width: 0;
+        flex-wrap: wrap;
+        padding: 4px;
+        color: var(--b3-theme-on-background);
+        overflow-wrap: anywhere;
+    }
+
+    .content-display.mobile .widget-title,
+    .content-display.mobile .report-time {
+        overflow-wrap: anywhere;
     }
 
     @media (max-width: 480px) {

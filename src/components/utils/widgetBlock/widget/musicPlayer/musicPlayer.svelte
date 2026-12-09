@@ -43,6 +43,7 @@
     import { resolveWidgetRuntimeInstanceId } from "../../utils/widgetRuntimeIdentity";
     import { MusicCloudSettingsStore } from "./musicCloudSettingsStore";
     import { SubsonicMusicProvider } from "./subsonic/subsonicProvider";
+    import { SubsonicError } from "./subsonic/subsonicErrors";
     import type { SubsonicEndpointState } from "./subsonic/subsonicEndpointManager";
     import { getMusicSourceRuntimePolicy, isAudioUnlockRequired, resolveMusicSourceKindForRuntime, resolveReliablePlaybackDuration } from "./musicSourceTypes";
     import type { MusicSourceProvider, ResolvedPlaybackSource } from "./musicSourceTypes";
@@ -1837,7 +1838,11 @@
             cloudConnected = false;
             runtimeUnsupported = true;
             unavailableTitle = "NAS 音乐服务不可用";
-            runtimeMessage = error instanceof Error ? error.message : "本地地址与远程地址均连接失败。";
+            const permissionFailure = mobileRuntime && error instanceof SubsonicError && error.category === "network_error"
+                ? [cloudEndpointState?.local, cloudEndpointState?.remote].find((health) => health?.permissionFailure)
+                : undefined;
+            runtimeMessage = permissionFailure?.safeError
+                ?? (error instanceof Error ? error.message : "本地地址与远程地址均连接失败。");
         }
     }
 

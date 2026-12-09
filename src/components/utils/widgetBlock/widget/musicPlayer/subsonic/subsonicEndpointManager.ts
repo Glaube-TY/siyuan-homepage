@@ -16,6 +16,7 @@ export interface EndpointHealth {
     lastSuccessAt?: number;
     lastFailureAt?: number;
     safeError?: string;
+    permissionFailure?: boolean;
     serverType?: string;
     serverVersion?: string;
 }
@@ -208,7 +209,7 @@ export class SubsonicEndpointManager {
     private async probe(kind: SubsonicEndpointKind, epoch: number): Promise<boolean> {
         const baseUrl = this.baseUrlFor(kind);
         if (!baseUrl || this.destroyed) return false;
-        this.updateHealth(kind, { status: "testing", safeError: undefined });
+        this.updateHealth(kind, { status: "testing", safeError: undefined, permissionFailure: undefined });
         const startedAt = Date.now();
         try {
             const envelope = await this.client.request(baseUrl, kind, "ping", {}, {
@@ -228,7 +229,7 @@ export class SubsonicEndpointManager {
             const error = toSubsonicTransportError(rawError, kind);
             this.updateHealth(kind, {
                 status: error.category === "auth_failed" ? "auth_error" : error.category === "server_error" ? "server_error" : "offline",
-                lastFailureAt: Date.now(), safeError: error.message,
+                lastFailureAt: Date.now(), safeError: error.message, permissionFailure: error.category === "permission_denied" || undefined,
             });
             return false;
         }

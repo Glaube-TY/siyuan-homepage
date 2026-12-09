@@ -167,7 +167,7 @@ const MOBILE_WIDGET_CATALOG_BASE: Array<Omit<MobileWidgetCatalogItem, "requiresA
     {
         type: "musicPlayer",
         label: "音乐播放器",
-        description: "播放本地音乐文件夹",
+        description: "播放 NAS 音乐",
         activeTab: "tool",
     },
     {
