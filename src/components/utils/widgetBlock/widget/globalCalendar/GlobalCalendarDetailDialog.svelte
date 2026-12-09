@@ -387,6 +387,14 @@
   .agenda-date strong { font-size: 24px; }
   .agenda-date span { color: var(--b3-theme-on-surface-light); font-size: 11px; }
   .agenda-events { padding: 0; overflow: visible; }
+  :global(.global-calendar-dialog-host--mobile) .calendar-detail {
+    --hp-mobile-calendar-accent: color-mix(in srgb, var(--b3-theme-primary) 58%, var(--b3-theme-on-background));
+  }
+  :global(.global-calendar-dialog-host--mobile) .source-filters { max-width: 100%; gap: 4px; }
+  :global(.global-calendar-dialog-host--mobile) .source-filter { padding-inline: 9px; }
+  :global(.global-calendar-dialog-host--mobile) .source-filter.active,
+  :global(.global-calendar-dialog-host--mobile) .view-switch button.active { color: var(--hp-mobile-calendar-accent); }
+  :global(.global-calendar-dialog-host--mobile) .calendar-panel > :global(.month-grid) { box-sizing: border-box; }
   @media (max-width: 700px) {
     .icon-button { width: 44px; min-height: 44px; flex-basis: 44px; }
     .detail-header {

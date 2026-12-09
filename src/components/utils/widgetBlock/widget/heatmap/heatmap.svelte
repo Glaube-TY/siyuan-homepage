@@ -21,10 +21,11 @@
     interface Props {
         plugin: any;
         contentTypeJson?: string;
+        placement?: string;
         runtimeContext?: WidgetRuntimeContext;
     }
 
-    let { plugin, contentTypeJson = "{}", runtimeContext = {} }: Props = $props();
+    let { plugin, contentTypeJson = "{}", placement = "homepage", runtimeContext = {} }: Props = $props();
     const parsedContent = $derived(JSON.parse(contentTypeJson));
 
     const heatmapTitle = $derived(parsedContent?.data?.heatmapTitle || "");
@@ -238,10 +239,14 @@
             return echarts.color.parse(value) ? value : fallback;
         };
         const ink = color("--b3-theme-on-background", dark ? "#e0e0e0" : "#242424");
-        const themeTextColor = color("--b3-theme-on-surface-light", ink);
-        const surface = echarts.color.parse(color("--b3-theme-surface", dark ? "#202020" : "#f8f8f8"))
-            ?? (dark ? [32, 32, 32, 1] : [248, 248, 248, 1]);
-        const emptyFill = echarts.color.modifyAlpha(ink, dark ? 0.08 : 0.12) || "rgba(127, 127, 127, 0.16)";
+        const mobile = placement === "mobile";
+        const surfaceColor = color("--b3-theme-surface", dark ? "#202020" : "#f8f8f8");
+        const surface = echarts.color.parse(surfaceColor) ?? (dark ? [32, 32, 32, 1] : [248, 248, 248, 1]);
+        const themeTextColor = mobile
+            ? echarts.color.lerp(0.18, [ink, surfaceColor]) || ink
+            : color("--b3-theme-on-surface-light", ink);
+        const emptyOpacity = dark && mobile ? 0.16 : dark ? 0.08 : 0.12;
+        const emptyFill = echarts.color.modifyAlpha(ink, emptyOpacity) || "rgba(127, 127, 127, 0.16)";
         const colorGradient = getColorGradient(colorPreset, customColor);
         const labelColors = colorGradient.map((fill) => heatLabelColor(fill, surface, ink));
         const maxValue = Math.max(1, ...Object.values(currentCounts));

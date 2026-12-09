@@ -9,9 +9,10 @@
     interface Props {
         config: VisualChartConfig;
         dataset: VisualChartDataset;
+        mobile?: boolean;
     }
 
-    let { config, dataset }: Props = $props();
+    let { config, dataset, mobile = false }: Props = $props();
     let container = $state<HTMLDivElement | null>(null);
     let chart: echarts.ECharts | null = null;
     let observer: ResizeObserver | null = null;
@@ -26,10 +27,13 @@
     function render(): void {
         if (!container || !container.isConnected || container.clientWidth === 0 || container.clientHeight === 0) return;
         chart ||= echarts.init(container, undefined, { renderer: "canvas" });
+        const text = css("--b3-theme-on-background", "#2f3441");
+        const border = css("--b3-border-color", "#d9dde7");
+        const dark = document.documentElement.dataset.themeMode === "dark";
         chart.setOption(buildVisualChartOption(dataset, config, {
-            text: css("--b3-theme-on-background", "#2f3441"),
+            text,
             muted: css("--b3-theme-on-surface", "#707786"),
-            border: css("--b3-border-color", "#d9dde7"),
+            border: mobile && dark ? echarts.color.lerp(0.18, [border, text]) || border : border,
             surface: css("--b3-theme-surface", "#ffffff"),
         }), { notMerge: true, lazyUpdate: true });
         chart.resize();
@@ -43,6 +47,7 @@
     $effect(() => {
         config;
         dataset;
+        mobile;
         scheduleRender();
     });
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { sql, lsNotebooks } from "@/api";
+    import { lsNotebooks, requestChecked, SiyuanApiError } from "@/api";
     import { onMount } from "svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
     import { openDocs } from "@/components/tools/openDocs";
@@ -27,6 +27,7 @@
     let notebooksList: any[] = [];
     let sqlStatus = $state<"idle" | "empty_config" | "success_empty" | "success" | "error">("idle");
     let sqlStatusMessage = $state("");
+    const emptyResultTitle = $derived(isMobilePlacement ? "查询成功，暂无匹配结果" : "查询成功，但没有结果");
 
     const hiddenFields = $derived(
         parsed.data?.hiddenFields
@@ -127,16 +128,22 @@
             return;
         }
         try {
-            const result = await sql(statement);
-            filteredData = Array.isArray(result) ? result.map(processItem) : [];
+            const result = await requestChecked("/api/query/sql", { stmt: statement });
+            if (result != null && !Array.isArray(result)) {
+                filteredData = [];
+                sqlStatus = "error";
+                sqlStatusMessage = "思源内核返回的结果格式异常。";
+                return;
+            }
+            filteredData = result?.map(processItem) ?? [];
             sqlStatus = filteredData.length > 0 ? "success" : "success_empty";
-            sqlStatusMessage = filteredData.length > 0
-                ? "用户自定义 SQL 可能触发全库扫描"
-                : "查询成功，但没有结果。";
+            sqlStatusMessage = !isMobilePlacement && sqlStatus === "success_empty" ? "查询成功，但没有结果。" : "";
         } catch (error) {
             filteredData = [];
             sqlStatus = "error";
-            sqlStatusMessage = error instanceof Error ? error.message : "SQL 执行失败";
+            const kernelMessage = error instanceof SiyuanApiError && typeof error.siyuanMsg === "string" ? error.siyuanMsg : "";
+            const summary = kernelMessage.replaceAll(statement, "…").split(/\r?\n/, 1)[0].trim().slice(0, 160);
+            sqlStatusMessage = summary || "请检查 SQL 语句和思源内核连接。";
         }
     }
 
@@ -178,6 +185,24 @@
         return [...orderedKeys, ...remainingKeys];
     }
 
+    function keepHorizontalTableScroll(node: HTMLDivElement) {
+        if (!isMobilePlacement) return;
+        const controller = new AbortController();
+        const options = { passive: true, signal: controller.signal };
+        let origin: Touch | undefined;
+        node.addEventListener("touchstart", (event) => {
+            origin = event.touches.length === 1 && node.scrollWidth > node.clientWidth ? event.touches[0] : undefined;
+        }, options);
+        node.addEventListener("touchmove", (event) => {
+            if (!origin || event.touches.length !== 1) return;
+            const touch = event.touches[0];
+            if (Math.abs(touch.clientX - origin.clientX) > Math.abs(touch.clientY - origin.clientY)) {
+                event.stopPropagation();
+            }
+        }, options);
+        return { destroy: () => controller.abort() };
+    }
+
     onMount(() => {
         void (async () => {
             await getNotebooks();
@@ -195,7 +220,7 @@
         compact={isMobilePlacement}
         summary={isMobilePlacement ? `${filteredData.length} 条` : undefined}
     />
-    <div class="sql-display-content" data-widget-part="body">
+    <div class="sql-display-content" data-widget-part="body" use:keepHorizontalTableScroll>
         {#if filteredData.length > 0}
             <table class="sql-table">
                 <thead>
@@ -211,24 +236,28 @@
                     {#each filteredData as row}
                         <tr>
                             {#each getSortedColumns(row) as key}
-                                <td
-                                    class={key === "文档路径"
-                                        ? "clickable-path"
-                                        : ""}
-                                    onclick={key === "文档路径"
-                                        ? () => openDocument(row["内容块ID"])
-                                        : null}
-                                >
-                                    {row[key] || "-"}
-                                </td>
+                                {#if isMobilePlacement && key === "文档路径"}
+                                    <td class="sql-path-cell">
+                                        <button type="button" class="sql-path-button" title={String(row[key] || "-")} onclick={() => openDocument(row["内容块ID"])}>
+                                            {row[key] || "-"}
+                                        </button>
+                                    </td>
+                                {:else}
+                                    <td
+                                        class={key === "文档路径" ? "clickable-path" : ""}
+                                        onclick={key === "文档路径" ? () => openDocument(row["内容块ID"]) : null}
+                                    >
+                                        {row[key] || "-"}
+                                    </td>
+                                {/if}
                             {/each}
                         </tr>
                     {/each}
                 </tbody>
             </table>
         {:else}
-            <div class="sql-empty-state" class:error={sqlStatus === "error"}>
-                <strong>{sqlStatus === "empty_config" ? "未配置 SQL 查询" : sqlStatus === "success_empty" ? "查询成功，但没有结果" : sqlStatus === "error" ? "SQL 执行失败" : "暂无结果"}</strong>
+            <div class="sql-empty-state" class:error={sqlStatus === "error"} role={sqlStatus === "error" ? "alert" : undefined}>
+                <strong>{sqlStatus === "empty_config" ? "未配置 SQL 查询" : sqlStatus === "success_empty" ? emptyResultTitle : sqlStatus === "error" ? "SQL 查询失败" : "暂无结果"}</strong>
                 {#if sqlStatusMessage}
                     <span class="sql-status-detail">{sqlStatusMessage}</span>
                 {/if}
@@ -343,7 +372,65 @@
             }
         }
     }
-    .mobile-sql .sql-display-content .sql-empty-state {
-        color: var(--b3-theme-on-surface-light, var(--b3-theme-on-surface));
+    .mobile-sql .sql-display-content {
+        --hp-mobile-sql-accent: color-mix(in srgb, var(--b3-theme-primary) 58%, var(--b3-theme-on-background));
+
+        .sql-table {
+            th,
+            td {
+                max-width: 220px;
+                padding: 6px 10px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            th,
+            .sql-path-button {
+                color: var(--hp-mobile-sql-accent);
+            }
+
+            .sql-path-cell {
+                padding: 0;
+            }
+
+            .sql-path-button {
+                display: block;
+                width: 100%;
+                min-width: 44px;
+                min-height: 44px;
+                padding: 0 10px;
+                overflow: hidden;
+                border: 0;
+                background: transparent;
+                font: inherit;
+                text-align: start;
+                text-decoration: underline;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                cursor: pointer;
+
+                &:active {
+                    background: var(--b3-list-hover);
+                }
+            }
+        }
+
+        .sql-empty-state {
+            color: var(--hp-mobile-note-secondary, var(--b3-theme-on-background));
+
+            &.error {
+                border-color: color-mix(in srgb, var(--b3-theme-error) 28%, var(--b3-border-color));
+                background: color-mix(in srgb, var(--b3-theme-error) 6%, transparent);
+
+                strong {
+                    color: var(--hp-mobile-note-overdue, var(--b3-theme-error));
+                }
+            }
+
+            .sql-status-detail {
+                color: var(--hp-mobile-note-secondary, var(--b3-theme-on-background));
+                overflow-wrap: anywhere;
+            }
+        }
     }
 </style>

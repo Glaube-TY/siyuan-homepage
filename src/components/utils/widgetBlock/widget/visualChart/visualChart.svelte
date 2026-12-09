@@ -9,8 +9,9 @@
     import type { VisualChartConfig, VisualChartDataset } from "@/features/visual-chart/visual-chart-types";
     import VisualChartCanvas from "./VisualChartCanvas.svelte";
 
-    interface Props { plugin: any; contentTypeJson?: string; runtimeContext?: WidgetRuntimeContext }
-    let { plugin, contentTypeJson = "{}", runtimeContext = {} }: Props = $props();
+    interface Props { plugin: any; contentTypeJson?: string; placement?: string; runtimeContext?: WidgetRuntimeContext }
+    let { plugin, contentTypeJson = "{}", placement = "homepage", runtimeContext = {} }: Props = $props();
+    const isMobilePlacement = $derived(placement === "mobile");
 
     function parseContent(input: string): Record<string, any> {
         try { const value = JSON.parse(input); return value && typeof value === "object" ? value : {}; }
@@ -186,8 +187,12 @@
         <div class="chart-output">
             {#if loading && !displayData.rows.length}<div class="widget-state">正在载入图表…</div>
             {:else if error}<div class="widget-state error"><strong>图表需要配置</strong><span>{error}</span></div>
-            {:else if !displayData.rows.length}<div class="widget-state"><strong>开始制作图表</strong><span>右键组件并打开图表工作台</span></div>
-            {:else}<VisualChartCanvas {config} dataset={displayData} />{/if}
+            {:else if !displayData.rows.length}
+                <div class="widget-state">
+                    <strong>开始制作图表</strong>
+                    <span>{isMobilePlacement ? "点按右上角「⋯」，打开图表工作台" : "右键组件并打开图表工作台"}</span>
+                </div>
+            {:else}<VisualChartCanvas {config} dataset={displayData} mobile={isMobilePlacement} />{/if}
         </div>
         <div class="compact-warning"><strong>请放大组件</strong><span>放大后显示完整图表内容</span></div>
     {/if}

@@ -1656,6 +1656,16 @@
         -webkit-overflow-scrolling: touch;
     }
 
+    .widget-block[data-widget-type="sql"] {
+        touch-action: pan-x pan-y pinch-zoom;
+
+        [data-widget-frame-content="scrollable"] [data-widget-part="body"] {
+            overflow-x: auto !important;
+            overscroll-behavior: contain;
+            touch-action: pan-x pan-y pinch-zoom;
+        }
+    }
+
     .widget-block:is(
         [data-widget-type="favorites"],
         [data-widget-type="latest-docs"],
@@ -1683,7 +1693,9 @@
         [data-widget-type="TaskMan"],
         [data-widget-type="TaskManPlus"],
         [data-widget-type="quick-notes"],
-        [data-widget-type="enhancedDiary"]
+        [data-widget-type="enhancedDiary"],
+        [data-widget-type="statisticalCard"],
+        [data-widget-type="sql"]
     ) {
         --hp-mobile-note-surface: color-mix(in srgb, var(--b3-theme-surface) 95%, var(--b3-theme-on-background));
         --hp-mobile-note-count: var(--b3-theme-on-background);

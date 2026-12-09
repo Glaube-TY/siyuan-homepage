@@ -2,6 +2,8 @@
   import { mount, onMount } from "svelte";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
   import { svelteDialog } from "@/libs/dialog";
+  import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
+  import { color } from "@/utils/charts/echarts";
   import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
   import { loadGlobalCalendarEvents } from "@/features/global-calendar/global-calendar-events";
   import {
@@ -37,6 +39,7 @@
   let width = $state(360);
   let height = $state(320);
   let advancedEnabled = $state(false);
+  let mobileAccent = $state<string | null>(null);
 
   const monthLabel = $derived(`${year} 年 ${month + 1} 月`);
   const compact = $derived(width < 330 || height < 285 || placement === "mobile");
@@ -84,6 +87,16 @@
     if (ref.mobile) ref.dialog.element.classList.add("global-calendar-dialog-host--mobile");
   }
 
+  function refreshTheme(): void {
+    if (placement === "mobile") {
+      const style = getComputedStyle(root);
+      const primary = style.getPropertyValue("--b3-theme-primary").trim();
+      const ink = style.getPropertyValue("--b3-theme-on-background").trim();
+      mobileAccent = color.lerp(0.56, [primary, ink]) || null;
+    }
+    events = events.slice();
+  }
+
   function selectDate(date: string): void {
     selectedDate = date;
     openDetail();
@@ -101,7 +114,14 @@
       height = Math.round(entry.contentRect.height);
     });
     observer.observe(root);
-    return () => { observer.disconnect(); window.removeEventListener("homepage-advanced-ready", enabled); window.removeEventListener("homepage-advanced-unavailable", disabled); };
+    if (placement === "mobile") refreshTheme();
+    const unsubscribeTheme = subscribeMobileTheme(refreshTheme);
+    return () => {
+      unsubscribeTheme();
+      observer.disconnect();
+      window.removeEventListener("homepage-advanced-ready", enabled);
+      window.removeEventListener("homepage-advanced-unavailable", disabled);
+    };
   });
 </script>
 
@@ -123,7 +143,7 @@
     </div>
   </header>
 
-  <div class="calendar-body" data-widget-part="body" aria-busy={loading}>
+  <div class="calendar-body" data-widget-part="body" aria-busy={loading} style:--b3-theme-primary={mobileAccent}>
     <GlobalCalendarChart
       {year}
       {month}
@@ -159,7 +179,8 @@
   .source-warning { position: absolute; right: 8px; bottom: 7px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 6px; color: var(--b3-theme-error); background: color-mix(in srgb, var(--b3-theme-error) 8%, var(--b3-theme-surface)); font-size: 10px; }
   .global-calendar-widget.compact .widget-header { padding-bottom: 0; }
   .global-calendar-widget.compact .widget-header :global(.widget-title) { display: none; }
-  .mobile-calendar-card .widget-header { padding-block: 0; }
+  .mobile-calendar-card .widget-header { position: relative; z-index: 1; padding-block: 0; }
+  .mobile-calendar-card .calendar-body { margin-top: -6px; --b3-theme-on-surface-light: var(--b3-theme-on-background); }
   .mobile-calendar-card .widget-actions button { min-width: 44px; height: 44px; }
   @container (max-height: 300px) { .calendar-body { min-height: 150px; } }
   @container (max-width: 300px) { .widget-header { padding-right: 38px; } .widget-actions .month-button { font-size: 11px; } }

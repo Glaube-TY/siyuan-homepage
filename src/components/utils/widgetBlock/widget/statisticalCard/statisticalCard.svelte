@@ -37,7 +37,7 @@
     let destroyed = false;
 
     const titleColor = $derived(isMobilePlacement && isDefaultStatisticalColor(statisticalCardTitleColor)
-        ? "var(--b3-theme-on-surface-light, var(--b3-theme-on-surface))"
+        ? "var(--hp-mobile-note-secondary, var(--b3-theme-on-background))"
         : statisticalCardTitleColor);
     const countColor = $derived(isMobilePlacement && isDefaultStatisticalColor(statisticalCardCountColor)
         ? "var(--b3-theme-on-background)"
