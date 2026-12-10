@@ -5,6 +5,8 @@
   import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
   import { color } from "@/utils/charts/echarts";
   import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+  import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
+  import { subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
   import { loadGlobalCalendarEvents } from "@/features/global-calendar/global-calendar-events";
   import {
     formatCalendarDate,
@@ -40,6 +42,7 @@
   let height = $state(320);
   let advancedEnabled = $state(false);
   let mobileAccent = $state<string | null>(null);
+  let classicDesktop = $state(false);
 
   const monthLabel = $derived(`${year} 年 ${month + 1} 月`);
   const compact = $derived(width < 330 || height < 285 || placement === "mobile");
@@ -68,6 +71,13 @@
     year = next.getFullYear();
     month = next.getMonth();
     selectedDate = formatCalendarDate(next);
+  }
+
+  function goToday(): void {
+    const today = new Date();
+    year = today.getFullYear();
+    month = today.getMonth();
+    selectedDate = formatCalendarDate(today);
   }
 
   function openDetail(): void {
@@ -116,8 +126,12 @@
     observer.observe(root);
     if (placement === "mobile") refreshTheme();
     const unsubscribeTheme = subscribeMobileTheme(refreshTheme);
+    const unsubscribePresentation = placement !== "mobile" ? subscribeWidgetPresentation(root, (context) => {
+      classicDesktop = context.surface === "desktop-homepage" && context.themeId === CLASSIC_HOMEPAGE_THEME_ID;
+    }) : null;
     return () => {
       unsubscribeTheme();
+      unsubscribePresentation?.();
       observer.disconnect();
       window.removeEventListener("homepage-advanced-ready", enabled);
       window.removeEventListener("homepage-advanced-unavailable", disabled);
@@ -140,6 +154,7 @@
       <button type="button" title="上个月" aria-label="上个月" onclick={() => changeMonth(-1)}><SiyuanIcon name="previous" size={14} /></button>
       <button type="button" class="month-button" title="打开详细日历" onclick={openDetail}>{monthLabel}</button>
       <button type="button" title="下个月" aria-label="下个月" onclick={() => changeMonth(1)}><SiyuanIcon name="next" size={14} /></button>
+      {#if classicDesktop}<button type="button" class="today-button" onclick={goToday}>今天</button>{/if}
     </div>
   </header>
 
@@ -153,6 +168,7 @@
       showAdjacentDays={config.showAdjacentDays}
       showEventCount={config.showEventCount}
       {compact}
+      {classicDesktop}
       showHoverTooltip={placement !== "mobile"}
       onSelectDate={selectDate}
     />

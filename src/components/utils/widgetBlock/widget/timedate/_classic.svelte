@@ -244,6 +244,11 @@
             nightBgUrl = await getImage(nightBgUrl);
         }
     }
+    const clockBackdrop = $derived(timeOfDay === "morning"
+        ? (morningImageType === "remote" ? morningBgUrl : morningBgImage)
+        : timeOfDay === "afternoon"
+            ? (afternoonImageType === "remote" ? afternoonBgUrl : afternoonBgImage)
+            : (nightImageType === "remote" ? nightBgUrl : nightBgImage));
 </script>
 
 <div
@@ -252,19 +257,9 @@
     class:morning={timeOfDay === "morning"}
     class:afternoon={timeOfDay === "afternoon"}
     class:night={timeOfDay === "night"}
-    style="
-        background-image: url({timeOfDay === 'morning'
-            ? morningImageType === 'remote'
-                ? morningBgUrl
-                : morningBgImage
-            : timeOfDay === 'afternoon'
-              ? afternoonImageType === 'remote'
-                  ? afternoonBgUrl
-                  : afternoonBgImage
-              : nightImageType === 'remote'
-                ? nightBgUrl
-                : nightBgImage});
-    "
+    data-clock-backdrop={clockBackdrop ? "true" : undefined}
+    style:--hp-clock-font-size={`${timedateFontSize}rem`}
+    style:background-image={`url(${clockBackdrop})`}
 >
     {#if mobile}
         <div class="mobile-time-info" style:--hp-clock-size={`${timedateFontSize}rem`}>

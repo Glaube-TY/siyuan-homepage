@@ -22,6 +22,8 @@
     type FocusBindingSnapshot, type FocusSegmentType, type FocusSessionRecord,
   } from "./focusData";
   import { normalizeFocusBinding } from "./focusBinding";
+  import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
+  import { subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
 
   interface Props { plugin: any; contentTypeJson?: string; runtimeContext?: WidgetRuntimeContext; placement?: string }
   let { plugin, contentTypeJson = "{}", runtimeContext = {}, placement }: Props = $props();
@@ -37,7 +39,7 @@
   let isRunning = $state(false);
   let timeLeft = $state(defaultConfig.focusDuration * 60);
   let remainingMs = defaultConfig.focusDuration * 60 * 1000;
-  let recordStartedAt: number | null = null;
+  let recordStartedAt = $state<number | null>(null);
   let segmentStartedAt = 0;
   let segmentEndsAt = 0;
   let accumulatedMs = 0;
@@ -57,6 +59,8 @@
   let unsubscribe: (() => void) | null = null;
   let unregisterFlusher: (() => void) | null = null;
   let releaseFocusDataRuntime: (() => void) | null = null;
+  let timerRoot = $state<HTMLDivElement>();
+  let classicDesktop = $state(false);
 
   const isBreak = $derived(segmentType !== "focus");
   const isMobilePlacement = $derived(placement === "mobile" || runtimeContext.placement === "mobile");
@@ -64,6 +68,18 @@
   const progress = $derived(totalSeconds ? Math.max(0, Math.min(1, 1 - timeLeft / totalSeconds)) : 0);
   const radius = $derived(config.timerFontSize * 18);
   const circumference = $derived(2 * Math.PI * radius);
+  const timerBackdrop = $derived(isBreak
+    ? (breakImageType === "remote" ? breakBgImage : breakLocalImage)
+    : (focusImageType === "remote" ? focusBgImage : focusLocalImage));
+  const focusLabel = $derived(isBreak ? "休息" : "专注");
+  const primaryLabel = $derived(isRunning ? "暂停番茄钟" : recordStartedAt !== null ? "继续番茄钟" : "开始番茄钟");
+
+  $effect(() => {
+    if (!timerRoot || isMobilePlacement) return;
+    return subscribeWidgetPresentation(timerRoot, (context) => {
+      classicDesktop = context.surface === "desktop-homepage" && context.themeId === CLASSIC_HOMEPAGE_THEME_ID;
+    });
+  });
 
   function durationMinutes(type: FocusSegmentType): number {
     return type === "focus" ? config.focusDuration : type === "long_break" ? config.longBreakDuration : config.shortBreakDuration;
@@ -240,10 +256,11 @@
 {#if !advancedEnabled}
   <AdvancedFeatureLock compact title="高级番茄钟" subtitle="任务、项目与习惯专注数据中心" icon="vip" />
 {:else}
-  <div class="timer" class:mobile={isMobilePlacement} style:background-image={`url(${isBreak ? (breakImageType === "remote" ? breakBgImage : breakLocalImage) : (focusImageType === "remote" ? focusBgImage : focusLocalImage)})`}>
+  <div class="timer" class:mobile={isMobilePlacement} bind:this={timerRoot} data-clock-backdrop={timerBackdrop ? "true" : undefined} style:background-image={`url(${timerBackdrop})`}>
     <div class="veil"></div>
     <div class="content">
       {#if binding && segmentType === "focus"}<button class="binding" type="button" onclick={openCenter}>{binding.title}</button>{/if}
+      {#if classicDesktop && !isMobilePlacement}<small class="focus-status" role="status">{focusLabel}{isRunning ? "中" : recordStartedAt !== null ? " · 已暂停" : ""}</small>{/if}
       <div class="display {config.timerStyle}" style:font-size={`${config.timerFontSize}rem`}>
         {#if config.timerStyle === "circular-progress"}
           <svg width={radius * 2 + 18} height={radius * 2 + 18} viewBox={`0 0 ${radius * 2 + 18} ${radius * 2 + 18}`}><circle class="track" cx={radius + 9} cy={radius + 9} r={radius}></circle><circle class="progress" cx={radius + 9} cy={radius + 9} r={radius} style:stroke-dasharray={circumference} style:stroke-dashoffset={circumference * (1 - progress)}></circle>{#if !isMobilePlacement}<text x={radius + 9} y={radius + 12}>{formatTime(timeLeft)}</text>{/if}</svg>
@@ -257,6 +274,10 @@
           {:else}
             <button type="button" title="开始或继续" aria-label="开始或继续番茄钟" onclick={startTimer}><Play size={19} /></button>
           {/if}
+        {:else if classicDesktop}
+          <button class="focus-primary" type="button" title={primaryLabel} aria-label={primaryLabel} onclick={() => isRunning ? pauseTimer() : startTimer()}>
+            {#if isRunning}<Pause size={17} />{:else}<Play size={17} />{/if}
+          </button>
         {:else}
           <button type="button" title="开始" aria-label="开始番茄钟" disabled={isRunning} onclick={startTimer}><Play size={17} /></button>
           <button type="button" title="暂停" aria-label="暂停番茄钟" disabled={!isRunning} onclick={pauseTimer}><Pause size={17} /></button>

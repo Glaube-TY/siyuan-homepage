@@ -1,6 +1,9 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from "svelte";
     import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
+    import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
+    import { getWidgetPresentationContext, subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
+    import { CLASSIC_CHART_NUMERIC_FONT, classicChartPalette } from "@/homepage/theme/builtins/classic/widgets/chartPalette";
     import * as echarts from "@/utils/charts/echarts";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import LocalIndexEmptyState from "../common/LocalIndexEmptyState.svelte";
@@ -41,6 +44,8 @@
     let chartContainer = $state<HTMLDivElement | null>(null);
     // 主题观察器
     let unsubscribeTheme: (() => void) | undefined;
+    let unsubscribePresentation: (() => void) | undefined;
+    let classicPainted = false;
     // 主题调度 timeout id
     // 上次主题签名
     // ResizeObserver
@@ -205,6 +210,14 @@
         if (!chartInstance) {
             chartInstance = echarts.init(chartContainer, undefined, { renderer: "canvas" });
             unsubscribeTheme = subscribeMobileTheme(scheduleHeatmapRender);
+            if (placement === "homepage") {
+                let themeId = getWidgetPresentationContext(chartContainer)?.themeId;
+                unsubscribePresentation = subscribeWidgetPresentation(chartContainer, (context) => {
+                    if (context.themeId === themeId) return;
+                    themeId = context.themeId;
+                    scheduleHeatmapRender();
+                });
+            }
             document.addEventListener("visibilitychange", handleVisibilityChange);
         }
         applyChartTheme();
@@ -240,41 +253,58 @@
         };
         const ink = color("--b3-theme-on-background", dark ? "#e0e0e0" : "#242424");
         const mobile = placement === "mobile";
+        const presentation = getWidgetPresentationContext(chartContainer);
+        const classic = !mobile && presentation?.surface === "desktop-homepage" && presentation.themeId === CLASSIC_HOMEPAGE_THEME_ID;
         const surfaceColor = color("--b3-theme-surface", dark ? "#202020" : "#f8f8f8");
         const surface = echarts.color.parse(surfaceColor) ?? (dark ? [32, 32, 32, 1] : [248, 248, 248, 1]);
-        const themeTextColor = mobile
+        const palette = classic ? classicChartPalette(surface, echarts.color.parse(ink)!) : undefined;
+        const themeTextColor = palette?.muted ?? (mobile
             ? echarts.color.lerp(0.18, [ink, surfaceColor]) || ink
-            : color("--b3-theme-on-surface-light", ink);
+            : color("--b3-theme-on-surface-light", ink));
         const emptyOpacity = dark && mobile ? 0.16 : dark ? 0.08 : 0.12;
-        const emptyFill = echarts.color.modifyAlpha(ink, emptyOpacity) || "rgba(127, 127, 127, 0.16)";
-        const colorGradient = getColorGradient(colorPreset, customColor);
+        const emptyFill = palette?.empty ?? (echarts.color.modifyAlpha(ink, emptyOpacity) || "rgba(127, 127, 127, 0.16)");
+        const colorGradient = getColorGradient(colorPreset, customColor, classic, dark);
         const labelColors = colorGradient.map((fill) => heatLabelColor(fill, surface, ink));
         const maxValue = Math.max(1, ...Object.values(currentCounts));
+        const chartWidth = chartContainer.clientWidth;
+        const legendTop = heatmapTitle ? 22 : 0;
+        const showLegend = showLabel && (!classic || chartContainer.clientHeight >= 100);
 
         chartInstance.setOption({
                 title: {
                     show: !!heatmapTitle,
-                    left: "center",
+                    left: classic ? 8 : "center",
+                    top: classic ? 2 : 0,
                     text: heatmapTitle,
                     textStyle: {
-                        color: themeTextColor,
+                        color: classic ? ink : themeTextColor,
+                        ...(classic ? { fontSize: 14, fontWeight: 600, width: Math.max(0, chartWidth - 18), overflow: "truncate" } : {}),
                     },
                 },
                 tooltip: {
+                    ...(palette ? {
+                        confine: true,
+                        backgroundColor: surfaceColor,
+                        borderColor: palette.tooltipBorder,
+                        padding: [6, 9],
+                        textStyle: { color: ink, fontSize: 12 },
+                        extraCssText: "font-variant-numeric: tabular-nums; border-radius: 6px;",
+                    } : {}),
                     formatter: ({ data }) => {
                         const [date, value] = data;
                         return formatHeatmapTooltip(date, value);
                     },
                 },
                 visualMap: {
-                    show: showLabel,
-                    showLabel: (chartContainer?.clientWidth ?? 0) >= 560,
+                    show: showLegend,
+                    showLabel: chartWidth >= 560,
                     min: 0,
                     max: maxValue,
                     type: "piecewise",
                     orient: "horizontal",
                     left: "center",
-                    top: heatmapTitle ? 40 : 0,
+                    top: classic ? legendTop : heatmapTitle ? 40 : 0,
+                    ...(classic ? { itemWidth: 12, itemHeight: 8, itemGap: 5, padding: 2 } : {}),
                     textStyle: {
                         color: themeTextColor,
                     },
@@ -283,9 +313,10 @@
                     },
                 },
                 calendar: {
-                    top: (!showLabel && !heatmapTitle) ? 30 : (showLabel && heatmapTitle) ? 100 : 50,
+                    top: classic ? legendTop + (showLegend ? 39 : 21) : (!showLabel && !heatmapTitle) ? 30 : (showLabel && heatmapTitle) ? 100 : 50,
                     left: 30,
                     right: 10,
+                    ...(classic ? { bottom: 8 } : {}),
                     cellSize: ["auto", "auto"],
                     range: getHeatmapRangeByMonthCount(pastMonthCount),
                     itemStyle: {
@@ -297,8 +328,12 @@
                         show: false,
                     },
                     yearLabel: { show: false },
-                    monthLabel: { show: true, color: themeTextColor },
-                    dayLabel: { show: true, color: themeTextColor },
+                    monthLabel: { show: true, color: themeTextColor, ...(classic ? {
+                        fontSize: 10, fontFamily: CLASSIC_CHART_NUMERIC_FONT, margin: 5,
+                        formatter: ({ MM }: { MM: string }) => chartWidth / clampHeatmapMonthCount(pastMonthCount) >= 28
+                            || Number(MM) % 2 === 0 ? Number(MM) + "月" : "",
+                    } : {}) },
+                    dayLabel: { show: true, color: themeTextColor, ...(classic ? { fontSize: 10, nameMap: ["日", "一", "二", "三", "四", "五", "六"] } : {}) },
                 },
                 series: {
                     type: "custom",
@@ -336,7 +371,7 @@
                                     y,
                                     text: formatHeatmapCalendarValue(api.value(0)).split("-")[2],
                                     fill: value > 0 ? labelColors[colorIndex] : themeTextColor,
-                                    font: api.font({ fontSize: Math.min(12, Math.floor(cellWidth / 2) + 1) }),
+                                    font: api.font({ fontSize: Math.min(12, Math.floor(cellWidth / 2) + 1), ...(classic ? { fontFamily: CLASSIC_CHART_NUMERIC_FONT } : {}) }),
                                     align: "center",
                                     verticalAlign: "middle",
                                 },
@@ -345,7 +380,8 @@
                     },
                     data: currentChartData,
                 },
-            });
+            }, { notMerge: classic !== classicPainted });
+        classicPainted = classic;
 
         chartInstance.resize();
     }
@@ -373,6 +409,7 @@
         isDestroyed = true;
 
         unsubscribeTheme?.();
+        unsubscribePresentation?.();
 
         // 断开 ResizeObserver
         if (resizeObserver) {
@@ -399,27 +436,26 @@
         chartContainer = null;
     });
 
-    function getColorGradient(preset, color) {
-        const opacitySteps = [0.1, 0.3, 0.5, 0.7, 0.9];
-        let baseColor;
+    function getColorGradient(preset: string, color: string, classic: boolean, dark: boolean) {
+        let opacitySteps = [0.1, 0.3, 0.5, 0.7, 0.9];
+        let baseColor = [30, 160, 30];
 
-        if (preset === "github") {
-            baseColor = { r: 30, g: 160, b: 30 };
-        } else if (preset === "blue") {
-            baseColor = { r: 0, g: 123, b: 255 };
+        if (preset === "blue") {
+            baseColor = [0, 123, 255];
         } else if (preset === "custom") {
             const bigint = parseInt(color.replace("#", ""), 16);
-            baseColor = {
-                r: (bigint >> 16) & 255,
-                g: (bigint >> 8) & 255,
-                b: bigint & 255,
-            };
+            baseColor = [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
+        }
+        if (classic) {
+            opacitySteps = dark ? [0.30, 0.44, 0.57, 0.72, 0.86] : [0.23, 0.36, 0.50, 0.65, 0.80];
+            if (preset !== "custom") {
+                baseColor = preset === "blue"
+                    ? (dark ? [116, 164, 220] : [40, 103, 173])
+                    : (dark ? [119, 183, 140] : [52, 136, 82]);
+            }
         }
 
-        return opacitySteps.map(
-            (opacity) =>
-                `rgba(${baseColor.r}, ${baseColor.g}, ${baseColor.b}, ${opacity})`,
-        );
+        return opacitySteps.map((opacity) => "rgba(" + baseColor.join(", ") + ", " + opacity + ")");
     }
 </script>
 

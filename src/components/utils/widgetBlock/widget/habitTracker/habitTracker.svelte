@@ -4,9 +4,11 @@
   import { svelteDialog } from "@/libs/dialog";
   import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
   import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+  import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
+  import { subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
   import { subscribeSharedWidgetDataUpdated } from "../sharedLocalStorage/sharedWidgetDataEvents";
   import {
-    formatHabitDate, getHabitValue, habitProgress, isHabitDue, loadHabitTracker, setHabitValue,
+    currentHabitStreak, formatHabitDate, getHabitValue, habitProgress, isHabitDue, loadHabitTracker, setHabitValue,
     type HabitDefinition, type HabitLog,
   } from "@/features/habit-tracker/habit-tracker-store";
   import HabitTrackerDialog from "./HabitTrackerDialog.svelte";
@@ -20,6 +22,8 @@
   let loading = $state(true);
   let loadError = $state("");
   let advancedEnabled = $state(false);
+  let root: HTMLDivElement;
+  let classicDesktop = $state(false);
   const today = formatHabitDate();
   const due = $derived(habits.filter((habit) => isHabitDue(habit, new Date(`${today}T00:00:00`))).slice(0, config.maxVisible));
   const completed = $derived(due.filter((habit) => habitProgress(habit, getHabitValue(logs, habit.id, today)) >= 1).length);
@@ -50,13 +54,16 @@
     window.addEventListener("homepage-advanced-ready", enabled);
     window.addEventListener("homepage-advanced-unavailable", disabled);
     const unsubscribe = subscribeSharedWidgetDataUpdated("habit-tracker", () => void reload());
+    const unsubscribePresentation = !mobile ? subscribeWidgetPresentation(root, (context) => {
+      classicDesktop = context.surface === "desktop-homepage" && context.themeId === CLASSIC_HOMEPAGE_THEME_ID;
+    }) : null;
     advancedEnabled = Boolean(plugin?.ADVANCED);
     void reload();
-    return () => { window.removeEventListener("homepage-advanced-ready", enabled); window.removeEventListener("homepage-advanced-unavailable", disabled); unsubscribe(); };
+    return () => { window.removeEventListener("homepage-advanced-ready", enabled); window.removeEventListener("homepage-advanced-unavailable", disabled); unsubscribe(); unsubscribePresentation?.(); };
   });
 </script>
 
-<div class="habit-widget" class:mobile={mobile && advancedEnabled} data-widget-part="root">
+<div class="habit-widget" class:mobile={mobile && advancedEnabled} bind:this={root} data-widget-part="root">
   {#if !advancedEnabled}
     <AdvancedFeatureLock compact title="习惯打卡" subtitle="记录习惯与连续完成情况" icon="check" />
   {:else}
@@ -71,7 +78,16 @@
       {#each due as habit (habit.id)}
         {@const value = getHabitValue(logs, habit.id, today)}
         {@const done = habitProgress(habit, value) >= 1}
-        <button class:done data-color={habit.color} type="button" onclick={() => toggle(habit)}><i>{done ? "✓" : ""}</i><span><strong>{habit.name}</strong><em>{habit.goalType === "check" ? (done ? "已完成" : "待完成") : `${value} / ${habit.target} ${habit.unit}`}</em></span><b style:width={`${habitProgress(habit, value) * 100}%`}></b></button>
+        {@const streak = classicDesktop && done ? currentHabitStreak(habit, logs) : 0}
+        <button class:done data-color={habit.color} type="button" aria-pressed={classicDesktop && habit.goalType === "check" ? done : undefined} onclick={() => toggle(habit)}>
+          <i aria-hidden={classicDesktop ? "true" : undefined}>{done ? "✓" : ""}</i>
+          <span>
+            <strong>{habit.name}</strong>
+            <em>{habit.goalType === "check" ? (done ? "已完成" : "待完成") : `${value} / ${habit.target} ${habit.unit}`}</em>
+          </span>
+          {#if streak > 1}<small class="habit-streak">连续 {streak} 天</small>{/if}
+          <b style:width={`${habitProgress(habit, value) * 100}%`}></b>
+        </button>
       {:else}
         {#if !loading}<button class="empty" type="button" onclick={openDetail}>{habits.length ? "今天没有待打卡的习惯" : "创建第一个习惯"}</button>{/if}
       {/each}

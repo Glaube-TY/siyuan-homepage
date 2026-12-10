@@ -1,6 +1,9 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte";
     import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
+    import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
+    import { getWidgetPresentationContext, subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
+    import { CLASSIC_CHART_NUMERIC_FONT, classicChartPalette } from "@/homepage/theme/builtins/classic/widgets/chartPalette";
     import * as echarts from "@/utils/charts/echarts";
     import "echarts-wordcloud";
     import { buildVisualChartOption } from "@/features/visual-chart/visual-chart-option";
@@ -27,14 +30,24 @@
     function render(): void {
         if (!container || !container.isConnected || container.clientWidth === 0 || container.clientHeight === 0) return;
         chart ||= echarts.init(container, undefined, { renderer: "canvas" });
-        const text = css("--b3-theme-on-background", "#2f3441");
-        const border = css("--b3-border-color", "#d9dde7");
         const dark = document.documentElement.dataset.themeMode === "dark";
-        chart.setOption(buildVisualChartOption(dataset, config, {
+        const context = getWidgetPresentationContext(container);
+        const classic = !mobile && context?.surface === "desktop-homepage" && context.themeId === CLASSIC_HOMEPAGE_THEME_ID;
+        const text = css("--b3-theme-on-background", classic && dark ? "#e0e0e0" : "#2f3441");
+        const border = css("--b3-border-color", "#d9dde7");
+        const surface = css("--b3-theme-surface", classic && dark ? "#202020" : "#ffffff");
+        const palette = classic ? classicChartPalette(echarts.color.parse(surface)!, echarts.color.parse(text)!) : undefined;
+        const presentation = classic && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? { ...config, interaction: { ...config.interaction, animation: false } }
+            : config;
+        chart.setOption(buildVisualChartOption(dataset, presentation, {
             text,
-            muted: css("--b3-theme-on-surface", "#707786"),
-            border: mobile && dark ? echarts.color.lerp(0.18, [border, text]) || border : border,
-            surface: css("--b3-theme-surface", "#ffffff"),
+            muted: palette?.muted ?? css("--b3-theme-on-surface", "#707786"),
+            border: palette?.tooltipBorder ?? (mobile && dark ? echarts.color.lerp(0.18, [border, text]) || border : border),
+            surface,
+            grid: palette?.grid,
+            tooltipBorder: palette?.tooltipBorder,
+            numericFont: classic ? CLASSIC_CHART_NUMERIC_FONT : undefined,
         }), { notMerge: true, lazyUpdate: true });
         chart.resize();
     }
@@ -57,7 +70,12 @@
             observer = new ResizeObserver(scheduleRender);
             observer.observe(container);
         }
-        return subscribeMobileTheme(scheduleRender);
+        const unsubscribeTheme = subscribeMobileTheme(scheduleRender);
+        const unsubscribePresentation = container && !mobile ? subscribeWidgetPresentation(container, scheduleRender) : undefined;
+        return () => {
+            unsubscribeTheme();
+            unsubscribePresentation?.();
+        };
     });
 
     onDestroy(() => {

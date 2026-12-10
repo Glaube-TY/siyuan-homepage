@@ -1,5 +1,6 @@
 @use "../../../widgetPresentation/compactCards" as cards;
 @use "./notes";
+@use "./viz-time";
 
 .homepage-container[data-hp-theme="builtin.classic"] {
     @include cards.compact-cards("homepage", 10px 10px, $stacked-meta: true);
@@ -290,4 +291,5 @@
     }
 
     @include notes.note-surfaces;
+    @include viz-time.widget-surfaces;
 }

@@ -1,0 +1,400 @@
+@mixin widget-surfaces {
+    .widget-block[data-widget-placement="homepage"]:is(
+        [data-widget-type="heatmap"], [data-widget-type="sql"], [data-widget-type="visualChart"],
+        [data-widget-type="globalCalendar"], [data-widget-type="statisticalCard"], [data-widget-type="timedate"],
+        [data-widget-type="focus"], [data-widget-type="habitTracker"], [data-widget-type="countdown"],
+        [data-widget-type="countdownTimer"]
+    ) {
+        --hp-viz-ink: var(--hp-classic-notes-text);
+        --hp-viz-meta: var(--hp-classic-notes-meta);
+        --hp-viz-surface: var(--hp-surface, Canvas);
+        --hp-viz-accent: var(--hp-classic-notes-accent);
+        --hp-viz-soft: var(--hp-classic-sub-surface);
+        --hp-viz-hover: var(--hp-classic-notes-hover);
+        --hp-viz-edge: color-mix(in srgb, var(--hp-viz-ink) 56%, var(--hp-viz-surface));
+        --hp-viz-time: 140ms;
+        --hp-viz-header: color-mix(in srgb, var(--hp-viz-ink) 5%, var(--hp-viz-surface));
+        font-variant-numeric: tabular-nums;
+        font-kerning: none;
+
+        :is(button, input, svg text) { font-variant-numeric: tabular-nums; font-kerning: none; }
+
+        button { transition: background-color var(--hp-viz-time) ease-out, color var(--hp-viz-time) ease-out; }
+
+        :is(button, input, [role="button"]):focus-visible {
+            outline: 2px solid var(--hp-viz-ink);
+            outline-offset: -2px;
+        }
+
+        :is(.focus-primary, .start-button, .countdown-controls .pause-button, .calendar-day[aria-current="date"]):enabled:focus-visible {
+            outline-color: var(--hp-viz-surface);
+            outline-offset: -4px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            --hp-viz-time: 0ms;
+        }
+
+        :is(.content-display, .widget-header) > .hp-widget-title {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            min-inline-size: 0;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            color: var(--hp-viz-ink);
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 21px;
+            text-align: start;
+        }
+
+        .hp-widget-title__icon {
+            display: inline-flex;
+            flex: 0 0 15px;
+            align-items: center;
+            justify-content: center;
+
+            svg { inline-size: 15px !important; block-size: 15px !important; }
+        }
+    }
+
+    .widget-block[data-widget-placement="homepage"][data-widget-type="heatmap"] {
+        .content-display { padding: 8px 10px; box-shadow: none; }
+
+        :is(.heatmap-empty-state, .local-index-empty-state) {
+            min-block-size: 0;
+            padding: 8px;
+            border: 0;
+            background: transparent;
+            color: var(--hp-viz-meta);
+
+            strong { color: var(--hp-viz-ink); }
+            button { color: var(--hp-viz-accent); }
+        }
+    }
+
+    .widget-block[data-widget-placement="homepage"][data-widget-type="sql"] {
+        .content-display { padding: 8px 10px; box-shadow: none; }
+        .content-display > .hp-widget-title { margin-block-end: 6px; }
+        .content-display .sql-display-content .sql-table {
+            inline-size: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 0;
+            overflow: visible;
+            box-shadow: none;
+
+            :is(th, td) {
+                overflow: hidden;
+                padding: 5px 8px;
+                border: 0;
+                border-bottom: 1px solid var(--hp-viz-soft);
+                color: var(--hp-viz-ink);
+                font-size: 12px;
+                line-height: 16px;
+                text-align: start;
+                text-overflow: ellipsis;
+            }
+
+            th { background: var(--hp-viz-header); color: var(--hp-viz-meta); }
+            .sql-number { text-align: end; }
+            tr:hover td, tr:focus-within td { background: var(--hp-viz-soft); }
+            .desktop-path-button {
+                overflow: hidden;
+                color: var(--hp-viz-accent);
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
+
+        .sql-empty-state strong { color: var(--hp-viz-ink); }
+        .sql-empty-state.error strong { color: var(--hp-classic-notes-danger); }
+        .sql-empty-state .sql-status-detail { color: var(--hp-viz-meta); }
+    }
+
+    .widget-block[data-widget-placement="homepage"][data-widget-type="visualChart"] {
+        :is(.widget-state, .compact-warning) {
+            gap: 5px;
+            padding: 8px;
+            border: 0;
+            background: transparent;
+            color: var(--hp-viz-meta);
+            overflow-wrap: anywhere;
+
+            strong { color: var(--hp-viz-ink); }
+            span { display: block; max-inline-size: 32ch; font-size: 12px; line-height: 1.35; }
+        }
+    }
+
+    .widget-block[data-widget-placement="homepage"][data-widget-type="globalCalendar"] {
+        .global-calendar-widget { min-block-size: 0; }
+        .widget-header { min-block-size: 30px; padding: 6px 38px 4px 9px; gap: 4px; }
+        .widget-header .hp-widget-title { flex: 1 1 auto; overflow: hidden; }
+        .widget-header [data-widget-part="title"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .widget-actions { flex: 0 0 auto; gap: 2px; }
+        .widget-actions button {
+            min-inline-size: 23px;
+            min-block-size: 24px;
+            padding: 0 3px;
+            border: 0;
+            border-radius: 5px;
+            background: transparent;
+            color: var(--hp-viz-ink);
+            font-size: 12px;
+
+            &:hover { background: var(--hp-viz-hover); }
+        }
+        .widget-actions .today-button, .source-warning { color: var(--hp-viz-accent); }
+        .calendar-body { min-block-size: 0; padding: 0 8px 8px; }
+        .classic-month-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            grid-template-rows: 18px repeat(6, minmax(0, 1fr));
+            gap: 2px;
+            height: 100%;
+        }
+        .calendar-weekday {
+            display: grid;
+            place-items: center;
+            color: var(--hp-viz-meta);
+            font-size: 11px;
+            line-height: 1;
+        }
+        .calendar-day {
+            position: relative;
+            display: grid;
+            min-width: 0;
+            min-height: 0;
+            place-items: center;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--hp-viz-ink);
+            font-size: 12px;
+            line-height: 1;
+            cursor: pointer;
+
+            &.weekend, &.outside { color: var(--hp-viz-meta); }
+            &.selected { background: var(--hp-viz-soft); font-weight: 650; }
+            &:hover { background: var(--hp-viz-hover); }
+            &[aria-current="date"] {
+                background: var(--hp-viz-accent);
+                color: var(--hp-viz-surface);
+                font-weight: 650;
+            }
+        }
+        .day-event {
+            position: absolute;
+            inset: auto 4px 2px auto;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            color: currentColor;
+            font-size: 9px;
+            line-height: 1;
+
+            &::before { inline-size: 4px; block-size: 4px; border-radius: 50%; background: currentColor; content: ""; }
+        }
+
+        @container (max-width: 285px) {
+            .widget-header .hp-widget-title { display: none; }
+            .calendar-day { font-size: 11px; }
+        }
+    }
+
+    .widget-block[data-widget-placement="homepage"][data-widget-type="statisticalCard"] {
+        .content-display { gap: 6px; padding: 10px; box-shadow: none; }
+        .card-header { min-block-size: 21px; margin: 0; padding: 0 30px 5px 0; border-bottom: 1px solid var(--hp-viz-soft); text-align: start; }
+        .card-title { font-weight: 600; line-height: 1.25; }
+        .card-body .statistical-count { font-weight: 650; line-height: 1.1; }
+        .card-body :is(.statistical-disabled span, .statistical-hint) { color: var(--hp-viz-meta); }
+    }
+
+    .widget-block[data-widget-placement="homepage"][data-widget-type="timedate"] {
+        .content-display-classic {
+            container-type: inline-size;
+            gap: 4px;
+            padding: 6px;
+            overflow: hidden;
+            color: var(--hp-viz-meta);
+            word-break: normal;
+            background-blend-mode: normal;
+
+            &[data-clock-backdrop]::before {
+                position: absolute;
+                inset: 0;
+                background: color-mix(in srgb, var(--hp-viz-surface) 92%, transparent);
+                content: "";
+            }
+
+            > div { position: relative; padding: 0; opacity: 1; }
+            .text-overlay {
+                margin: 0;
+                padding: 0;
+                background: transparent;
+                font-size: clamp(11px, calc(var(--hp-clock-font-size) * .35), 17px) !important;
+                line-height: 1.3;
+                transition: none;
+            }
+            .time-line { padding-block-end: 4px; }
+            .time {
+                color: var(--hp-viz-ink);
+                font-size: min(var(--hp-clock-font-size), 22cqi) !important;
+                font-weight: 640;
+                line-height: 1.1;
+                white-space: nowrap;
+            }
+        }
+
+        .content-display-simple1 {
+            .date-container, .time-colon { color: var(--hp-viz-meta); }
+            :is(.time-hour, .time-minute, .time-second) { background: transparent; box-shadow: none; color: var(--hp-viz-ink); }
+        }
+        svg:has(.clock-face) {
+            filter: none;
+
+            .clock-face { fill: var(--hp-viz-header); stroke: none; }
+            :is(.number, .date-display) { fill: var(--hp-viz-ink); }
+            .number[transform] {
+                transform: translate(var(--hp-dial-tick-x), var(--hp-dial-tick-y));
+                dominant-baseline: middle;
+            }
+            :is(.major, .hour, .minute) { stroke: var(--hp-viz-ink); }
+            .minor { stroke: var(--hp-viz-meta); }
+            :is(.second, .second-counterweight) { stroke: var(--hp-viz-accent); }
+        }
+    }
+
+    .widget-block[data-widget-placement="homepage"][data-widget-type="focus"] {
+        .timer { container-type: size; color: var(--hp-viz-ink); }
+        .timer .veil { background: transparent; backdrop-filter: none; }
+        .timer[data-clock-backdrop] .veil { background: color-mix(in srgb, var(--hp-viz-surface) 92%, transparent); }
+        .timer .content { gap: 5px; padding: 6px; }
+        .focus-status, .stats { color: var(--hp-viz-meta); font-size: 11px; line-height: 1.3; }
+        .timer .stats { position: static; padding: 0; background: transparent; }
+        .timer .display {
+            padding: 0;
+            background: transparent;
+            color: var(--hp-viz-ink);
+            font-weight: 650;
+
+            svg { width: min(102px, 100cqi, 58cqb); height: auto; }
+            text { font-size: 19px; }
+            .track { stroke: var(--hp-viz-hover); }
+            .progress { stroke: var(--hp-viz-accent); transition: stroke-dashoffset var(--hp-viz-time) ease-out; }
+        }
+        .timer .controls {
+            gap: 7px;
+            opacity: 1;
+            transform: none;
+            transition: none;
+
+            button {
+                width: 30px;
+                height: 30px;
+                background: var(--hp-viz-soft);
+                color: var(--hp-viz-ink);
+            }
+            button:hover { background: var(--hp-viz-hover); }
+            .focus-primary { background: var(--hp-viz-accent); color: var(--hp-viz-surface); }
+            .focus-primary:hover { background: color-mix(in srgb, var(--hp-viz-accent) 90%, var(--hp-viz-ink)); }
+        }
+        .timer .binding { background: var(--hp-viz-soft); color: var(--hp-viz-accent); }
+        @container (min-height: 150px) { .timer .stats { display: block; } }
+    }
+
+    .widget-block[data-widget-placement="homepage"][data-widget-type="habitTracker"] {
+        .habit-widget { gap: 4px; padding: 7px 10px; color: var(--hp-viz-ink); }
+        .habit-summary, .habit-summary small { color: var(--hp-viz-meta); }
+        .habit-summary strong { color: var(--hp-viz-ink); font-size: 19px; font-weight: 650; }
+        .list { gap: 2px; scroll-snap-type: y proximity; }
+        .list > button {
+            gap: 6px;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: var(--hp-viz-soft);
+            scroll-snap-align: start;
+
+            &:hover { background: var(--hp-viz-hover); }
+        }
+        .list i { flex-basis: 16px; width: 16px; height: 16px; border-color: var(--hp-viz-edge); font-size: 11px; }
+        .list .done i { border-color: var(--hp-viz-accent); background: var(--hp-viz-accent); color: var(--hp-viz-surface); }
+        .list span { display: grid; gap: 1px; }
+        .list strong { font-size: 12px; font-weight: 600; line-height: 14px; }
+        .list em, .habit-streak { display: block; color: var(--hp-viz-meta); font-size: 11px; line-height: 13px; }
+        .habit-streak { flex: 0 0 auto; white-space: nowrap; }
+        .list b { height: 1px; background: color-mix(in srgb, var(--habit-color) 40%, var(--hp-viz-accent)); }
+        .list .empty { min-block-size: 0; flex: 1; background: transparent; color: var(--hp-viz-meta); }
+        .manage { color: var(--hp-viz-accent); }
+        .data-error { color: var(--hp-viz-meta); }
+    }
+
+    .widget-block[data-widget-placement="homepage"][data-widget-type="countdown"] {
+        .shp-countdown-widget { --shp-countdown-divider: var(--hp-viz-soft); color: var(--hp-viz-ink); }
+        .shp-countdown-widget :is(small, p, .shp-countdown-widget-state) { color: var(--hp-viz-meta); }
+        .shp-countdown-widget-list-title { min-height: 21px; color: var(--hp-viz-ink); font-size: 14px; font-weight: 600; }
+        .shp-countdown-widget-list-main { border-radius: 6px; }
+        .shp-countdown-widget-list-main em { color: var(--hp-viz-accent); font-weight: 650; }
+        .shp-countdown-widget-list-icon { background: transparent; color: var(--hp-viz-accent); }
+        .shp-countdown-widget-compact article { border: 0; box-shadow: none; }
+        .shp-countdown-widget-compact.classic article button { background: var(--hp-viz-soft); color: var(--hp-viz-ink); }
+        .shp-countdown-widget :is(.shp-countdown-widget-list-main, .shp-countdown-widget-compact.classic article button, .shp-countdown-widget-timeline button):hover { background: var(--hp-viz-hover); }
+        .shp-countdown-widget-cards button { border: 0; box-shadow: none; }
+        .shp-countdown-widget-cards button:not(.image) { background: var(--hp-viz-soft); }
+        .shp-countdown-widget-cards-wrap :is(.previous, .next) { background: var(--hp-viz-surface); color: var(--hp-viz-ink); }
+        .shp-countdown-card-svg-overlay { fill: rgb(0 0 0 / 66%); }
+        .shp-countdown-card-svg-classic-header, .shp-countdown-card-svg-center-decoration { fill: transparent; }
+        :is(.shp-countdown-card-svg-classic-title, .shp-countdown-card-svg-center-title) { fill: var(--hp-viz-ink); }
+        :is(.shp-countdown-card-svg-center-relative, .shp-countdown-card-svg-center-accent) { fill: var(--hp-viz-accent); }
+        :is(.shp-countdown-card-svg-classic-suffix, .shp-countdown-card-svg-classic-date, .shp-countdown-card-svg-center-unit, .shp-countdown-card-svg-center-date) { fill: var(--hp-viz-meta); }
+    }
+
+    .widget-block[data-widget-placement="homepage"][data-widget-type="countdownTimer"] {
+        .content-not-started {
+            gap: 10px;
+
+            .countdown-header { margin: 0; color: var(--hp-viz-ink); }
+            .countdown-header h3 { font-size: 14px; }
+            .countdown-input-container :is(label, .time-separator) { color: var(--hp-viz-meta); }
+            .countdown-input-container .time-unit { display: none; }
+            .countdown-input-container input {
+                border-color: var(--hp-viz-edge);
+                background: var(--hp-viz-soft);
+                color: var(--hp-viz-ink);
+                transition: background-color var(--hp-viz-time) ease-out;
+
+                &:focus { box-shadow: none; }
+            }
+        }
+        .content-display-default {
+            gap: 12px;
+            container-type: inline-size;
+
+            .countdown-header { gap: 4px; font-family: inherit; }
+            .countdown-header .time-number { color: var(--hp-viz-ink); font-size: clamp(16px, 16cqi, 42px); font-weight: 650; }
+            .countdown-header .time-label { color: var(--hp-viz-meta); }
+            .countdown-header .countdown-separator { margin: 0; padding: 0; color: var(--hp-viz-meta); font-size: clamp(14px, 15cqi, 38px); line-height: 1; }
+            .countdown-controls { gap: 6px; }
+            .countdown-controls .stop-button { border: 0; background: var(--hp-viz-soft); color: var(--hp-viz-ink); }
+            .countdown-controls .stop-button:hover { background: var(--hp-viz-hover); }
+        }
+        .content-display-ring1 {
+            .progress-ring-bg { stroke: var(--hp-viz-hover); stroke-width: 4; }
+            .progress-ring-progress { stroke: var(--hp-viz-accent); stroke-width: 4; filter: none; transition: stroke-dashoffset var(--hp-viz-time) ease-out; }
+            .time-display text { fill: var(--hp-viz-ink); font-weight: 650; }
+            .time-display text:first-child { display: none; }
+            .progress-ring .button-bg { fill: var(--hp-viz-accent); }
+            .progress-ring :is(.button-icon:is(path, rect, polygon), .button-icon :is(path, rect, polygon)) { fill: var(--hp-viz-surface); }
+            .progress-ring .control-button:focus-visible { outline: 2px solid var(--hp-viz-ink); outline-offset: 3px; }
+        }
+        :is(.content-not-started .start-button, .content-display-default .countdown-controls .pause-button):enabled {
+            border: 0;
+            background: var(--hp-viz-accent);
+            color: var(--hp-viz-surface);
+        }
+        .content-not-started .start-button:disabled { border-color: transparent; background: var(--hp-viz-soft); color: var(--hp-viz-meta); opacity: 1; }
+    }
+}

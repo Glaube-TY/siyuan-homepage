@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onDestroy, onMount } from "svelte";
   import * as echarts from "@/utils/charts/echarts";
   import type { GlobalCalendarEvent } from "@/features/global-calendar/global-calendar-types";
 
@@ -13,6 +12,7 @@
     showEventCount?: boolean;
     compact?: boolean;
     showHoverTooltip?: boolean;
+    classicDesktop?: boolean;
     onSelectDate?: (date: string) => void;
   }
 
@@ -26,14 +26,49 @@
     showEventCount = true,
     compact = false,
     showHoverTooltip = true,
+    classicDesktop = false,
     onSelectDate,
   }: Props = $props();
 
   let container: HTMLDivElement;
   let chart: echarts.ECharts | null = null;
-  let resizeObserver: ResizeObserver | null = null;
-  let themeObserver: MutationObserver | null = null;
   let drawFrame: number | null = null;
+  let keyboardDate = $state("");
+  let calendarGrid = $state<HTMLDivElement>();
+  const weekdays = $derived(weekStartsOn === 1 ? ["一", "二", "三", "四", "五", "六", "日"] : ["日", "一", "二", "三", "四", "五", "六"]);
+  const calendarDays = $derived(monthGrid());
+  const today = formatDate(new Date());
+  const tabDate = $derived((!keyboardDate || !calendarDays.some((day) => (day.current || showAdjacentDays) && day.date === keyboardDate))
+    ? calendarDays.find((day) => day.current && day.date === selectedDate)?.date ?? calendarDays.find((day) => day.current)?.date
+    : keyboardDate);
+  const eventsByDate = $derived.by(() => {
+    const grouped = new Map<string, GlobalCalendarEvent[]>();
+    for (const event of events) {
+      const dayEvents = grouped.get(event.date);
+      if (dayEvents) dayEvents.push(event);
+      else grouped.set(event.date, [event]);
+    }
+    return grouped;
+  });
+
+  $effect(() => {
+    month;
+    year;
+    selectedDate;
+    keyboardDate = "";
+  });
+
+  function moveDay(event: KeyboardEvent, index: number): void {
+    const rowStart = Math.floor(index / 7) * 7;
+    const moves: Record<string, number> = { ArrowLeft: index - 1, ArrowRight: index + 1, ArrowUp: index - 7, ArrowDown: index + 7, Home: rowStart, End: rowStart + 6 };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    const first = showAdjacentDays ? 0 : calendarDays.findIndex((day) => day.current);
+    const last = showAdjacentDays ? calendarDays.length - 1 : first + new Date(year, month + 1, 0).getDate() - 1;
+    const next = calendarDays[Math.max(first, Math.min(last, moves[event.key]))];
+    keyboardDate = next.date;
+    calendarGrid?.querySelector<HTMLButtonElement>(`[data-date="${next.date}"]`)?.focus();
+  }
 
   $effect(() => {
     year;
@@ -100,9 +135,6 @@
     const top = compact ? 20 : 28;
     const cellWidth = (width - left * 2) / 7;
     const cellHeight = (height - top - 4) / 6;
-    const labels = weekStartsOn === 1
-      ? ["一", "二", "三", "四", "五", "六", "日"]
-      : ["日", "一", "二", "三", "四", "五", "六"];
     const today = formatDate(new Date());
 
     chart.resize();
@@ -123,7 +155,7 @@
           return `${date}\n${dayEvents.slice(0, 6).map((event) => event.title).join("\n")}`;
         },
       },
-      graphic: labels.map((label, index) => ({
+      graphic: weekdays.map((label, index) => ({
         type: "text",
         left: left + cellWidth * (index + 0.5),
         top: 2,
@@ -202,27 +234,47 @@
     if (date && (current || showAdjacentDays)) onSelectDate?.(date);
   }
 
-  onMount(() => {
-    chart = echarts.init(container);
+  function mountCanvas(element: HTMLDivElement) {
+    container = element;
+    chart = echarts.init(element);
     chart.on("click", handleClick);
-    resizeObserver = new ResizeObserver(scheduleDraw);
-    resizeObserver.observe(container);
-    themeObserver = new MutationObserver(scheduleDraw);
+    const resizeObserver = new ResizeObserver(scheduleDraw);
+    resizeObserver.observe(element);
+    const themeObserver = new MutationObserver(scheduleDraw);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
     scheduleDraw();
-  });
-
-  onDestroy(() => {
-    if (drawFrame != null) cancelAnimationFrame(drawFrame);
-    resizeObserver?.disconnect();
-    themeObserver?.disconnect();
-    chart?.off("click", handleClick);
-    chart?.dispose();
-    chart = null;
-  });
+    return { destroy() {
+      if (drawFrame != null) cancelAnimationFrame(drawFrame);
+      resizeObserver.disconnect();
+      themeObserver.disconnect();
+      chart?.off("click", handleClick);
+      chart?.dispose();
+      chart = null;
+    } };
+  }
 </script>
 
-<div class="calendar-chart" bind:this={container} aria-label={`${year} 年 ${month + 1} 月日历`}></div>
+{#if classicDesktop}
+  <div class="classic-month-grid" bind:this={calendarGrid} role="group" aria-label={`${year} 年 ${month + 1} 月日历`}>
+    {#each weekdays as weekday (weekday)}<span class="calendar-weekday" aria-hidden="true">{weekday}</span>{/each}
+    {#each calendarDays as day, index (day.date)}
+      {#if day.current || showAdjacentDays}
+        {@const dayEvents = eventsByDate.get(day.date) ?? []}
+        <button type="button" class="calendar-day" class:outside={!day.current}
+          class:weekend={['六', '日'].includes(weekdays[index % 7])} class:selected={day.date === selectedDate}
+          data-date={day.date} tabindex={day.date === tabDate ? 0 : -1} aria-current={day.date === today ? "date" : undefined}
+          aria-label={dayEvents.length ? `${day.date}，${dayEvents.length} 项日程` : day.date}
+          title={dayEvents.length ? [day.date, ...dayEvents.slice(0, 6).map((item) => item.title)].join("\n") : day.date}
+          onkeydown={(event) => moveDay(event, index)} onclick={() => { keyboardDate = day.date; onSelectDate?.(day.date); }}>
+          <span>{Number(day.date.slice(-2))}</span>
+          {#if dayEvents.length}<span class="day-event" aria-hidden="true">{showEventCount && !compact ? dayEvents.length : ""}</span>{/if}
+        </button>
+      {:else}<span aria-hidden="true"></span>{/if}
+    {/each}
+  </div>
+{:else}
+  <div class="calendar-chart" use:mountCanvas aria-label={`${year} 年 ${month + 1} 月日历`}></div>
+{/if}
 
 <style>
   .calendar-chart { width: 100%; height: 100%; min-height: 170px; }

@@ -58,12 +58,14 @@
 	{#if dial1ShowMarkers}
 		<!-- numbers -->
 		{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as num}
+			{@const radians = (num * Math.PI) / 6}
 			<text
 				class="number"
-				y="-33"
-				transform="rotate({num * 30})"
+				transform="rotate({num * 30}) translate(0 -33)"
 				text-anchor="middle"
 				style="font-size: 8px;"
+				style:--hp-dial-tick-x={`${Math.sin(radians) * 34}px`}
+				style:--hp-dial-tick-y={`${-Math.cos(radians) * 34}px`}
 			>
 				{num}
 			</text>

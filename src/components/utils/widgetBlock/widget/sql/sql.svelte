@@ -227,7 +227,7 @@
                     <tr>
                         {#if filteredData[0]}
                             {#each getSortedColumns(filteredData[0]) as key}
-                                <th>{key}</th>
+                                <th scope="col" title={isMobilePlacement ? undefined : key}>{key}</th>
                             {/each}
                         {/if}
                     </tr>
@@ -242,12 +242,15 @@
                                             {row[key] || "-"}
                                         </button>
                                     </td>
+                                {:else if key === "文档路径"}
+                                    <td class="clickable-path">
+                                        <button type="button" class="desktop-path-button" title={String(row[key] ?? "-")} onclick={() => openDocument(row["内容块ID"])}>
+                                            {row[key] ?? "-"}
+                                        </button>
+                                    </td>
                                 {:else}
-                                    <td
-                                        class={key === "文档路径" ? "clickable-path" : ""}
-                                        onclick={key === "文档路径" ? () => openDocument(row["内容块ID"]) : null}
-                                    >
-                                        {row[key] || "-"}
+                                    <td class:sql-number={!isMobilePlacement && typeof row[key] === "number"} title={isMobilePlacement ? undefined : String(row[key] ?? "-")}>
+                                        {isMobilePlacement ? row[key] || "-" : row[key] ?? "-"}
                                     </td>
                                 {/if}
                             {/each}
@@ -340,6 +343,19 @@
                         color: var(--b3-list-hover);
                         cursor: pointer;
                     }
+                }
+
+                .desktop-path-button {
+                    display: block;
+                    width: 100%;
+                    padding: 0;
+                    border: 0;
+                    background: none;
+                    color: inherit;
+                    font: inherit;
+                    text-align: start;
+                    text-decoration: underline;
+                    cursor: pointer;
                 }
             }
 

@@ -6,6 +6,9 @@ export interface VisualChartTheme {
     muted: string;
     border: string;
     surface: string;
+    grid?: string;
+    tooltipBorder?: string;
+    numericFont?: string;
 }
 
 function numeric(value: unknown): number {
@@ -67,6 +70,14 @@ export function buildVisualChartOption(dataset: VisualChartDataset, config: Visu
     const titleSpace = appearance.title || appearance.subtitle ? 46 : 12;
     const sideLegend = appearance.showLegend && ["left", "right"].includes(appearance.legendPosition);
     const zoomSpace = interaction.dataZoom ? 42 : 12;
+    const tooltipSurface = theme.tooltipBorder ? {
+        backgroundColor: theme.surface,
+        borderColor: theme.tooltipBorder,
+        borderWidth: 1,
+        padding: [6, 9],
+        textStyle: { color: theme.text, fontSize: 12 },
+        extraCssText: "font-variant-numeric: tabular-nums; border-radius: 6px;",
+    } : {};
     const base: any = {
         backgroundColor: appearance.background === "transparent" ? "transparent" : appearance.background,
         color,
@@ -74,7 +85,7 @@ export function buildVisualChartOption(dataset: VisualChartDataset, config: Visu
         animationDuration: interaction.animationDuration,
         animationDurationUpdate: Math.min(1000, interaction.animationDuration),
         animationEasing: "cubicOut",
-        textStyle: { color: textColor, fontSize: appearance.fontSize },
+        textStyle: { color: textColor, fontSize: appearance.fontSize, ...(theme.numericFont ? { fontFamily: theme.numericFont } : {}) },
         title: appearance.title || appearance.subtitle ? {
             text: appearance.title,
             subtext: appearance.subtitle,
@@ -83,7 +94,7 @@ export function buildVisualChartOption(dataset: VisualChartDataset, config: Visu
             textStyle: { color: textColor, fontSize: appearance.fontSize + 3, fontWeight: 650 },
             subtextStyle: { color: theme.muted, fontSize: Math.max(9, appearance.fontSize - 1) },
         } : undefined,
-        tooltip: interaction.tooltip ? { trigger: ["pie", "donut", "funnel", "treemap", "sunburst", "wordCloud", "gauge"].includes(chartType) ? "item" : "axis", confine: true } : undefined,
+        tooltip: interaction.tooltip ? { ...tooltipSurface, trigger: ["pie", "donut", "funnel", "treemap", "sunburst", "wordCloud", "gauge"].includes(chartType) ? "item" : "axis", confine: true } : undefined,
         legend: appearance.showLegend ? { ...legendPosition(appearance.legendPosition), textStyle: { color: theme.muted, fontSize: appearance.fontSize - 1 }, type: "scroll" } : undefined,
         toolbox: interaction.toolbox ? { right: 8, top: 6, feature: { dataView: { readOnly: true }, restore: {}, saveAsImage: {} } } : undefined,
     };
@@ -105,7 +116,7 @@ export function buildVisualChartOption(dataset: VisualChartDataset, config: Visu
             };
         });
         base.legend = undefined;
-        base.tooltip = interaction.tooltip ? { trigger: "item", confine: true, valueFormatter: (value: number) => `${readableNumber(value)}%` } : undefined;
+        base.tooltip = interaction.tooltip ? { ...tooltipSurface, trigger: "item", confine: true, valueFormatter: (value: number) => `${readableNumber(value)}%` } : undefined;
         base.grid = { top: titleSpace + 8, bottom: 10, left: 12, right: detail.progressLabelPosition === "right" ? 76 : 18, containLabel: true };
         base.xAxis = { type: "value", min: 0, max: 100, show: false };
         base.yAxis = { type: "category", inverse: true, data: progressRows.map((item) => item.name), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: textColor, width: 130, overflow: "truncate" } };
@@ -167,7 +178,11 @@ export function buildVisualChartOption(dataset: VisualChartDataset, config: Visu
         right: sideLegend && appearance.legendPosition === "right" ? 100 : 20,
         containLabel: true,
     };
-    const axisStyle = { axisLine: { lineStyle: { color: theme.border } }, axisLabel: { color: theme.muted }, splitLine: { lineStyle: { color: theme.border, opacity: 0.55 } } };
+    const axisStyle = {
+        axisLine: { lineStyle: { color: theme.border } },
+        axisLabel: { color: theme.muted, ...(theme.numericFont ? { fontFamily: theme.numericFont } : {}) },
+        splitLine: { lineStyle: { color: theme.grid ?? theme.border, opacity: theme.grid ? 1 : 0.55, width: 1 } },
+    };
 
     if (chartType === "radar") {
         const maxByField = valueFields.map((field) => Math.max(1, ...dataset.rows.map((row) => numeric(row[field]))));
