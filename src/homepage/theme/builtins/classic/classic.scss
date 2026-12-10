@@ -281,7 +281,7 @@
         color: var(--b3-theme-on-primary, #fff);
     }
 
-    .hp-sections .hp-section--active:focus-visible {
+    .hp-sections .hp-section.hp-section--active:focus-visible {
         outline-color: var(--b3-theme-on-primary, #fff);
     }
 
