@@ -6,6 +6,8 @@
     import { svelteDialog } from "@/libs/dialog";
     import { canUseElectronLocalFileSystem, isMobileRuntime } from "@/components/tools/runtimeEnv";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import MusicPlayerMini from "./MusicPlayerMini.svelte";
     import MusicPlayerDetailDialog from "./MusicPlayerDetailDialog.svelte";
     import MusicPlayerMobilePage from "./MusicPlayerMobilePage.svelte";
@@ -182,6 +184,9 @@
     let errorMessage = $state("");
     let scanTruncated = $state(false);
     let cloudRetrying = $state(false);
+    let classicDesktop = $state(false);
+    let classicStarting = $state(true);
+    let retryingPlayback = $state(false);
     let cloudConnected = $state(false);
 
     const hasMusicFiles = $derived(musicFiles.length > 0);
@@ -851,6 +856,8 @@
             advancedRuntimeInitialized = false;
             errorMessage = error instanceof Error ? error.message : "音乐播放器初始化失败，请稍后重试";
             console.error("[MusicPlayer] 高级功能初始化失败", error);
+        } finally {
+            classicStarting = false;
         }
     }
 
@@ -1838,7 +1845,7 @@
             cloudConnected = false;
             runtimeUnsupported = true;
             unavailableTitle = "NAS 音乐服务不可用";
-            const permissionFailure = mobileRuntime && error instanceof SubsonicError && error.category === "network_error"
+            const permissionFailure = (mobileRuntime || classicDesktop) && error instanceof SubsonicError && error.category === "network_error"
                 ? [cloudEndpointState?.local, cloudEndpointState?.remote].find((health) => health?.permissionFailure)
                 : undefined;
             runtimeMessage = permissionFailure?.safeError
@@ -2089,6 +2096,7 @@
                         vmStore,
                         actions,
                         onClose: () => dialog.close(),
+                        classicDesktop,
                     },
                 });
             },
@@ -2098,9 +2106,32 @@
         });
         queueDialogRef = dialog;
     }
+
+    async function retryClassicMusic(): Promise<void> {
+        if (retryingPlayback || cloudRetrying) return;
+        retryingPlayback = true;
+        try {
+            if (!advancedRuntimeInitialized) {
+                errorMessage = "";
+                await initializeAdvancedRuntime();
+            } else if (runtimeUnsupported && sourceMode === "subsonic") {
+                await retryCloudConnection();
+            } else if (runtimeUnsupported) {
+                await loadMusicFiles();
+                if (hasMusicFiles) {
+                    runtimeUnsupported = false;
+                    currentTrackIndex = normalizeTrackIndex(currentTrackIndex, musicFiles.length);
+                }
+            } else if (hasMusicFiles) {
+                await ensureTrackLoaded(currentTrackIndex, true);
+            }
+        } finally {
+            retryingPlayback = false;
+        }
+    }
 </script>
 
-<div class="content-display">
+<div class="content-display" use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if delegatedMobileSurface && advancedEnabled}
         <button type="button" class="mobile-runtime-launcher" onclick={() => void openPersistentMobileDetail()}>
             <span class="mobile-runtime-launcher__icon"><MusicPlayerIcon name="headphones" size={34} /></span>
@@ -2111,7 +2142,21 @@
         </button>
         {#if errorMessage}<p class="mobile-runtime-launcher__error">{errorMessage}</p>{/if}
     {:else if advancedEnabled}
-        {#if runtimeUnsupported}
+        {#if classicDesktop && classicStarting}
+            <WidgetFeedback title="正在读取音乐…" loading />
+        {:else if classicDesktop && (runtimeUnsupported || errorMessage || !hasMusicFiles)}
+            <div class="classic-music-state">
+                <WidgetFeedback title={errorMessage ? "音乐加载失败" : unavailableTitle || "暂无曲目"}
+                    detail={errorMessage || (sourceMode === "local" && !canUseElectronLocalFileSystem()
+                        ? "请在思源桌面客户端打开本地文件夹，或在组件设置中选择 NAS 音乐" : runtimeMessage)}
+                    failed={!!errorMessage || unavailableTitle === "NAS 音乐服务不可用"}
+                    loading={retryingPlayback || cloudRetrying}
+                    onAction={errorMessage || sourceMode === "subsonic" || (musicFolderPath && canUseElectronLocalFileSystem()) ? retryClassicMusic : undefined} />
+                {#if hasMusicFiles || cloudConnected}
+                    <button type="button" class="classic-refresh" onclick={() => openDetailDialog()}>打开音乐库</button>
+                {/if}
+            </div>
+        {:else if runtimeUnsupported}
             <div class="runtime-unsupported">
                 <h2>{unavailableTitle}</h2>
                 <h3>{runtimeMessage}</h3>
@@ -2130,7 +2175,7 @@
                 {/if}
             </div>
         {:else}
-            <MusicPlayerMini {vm} {actions} onOpenDetail={openDetailDialog} />
+            <MusicPlayerMini {vm} {actions} onOpenDetail={openDetailDialog} {classicDesktop} />
         {/if}
     {:else}
         <div class="content-not-advanced">

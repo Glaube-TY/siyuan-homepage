@@ -3,6 +3,9 @@
     import { showMessage } from "siyuan";
     import { acquireCYBMOKDataRuntime, flushPendingCYBMOKKnocks, getCYBMOKStoreStatus, recordCYBMOKKnock } from "./cybmokData";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    import Volume2 from "@lucide/svelte/icons/volume-2";
+    import VolumeX from "@lucide/svelte/icons/volume-x";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
 
     interface Props {
         contentTypeJson?: string;
@@ -22,6 +25,9 @@
     let knockSoundPath: string = "";
     let showMeritText: boolean = $state(false);
     let meritTextY: number = $state(25);
+    let classicDesktop = $state(false);
+    let sessionKnocks = $state(0);
+    let muted = $state(false);
 
     let floatAnimationInterval: ReturnType<typeof setInterval> | null = null;
     let knockResetTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -60,6 +66,13 @@
     });
 
     async function handleKnock() {
+        if (classicDesktop) {
+            if (!muted) playKnockSound();
+            sessionKnocks += 1;
+            recordKnock();
+            markKnock();
+            return;
+        }
         // 播放音效
         playKnockSound();
 
@@ -84,7 +97,10 @@
 
         // 记录敲击次数 - 立即执行，不等待
         recordKnock();
+        markKnock();
+    }
 
+    function markKnock(): void {
         // 清理上一次的敲击复位 timeout
         if (knockResetTimeout) {
             clearTimeout(knockResetTimeout);
@@ -231,8 +247,19 @@
     </svg>
 {/snippet}
 
+<div style:display="contents" use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
 {#if advancedEnabled}
-    {#if mobile}
+    {#if classicDesktop}
+        <section class="classic-wood" aria-label="赛博木鱼">
+            <header><h3>赛博木鱼</h3><button type="button" class="wood-sound" aria-label="静音" aria-pressed={muted} title={muted ? "开启音效" : "关闭音效"} onclick={() => { muted = !muted; }}>
+                {#if muted}<VolumeX size={16} />{:else}<Volume2 size={16} />{/if}
+            </button></header>
+            <button type="button" class="wood-knock" class:knocking={isKnocking} aria-label="敲击木鱼" onclick={handleKnock}>
+                <span class="wood-shape" aria-hidden="true" style:--hp-wood-image={`url("${MOKImgPath}")`}></span>
+            </button>
+            <div class="wood-count"><output aria-label="本次功德">{sessionKnocks}</output><span>本次功德</span></div>
+        </section>
+    {:else if mobile}
         <button type="button" class="mobile-knock" aria-label="敲击木鱼" onclick={handleKnock}>
             {@render woodVisual()}
         </button>
@@ -254,6 +281,7 @@
         />
     </div>
 {/if}
+</div>
 
 <style lang="scss">
     .mobile-knock {

@@ -1,8 +1,12 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { getImage } from "@/components/tools/getImage";
-    import { forwardProxy } from "@/api";
+    import { forwardProxy, forwardProxyChecked } from "@/api";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+    import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { assertWidgetHttpStatus, DESKTOP_WIDGET_TIMEOUT, describeDesktopWidgetFailure, splitHistoryHeadline } from "@/utils/desktopWidgetRequest";
 
     interface Props {
         plugin: any;
@@ -23,9 +27,10 @@
 
     const parsedContent = $derived(parseContentTypeJson(contentTypeJson));
     const historyDaysType = $derived(parsedContent.data?.historyDaysType || "list");
-    const imageMode = $derived(historyDaysType === "img" || (mobile && historyDaysType === "card"));
+    let classicDesktop = $state(false);
+    const imageMode = $derived(historyDaysType === "img" || ((mobile || classicDesktop) && historyDaysType === "card"));
 
-    type LoadState = "loading" | "ready" | "failed";
+    type LoadState = "loading" | "ready" | "failed" | "empty";
 
     let historyDaysList: any[] = $state([]);
     let historyDaysImage: string = $state("");
@@ -36,20 +41,31 @@
 
     let advancedEnabled = $state(false);
 
-    onMount(async () => {
+    onMount(() => {
         advancedEnabled = plugin.ADVANCED;
-        await loadContent();
+        void loadContent();
+        return () => { requestVersion += 1; };
+    });
+
+    $effect(() => {
+        if (!classicDesktop || !historyDaysImage || loadState !== "loading") return;
+        const deadline = setTimeout(() => {
+            loadError = "历史图片请求超时";
+            loadState = "failed";
+        }, DESKTOP_WIDGET_TIMEOUT);
+        return () => clearTimeout(deadline);
     });
 
     async function loadContent(): Promise<void> {
         if (imageMode) {
             await getHistoryDaysImage();
-        } else if (mobile || historyDaysType === "list") {
+        } else if (mobile || classicDesktop || historyDaysType === "list") {
             await getHistoryDaysList();
         }
     }
 
     function describeFailure(error: unknown): string {
+        if (classicDesktop) return describeDesktopWidgetFailure(error);
         return error instanceof Error && !/Unexpected token|not valid JSON/i.test(error.message)
             ? error.message
             : "接口返回数据异常";
@@ -61,7 +77,7 @@
         loadError = "";
         historyDaysList = [];
         try {
-            const repo = await forwardProxy(
+            const repo = await (classicDesktop ? forwardProxyChecked : forwardProxy)(
                 "https://v2.xxapi.cn/api/history",
                 "GET",
                 {},
@@ -75,6 +91,7 @@
                 "application/json"
             );
             if (version !== requestVersion) return;
+            if (classicDesktop) assertWidgetHttpStatus(repo.status);
 
             let responseBody: any;
             try {
@@ -84,8 +101,8 @@
             }
 
             if (responseBody?.code === 200 && Array.isArray(responseBody.data)) {
-                historyDaysList = responseBody.data;
-                loadState = "ready";
+                historyDaysList = classicDesktop ? responseBody.data.filter((event) => typeof event === "string" && event.trim()) : responseBody.data;
+                loadState = classicDesktop && historyDaysList.length === 0 ? "empty" : "ready";
                 return;
             }
             throw new Error(responseBody?.msg || "接口没有返回历史数据");
@@ -104,7 +121,7 @@
         historyDaysImage = "";
         try {
             const separator = retryToken > 0 ? `&hp_retry=${retryToken}` : "";
-            const repo = await forwardProxy(
+            const repo = await (classicDesktop ? forwardProxyChecked : forwardProxy)(
                 `https://v2.xxapi.cn/api/historypic?return-302${separator}`,
                 "GET",
                 {},
@@ -118,6 +135,7 @@
                 "application/json"
             );
             if (version !== requestVersion) return;
+            if (classicDesktop) assertWidgetHttpStatus(repo.status);
 
             let responseBody: any;
             try {
@@ -131,7 +149,11 @@
                     ? await getImage(responseBody.data)
                     : responseBody.data;
                 if (version !== requestVersion) return;
-                loadState = "ready";
+                if (!classicDesktop) loadState = "ready";
+                return;
+            }
+            if (classicDesktop && responseBody?.code === 200) {
+                loadState = "empty";
                 return;
             }
             throw new Error(responseBody?.msg || "接口没有返回历史图片");
@@ -155,10 +177,36 @@
     }
 </script>
 
-<div class="content-display" class:mobile>
+<div class="content-display" class:mobile use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if advancedEnabled}
         <div class="historyDays-content">
-            {#if mobile && loadState === "failed"}
+            {#if classicDesktop}
+                <header class="classic-life-header">
+                    <WidgetSemanticTitle widgetType="historyDays" configuredTitle="历史上的今天" semanticLabel="历史上的今天" fallbackIcon="history" />
+                    <button type="button" class="classic-refresh" disabled={loadState === "loading"} onclick={retry}>刷新</button>
+                </header>
+                <div class="classic-news-body">
+                    {#if imageMode && historyDaysImage && (loadState === "ready" || loadState === "loading")}
+                        <img class="classic-bulletin" class:bulletin-pending={loadState === "loading"} src={historyDaysImage} alt="历史上的今天"
+                            onload={() => { loadState = "ready"; }} onerror={handleImageError} />
+                    {/if}
+                    {#if loadState !== "ready"}
+                        <WidgetFeedback title={loadState === "loading" ? "正在读取历史事件…" : loadState === "empty" ? "暂无历史事件" : "历史数据加载失败"}
+                            detail={loadError} failed={loadState === "failed"} loading={loadState === "loading"}
+                            onAction={loadState === "loading" ? undefined : retry} />
+                    {:else if !imageMode}
+                        <ul class="classic-headlines classic-history" aria-label="历史事件">
+                            {#each historyDaysList as event}
+                                {@const item = splitHistoryHeadline(String(event))}
+                                <li title={String(event)}>
+                                    {#if item.year}<small>{item.year}</small>{/if}
+                                    <strong>{item.headline}</strong>
+                                </li>
+                            {/each}
+                        </ul>
+                    {/if}
+                </div>
+            {:else if mobile && loadState === "failed"}
                 <div class="history-state" role="alert">
                     <strong>历史数据加载失败</strong>
                     <small>{loadError || "网络请求失败"}</small>

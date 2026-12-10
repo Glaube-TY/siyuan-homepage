@@ -9,12 +9,14 @@
         vmStore: MusicPlayerVmStore;
         actions: MusicPlayerActions;
         onClose: () => void;
+        classicDesktop?: boolean;
     }
 
     let {
         vmStore,
         actions,
         onClose,
+        classicDesktop = false,
     }: Props = $props();
 
     const vm = $derived($vmStore);
@@ -70,7 +72,7 @@
     }
 </script>
 
-<div class="queue-dialog">
+<div class="queue-dialog" class:classic-desktop={classicDesktop}>
     <div class="queue-inner">
         {#if queueEntries.length === 0}
             <div class="queue-empty">
@@ -283,5 +285,22 @@
 
         .queue-item:hover .queue-remove-btn,
         .queue-item.is-current .queue-remove-btn { opacity: 1; }
+    }
+
+    .queue-dialog.classic-desktop {
+        --mp-detail-muted: color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 78%, var(--b3-theme-surface, Canvas));
+        color: var(--b3-theme-on-background, CanvasText);
+        font-variant-numeric: tabular-nums;
+        font-kerning: none;
+
+        .queue-item.is-current { background: color-mix(in srgb, currentColor 8%, transparent); }
+        .queue-track-btn, .queue-item { border-radius: 6px; transition: background-color 140ms ease-out; }
+        .queue-track-btn:hover:not(:disabled) { background: color-mix(in srgb, currentColor 6%, transparent); }
+        .queue-item:focus-within .queue-remove-btn { opacity: 1; }
+        button:focus-visible { outline: 2px solid var(--b3-theme-on-background, CanvasText); outline-offset: -2px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            :is(.queue-item, button) { transition: none; }
+        }
     }
 </style>

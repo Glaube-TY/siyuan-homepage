@@ -2,11 +2,15 @@
     import { showMessage } from "siyuan";
     import { onMount } from "svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+    import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { describeDesktopWidgetFailure, fetchDesktopWidget } from "@/utils/desktopWidgetRequest";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import ClassicConstellation from "./_classic.svelte";
     import ElegantConstellation from "./_elegant.svelte";
     import {
         getConstellationApiValue,
+        CONSTELLATION_OPTIONS,
         getConstellationDisplayName,
         normalizeConstellationStyle,
         normalizeConstellationValue,
@@ -19,7 +23,7 @@
         placement?: string;
     }
 
-    type LoadState = "idle" | "loading" | "ready" | "error";
+    type LoadState = "idle" | "loading" | "ready" | "error" | "empty";
 
     let { plugin, contentTypeJson = "{}", placement = "homepage" }: Props = $props();
     const mobile = $derived(placement === "mobile");
@@ -47,6 +51,9 @@
     let loadError = $state("");
     let requestGeneration = 0;
     let destroyed = false;
+    let classicDesktop = $state(false);
+    let desktopChoice = $state<ConstellationValue>();
+    const activeConstellation = $derived(classicDesktop ? desktopChoice ?? selectedConstellation : selectedConstellation);
 
     async function loadConstellationInfo(value: ConstellationValue): Promise<void> {
         const generation = ++requestGeneration;
@@ -55,14 +62,19 @@
         constellationData = null;
 
         try {
-            const response = await fetch(
+            const response = await (classicDesktop ? fetchDesktopWidget : fetch)(
                 `https://v2.xxapi.cn/api/horoscope?type=${encodeURIComponent(getConstellationApiValue(value))}&time=today`,
             );
             if (!response.ok) throw new Error(`接口返回 ${response.status}`);
 
             const payload = await response.json();
+            if (destroyed || generation !== requestGeneration) return;
             if (payload?.code != 200) {
                 throw new Error(payload?.msg || "接口返回异常");
+            }
+            if (classicDesktop && (!payload.data || (typeof payload.data === "object" && Object.keys(payload.data).length === 0))) {
+                loadState = "empty";
+                return;
             }
             if (!payload.data || typeof payload.data !== "object") {
                 throw new Error("接口返回数据为空");
@@ -73,9 +85,10 @@
             loadState = "ready";
         } catch (error) {
             if (destroyed || generation !== requestGeneration) return;
-            loadError = error instanceof Error ? error.message : "运势接口暂不可用";
+            loadError = classicDesktop ? describeDesktopWidgetFailure(error)
+                : error instanceof Error ? error.message : "运势接口暂不可用";
             loadState = "error";
-            showMessage(
+            if (!classicDesktop) showMessage(
                 `获取 ${getConstellationDisplayName(value)} 运势错误：${loadError}`,
                 5000,
                 "error",
@@ -91,7 +104,7 @@
             return;
         }
 
-        const value = selectedConstellation;
+        const value = activeConstellation;
         void loadConstellationInfo(value);
     });
 
@@ -104,13 +117,23 @@
     });
 
     function retry(): void {
-        if (advancedEnabled) void loadConstellationInfo(selectedConstellation);
+        if (advancedEnabled) void loadConstellationInfo(activeConstellation);
     }
 </script>
 
-<div class="content-display" class:mobile data-widget-part="root">
+<div class="content-display" class:mobile data-widget-part="root" use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if advancedEnabled}
-        {#if constellationStyle === "classic"}
+        {#if classicDesktop}
+            <header class="classic-life-header">
+                <WidgetSemanticTitle widgetType="constellation" configuredTitle="星座运势" semanticLabel="星座运势" fallbackIcon="iconGraph" />
+                <select class="classic-source-select" aria-label="选择星座" value={activeConstellation}
+                    onchange={(event) => { desktopChoice = normalizeConstellationValue(event.currentTarget.value); }}>
+                    {#each CONSTELLATION_OPTIONS as option (option.value)}
+                        <option value={option.value}>{option.label}座</option>
+                    {/each}
+                </select>
+            </header>
+        {:else if constellationStyle === "classic"}
             <WidgetSemanticTitle
                 widgetType="constellation"
                 configuredTitle={constellationData?.title || getConstellationDisplayName(selectedConstellation)}
@@ -123,14 +146,18 @@
         {#if loadState === "ready" && constellationData}
             <div class="constellation-body" data-widget-part="body">
                 {#if constellationStyle === "classic"}
-                    <ClassicConstellation data={constellationData} {mobile} />
+                    <ClassicConstellation data={constellationData} {mobile} {classicDesktop} />
                 {:else}
                     <ElegantConstellation
                         data={constellationData}
-                        selectedConstellation={selectedConstellation}
+                        selectedConstellation={activeConstellation}
                     />
                 {/if}
             </div>
+        {:else if classicDesktop}
+            <WidgetFeedback title={loadState === "error" ? "运势信息暂不可用" : loadState === "empty" ? "暂无运势数据" : "正在读取运势…"}
+                detail={loadError} failed={loadState === "error"} loading={loadState === "loading" || loadState === "idle"}
+                onAction={loadState === "error" || loadState === "empty" ? retry : undefined} />
         {:else if loadState === "error"}
             <div class="constellation-state constellation-state-error" data-widget-part="body" role="alert">
                 {#if !mobile}<span class="state-mark">!</span>{/if}

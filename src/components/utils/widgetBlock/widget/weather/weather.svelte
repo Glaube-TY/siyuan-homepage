@@ -9,6 +9,9 @@
     import CloudSun from "@lucide/svelte/icons/cloud-sun";
     import Wind from "@lucide/svelte/icons/wind";
     import Droplets from "@lucide/svelte/icons/droplets";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
+    import { describeDesktopWidgetFailure, fetchDesktopWidget } from "@/utils/desktopWidgetRequest";
 
     interface Props {
         plugin: any;
@@ -41,7 +44,9 @@
     let humidity: string = $state("加载中...");
     let reportTime: string = $state("加载中...");
     let destroyed = false;
-    let weatherStatus = $state<"loading" | "ready" | "failed">("loading");
+    let weatherStatus = $state<"loading" | "ready" | "failed" | "empty">("loading");
+    let classicDesktop = $state(false);
+    let weatherFailure = $state("");
     let requestPending = false;
 
     function buildWeatherParams(cityName: string, cityCode: string): Record<string, string> {
@@ -57,8 +62,13 @@
     }
 
     async function loadWeather() {
-        const client = new UapiClient("https://uapis.cn");
         const payload = buildWeatherParams(cityName, cityCode);
+        if (classicDesktop) {
+            const query = new URLSearchParams(payload);
+            const response = await fetchDesktopWidget("https://uapis.cn/api/v1/misc/weather?" + query);
+            return response.json();
+        }
+        const client = new UapiClient("https://uapis.cn");
         // @ts-expect-error - SDK 通过 (this as any) 动态挂载 misc，类型声明中不存在
         const response = await client.misc.getMiscWeather(payload);
         return response;
@@ -68,9 +78,14 @@
         if (requestPending) return;
         requestPending = true;
         weatherStatus = "loading";
+        weatherFailure = "";
         try {
             const result = await loadWeather();
             if (destroyed) return;
+            if (classicDesktop && (result?.temperature == null || result.temperature === "")) {
+                weatherStatus = "empty";
+                return;
+            }
             if (!result) {
                 weatherStatus = "failed";
                 return;
@@ -83,8 +98,9 @@
             humidity = result.humidity !== undefined ? `${result.humidity}` : "未知";
             reportTime = result.report_time ? `${result.report_time}` : "";
             weatherStatus = "ready";
-        } catch {
+        } catch (error) {
             if (destroyed) return;
+            if (classicDesktop) weatherFailure = describeDesktopWidgetFailure(error);
             if (!mobile) city = temperature = weather = wind_direction = wind_power = humidity = "加载失败";
             weatherStatus = "failed";
         } finally {
@@ -98,14 +114,31 @@
     });
 </script>
 
-<div class="content-display" class:mobile>
-    {#if mobile && (weatherStyle === "default" || plugin.ADVANCED) && weatherStatus !== "ready"}
+<div class="content-display" class:mobile data-weather-style={weatherStyle} use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+    {#if classicDesktop && (weatherStyle === "default" || plugin.ADVANCED) && weatherStatus !== "ready"}
+        <WidgetFeedback title={weatherStatus === "loading" ? "正在读取天气…" : weatherStatus === "empty" ? "暂无天气数据" : "天气加载失败"}
+            detail={weatherFailure} failed={weatherStatus === "failed"} loading={weatherStatus === "loading"}
+            onAction={weatherStatus === "loading" ? undefined : refreshWeather} />
+    {:else if mobile && (weatherStyle === "default" || plugin.ADVANCED) && weatherStatus !== "ready"}
         <div class="mobile-weather-status">
             <span role="status">{weatherStatus === "failed" ? "天气加载失败" : "正在加载天气…"}</span>
             {#if weatherStatus === "failed"}
                 <button type="button" onclick={refreshWeather}>重试</button>
             {/if}
         </div>
+    {:else if classicDesktop && weatherStyle === "default"}
+        <section class="classic-weather" aria-label="今日天气">
+            <header><CloudSun size={15} aria-hidden="true" /><h3>今日天气</h3></header>
+            <div class="weather-reading">
+                <strong>{temperature}<small>°C</small></strong>
+                <div><b>{city}</b><span>{weather}</span></div>
+            </div>
+            <div class="weather-details">
+                <span><Wind size={13} aria-hidden="true" />{wind_direction} {wind_power === "未知" ? "—" : wind_power + " 级"}</span>
+                <span><Droplets size={13} aria-hidden="true" />{humidity === "未知" ? "—" : humidity + "%"}</span>
+            </div>
+            {#if reportTime}<small class="weather-report" title={reportTime}>更新于 {reportTime}</small>{/if}
+        </section>
     {:else if weatherStyle === "default"}
         <div
             class="weather-default-content"

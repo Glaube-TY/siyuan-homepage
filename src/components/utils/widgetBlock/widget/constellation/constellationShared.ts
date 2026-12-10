@@ -47,3 +47,11 @@ export function getConstellationApiValue(value: unknown): string {
 export function normalizeConstellationStyle(raw: unknown): ConstellationStyle {
     return typeof raw === "string" && raw.trim().toLowerCase() === "elegant" ? "elegant" : "classic";
 }
+
+export function parseConstellationPercentage(value: unknown): number | null {
+    if (typeof value !== "string") return null;
+    const match = value.trim().match(/^(\d+(?:\.\d+)?)\s*%$/);
+    if (!match) return null;
+    const score = Number(match[1]);
+    return Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : null;
+}

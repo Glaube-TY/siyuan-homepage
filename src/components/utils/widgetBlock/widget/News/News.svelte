@@ -1,7 +1,11 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { forwardProxy } from "@/api";
+    import { forwardProxy, forwardProxyChecked } from "@/api";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+    import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { assertWidgetHttpStatus, DESKTOP_WIDGET_TIMEOUT, describeDesktopWidgetFailure, getHeadlineLink } from "@/utils/desktopWidgetRequest";
 
     interface Props {
         plugin: any;
@@ -22,7 +26,7 @@
         "daily-news-bulletin-weather": { src: "https://www.apii.cn/api/60s-v5/", alt: "新闻天气" },
     };
 
-    type LoadState = "loading" | "ready" | "failed";
+    type LoadState = "loading" | "ready" | "failed" | "empty";
 
     const bulletin = $derived(BULLETIN_SOURCES[NewsType]);
     const isZhihu = $derived(NewsType === "daily-news-zhihu");
@@ -33,6 +37,8 @@
     let advancedEnabled = $state(false);
     let retryToken = $state(0);
     let requestVersion = 0;
+    let classicDesktop = $state(false);
+    const headlines = $derived(Array.isArray(newsList) ? newsList.filter((item) => typeof item?.title === "string" && item.title.trim()) : []);
 
     const bulletinUrl = $derived.by(() => {
         if (!bulletin) return "";
@@ -41,11 +47,23 @@
         return `${bulletin.src}${separator}hp_retry=${retryToken}`;
     });
 
-    onMount(async () => {
+    onMount(() => {
         advancedEnabled = plugin.ADVANCED;
         if (isZhihu) {
-            await getZhihuDailyNews();
+            void getZhihuDailyNews();
+        } else if (!bulletin) {
+            loadState = "empty";
         }
+        return () => { requestVersion += 1; };
+    });
+
+    $effect(() => {
+        if (!classicDesktop || !advancedEnabled || !bulletin || loadState !== "loading") return;
+        const deadline = setTimeout(() => {
+            loadError = "新闻图片请求超时";
+            loadState = "failed";
+        }, DESKTOP_WIDGET_TIMEOUT);
+        return () => clearTimeout(deadline);
     });
 
     async function getZhihuDailyNews(): Promise<void> {
@@ -54,7 +72,7 @@
         loadError = "";
         newsList = undefined;
         try {
-            const repo = await forwardProxy(
+            const repo = await (classicDesktop ? forwardProxyChecked : forwardProxy)(
                 "https://v.api.aa1.cn/api/zhihu-news/index.php?aa1=xiarou",
                 "GET",
                 {},
@@ -68,6 +86,7 @@
                 "application/json"
             );
             if (version !== requestVersion) return;
+            if (classicDesktop) assertWidgetHttpStatus(repo.status);
             let responseBody: any;
             try {
                 responseBody = typeof repo?.body === "string" ? JSON.parse(repo.body) : repo?.body;
@@ -75,15 +94,14 @@
                 throw new Error("接口返回数据异常");
             }
             const list = Array.isArray(responseBody?.news) ? responseBody.news : null;
-            if (!list || list.length === 0) throw new Error("接口未返回新闻列表");
+            if (!list || (!classicDesktop && list.length === 0)) throw new Error("接口未返回新闻列表");
             newsList = list;
-            loadState = "ready";
+            loadState = classicDesktop && list.length === 0 ? "empty" : "ready";
         } catch (error) {
             if (version !== requestVersion) return;
             console.error("获取知乎日报失败:", error);
-            loadError = error instanceof Error && !/Unexpected token|not valid JSON/i.test(error.message)
-                ? error.message
-                : "接口返回数据异常";
+            loadError = classicDesktop ? describeDesktopWidgetFailure(error)
+                : error instanceof Error && !/Unexpected token|not valid JSON/i.test(error.message) ? error.message : "接口返回数据异常";
             loadState = "failed";
         }
     }
@@ -95,6 +113,7 @@
 
     function retry(): void {
         if (loadState === "loading") return;
+        if (!bulletin && !isZhihu) return;
         loadState = "loading";
         loadError = "";
         retryToken += 1;
@@ -102,10 +121,39 @@
     }
 </script>
 
-<div class="content-display" class:mobile>
+<div class="content-display" class:mobile use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if advancedEnabled}
         <div class="News-content">
-            {#if mobile && loadState === "failed"}
+            {#if classicDesktop}
+                <header class="classic-life-header">
+                    <WidgetSemanticTitle widgetType="News" configuredTitle="新闻资讯" semanticLabel="新闻资讯" fallbackIcon="globe" />
+                    <button type="button" class="classic-refresh" disabled={loadState === "loading"} onclick={retry}>刷新</button>
+                </header>
+                <div class="classic-news-body">
+                    {#if bulletin && (loadState === "loading" || loadState === "ready")}
+                        {#key bulletinUrl}
+                            <img class="classic-bulletin" class:bulletin-pending={loadState === "loading"} src={bulletinUrl} alt={bulletin.alt}
+                                onload={() => { loadState = "ready"; }} onerror={handleImageError} />
+                        {/key}
+                    {/if}
+                    {#if loadState === "failed" || loadState === "empty" || loadState === "loading" || (isZhihu && !headlines.length)}
+                        <WidgetFeedback title={loadState === "failed" ? "新闻加载失败" : loadState === "loading" ? "正在读取新闻…" : "暂无新闻"}
+                            detail={loadError} failed={loadState === "failed"} loading={loadState === "loading"}
+                            onAction={loadState === "loading" ? undefined : retry} />
+                    {:else if isZhihu}
+                        <ul class="classic-headlines" aria-label="知乎日报">
+                            {#each headlines as news}
+                                <li>
+                                    <a href={getHeadlineLink(news.url) || undefined} target="_blank" rel="noopener noreferrer" title={news.title}>
+                                        <strong>{news.title}</strong>
+                                        <small>知乎日报{typeof news.time === "string" ? " · " + news.time : ""}</small>
+                                    </a>
+                                </li>
+                            {/each}
+                        </ul>
+                    {/if}
+                </div>
+            {:else if mobile && loadState === "failed"}
                 <div class="news-state news-state-error" role="alert">
                     <strong>新闻加载失败</strong>
                     <small>{loadError || "网络请求失败"}</small>

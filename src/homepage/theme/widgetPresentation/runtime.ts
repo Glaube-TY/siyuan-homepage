@@ -157,6 +157,15 @@ export function getWidgetPresentationContext(element: HTMLElement): WidgetPresen
     return widget ? PRESENTATION_CONTEXTS.get(widget) : undefined;
 }
 
+export function observeClassicDesktopWidget(element: HTMLElement, onChange: (classic: boolean) => void): { destroy: () => void } {
+    const widget = element.closest<HTMLElement>(".widget-block[data-widget-placement='homepage']");
+    if (!widget) return { destroy: () => undefined };
+    onChange(widget.closest<HTMLElement>(".homepage-container")?.dataset.hpTheme === CLASSIC_HOMEPAGE_THEME_ID);
+    return { destroy: subscribeWidgetPresentation(widget, ({ themeId, surface }) => {
+        onChange(surface === "desktop-homepage" && themeId === CLASSIC_HOMEPAGE_THEME_ID);
+    }) };
+}
+
 export function subscribeWidgetPresentation(
     element: HTMLElement,
     listener: PresentationListener,

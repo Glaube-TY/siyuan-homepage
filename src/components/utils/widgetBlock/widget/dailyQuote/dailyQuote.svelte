@@ -7,6 +7,9 @@
         subscribeHomepageEntitlement,
     } from "@/features/entitlement/homepage-entitlement";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { describeDesktopWidgetFailure, fetchDesktopWidget } from "@/utils/desktopWidgetRequest";
     import {
         generateDailyQuoteAi,
         type GenerateDailyQuoteAiResult,
@@ -42,6 +45,8 @@
     let dailyQuote = $state("");
     let quoteLoading = $state(false);
     let quoteError = $state("");
+    let quoteEmpty = $state(false);
+    let classicDesktop = $state(false);
     let quoteRequestVersion = 0;
     let quoteAbortController: AbortController | null = null;
     let unsubscribeEntitlement: (() => void) | null = null;
@@ -71,6 +76,15 @@
         void loadQuote(true);
     }
 
+    function showQuote(value: unknown, fallback: string): void {
+        if (classicDesktop && (typeof value !== "string" || !value.trim())) {
+            quoteEmpty = true;
+            dailyQuote = "";
+            return;
+        }
+        dailyQuote = (value || fallback) as string;
+    }
+
     async function loadQuote(forceRefresh = false): Promise<void> {
         quoteAbortController?.abort();
         const controller = new AbortController();
@@ -78,6 +92,7 @@
         const version = ++quoteRequestVersion;
         quoteLoading = true;
         quoteError = "";
+        quoteEmpty = false;
 
         try {
             if (dailyQuoteMode === "ai") {
@@ -102,14 +117,14 @@
             if (dailyQuoteMode === "remote") {
                 if (!advancedEnabled) return;
                 const fetchRemoteJson = async (url: string): Promise<any | null> => {
-                    const response = await fetch(url, { signal: controller.signal });
+                    const response = await (classicDesktop ? fetchDesktopWidget(url, controller.signal) : fetch(url, { signal: controller.signal }));
                     if (!isCurrentQuoteRequest(version, controller.signal)) return null;
                     const data = await response.json();
                     if (!isCurrentQuoteRequest(version, controller.signal)) return null;
                     return data;
                 };
                 const fetchRemoteText = async (url: string): Promise<string> => {
-                    const response = await fetch(url, { signal: controller.signal });
+                    const response = await (classicDesktop ? fetchDesktopWidget(url, controller.signal) : fetch(url, { signal: controller.signal }));
                     if (!isCurrentQuoteRequest(version, controller.signal)) return "";
                     const text = await response.text();
                     return isCurrentQuoteRequest(version, controller.signal) ? text : "";
@@ -120,43 +135,45 @@
                     apiUrl = "https://v.api.aa1.cn/api/api-wenan-qg/index.php?aa1=json";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    dailyQuote = responseData?.[0]?.qinggan || "情感语录获取失败";
+                    showQuote(responseData?.[0]?.qinggan, "情感语录获取失败");
                 } else if (dailyQuoteSource === "classic") {
                     apiUrl = "https://v.api.aa1.cn/api/yiyan/index.php";
                     const text = await fetchRemoteText(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    const match = text.match(/<p>(.*?)<\/p>/);
-                    dailyQuote = match ? match[1] : "今日语录获取失败";
+                    const match = text.match(/<p>([\s\S]*?)<\/p>/);
+                    showQuote(match?.[1], "今日语录获取失败");
                 } else if (dailyQuoteSource === "pyq") {
                     apiUrl = "https://v.api.aa1.cn/api/pyq/index.php?aa1=json";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    dailyQuote = responseData?.pyq || "朋友圈语录获取失败";
+                    showQuote(responseData?.pyq, "朋友圈语录获取失败");
                 } else if (dailyQuoteSource === "straybirdsZH") {
                     apiUrl = "https://api.mu-jie.cc/stray-birds/range?type=json";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    dailyQuote = responseData?.cn || "中文语录获取失败";
+                    showQuote(responseData?.cn, "中文语录获取失败");
                 } else if (dailyQuoteSource === "straybirdsEN") {
                     apiUrl = "https://api.mu-jie.cc/stray-birds/range?type=json";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    dailyQuote = responseData?.en || "English quote failed";
+                    showQuote(responseData?.en, "English quote failed");
                 } else if (dailyQuoteSource === "gaoxiao") {
                     apiUrl = "https://v.api.aa1.cn/api/api-wenan-gaoxiao/index.php?aa1=json";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    dailyQuote = responseData?.[0]?.gaoxiao || "搞笑语录获取失败";
+                    showQuote(responseData?.[0]?.gaoxiao, "搞笑语录获取失败");
                 } else if (dailyQuoteSource === "lovegarden") {
                     apiUrl = "https://api.kuleu.com/api/aiqinggongyu";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    dailyQuote = responseData?.data || "爱情公寓语录获取失败";
+                    showQuote(responseData?.data, "爱情公寓语录获取失败");
                 } else if (dailyQuoteSource === "celebrity") {
                     apiUrl = "https://v.api.aa1.cn/api/api-wenan-mingrenmingyan/index.php?aa1=json";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    dailyQuote = responseData?.[0]?.mingrenmingyan || "名人名言获取失败";
+                    showQuote(responseData?.[0]?.mingrenmingyan, "名人名言获取失败");
+                } else if (classicDesktop) {
+                    showQuote(null, "");
                 }
                 return;
             }
@@ -164,17 +181,15 @@
             const quotes = customDailyQuoteContent
                 .split("\n")
                 .filter((line) => line.trim() !== "");
-            dailyQuote = quotes.length > 0
-                ? quotes[Math.floor(Math.random() * quotes.length)]
-                : "请先自定义语录";
+            showQuote(quotes[Math.floor(Math.random() * quotes.length)], "请先自定义语录");
         } catch (error) {
             if (controller.signal.aborted || !isCurrentQuoteRequest(version, controller.signal)) return;
             console.error("获取每日一言失败:", error);
             if (dailyQuoteMode === "ai") {
                 quoteError = "AI 每日一句暂时不可用";
             } else {
-                dailyQuote = "今日语录加载失败，请稍后再试";
-                quoteError = "今日语录加载失败";
+                dailyQuote = classicDesktop ? "" : "今日语录加载失败，请稍后再试";
+                quoteError = classicDesktop ? describeDesktopWidgetFailure(error) : "今日语录加载失败";
             }
         } finally {
             if (isCurrentQuoteRequest(version, controller.signal)) {
@@ -228,6 +243,8 @@
 <div
     class="content-display"
     class:mobile
+    class:quote-image={Boolean(dailyQuoteBgSelect === "remote" ? dailyQuoteRemoteBg : dailyQuoteLocalBg)}
+    use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}
     style="
         background-image: url({dailyQuoteBgSelect === 'remote'
         ? dailyQuoteRemoteBg
@@ -238,7 +255,15 @@
     <div class="overlay"></div>
     {#if advancedEnabled || dailyQuoteMode === "custom"}
         <div class="daily-quote-content-container">
-            {#if mobile && quoteError}
+            {#if classicDesktop && (quoteLoading || quoteError || quoteEmpty)}
+                <WidgetFeedback title={quoteLoading ? (dailyQuoteMode === "ai" ? "正在生成每日一句…" : "正在读取每日一句…") : quoteEmpty ? "暂无语录" : "每日一句加载失败"}
+                    detail={quoteError || (quoteEmpty && dailyQuoteMode === "custom" ? "请在组件设置中添加语录" : "")}
+                    failed={!!quoteError} loading={quoteLoading} onAction={quoteLoading || dailyQuoteMode === "custom" ? undefined : retry} />
+            {:else if classicDesktop}
+                <div class="classic-quote-reading" {...{ role: "region", "aria-label": "每日一句", tabindex: 0 }}>
+                    <blockquote>{dailyQuote}</blockquote>
+                </div>
+            {:else if mobile && quoteError}
                 <div class="daily-quote-state" role="alert">
                     <span>{quoteError}</span>
                     <button type="button" onclick={retry}>重试</button>
@@ -256,7 +281,7 @@
                 {/if}
                 </div>
             {/if}
-            {#if dailyQuoteMode === "ai" && advancedEnabled}
+            {#if dailyQuoteMode === "ai" && advancedEnabled && (!classicDesktop || (!quoteError && !quoteEmpty))}
                 <div class="daily-quote-ai-actions">
                     {#if quoteError && dailyQuote}
                         <span class="daily-quote-ai-error" role="status">{quoteError}</span>

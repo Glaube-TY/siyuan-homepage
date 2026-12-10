@@ -3,6 +3,8 @@
     import type { Swiper } from "swiper/types";
     import { loadPicCaroImages, picCaroPlaybackImages, type PicCaroImage } from "./picCaroData";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import { HOMEPAGE_THEME_TRANSITION_EVENT } from "../../../../../homepage/theme/runtime/themeTransitionEvents";
 
     interface Props { plugin: any; contentTypeJson?: string; placement?: string }
@@ -33,6 +35,8 @@
     let documentVisible = $state(true);
     let loadedContent: string | null = null;
     let requestSwiperSync = () => {};
+    let classicDesktop = $state(false);
+    let reduceMotion = $state(false);
 
     function isSwiperLayoutReady(node: HTMLElement): boolean {
         if (!advancedEnabled || !widgetVisible || !documentVisible || document.visibilityState === "hidden"
@@ -48,7 +52,7 @@
     function syncAutoplay(): void {
         const swiper = swiperElement?.swiper;
         if (!swiper || swiper.destroyed) return;
-        const shouldPlay = PicAutoPlay && images.length - failedPaths.length >= 2 && isSwiperLayoutReady(swiperElement);
+        const shouldPlay = PicAutoPlay && !(classicDesktop && reduceMotion) && images.length - failedPaths.length >= 2 && isSwiperLayoutReady(swiperElement);
         const autoplay = swiper.autoplay;
         if (!autoplay) return;
         if (shouldPlay) {
@@ -187,7 +191,7 @@
         }
     });
     $effect(() => {
-        advancedEnabled; PicAutoPlay; widgetVisible; documentVisible; images; failedPaths;
+        advancedEnabled; PicAutoPlay; widgetVisible; documentVisible; images; failedPaths; classicDesktop; reduceMotion;
         untrack(requestSwiperSync);
     });
     onMount(() => {
@@ -197,6 +201,10 @@
         const visibility = () => { documentVisible = document.visibilityState !== "hidden"; };
         const enable = () => { advancedEnabled = true; };
         const disable = () => { advancedEnabled = false; };
+        const motion = placement === "homepage" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+        const syncMotion = () => { reduceMotion = motion?.matches ?? false; };
+        syncMotion();
+        motion?.addEventListener("change", syncMotion);
         document.addEventListener("visibilitychange", visibility);
         window.addEventListener("homepage-advanced-ready", enable);
         window.addEventListener("homepage-advanced-unavailable", disable);
@@ -206,6 +214,7 @@
         observer?.observe(rootElement);
         return () => {
             mounted = false;
+            motion?.removeEventListener("change", syncMotion);
             observer?.disconnect();
             document.removeEventListener("visibilitychange", visibility);
             window.removeEventListener("homepage-advanced-ready", enable);
@@ -214,13 +223,20 @@
     });
 </script>
 
-<div class="content-display" class:mobile bind:this={rootElement}>
+<div class="content-display" class:mobile bind:this={rootElement} use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if advancedEnabled}
         {#if runtimeUnsupported}
-            <div class="runtime-unsupported">
-                <h2>🖥️ 仅桌面端支持</h2>
-                <h3>本地图片文件夹需要桌面 Electron。网页端、Docker 和移动端请在组件设置中切换为思源资源图片。</h3>
-            </div>
+            {#if classicDesktop}
+                <WidgetFeedback title="本地图片文件夹不可用" detail="可在组件设置中选择思源资源图片" />
+            {:else}
+                <div class="runtime-unsupported">
+                    <h2>🖥️ 仅桌面端支持</h2>
+                    <h3>本地图片文件夹需要桌面 Electron。网页端、Docker 和移动端请在组件设置中切换为思源资源图片。</h3>
+                </div>
+            {/if}
+        {:else if classicDesktop && (loading || error || images.length === 0 || failedPaths.length === images.length)}
+            <WidgetFeedback title={loading ? "正在读取图片…" : images.length === 0 ? "暂无图片" : "图片加载失败"}
+                detail={error} failed={images.length > 0 && !loading} {loading} onAction={loading ? undefined : loadImages} />
         {:else if loading}
             <div class="loading-container">
                 <div class="loading-spinner"></div>
@@ -244,9 +260,9 @@
                     class="piccaro-swiper"
                     class:mobile-bullets={mobile && PicPaginationType === "bullets"}
                     slides-per-view={PicEffect === "slide" ? PicSlidesPerView : "1"}
-                    speed="800"
+                    speed={classicDesktop ? (reduceMotion ? 0 : 150) : 800}
                     loop="true"
-                    autoplay={PicAutoPlay && images.length - failedPaths.length >= 2}
+                    autoplay={PicAutoPlay && !(classicDesktop && reduceMotion) && images.length - failedPaths.length >= 2}
                     autoplay-delay={PicAutoPlay ? PicInterval * 1000 : 0}
                     autoplay-disable-on-interaction="false"
                     pagination={PicPagination}

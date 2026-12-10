@@ -11,9 +11,10 @@
         vm: MusicPlayerViewModel;
         actions: MusicPlayerActions;
         onOpenDetail: () => void;
+        classicDesktop?: boolean;
     }
 
-    let { vm, actions, onOpenDetail }: Props = $props();
+    let { vm, actions, onOpenDetail, classicDesktop = false }: Props = $props();
 
     let rootEl: HTMLElement | null = $state(null);
     let containerWidth = $state(0);
@@ -113,9 +114,16 @@
         </div>
 
         <div class="mini-progress-area">
-            <div class="mini-progress" onclick={actions.seekByMouse} role="slider" aria-valuenow={vm.currentTime} aria-valuemin={0} aria-valuemax={vm.duration} tabindex="0" onkeydown={actions.seekByKeyboard}>
-                <div class="mini-progress-bar" style="width: {progressPercent}%"></div>
-            </div>
+            {#if classicDesktop}
+                <input class="classic-music-progress" type="range" min="0" max={vm.duration || 1} step="any" value={vm.currentTime}
+                    aria-label="播放进度" aria-valuetext={formatPlaybackTime(vm.currentTime, true)}
+                    disabled={!vm.duration} style:--hp-music-played={progressPercent + "%"}
+                    oninput={(event) => actions.seekTo(event.currentTarget.valueAsNumber)} />
+            {:else}
+                <div class="mini-progress" onclick={actions.seekByMouse} role="slider" aria-valuenow={vm.currentTime} aria-valuemin={0} aria-valuemax={vm.duration} tabindex="0" onkeydown={actions.seekByKeyboard}>
+                    <div class="mini-progress-bar" style="width: {progressPercent}%"></div>
+                </div>
+            {/if}
             <div class="mini-time">{formatPlaybackTime(vm.currentTime, true)} / {formatPlaybackTime(vm.duration)}</div>
         </div>
 

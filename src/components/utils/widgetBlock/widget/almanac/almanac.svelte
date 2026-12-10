@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
 
     import Classic from "./_classic.svelte";
     import Tradition1 from "./_tradition1.svelte";
@@ -26,16 +27,17 @@
     const almanacStyle = $derived(parsedContent.data?.almanacStyle || "classic");
 
     let advancedEnabled = $state(false);
+    let classicDesktop = $state(false);
 
     onMount(async () => {
         advancedEnabled = plugin.ADVANCED;
     });
 </script>
 
-<div class="content-display">
+<div class="content-display" use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if advancedEnabled}
         {#if almanacStyle === "classic"}
-            <Classic {mobile}></Classic>
+            <Classic {mobile} {classicDesktop}></Classic>
         {:else if almanacStyle === "tradition1"}
             <Tradition1 {mobile}></Tradition1>
         {:else}

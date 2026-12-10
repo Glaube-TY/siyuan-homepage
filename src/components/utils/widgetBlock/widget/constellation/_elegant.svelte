@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getConstellationDisplayName } from "./constellationShared";
+    import { getConstellationDisplayName, parseConstellationPercentage } from "./constellationShared";
 
     interface Props {
         data: Record<string, any>;
@@ -28,13 +28,6 @@
         return value === undefined || value === null || value === "" ? fallback : String(value);
     }
 
-    function parsePercentage(value: unknown): number | null {
-        if (typeof value !== "string") return null;
-        const match = value.trim().match(/^(\d+(?:\.\d+)?)\s*%$/);
-        if (!match) return null;
-        const score = Number(match[1]);
-        return Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : null;
-    }
 
     function safeColor(value: unknown): string | null {
         if (typeof value !== "string") return null;
@@ -61,7 +54,7 @@
             <div class="metrics-grid">
                 {#each metricItems as item}
                     {@const rawScore = data.index?.[item.key]}
-                    {@const progress = parsePercentage(rawScore)}
+                    {@const progress = parseConstellationPercentage(rawScore)}
                     <div class="metric-row" class:metric-row-primary={item.key === "all"}>
                         <div class="metric-row-heading">
                             <span>{item.label}</span>

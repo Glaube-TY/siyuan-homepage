@@ -2,6 +2,10 @@
     import { onMount } from "svelte";
     import { UapiClient } from "uapi-sdk-typescript";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
+    import { describeDesktopWidgetFailure, fetchDesktopWidget, getHeadlineLink } from "@/utils/desktopWidgetRequest";
+    import { hotSourceCategories } from "./hotSourceCategories";
 
     interface Props {
         contentTypeJson?: string;
@@ -24,6 +28,8 @@
     let widgetTitle: string = $state("热榜🔥");
     let activeSource: string = $state("bilibili");
     let requestVersion = 0;
+    let classicDesktop = $state(false);
+    let failureDetail = $state("");
 
     // 解析函数集合
     const parsers = {
@@ -183,6 +189,7 @@
         activeSource = source;
         loading = true;
         error = null;
+        failureDetail = "";
         let url = "";
         let data: any = {};
         if (source === "bilibili") {
@@ -195,6 +202,7 @@
             url = "https://v2.xxapi.cn/api/douyinhot";
         } else {
             data = await uapisSource(source);
+            if (version !== requestVersion) return;
             const parser = parsers[source];
             if (!parser) throw new Error(`未找到 ${source} 的解析器`);
             hotList = parser(data);
@@ -296,9 +304,10 @@
         }
 
         try {
-            const response = await fetch(url);
+            const response = await (classicDesktop ? fetchDesktopWidget(url) : fetch(url));
             if (!response.ok) throw new Error("网络响应失败");
             data = await response.json();
+            if (version !== requestVersion) return;
 
             const parser = parsers[source];
             if (!parser) throw new Error(`未找到 ${source} 的解析器`);
@@ -316,10 +325,12 @@
                           : "未知"
             }热榜🔥`;
         } catch (err) {
+            if (version !== requestVersion) return;
             console.error(err);
             error = `加载${widgetTitle}失败`;
+            if (classicDesktop) failureDetail = describeDesktopWidgetFailure(err);
         } finally {
-            loading = false;
+            if (version === requestVersion) loading = false;
         }
     }
 
@@ -337,6 +348,7 @@
                 return response.list;
             }
         } catch (error) {
+            if (classicDesktop) throw error;
             console.error("uapis API调用失败:", error);
             // 可以在这里添加备用处理逻辑
         }
@@ -350,6 +362,7 @@
             console.error(err);
             if (requestVersion !== expectedVersion) return;
             error = `加载${widgetTitle}失败`;
+            if (classicDesktop) failureDetail = describeDesktopWidgetFailure(err);
             loading = false;
         }
     }
@@ -370,13 +383,33 @@
             error = "配置错误";
             loading = false;
         }
+        return () => { requestVersion += 1; };
     });
 </script>
 
-<div class="content-display" class:mobile data-widget-part="root">
-    <WidgetSemanticTitle widgetType="HOT" configuredTitle={widgetTitle} semanticLabel="热搜" fallbackIcon="iconList" />
+<div class="content-display" class:mobile data-widget-part="root" use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+    {#if classicDesktop}
+        <header class="classic-life-header">
+            <WidgetSemanticTitle widgetType="HOT" configuredTitle="热搜" semanticLabel="热搜" fallbackIcon="iconList" />
+            <select class="classic-source-select" aria-label="热搜平台" value={activeSource}
+                onchange={(event) => void loadSource(event.currentTarget.value)}>
+                {#each hotSourceCategories as group (group.category)}
+                    <optgroup label={group.category}>
+                        {#each group.sources as source (source.value)}
+                            <option value={source.value}>{source.label}</option>
+                        {/each}
+                    </optgroup>
+                {/each}
+            </select>
+        </header>
+    {:else}
+        <WidgetSemanticTitle widgetType="HOT" configuredTitle={widgetTitle} semanticLabel="热搜" fallbackIcon="iconList" />
+    {/if}
     <div class="HOT-content-container" data-widget-part="body">
-        {#if loading}
+        {#if classicDesktop && (loading || error || hotList.length === 0)}
+            <WidgetFeedback title={loading ? "正在读取热搜…" : error ? "热搜加载失败" : "暂无热搜"}
+                detail={failureDetail} failed={!!error} {loading} onAction={loading ? undefined : retry} />
+        {:else if loading}
             <p data-widget-part="loading">加载中...</p>
         {:else if error}
             {#if mobile}
@@ -395,11 +428,13 @@
                         data-widget-part="item"
                     >
                         <a
-                            href={item.link}
+                            href={classicDesktop ? getHeadlineLink(item.link) || undefined : item.link}
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            {#if index === 0}
+                            {#if classicDesktop}
+                                <span class="rank" data-widget-part="secondary">{index + 1}</span>
+                            {:else if index === 0}
                                 <span class="rank-icon">🏆</span>
                             {:else if index === 1}
                                 <span class="rank-icon">🥈</span>
@@ -409,8 +444,8 @@
                                 <span class="rank-icon">🔥</span>
                             {/if}
 
-                            <span class="rank" data-widget-part="secondary">{index + 1}</span>
-                            <span class="title" data-widget-part="primary">{item.title}</span>
+                            {#if !classicDesktop}<span class="rank" data-widget-part="secondary">{index + 1}</span>{/if}
+                            <span class="title" title={classicDesktop ? item.title : undefined} data-widget-part="primary">{item.title}</span>
                             <span class="heat" data-widget-part="meta">{item.heat}</span>
                         </a>
                     </li>

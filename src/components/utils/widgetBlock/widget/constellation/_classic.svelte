@@ -1,10 +1,13 @@
 <script lang="ts">
+    import { parseConstellationPercentage } from "./constellationShared";
+
     interface Props {
         data: Record<string, any>;
         mobile?: boolean;
+        classicDesktop?: boolean;
     }
 
-    let { data, mobile = false }: Props = $props();
+    let { data, mobile = false, classicDesktop = false }: Props = $props();
 
     const indexItems = [
         { key: "all", label: "整体指数" },
@@ -28,13 +31,22 @@
 </script>
 
 <div class="fortune-card" class:mobile>
-    <section class="fortune-card1" aria-label="运势指数">
+    <section class="fortune-card1 fortune-metrics" aria-label="运势指数">
         {#each indexItems as item}
+            {@const score = display(data.index?.[item.key])}
+            {@const progress = classicDesktop ? parseConstellationPercentage(data.index?.[item.key]) : null}
             <div class="fortune-item">
-                <span><strong>{item.label}</strong>：{display(data.index?.[item.key])}</span>
+                {#if classicDesktop}
+                    <span class="fortune-score"><strong>{item.label}</strong><b>{score === "N/A" ? "—" : score}</b></span>
+                    {#if progress !== null}<progress value={progress} max="100" aria-label={item.label}></progress>{/if}
+                {:else}
+                    <span><strong>{item.label}</strong>：{score}</span>
+                {/if}
             </div>
         {/each}
     </section>
+
+    {#if classicDesktop && data.shortcomment}<blockquote class="fortune-summary">{String(data.shortcomment)}</blockquote>{/if}
 
     <section class="fortune-card1" aria-label="幸运信息">
         <div class="fortune-item">
@@ -49,9 +61,11 @@
         <div class="fortune-item">
             <span><strong>今日建议</strong>：宜 {display(data.todo?.yi)}，忌 {display(data.todo?.ji)}</span>
         </div>
-        <div class="fortune-item">
-            <span><strong>简短评语</strong>：{display(data.shortcomment)}</span>
-        </div>
+        {#if !classicDesktop}
+            <div class="fortune-item">
+                <span><strong>简短评语</strong>：{display(data.shortcomment)}</span>
+            </div>
+        {/if}
     </section>
 
     <section class="fortune-card2" aria-label="详细运势">

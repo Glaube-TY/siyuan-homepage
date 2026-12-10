@@ -34,7 +34,7 @@
         getGod,
     } from "@/components/tools/calendarCalculation";
 
-    let { mobile = false }: { mobile?: boolean } = $props();
+    let { mobile = false, classicDesktop = false }: { mobile?: boolean; classicDesktop?: boolean } = $props();
 
     const solarDay = getSolarDay();
     const lunarDay = getLunarDay();
@@ -70,12 +70,7 @@
     const god = getGod();
 </script>
 
-<div
-    class="content-display-classic"
-    class:mobile
-    role={mobile ? "region" : undefined}
-    aria-label={mobile ? "经典黄历" : undefined}
->
+{#snippet calendarDetails()}
     <table>
         <tbody>
             <tr>
@@ -303,6 +298,28 @@
             </tr>
         </tbody>
     </table>
+{/snippet}
+
+<div
+    class="content-display-classic"
+    class:mobile
+    {...{ role: mobile || classicDesktop ? "region" : undefined, "aria-label": mobile || classicDesktop ? "经典黄历" : undefined, tabindex: classicDesktop ? 0 : undefined }}
+>
+    {#if classicDesktop}
+        <div class="almanac-overview">
+            <header><h3>黄历</h3><span>星期{solarDay.weekCN}</span></header>
+            <div class="almanac-date">{solarDay.monthNum}月{solarDay.dayNum}日 <small>{solarDay.yearNum}年</small></div>
+            <p class="almanac-lunar">{lunarDay.lunarDateStr}</p>
+            <p class="almanac-season">{sixtyCycle.sixtyCycleYearStr} · {sixtyCycle.sixtyCycleDayStr}{solarTerm.termStr ? " · " + solarTerm.termStr : ""}</p>
+            <div class="almanac-advice">
+                <p><strong class="almanac-suitable">宜</strong><span title={taboo.taboosDayStr}>{taboo.taboosDayStr}</span></p>
+                <p><strong class="almanac-unsuitable">忌</strong><span title={taboo.taboosDay2Str}>{taboo.taboosDay2Str}</span></p>
+            </div>
+            <details><summary>黄历详情</summary>{@render calendarDetails()}</details>
+        </div>
+    {:else}
+        {@render calendarDetails()}
+    {/if}
 </div>
 
 <style lang="scss">
