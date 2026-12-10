@@ -5,10 +5,14 @@ export const handDrawnWidgetPresentation: WidgetPresentationManifest = Object.fr
     shell: Object.freeze({
         id: "hand-drawn.sketch-card",
         variants: 4,
+        exclude: Object.freeze({
+            presentationIds: Object.freeze(["hand-drawn.workspace.native.pic-caro"]),
+            presentationVariants: Object.freeze(["timedate.dial"]),
+        }),
         tokens: Object.freeze({
             background: "var(--hp-sketch-card)",
             border: "0",
-            borderRadius: "0",
+            borderRadius: "var(--hp-radius-card)",
             boxShadow: "none",
         }),
     }),

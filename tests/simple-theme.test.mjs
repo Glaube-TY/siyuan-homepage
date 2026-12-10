@@ -56,7 +56,7 @@ test("Shared desktop widget presentation is limited to the supported homepage th
     assert.match(block, /\[data-hp-compact-widgets\]/);
     assert.match(block, /data-widget-placement=homepage/);
     const runtime = source("../src/homepage/theme/widgetPresentation/runtime.ts");
-    assert.match(runtime, /function isCompactDesktopWidgetTheme[^{}]+\{\s*return themeId === CLASSIC_HOMEPAGE_THEME_ID \|\| themeId === "builtin\.simple-test" \|\| themeId === "builtin\.paper" \|\| themeId === "builtin\.card";\s*\}/);
+    assert.match(runtime, /function isCompactDesktopWidgetTheme[^{}]+\{\s*return themeId === CLASSIC_HOMEPAGE_THEME_ID \|\| themeId === "builtin\.simple-test" \|\| themeId === "builtin\.paper" \|\| themeId === "builtin\.card" \|\| themeId === "builtin\.hand-drawn";\s*\}/);
     const homepage = source("../src/homepage/homepage.svelte");
     assert.match(homepage, /data-hp-compact-widgets=\{isCompactDesktopWidgetTheme\(themeResolution.effectiveThemeId\) \? "" : undefined\}/);
 });
