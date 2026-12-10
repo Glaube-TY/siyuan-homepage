@@ -21,7 +21,7 @@
         AccountingStoreStatus,
     } from "./accountingTypes";
     import { subscribeHomepageBusinessDataUpdated } from "../common/homepageBusinessDataEvents";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
 
     interface Props {
         plugin: any;
@@ -36,7 +36,7 @@
     let parsedContent = $derived(parseContent(contentTypeJson));
     let config = $derived(normalizeAccountingWidgetConfig(parsedContent.data));
     let advancedEnabled = $state(false);
-    let classicDesktop = $state(false);
+    let compactDesktop = $state(false);
     let isLoading = $state(true);
     let currentYearRecords = $state<AccountingRecord[]>([]);
     let recentRecords = $state<AccountingRecord[]>([]);
@@ -166,7 +166,7 @@
             detailDialogRef = dialog;
             dialog.dialog.element.classList.add("accounting-detail-dialog-host");
             if (dialog.mobile) dialog.dialog.element.classList.add("accounting-detail-dialog-host--mobile");
-            else if (classicDesktop) dialog.dialog.element.classList.add("accounting-detail-dialog-host--classic");
+            else if (compactDesktop) dialog.dialog.element.classList.add("accounting-detail-dialog-host--classic");
         } catch {
             detailDialogRef = null;
             status = { ...status, message: "打开记账详情失败" };
@@ -175,7 +175,7 @@
 </script>
 
 <div class="accounting-widget" class:mobile-accounting={placement === "mobile"} data-widget-part="root"
-    use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+    use:observeCompactDesktopWidget={(compact) => { compactDesktop = compact; }}>
     {#if !advancedEnabled}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
@@ -255,7 +255,7 @@
                         <div class="recent-list" data-widget-part="list">
                             {#each summary.recentRecords as record (record.recordId)}
                                 <button type="button" class="recent-row" onclick={() => openDetail("record", record.recordId)}>
-                                    {#if classicDesktop}
+                                    {#if compactDesktop}
                                         <span class="classic-record-copy">
                                             <span class="record-title" title={record.title}>{record.title}</span>
                                             <span class="classic-record-meta">

@@ -8,7 +8,7 @@
     } from "@/features/entitlement/homepage-entitlement";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import { describeDesktopWidgetFailure, fetchDesktopWidget } from "@/utils/desktopWidgetRequest";
     import {
         generateDailyQuoteAi,
@@ -244,7 +244,7 @@
     class="content-display"
     class:mobile
     class:quote-image={Boolean(dailyQuoteBgSelect === "remote" ? dailyQuoteRemoteBg : dailyQuoteLocalBg)}
-    use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}
+    use:observeCompactDesktopWidget={(classic) => { classicDesktop = classic; }}
     style="
         background-image: url({dailyQuoteBgSelect === 'remote'
         ? dailyQuoteRemoteBg

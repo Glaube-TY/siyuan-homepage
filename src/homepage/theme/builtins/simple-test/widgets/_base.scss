@@ -4,11 +4,21 @@
     container-type: inline-size;
     min-width: 0;
     color: var(--hp-text);
+    --b3-theme-on-surface-light: var(--hp-text-subtle);
+    --b3-theme-on-surface: var(--hp-text);
+    font-variant-numeric: tabular-nums;
 
     [data-widget-part="root"] {
         min-width: 0;
+        min-height: 0;
         background: transparent;
         box-shadow: none;
+    }
+
+    :is([data-widget-part="body"], [data-widget-part="list"]) {
+        min-width: 0;
+        min-height: 0;
+        scrollbar-width: thin;
     }
 
     .hp-widget-title {
@@ -17,35 +27,31 @@
         align-items: center;
         gap: 6px;
         min-width: 0;
-        min-height: 22px;
+        min-height: 24px;
         margin: 0 0 var(--hp-widget-space-2);
-        padding: 0;
+        padding: 0 24px 0 0;
         border: 0;
         color: var(--hp-text);
-        font-size: 13px;
-        font-weight: 620;
-        line-height: 1.25;
+        font-size: var(--hp-widget-title-size);
+        font-weight: 650;
+        line-height: 1.35;
         text-align: left;
     }
 
     .hp-widget-title__icon {
         display: inline-flex;
-        flex: 0 0 20px;
+        flex: 0 0 16px;
         align-items: center;
         justify-content: center;
-        width: 20px;
-        height: 20px;
-        border-radius: 6px;
-        background: var(--hp-widget-icon-bg);
+        width: 16px;
+        height: 16px;
         color: var(--hp-accent);
     }
 
     .hp-widget-title__legacy,
     .hp-widget-title__semantic {
         min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
     }
 
     .hp-widget-title__legacy { display: inline; }
@@ -53,45 +59,44 @@
     .hp-widget-title[data-widget-title-source="historical-default"] .hp-widget-title__legacy { display: none; }
     .hp-widget-title[data-widget-title-source="historical-default"] .hp-widget-title__semantic { display: inline; }
 
-    [data-widget-part="empty"],
-    [data-widget-part="loading"],
-    [data-widget-part="error"] {
-        min-height: 88px;
-        padding: var(--hp-widget-space-4);
-        border: 1px dashed var(--hp-border);
-        border-radius: 10px;
+    :is([data-widget-part="empty"], [data-widget-part="loading"], [data-widget-part="error"]) {
+        min-block-size: 0;
+        padding: var(--hp-widget-space-2);
+        border: 0;
         color: var(--hp-text-muted);
         background: transparent;
-        font-size: var(--hp-widget-body-size);
+        font-size: var(--hp-widget-meta-size);
+        line-height: 1.4;
+        overflow-wrap: anywhere;
         text-align: center;
     }
 
-    [data-widget-part="error"] {
-        border-color: color-mix(in srgb, var(--b3-theme-error, #c64035) 35%, transparent);
-        color: var(--b3-theme-error, #c64035);
-    }
+    [data-widget-part="error"] { color: var(--hp-text-error); }
 
-    :is([data-widget-part="primary"][role="button"], .task-content[role="button"]):focus-visible {
-        border-radius: 6px;
-        outline: 2px solid color-mix(in srgb, var(--hp-accent) 58%, transparent);
-        outline-offset: 2px;
-    }
+    .local-index-empty-state {
+        border: 0;
+        background: transparent;
 
-    &[data-widget-presentation-scope="full"],
-    &[data-widget-presentation-scope="chrome"] {
-        :is(a, button, input, select, textarea, [role="button"]):focus-visible {
-            outline: 2px solid color-mix(in srgb, var(--hp-accent) 58%, transparent);
-            outline-offset: 2px;
+        button {
+            border-radius: var(--hp-radius-control);
+            color: var(--hp-accent);
         }
-    }
-}
 
-@container hp-widget (min-width: 240px) and (max-width: 559px) {
-    .homepage-container[data-hp-theme="builtin.simple-test"]
-        .widget-block[data-widget-placement="homepage"] {
-        .hp-widget-title { min-height: 22px; }
-        [data-widget-part="root"] { --hp-widget-row-height: 44px; }
+        button.primary {
+            border-color: var(--hp-control-border);
+            background: var(--hp-accent-soft);
+            color: var(--hp-accent);
+        }
+
+        button:enabled:hover { background: var(--hp-widget-hover); }
     }
+
+    :is(a, button, input, select, textarea, [role="button"], [tabindex="0"]):focus-visible {
+        outline: 2px solid var(--hp-focus);
+        outline-offset: -2px;
+    }
+
+    :is(input, select, textarea, button) { font-variant-numeric: tabular-nums; }
 }
 
 @media (prefers-reduced-motion: reduce) {

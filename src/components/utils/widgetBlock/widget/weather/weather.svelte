@@ -9,7 +9,7 @@
     import CloudSun from "@lucide/svelte/icons/cloud-sun";
     import Wind from "@lucide/svelte/icons/wind";
     import Droplets from "@lucide/svelte/icons/droplets";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
     import { describeDesktopWidgetFailure, fetchDesktopWidget } from "@/utils/desktopWidgetRequest";
 
@@ -114,7 +114,7 @@
     });
 </script>
 
-<div class="content-display" class:mobile data-weather-style={weatherStyle} use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+<div class="content-display" class:mobile data-weather-style={weatherStyle} use:observeCompactDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if classicDesktop && (weatherStyle === "default" || plugin.ADVANCED) && weatherStatus !== "ready"}
         <WidgetFeedback title={weatherStatus === "loading" ? "正在读取天气…" : weatherStatus === "empty" ? "暂无天气数据" : "天气加载失败"}
             detail={weatherFailure} failed={weatherStatus === "failed"} loading={weatherStatus === "loading"}

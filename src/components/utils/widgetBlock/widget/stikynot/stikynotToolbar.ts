@@ -53,7 +53,7 @@ export function trackClassicStikynotPalette(toolbar: HTMLElement): (() => void) 
                 if (palette === options) closePalette();
                 continue;
             }
-            if (palette === options || !toolbar.closest('.homepage-container[data-hp-theme="builtin.classic"]')) continue;
+            if (palette === options || !toolbar.closest('.homepage-container:is([data-hp-theme="builtin.classic"], [data-hp-theme="builtin.simple-test"])')) continue;
             closePalette();
             palette = options;
             palette.querySelectorAll<HTMLElement>(".ql-picker-item").forEach((swatch) => {

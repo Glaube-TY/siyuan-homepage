@@ -163,6 +163,7 @@
     import { HomepagePersistentRegionManager } from "./theme/runtime/persistentRegionManager";
     import { supportsHomepageThemeBanner } from "./theme/runtime/themeFeatures";
     import { dispatchHomepageThemeTransition } from "./theme/runtime/themeTransitionEvents";
+    import { isCompactDesktopWidgetTheme } from "./theme/widgetPresentation/runtime";
     import {
         DEFAULT_HOMEPAGE_TOP_LAYOUT,
         type HomepageTopLayoutModel,
@@ -489,7 +490,8 @@
 
         const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
         const savedGapPx = gap * rootFontSize;
-        const comfortableGapPx = themeResolution.effectiveThemeId === "builtin.classic" && gap === DEFAULT_WIDGET_GAP
+        const comfortableDefaultGap = isCompactDesktopWidgetTheme(themeResolution.effectiveThemeId);
+        const comfortableGapPx = comfortableDefaultGap && gap === DEFAULT_WIDGET_GAP
             ? Math.min(12, Math.max(10, clientWidth / 150))
             : savedGapPx;
         const gapPx = (clientWidth - comfortableGapPx * (layoutNumber - 1)) / layoutNumber >= 16
@@ -4214,6 +4216,7 @@
 <div
     class="homepage-container"
     data-hp-theme={themeResolution.effectiveThemeId}
+    data-hp-compact-widgets={isCompactDesktopWidgetTheme(themeResolution.effectiveThemeId) ? "" : undefined}
     data-hp-initial-state={homepageInitialLoadState}
     data-hp-theme-transition={homepageThemeTransition?.themeId}
     data-hp-widget-appearance-policy={themeResolution.definition.features?.widgetAppearance ?? "user-configurable"}

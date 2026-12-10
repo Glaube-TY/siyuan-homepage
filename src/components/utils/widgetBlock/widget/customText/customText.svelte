@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { mdToHtml } from "@/components/tools/mdToHtml";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
 
     interface Props {
@@ -14,7 +14,7 @@
 
     let customTextContent = $state("");
     let htmlContent: string = $state("");
-    let classicDesktop = $state(false);
+    let compactDesktop = $state(false);
 
     onMount(() => {
         try {
@@ -33,13 +33,13 @@
     });
 </script>
 
-<div class="content-display" class:mobile use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
-    {#if classicDesktop && !customTextContent.trim()}
+<div class="content-display" class:mobile use:observeCompactDesktopWidget={(compact) => { compactDesktop = compact; }}>
+    {#if compactDesktop && !customTextContent.trim()}
         <WidgetFeedback title="未配置文字内容" detail="在组件设置中编辑文字" />
     {:else if mobile && !htmlContent}
         <p class="text-empty">尚未配置文字内容，请在组件设置中编辑。</p>
     {:else}
-        <div class="custom-text" {...(classicDesktop ? { role: "region", tabindex: 0, "aria-label": "文字内容" } : {})}>{@html htmlContent}</div>
+        <div class="custom-text" {...(compactDesktop ? { role: "region", tabindex: 0, "aria-label": "文字内容" } : {})}>{@html htmlContent}</div>
     {/if}
 </div>
 

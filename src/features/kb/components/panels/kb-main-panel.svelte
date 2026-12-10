@@ -56,7 +56,7 @@
   import type { AttachedKbDoc } from "../../types/chat";
   import { isCurrentConversationRecord } from "../../types/conversation-record";
   import { detachTemporaryWorkbenchUsages } from "../../services/agent-workbench/tools/homepage/temporary-workbench-store";
-  import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+  import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
 
   export let placement: "dock" | "tab" | "mobile" = "dock";
   export let onOpenSettings: (() => void) | undefined = undefined;
@@ -65,7 +65,7 @@
   let sessionHydrationReady = false;
   let sessionHydrationFailed = false;
   let kbSettingsLoadState: "loading" | "ready" | "error" = "loading";
-  let classicDesktop = false;
+  let compactDesktop = false;
 
   /** 当前面板实例的稳定路由 ID；不会在会话切换时变化。 */
   const panelInstanceId = `kb-panel-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -197,7 +197,7 @@
   $: activeConversation = conversations.find((conversation) => conversation.id === activeConversationId);
   // Unknown/corrupt records are fail-closed like Legacy archives.
   $: legacyReadOnly = !isCurrentConversationRecord(activeConversation);
-  $: needsChatModel = classicDesktop && sessionHydrationReady && !legacyReadOnly && kbSettingsLoadState === "ready" && chatModelOptions.length === 0;
+  $: needsChatModel = compactDesktop && sessionHydrationReady && !legacyReadOnly && kbSettingsLoadState === "ready" && chatModelOptions.length === 0;
   $: composerPlaceholder = sessionHydrationReady && legacyReadOnly
     ? "旧版会话为只读归档"
     : sessionHydrationFailed
@@ -832,7 +832,7 @@
       conversationSidebarOpen = false;
       return;
     }
-    (onOpenSettings ?? (classicDesktop ? onOpenWidgetSettings : undefined))?.();
+    (onOpenSettings ?? (compactDesktop ? onOpenWidgetSettings : undefined))?.();
   }
 
   function handleCloseMobileSettings() {
@@ -1577,7 +1577,7 @@
 </script>
 
 <div class={`kb-main-panel style-${chatAppearance.style}`} class:empty-chat={messages.length === 0} class:has-sidebar={conversationPanelView.hasSidebar} class:mobile={placement === "mobile"}
-  use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+  use:observeCompactDesktopWidget={(compact) => { compactDesktop = compact; }}>
   <!-- 会话侧边栏（Dock 不使用内嵌侧栏，会话管理走统一弹窗） -->
   {#if conversationPanelView.renderInlineSidebar}
     {#if placement === "mobile" && conversationSidebarOpen}
@@ -1638,7 +1638,7 @@
           <span class="btn-icon"><SiyuanIcon name="iconSettings" size={15} /></span>
         </button>
       </div>
-      {#if classicDesktop}<span class="classic-kb-title">AI 知识库</span>{/if}
+      {#if compactDesktop}<span class="classic-kb-title">AI 知识库</span>{/if}
       <div class="toolbar-right">
         <button
           type="button"

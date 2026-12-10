@@ -1,8 +1,8 @@
 @use "../../../widgetPresentation/compactCards" as cards;
-@use "./notes";
-@use "./viz-time";
-@use "./life-news";
-@use "./custom-bench";
+@use "../../../widgetPresentation/desktopNotes";
+@use "../../../widgetPresentation/desktopVisualization";
+@use "../../../widgetPresentation/desktopMedia";
+@use "../../../widgetPresentation/desktopWorkspace";
 
 .homepage-container[data-hp-theme="builtin.classic"] {
     @include cards.compact-cards("homepage", 10px 10px, $stacked-meta: true);
@@ -292,10 +292,13 @@
         }
     }
 
-    @include notes.note-surfaces;
-    @include viz-time.widget-surfaces;
-    @include life-news.widget-surfaces;
-    @include custom-bench.widget-surfaces;
 }
 
-@include custom-bench.accounting-dialog;
+.homepage-container[data-hp-compact-widgets] {
+    @include desktopNotes.note-surfaces;
+    @include desktopVisualization.widget-surfaces;
+    @include desktopMedia.widget-surfaces;
+    @include desktopWorkspace.widget-surfaces;
+}
+
+@include desktopWorkspace.accounting-dialog;

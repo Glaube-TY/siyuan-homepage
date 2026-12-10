@@ -157,12 +157,16 @@ export function getWidgetPresentationContext(element: HTMLElement): WidgetPresen
     return widget ? PRESENTATION_CONTEXTS.get(widget) : undefined;
 }
 
-export function observeClassicDesktopWidget(element: HTMLElement, onChange: (classic: boolean) => void): { destroy: () => void } {
+export function isCompactDesktopWidgetTheme(themeId: string | undefined): boolean {
+    return themeId === CLASSIC_HOMEPAGE_THEME_ID || themeId === "builtin.simple-test";
+}
+
+export function observeCompactDesktopWidget(element: HTMLElement, onChange: (compact: boolean) => void): { destroy: () => void } {
     const widget = element.closest<HTMLElement>(".widget-block[data-widget-placement='homepage']");
     if (!widget) return { destroy: () => undefined };
-    onChange(widget.closest<HTMLElement>(".homepage-container")?.dataset.hpTheme === CLASSIC_HOMEPAGE_THEME_ID);
+    onChange(isCompactDesktopWidgetTheme(presentationRoot(widget)?.dataset.hpTheme));
     return { destroy: subscribeWidgetPresentation(widget, ({ themeId, surface }) => {
-        onChange(surface === "desktop-homepage" && themeId === CLASSIC_HOMEPAGE_THEME_ID);
+        onChange(surface === "desktop-homepage" && isCompactDesktopWidgetTheme(themeId));
     }) };
 }
 

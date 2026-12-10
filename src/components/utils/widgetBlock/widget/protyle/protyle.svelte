@@ -7,7 +7,7 @@
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import { isValidSiyuanBlockId } from "../../utils/widget-instance-utils";
     import { normalizeProtyleDisplayConfig } from "./protyleDisplayConfig";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
 
     // 组件销毁后丢弃异步结果，避免更新已卸载状态
@@ -32,8 +32,8 @@
 
     let { plugin, contentTypeJson = "{}", placement = "homepage" }: Props = $props();
     const mobile = $derived(placement === "mobile");
-    let classicDesktop = $state(false);
-    const validatesSource = $derived(mobile || classicDesktop);
+    let compactDesktop = $state(false);
+    const validatesSource = $derived(mobile || compactDesktop);
 
     function parseContentTypeJson(raw: string): any {
         try {
@@ -212,21 +212,21 @@
     class="content-display"
     class:mobile
     class:show-mobile-status={mobile && !mountedBlockID}
-    class:show-desktop-status={classicDesktop && !mountedBlockID}
+    class:show-desktop-status={compactDesktop && !mountedBlockID}
     class:content-full-width={displayConfig.contentWidthMode === "full"}
     class:content-padding-custom={displayConfig.contentPadding !== "system"}
     class:inner-card={displayConfig.innerCard}
     style={`--protyle-outer-padding:${displayConfig.outerPadding}px;--protyle-content-padding:${displayConfig.contentPadding === "system" ? 0 : displayConfig.contentPadding}px;`}
-    use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}
+    use:observeCompactDesktopWidget={(compact) => { compactDesktop = compact; }}
 >
-    {#if classicDesktop && mountedBlockID}
+    {#if compactDesktop && mountedBlockID}
         <div class="classic-document-toolbar">
             <span>文档编辑器</span>
             {@render openSource()}
         </div>
     {/if}
     <div id="protyle" bind:this={divProtyle}></div>
-    {#if classicDesktop && !mountedBlockID}
+    {#if compactDesktop && !mountedBlockID}
         {#if statusMessage}
             <WidgetFeedback title="文档不可用" detail={statusMessage} failed onAction={() => retryVersion += 1} />
         {:else if !blockID && !isRandomDoc}
@@ -246,7 +246,7 @@
             {/if}
         </div>
     {/if}
-    {#if !classicDesktop && !displayConfig.showBreadcrumb && mountedBlockID && isValidSiyuanBlockId(mountedBlockID)}
+    {#if !compactDesktop && !displayConfig.showBreadcrumb && mountedBlockID && isValidSiyuanBlockId(mountedBlockID)}
         {@render openSource()}
     {/if}
 </div>

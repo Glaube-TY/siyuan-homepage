@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
     import { getRuntimeKind } from "@/components/tools/runtimeEnv";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
     import { resolveClassicWebAddress, validateHttpWebviewUrl } from "./webviewAddress";
 
@@ -19,8 +19,8 @@
     // URL 相关
     let rawUrl: string = $state("");
     let candidateUrl: string = $state("about:blank");
-    let classicDesktop = $state(false);
-    const classicAddress = $derived(classicDesktop ? resolveClassicWebAddress(rawUrl, candidateUrl) : null);
+    let compactDesktop = $state(false);
+    const classicAddress = $derived(compactDesktop ? resolveClassicWebAddress(rawUrl, candidateUrl) : null);
     const normalizedUrl = $derived(classicAddress?.url ?? (mobile ? validateHttpWebviewUrl(candidateUrl) : candidateUrl));
 
     // iframe 状态
@@ -131,7 +131,7 @@
     }
 </script>
 
-<div class="web-container" class:mobile use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+<div class="web-container" class:mobile use:observeCompactDesktopWidget={(compact) => { compactDesktop = compact; }}>
     {#if classicAddress && classicAddress.status !== "ready"}
         <WidgetFeedback
             title={classicAddress.status === "empty" ? "未配置网址" : "网址格式无效"}
@@ -188,8 +188,8 @@
             </div>
         {:else}
             <div class="web-compat-card">
-                <div class="web-compat-title">{classicDesktop ? "网页浏览器 · 兼容模式" : "网页端/Docker 兼容模式"}</div>
-                <div class="web-compat-desc">{classicDesktop ? "页面无法内嵌时，可在新标签页查看。" : "使用 iframe 兼容模式，部分网站可能因安全策略拒绝嵌入。"}</div>
+                <div class="web-compat-title">{compactDesktop ? "网页浏览器 · 兼容模式" : "网页端/Docker 兼容模式"}</div>
+                <div class="web-compat-desc">{compactDesktop ? "页面无法内嵌时，可在新标签页查看。" : "使用 iframe 兼容模式，部分网站可能因安全策略拒绝嵌入。"}</div>
                 <div class="web-compat-actions">
                     <button class="web-open-link" onclick={openInNewTab}>新标签页打开</button>
                 </div>

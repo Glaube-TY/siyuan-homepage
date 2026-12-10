@@ -4,7 +4,7 @@
   import { svelteDialog } from "@/libs/dialog";
   import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
   import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
-  import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
+  import { isCompactDesktopWidgetTheme } from "@/homepage/theme/widgetPresentation/runtime";
   import { subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
   import { subscribeSharedWidgetDataUpdated } from "../sharedLocalStorage/sharedWidgetDataEvents";
   import {
@@ -55,7 +55,7 @@
     window.addEventListener("homepage-advanced-unavailable", disabled);
     const unsubscribe = subscribeSharedWidgetDataUpdated("habit-tracker", () => void reload());
     const unsubscribePresentation = !mobile ? subscribeWidgetPresentation(root, (context) => {
-      classicDesktop = context.surface === "desktop-homepage" && context.themeId === CLASSIC_HOMEPAGE_THEME_ID;
+      classicDesktop = context.surface === "desktop-homepage" && isCompactDesktopWidgetTheme(context.themeId);
     }) : null;
     advancedEnabled = Boolean(plugin?.ADVANCED);
     void reload();

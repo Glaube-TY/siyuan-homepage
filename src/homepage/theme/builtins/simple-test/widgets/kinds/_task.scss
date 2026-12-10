@@ -14,50 +14,25 @@
     [data-widget-part="item"] {
         min-width: 0;
         margin: 0;
-        padding: var(--hp-widget-space-3) var(--hp-widget-space-1);
+        padding: var(--hp-widget-space-1);
+        border: 0;
         border-bottom: 1px solid var(--hp-widget-divider);
         border-radius: 0;
         background: transparent;
         box-shadow: none;
-        transition: background-color var(--hp-motion-fast), opacity var(--hp-motion-fast);
+        transition: background-color var(--hp-motion-fast) ease-out;
     }
 
     [data-widget-part="item"]:last-child { border-bottom: 0; }
     [data-widget-part="item"]:hover { background: var(--hp-widget-hover); box-shadow: none; transform: none; }
-    [data-widget-part="item"].completed { opacity: .58; }
-    [data-widget-part="primary"] { color: var(--hp-text); font-weight: 560; }
+    [data-widget-part="item"].completed { opacity: 1; }
+    [data-widget-part="primary"] { min-width: 0; color: var(--hp-text); font-weight: 580; }
     [data-widget-part="meta"],
-    [data-widget-part="secondary"] { color: var(--hp-text-muted); font-size: var(--hp-widget-meta-size); }
-}
-
-@container hp-widget (max-width: 239px) {
-    .homepage-container[data-hp-theme="builtin.simple-test"]
-        .widget-block[data-widget-placement="homepage"][data-widget-kind="task"][data-widget-presentation-scope="full"] {
-        [data-widget-part="item"] { padding: var(--hp-widget-space-2) var(--hp-widget-space-1); }
-        [data-widget-part="meta"] {
-            padding-left: 28px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        [data-widget-part="secondary"] { display: none; }
-    }
-}
-
-@container hp-widget (max-width: 179px) {
-    .homepage-container[data-hp-theme="builtin.simple-test"]
-        .widget-block[data-widget-placement="homepage"][data-widget-kind="task"][data-widget-presentation-scope="full"]
-        [data-widget-part="meta"] {
-        display: none;
-    }
-}
-
-@container hp-widget (min-width: 560px) {
-    .homepage-container[data-hp-theme="builtin.simple-test"]
-        .widget-block[data-widget-placement="homepage"][data-widget-kind="task"][data-widget-presentation-scope="full"]
-        [data-widget-part="list"] {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: var(--hp-widget-space-4);
+    [data-widget-part="secondary"] {
+        min-width: 0;
+        color: var(--hp-text-muted);
+        font-size: var(--hp-widget-meta-size);
+        overflow-wrap: anywhere;
+        white-space: normal;
     }
 }

@@ -22,7 +22,7 @@
     type FocusBindingSnapshot, type FocusSegmentType, type FocusSessionRecord,
   } from "./focusData";
   import { normalizeFocusBinding } from "./focusBinding";
-  import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
+  import { isCompactDesktopWidgetTheme } from "@/homepage/theme/widgetPresentation/runtime";
   import { subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
 
   interface Props { plugin: any; contentTypeJson?: string; runtimeContext?: WidgetRuntimeContext; placement?: string }
@@ -77,7 +77,7 @@
   $effect(() => {
     if (!timerRoot || isMobilePlacement) return;
     return subscribeWidgetPresentation(timerRoot, (context) => {
-      classicDesktop = context.surface === "desktop-homepage" && context.themeId === CLASSIC_HOMEPAGE_THEME_ID;
+      classicDesktop = context.surface === "desktop-homepage" && isCompactDesktopWidgetTheme(context.themeId);
     });
   });
 

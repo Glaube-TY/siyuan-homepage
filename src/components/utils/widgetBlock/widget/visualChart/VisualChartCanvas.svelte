@@ -1,8 +1,7 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte";
     import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
-    import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
-    import { getWidgetPresentationContext, subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
+    import { getWidgetPresentationContext, isCompactDesktopWidgetTheme, subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
     import { CLASSIC_CHART_NUMERIC_FONT, classicChartPalette } from "@/homepage/theme/builtins/classic/widgets/chartPalette";
     import * as echarts from "@/utils/charts/echarts";
     import "echarts-wordcloud";
@@ -32,7 +31,7 @@
         chart ||= echarts.init(container, undefined, { renderer: "canvas" });
         const dark = document.documentElement.dataset.themeMode === "dark";
         const context = getWidgetPresentationContext(container);
-        const classic = !mobile && context?.surface === "desktop-homepage" && context.themeId === CLASSIC_HOMEPAGE_THEME_ID;
+        const classic = !mobile && context?.surface === "desktop-homepage" && isCompactDesktopWidgetTheme(context.themeId);
         const text = css("--b3-theme-on-background", classic && dark ? "#e0e0e0" : "#2f3441");
         const border = css("--b3-border-color", "#d9dde7");
         const surface = css("--b3-theme-surface", classic && dark ? "#202020" : "#ffffff");

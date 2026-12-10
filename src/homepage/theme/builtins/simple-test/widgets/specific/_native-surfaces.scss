@@ -1,13 +1,14 @@
-/* These native widgets already draw a complete edge-to-edge surface internally. */
-.homepage-container[data-hp-theme="builtin.simple-test"]
-    :is(
-        .widget-block[data-widget-presentation="simple.workspace.native.weather"],
-        .widget-block[data-widget-presentation="simple.workspace.native.stikynot"],
-        .widget-block[data-widget-presentation="simple.workspace.native.statistical-card"],
-        .widget-block[data-widget-presentation="simple.workspace.native.almanac"],
-        .widget-block[data-widget-presentation="simple.workspace.native.pic-caro"]
-    )[data-widget-placement="homepage"][data-widget-presentation-scope="native"] {
-    border-color: transparent !important;
-    background: transparent !important;
-    box-shadow: none !important;
+.homepage-container[data-hp-theme="builtin.simple-test"] {
+    .widget-block[data-widget-placement="homepage"][data-widget-presentation="simple.workspace.native.stikynot"] {
+        .stikynot-display { border-radius: inherit; box-shadow: none; }
+        .stikynot-display:is([data-stikynot-preset="default"], [data-stikynot-preset="kraftPaper"]) {
+            border-radius: 0;
+        }
+        .stikynot-editor-shell { min-block-size: 0; }
+        .stikynot-heading .hp-widget-title { color: inherit; }
+    }
+
+    .widget-block[data-widget-placement="homepage"][data-widget-presentation="simple.workspace.native.pic-caro"] {
+        .carousel-container { border-radius: inherit; }
+    }
 }

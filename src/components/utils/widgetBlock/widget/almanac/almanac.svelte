@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
 
     import Classic from "./_classic.svelte";
     import Tradition1 from "./_tradition1.svelte";
@@ -34,7 +34,7 @@
     });
 </script>
 
-<div class="content-display" use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+<div class="content-display" use:observeCompactDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if advancedEnabled}
         {#if almanacStyle === "classic"}
             <Classic {mobile} {classicDesktop}></Classic>

@@ -4,7 +4,7 @@
     import { loadPicCaroImages, picCaroPlaybackImages, type PicCaroImage } from "./picCaroData";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import { HOMEPAGE_THEME_TRANSITION_EVENT } from "../../../../../homepage/theme/runtime/themeTransitionEvents";
 
     interface Props { plugin: any; contentTypeJson?: string; placement?: string }
@@ -223,7 +223,7 @@
     });
 </script>
 
-<div class="content-display" class:mobile bind:this={rootElement} use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+<div class="content-display" class:mobile bind:this={rootElement} use:observeCompactDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if advancedEnabled}
         {#if runtimeUnsupported}
             {#if classicDesktop}

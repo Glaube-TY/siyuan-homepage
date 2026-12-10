@@ -24,7 +24,7 @@
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import { confirmDialogBoolean, safeConfirmContent } from "@/libs/dialog";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
 
     interface Props {
         plugin: any;
@@ -53,7 +53,7 @@
 
     let { plugin, contentTypeJson = "{}", placement }: Props = $props();
     const mobile = $derived(placement === "mobile");
-    let classicDesktop = $state(false);
+    let compactDesktop = $state(false);
 
     let parsedContent = $derived(parseContent(contentTypeJson));
     let widgetTitle = $derived(parsedContent.data?.fixedAssetsTitle || "固定资产");
@@ -373,7 +373,7 @@
     }
 </script>
 
-<div class="fixed-assets-widget" class:mobile data-widget-part="root" use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+<div class="fixed-assets-widget" class:mobile data-widget-part="root" use:observeCompactDesktopWidget={(compact) => { compactDesktop = compact; }}>
     {#if !advancedEnabled}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
@@ -404,7 +404,7 @@
         <div class="asset-header">
             <WidgetSemanticTitle widgetType="fixedAssets" configuredTitle={widgetTitle} semanticLabel="固定资产" fallbackIcon="iconWorkspace" />
             <div class="asset-subtitle">共 {assets.length} 件物品</div>
-            {#if classicDesktop && sortedAssets.length > 0}
+            {#if compactDesktop && sortedAssets.length > 0}
                 <button type="button" class="classic-asset-create" onclick={openCreateEditor}>添加资产</button>
             {/if}
         </div>
@@ -426,7 +426,7 @@
                 </div>
             {:else}
                 <div class="asset-list">
-                    {#if !classicDesktop}
+                    {#if !compactDesktop}
                         <button class="asset-create-card" onclick={openCreateEditor}>
                             <span>添加资产</span>
                         </button>
@@ -444,7 +444,7 @@
                                 </span>
                                 <span class="asset-info">
                                     <span class="asset-name">{asset.name}</span>
-                                    {#if classicDesktop}
+                                    {#if compactDesktop}
                                         <span class="asset-meta classic-asset-meta">
                                             <time datetime={asset.purchaseDate}>{asset.purchaseDate}</time>
                                             <span>{asset.category}</span>
@@ -459,7 +459,7 @@
                                     {/if}
                                 </span>
                                 <span class="asset-days">
-                                    {#if classicDesktop}
+                                    {#if compactDesktop}
                                         <strong>{formatCurrency(getAssetTotalCost(asset))}</strong>
                                         <span>{formatCost(getAssetPeriodCost(asset, itemCostPeriod, currentDate), FIXED_ASSET_COST_PERIODS[itemCostPeriod].suffix)}</span>
                                         <span>{getOwnedDays(asset)} 天</span>
@@ -470,7 +470,7 @@
                                     {#if mobile}<span class="asset-edit-label">编辑</span>{/if}
                                 </span>
                             </button>
-                            <button class="asset-delete" onclick={() => handleDeleteAsset(asset)} title="删除资产" aria-label={mobile || classicDesktop ? `删除资产 ${asset.name}` : undefined}>删除</button>
+                            <button class="asset-delete" onclick={() => handleDeleteAsset(asset)} title="删除资产" aria-label={mobile || compactDesktop ? `删除资产 ${asset.name}` : undefined}>删除</button>
                         </article>
                     {/each}
                 </div>

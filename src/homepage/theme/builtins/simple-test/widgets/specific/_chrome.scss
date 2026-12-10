@@ -2,14 +2,13 @@
     :is(
         .widget-block[data-widget-presentation="simple.workspace.sql"],
         .widget-block[data-widget-presentation="simple.workspace.constellation"],
-        .widget-block[data-widget-presentation="simple.workspace.review-docs"],
-        .widget-block[data-widget-presentation="simple.workspace.fixed-assets"]
+        .widget-block[data-widget-presentation="simple.workspace.review-docs"]
     )[data-widget-placement="homepage"][data-widget-presentation-scope="chrome"] {
     [data-widget-part="root"] {
         display: flex;
         flex-direction: column;
         min-height: 0;
-        padding: var(--hp-widget-space-3);
+        padding: var(--hp-widget-space-2) var(--hp-widget-space-3);
     }
 
     [data-widget-part="header"] {
@@ -30,13 +29,19 @@
     }
 }
 
+.homepage-container[data-hp-theme="builtin.simple-test"]
+    .widget-block[data-widget-presentation="simple.workspace.constellation"][data-widget-placement="homepage"] {
+    :is(.fortune-card, .fortune-card1, .fortune-card2) { gap: 3px; }
+    .fortune-card .fortune-item { padding-block: 3px; }
+    .fortune-summary { padding-block: 3px; }
+}
+
 @container hp-widget (max-width: 239px) {
     .homepage-container[data-hp-theme="builtin.simple-test"]
         :is(
             .widget-block[data-widget-presentation="simple.workspace.sql"],
             .widget-block[data-widget-presentation="simple.workspace.constellation"],
-            .widget-block[data-widget-presentation="simple.workspace.review-docs"],
-            .widget-block[data-widget-presentation="simple.workspace.fixed-assets"]
+            .widget-block[data-widget-presentation="simple.workspace.review-docs"]
         )[data-widget-placement="homepage"][data-widget-presentation-scope="chrome"]
         [data-widget-part="root"] {
         padding: 10px;

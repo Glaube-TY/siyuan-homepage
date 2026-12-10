@@ -48,14 +48,14 @@ test("Classic chart options keep aligned numerals and confine the tooltip withou
     assert.equal(progress.tooltip.backgroundColor, hostTheme.surface);
 });
 
-test("all ten widgets opt in to tabular numerals through the Classic desktop selector", () => {
+test("all ten visualization and time widgets opt in to desktop tabular numerals", () => {
     const stylesheet = fileURLToPath(new URL("../src/homepage/theme/builtins/classic/widgets/index.scss", import.meta.url));
     const css = compile(stylesheet).css;
     const numericRule = [...css.matchAll(/([^{}]+)\{([^{}]*--hp-viz-ink:[^{}]*font-variant-numeric: tabular-nums;[^{}]*)\}/g)];
     assert.equal(numericRule.length, 1);
     const [, selector] = numericRule[0];
     assert.match(numericRule[0][2], /font-kerning: none;/);
-    assert.match(selector, /data-hp-theme="builtin\.classic"/);
+    assert.match(selector, /\[data-hp-compact-widgets\]/);
     assert.match(selector, /data-widget-placement=homepage/);
     assert.deepEqual([...selector.matchAll(/data-widget-type=(\w+)/g)].map((entry) => entry[1]), [
         "heatmap", "sql", "visualChart", "globalCalendar", "statisticalCard", "timedate", "focus", "habitTracker", "countdown", "countdownTimer",

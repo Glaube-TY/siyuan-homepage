@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from "svelte";
     import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
-    import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
+    import { isCompactDesktopWidgetTheme } from "@/homepage/theme/widgetPresentation/runtime";
     import { getWidgetPresentationContext, subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
     import { CLASSIC_CHART_NUMERIC_FONT, classicChartPalette } from "@/homepage/theme/builtins/classic/widgets/chartPalette";
     import * as echarts from "@/utils/charts/echarts";
@@ -254,7 +254,7 @@
         const ink = color("--b3-theme-on-background", dark ? "#e0e0e0" : "#242424");
         const mobile = placement === "mobile";
         const presentation = getWidgetPresentationContext(chartContainer);
-        const classic = !mobile && presentation?.surface === "desktop-homepage" && presentation.themeId === CLASSIC_HOMEPAGE_THEME_ID;
+        const classic = !mobile && presentation?.surface === "desktop-homepage" && isCompactDesktopWidgetTheme(presentation.themeId);
         const surfaceColor = color("--b3-theme-surface", dark ? "#202020" : "#f8f8f8");
         const surface = echarts.color.parse(surfaceColor) ?? (dark ? [32, 32, 32, 1] : [248, 248, 248, 1]);
         const palette = classic ? classicChartPalette(surface, echarts.color.parse(ink)!) : undefined;

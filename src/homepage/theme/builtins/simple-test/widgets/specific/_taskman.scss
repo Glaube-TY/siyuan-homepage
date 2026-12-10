@@ -1,13 +1,61 @@
 .homepage-container[data-hp-theme="builtin.simple-test"]
-    .widget-block[data-widget-presentation="simple.workspace.taskman"][data-widget-placement="homepage"] {
-    [data-widget-part="root"] { padding: var(--hp-widget-space-3); }
-    .checkbox-label input { accent-color: var(--hp-accent); }
-}
-
-@container hp-widget (max-width: 239px) {
-    .homepage-container[data-hp-theme="builtin.simple-test"]
-        .widget-block[data-widget-presentation="simple.workspace.taskman"][data-widget-placement="homepage"]
-        [data-widget-part="root"] {
-        padding: 10px;
+    .widget-block[data-widget-placement="homepage"]:is(
+        [data-widget-presentation="simple.workspace.taskman"],
+        [data-widget-presentation="simple.workspace.taskman-plus"]
+    ) {
+    [data-widget-part="root"] { padding: var(--hp-widget-space-2) var(--hp-widget-space-3); }
+    :is(.checkbox-label, .task-check) input { accent-color: var(--hp-accent); }
+    :is(.task-header, .task-row-header, .task-item > .checkbox-label) {
+        display: grid;
+        grid-template-columns: 16px minmax(0, 1fr);
+        align-items: start;
+        gap: 6px;
+        margin: 0;
     }
+    :is(.task-content, .task-name) {
+        display: block;
+        min-width: 0;
+        color: var(--hp-text);
+        overflow: visible;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    :is(.task-created-time, .task-source, .tasks-details) {
+        margin: 0;
+        padding: 0 0 0 22px;
+        color: var(--hp-text-muted);
+        font-size: var(--hp-widget-meta-size);
+        line-height: 1.35;
+    }
+    :is(.meta-row, .date-group) { display: flex; flex-wrap: wrap; gap: 3px 7px; }
+    :is(.hpath, .tag, .priority, .date-item, .meta-item) {
+        opacity: 1;
+        color: var(--hp-text-muted);
+        background: transparent;
+        border: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .tasks-details:has(.classic-task-metadata) { padding-inline-start: 0; }
+    .classic-task-metadata {
+        display: grid;
+        gap: 2px;
+        min-width: 0;
+        padding-inline-start: 22px;
+        color: var(--hp-text-muted);
+        font-size: 11px;
+        line-height: 1.3;
+    }
+    .classic-task-schedule { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+    .classic-task-schedule > span { white-space: nowrap; }
+    .classic-task-overdue { color: var(--hp-text-error); }
+    .classic-task-priority {
+        padding-inline: 4px;
+        border-radius: 4px;
+        background: var(--hp-widget-inset);
+        color: var(--hp-text);
+    }
+    .classic-task-source { overflow-wrap: anywhere; }
+
+    &[data-widget-presentation="simple.workspace.taskman"] [data-widget-part="item"] { padding-block: 5px; }
 }

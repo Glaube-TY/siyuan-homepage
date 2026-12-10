@@ -52,11 +52,11 @@ test("headline links and dates retain readable text while horoscope metrics stay
     assert.ok(sources.includes("bilibili") && sources.includes("baidu"));
 });
 
-test("only the ten Classic desktop cards receive the third batch typography and focus treatment", () => {
+test("only the ten supported desktop cards receive the media typography and focus treatment", () => {
     const stylesheet = fileURLToPath(new URL("../src/homepage/theme/builtins/classic/widgets/index.scss", import.meta.url));
     const css = compile(stylesheet).css;
     const group = css.match(/([^{}]+)\{([^{}]*--hp-life-ink:[^{}]+)\}/);
-    assert.match(group[1], /data-hp-theme="builtin\.classic".*data-widget-placement=homepage/s);
+    assert.match(group[1], /\[data-hp-compact-widgets\].*data-widget-placement=homepage/s);
     assert.deepEqual([...group[1].matchAll(/data-widget-type=(\w+)/g)].map((match) => match[1]), [
         "weather", "musicPlayer", "almanac", "PicCaro", "CYBMOK", "HOT", "News", "dailyQuote", "constellation", "historyDays",
     ]);

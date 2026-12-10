@@ -7,7 +7,7 @@
     import { canUseElectronLocalFileSystem, isMobileRuntime } from "@/components/tools/runtimeEnv";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import MusicPlayerMini from "./MusicPlayerMini.svelte";
     import MusicPlayerDetailDialog from "./MusicPlayerDetailDialog.svelte";
     import MusicPlayerMobilePage from "./MusicPlayerMobilePage.svelte";
@@ -2131,7 +2131,7 @@
     }
 </script>
 
-<div class="content-display" use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+<div class="content-display" use:observeCompactDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if delegatedMobileSurface && advancedEnabled}
         <button type="button" class="mobile-runtime-launcher" onclick={() => void openPersistentMobileDetail()}>
             <span class="mobile-runtime-launcher__icon"><MusicPlayerIcon name="headphones" size={34} /></span>

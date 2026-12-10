@@ -5,7 +5,7 @@
   import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
   import { color } from "@/utils/charts/echarts";
   import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
-  import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
+  import { isCompactDesktopWidgetTheme } from "@/homepage/theme/widgetPresentation/runtime";
   import { subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
   import { loadGlobalCalendarEvents } from "@/features/global-calendar/global-calendar-events";
   import {
@@ -127,7 +127,7 @@
     if (placement === "mobile") refreshTheme();
     const unsubscribeTheme = subscribeMobileTheme(refreshTheme);
     const unsubscribePresentation = placement !== "mobile" ? subscribeWidgetPresentation(root, (context) => {
-      classicDesktop = context.surface === "desktop-homepage" && context.themeId === CLASSIC_HOMEPAGE_THEME_ID;
+      classicDesktop = context.surface === "desktop-homepage" && isCompactDesktopWidgetTheme(context.themeId);
     }) : null;
     return () => {
       unsubscribeTheme();

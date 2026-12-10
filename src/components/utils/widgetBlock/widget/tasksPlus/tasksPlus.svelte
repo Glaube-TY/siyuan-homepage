@@ -1,8 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
-    import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
-    import { subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
+    import { isCompactDesktopWidgetTheme, subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
     import { showMessage } from "siyuan";
     import { openDocs } from "@/components/tools/openDocs";
     import { formatTasksList } from "@/features/task-data/task-query";
@@ -28,7 +27,7 @@
     let { plugin, contentTypeJson = "{}", runtimeContext = {}, placement = "homepage" }: Props = $props();
     const isMobilePlacement = $derived(placement === "mobile");
     let widgetRoot = $state<HTMLDivElement>();
-    let classicDesktop = $state(false);
+    let compactDesktop = $state(false);
 
     const parsed = $derived(JSON.parse(contentTypeJson));
     let TaskManPlusTitle = $derived(parsed.data?.TaskManPlusTitle || "📋任务管理Plus");
@@ -304,7 +303,7 @@
         isDestroyed = false;
         void loadTasks();
         if (widgetRoot && !isMobilePlacement) return subscribeWidgetPresentation(widgetRoot, ({ surface, themeId }) => {
-            classicDesktop = surface === "desktop-homepage" && themeId === CLASSIC_HOMEPAGE_THEME_ID;
+            compactDesktop = surface === "desktop-homepage" && isCompactDesktopWidgetTheme(themeId);
         });
     });
 
@@ -327,10 +326,10 @@
         {#if Array.isArray(tasksListFormat) && tasksListFormat.length > 0}
             {#each tasksListFormat as task}
                 {@const completed = task.taskCheck?.includes("X") || task.taskCheck?.includes("x")}
-                {@const entry = classicDesktop
+                {@const entry = compactDesktop
                     ? resolveTaskRowPresentation(task.taskname || "未命名任务", task.parsed, Boolean(completed), formatLocalDate(new Date()))
                     : null}
-                <div class="task-item" data-widget-part="item" class:completed={classicDesktop && completed}>
+                <div class="task-item" data-widget-part="item" class:completed={compactDesktop && completed}>
                     {#snippet checkbox()}
                         <input
                             type="checkbox"

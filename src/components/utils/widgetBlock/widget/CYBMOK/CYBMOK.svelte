@@ -5,7 +5,7 @@
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import Volume2 from "@lucide/svelte/icons/volume-2";
     import VolumeX from "@lucide/svelte/icons/volume-x";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
 
     interface Props {
         contentTypeJson?: string;
@@ -247,7 +247,7 @@
     </svg>
 {/snippet}
 
-<div style:display="contents" use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+<div style:display="contents" use:observeCompactDesktopWidget={(classic) => { classicDesktop = classic; }}>
 {#if advancedEnabled}
     {#if classicDesktop}
         <section class="classic-wood" aria-label="赛博木鱼">

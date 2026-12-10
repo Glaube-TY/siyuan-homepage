@@ -2,7 +2,7 @@
     import { onMount } from "svelte";
     import { UapiClient } from "uapi-sdk-typescript";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
     import { describeDesktopWidgetFailure, fetchDesktopWidget, getHeadlineLink } from "@/utils/desktopWidgetRequest";
     import { hotSourceCategories } from "./hotSourceCategories";
@@ -387,7 +387,7 @@
     });
 </script>
 
-<div class="content-display" class:mobile data-widget-part="root" use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+<div class="content-display" class:mobile data-widget-part="root" use:observeCompactDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if classicDesktop}
         <header class="classic-life-header">
             <WidgetSemanticTitle widgetType="HOT" configuredTitle="热搜" semanticLabel="热搜" fallbackIcon="iconList" />

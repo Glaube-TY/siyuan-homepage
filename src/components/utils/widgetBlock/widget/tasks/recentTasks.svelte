@@ -12,8 +12,7 @@
     } from "@/components/tools/siyuanComponentDataApi";
     import type { WidgetRuntimeContext } from "../../widgetMountRegistry";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
-    import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
-    import { subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
+    import { isCompactDesktopWidgetTheme, subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
     import { parseTaskLine } from "@/features/task-data/task-parser";
     import { formatLocalDate } from "@/components/tools/date-utils";
     import ClassicTaskMetadata from "./ClassicTaskMetadata.svelte";
@@ -31,7 +30,7 @@
     const parsed = $derived(JSON.parse(contentTypeJson));
     const isMobilePlacement = $derived(placement === "mobile");
     let widgetRoot = $state<HTMLDivElement>();
-    let classicDesktop = $state(false);
+    let compactDesktop = $state(false);
 
     // 原始数据
     let recentTasks: RecentTasksInfo[] = $state([]);
@@ -73,7 +72,7 @@
 
     onMount(() => {
         const stopPresentation = widgetRoot && subscribeWidgetPresentation(widgetRoot, ({ surface, themeId }) => {
-            classicDesktop = surface === "desktop-homepage" && themeId === CLASSIC_HOMEPAGE_THEME_ID;
+            compactDesktop = surface === "desktop-homepage" && isCompactDesktopWidgetTheme(themeId);
         });
         isDestroyed = false;
         isInitializing = true;
@@ -314,7 +313,7 @@
                 </div>
             {:else if displayedTasks.length > 0}
                 {#each displayedTasks as task (task.id + "-" + task.updated)}
-                    {@const entry = classicDesktop && showTasksDetails
+                    {@const entry = compactDesktop && showTasksDetails
                         ? resolveTaskRowPresentation(task.content, parseTaskLine(task.markdown).parsed, task.checked, formatLocalDate(new Date()))
                         : null}
                     <li class="task-item" data-widget-part="item" class:completed={task.checked}>

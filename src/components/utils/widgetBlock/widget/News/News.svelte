@@ -4,7 +4,7 @@
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
-    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import { assertWidgetHttpStatus, DESKTOP_WIDGET_TIMEOUT, describeDesktopWidgetFailure, getHeadlineLink } from "@/utils/desktopWidgetRequest";
 
     interface Props {
@@ -121,7 +121,7 @@
     }
 </script>
 
-<div class="content-display" class:mobile use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+<div class="content-display" class:mobile use:observeCompactDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if advancedEnabled}
         <div class="News-content">
             {#if classicDesktop}

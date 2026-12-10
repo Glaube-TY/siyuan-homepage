@@ -19,7 +19,7 @@ test("Classic web cards distinguish empty and invalid addresses from HTTP and HT
 
 test("Classic document cards wait for validation and expose a retry without changing legacy desktop mounting", () => {
     const component = source("../src/components/utils/widgetBlock/widget/protyle/protyle.svelte");
-    assert.match(component, /validatesSource = \$derived\(mobile \|\| classicDesktop\)/);
+    assert.match(component, /validatesSource = \$derived\(mobile \|\| compactDesktop\)/);
     assert.match(component, /validatesSource && validatedBlockID !== blockID \? "" : blockID/);
     assert.match(component, /const deadline = window.setTimeout\(\(\) => finish\(null\), 5000\)/);
     assert.match(component, /<WidgetFeedback title="文档不可用"[^>]*onAction=/);
@@ -29,7 +29,7 @@ test("Classic document cards wait for validation and expose a retry without chan
 test("Classic card typography, focus, and accounting portal styles are scoped to their desktop entry points", () => {
     const css = compile(fileURLToPath(new URL("../src/homepage/theme/builtins/classic/widgets/index.scss", import.meta.url))).css;
     const selector = css.match(/([^{}]+)\{[^{}]*--hp-bench-ink:/)[1];
-    assert.match(selector, /data-hp-theme="builtin\.classic".*data-widget-placement=homepage/s);
+    assert.match(selector, /\[data-hp-compact-widgets\].*data-widget-placement=homepage/s);
     assert.deepEqual([...selector.matchAll(/data-widget-type=([\w-]+)/g)].map((entry) => entry[1]), [
         "custom-text", "custom-web", "custom-protyle", "fixedAssets", "accounting", "notebrain",
     ]);
@@ -44,10 +44,10 @@ test("AI knowledge base uses the missing-model prompt only for a ready Classic d
     const panel = source("../src/features/kb/components/panels/kb-main-panel.svelte");
     const messageList = source("../src/features/kb/components/common/chat-message-list.svelte");
     const gate = panel.match(/needsChatModel = ([^;]+);/)[1];
-    assert.match(gate, /classicDesktop && sessionHydrationReady && !legacyReadOnly/);
+    assert.match(gate, /compactDesktop && sessionHydrationReady && !legacyReadOnly/);
     assert.match(gate, /kbSettingsLoadState === "ready" && chatModelOptions.length === 0/);
     assert.match(panel, /emptyTitle=\{needsChatModel \? "未配置聊天模型" : "开始提问"\}/);
     assert.match(panel, /preferEmptyCopy=\{needsChatModel\}/);
     assert.match(messageList, /displayEmptyTitle = preferEmptyCopy \|\| chatAppearanceStyle === "default"/);
-    assert.match(panel, /onOpenSettings \?\? \(classicDesktop \? onOpenWidgetSettings : undefined\)/);
+    assert.match(panel, /onOpenSettings \?\? \(compactDesktop \? onOpenWidgetSettings : undefined\)/);
 });
