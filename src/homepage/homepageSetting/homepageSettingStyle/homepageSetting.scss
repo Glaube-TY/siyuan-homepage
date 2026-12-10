@@ -61,6 +61,21 @@
         min-width: 0;
     }
 
+    .homepage-content-settings--compact {
+        max-width: 34rem;
+        margin-inline: auto;
+
+        > .setting-section {
+            padding: 8px 16px;
+            border-color: transparent;
+            background: color-mix(in srgb, var(--b3-theme-on-background, CanvasText) 4%, transparent);
+        }
+
+        .setting-section__content { gap: 0; }
+        .setting-row { min-height: 44px; }
+        .setting-row__control { flex: 0 0 auto; }
+    }
+
     h3 {
         color: var(--b3-theme-on-surface);
         margin: 0.5rem;

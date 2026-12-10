@@ -372,8 +372,24 @@
             }
         }
     }
-    .content-display:not(.mobile-sql) .sql-status-detail {
-        color: color-mix(in srgb, var(--b3-theme-on-surface, CanvasText) 48%, var(--b3-theme-on-background, CanvasText));
+    .content-display:not(.mobile-sql):has(.sql-empty-state) {
+        padding: 10px;
+
+        .sql-empty-state {
+            box-sizing: border-box;
+            min-height: 100%;
+            padding: 6px 8px;
+            gap: 4px;
+            border: 0;
+            overflow-wrap: anywhere;
+
+            strong { line-height: 1.2; }
+        }
+
+        .sql-status-detail {
+            color: color-mix(in srgb, var(--b3-theme-on-surface, CanvasText) 48%, var(--b3-theme-on-background, CanvasText));
+            line-height: 1.3;
+        }
     }
 
     .mobile-sql .sql-display-content {

@@ -27,7 +27,7 @@
     class:hp-classic--buttons-glass={classic.quickButtonStyle === "glass"}
     style={`--homepage-banner-title-color: ${classic.bannerTitleColor}; --homepage-banner-status-color: ${classic.bannerStatusColor}; --homepage-banner-button-color: ${classic.bannerButtonColor};`}
 >
-    <header class="hp-top-layout hp-classic-header" data-content-layout={topLayout.contentLayout} data-banner-position={topLayout.bannerPosition} data-primary-position={topLayout.primaryPosition} data-banner-content={emptyBanner ? "none" : topLayout.bannerContent} data-align={topLayout.align} data-hp-context-region="title">
+    <header class="hp-top-layout hp-classic-header" class:hp-classic-header--custom-ink={classic.bannerTitleColor !== "#ffffff" || classic.bannerStatusColor !== "#ffffff"} data-content-layout={topLayout.contentLayout} data-banner-position={topLayout.bannerPosition} data-primary-position={topLayout.primaryPosition} data-banner-content={emptyBanner ? "none" : topLayout.bannerContent} data-align={topLayout.align} data-hp-context-region="title">
         <div class="hp-top-primary">
             <HomepageIdentity {identity} />
             <HomepageStatus {status} />

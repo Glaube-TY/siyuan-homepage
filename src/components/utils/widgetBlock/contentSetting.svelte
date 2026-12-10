@@ -1082,7 +1082,7 @@
   });
 </script>
 
-<div class="settings-container">
+<div class="settings-container" class:settings-container--desktop={deviceViewContext.surface !== "mobile-homepage"}>
   <div class="widget-quick-search">
     <WidgetCatalogScope surface={deviceViewContext.surface} />
     <div class="widget-search-input-row">

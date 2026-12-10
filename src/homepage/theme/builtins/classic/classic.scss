@@ -422,6 +422,7 @@
     .hp-classic--align-right .hp-actions__overflow { order: 1; margin-right: 16px; }
 
     .hp-classic--buttons-flat .hp-action { border-color: transparent; background: color-mix(in srgb, var(--b3-theme-primary) 8%, transparent); box-shadow: none; }
+    .hp-classic--buttons-flat { --hp-classic-capsule-blur: 4px; }
     .hp-classic--buttons-flat .hp-action:hover,
     .hp-classic--buttons-flat .hp-action:focus-visible { border-color: transparent; background: color-mix(in srgb, var(--b3-theme-primary) 14%, transparent); color: var(--b3-theme-primary); transform: translateY(-1px); }
     .hp-classic--banner-integrated.hp-classic--buttons-flat .hp-action { background: transparent; }
@@ -429,6 +430,7 @@
     .hp-classic--banner-integrated.hp-classic--buttons-flat .hp-action:focus-visible { background: color-mix(in srgb, var(--homepage-banner-button-color, #fff) 12%, transparent); }
 
     .hp-classic--buttons-glass .hp-classic-header .hp-action { border-color: color-mix(in srgb, var(--b3-theme-primary) 28%, var(--b3-border-color)); background: color-mix(in srgb, var(--b3-theme-background) 68%, transparent); box-shadow: 0 8px 24px rgba(0, 0, 0, .08); color: var(--b3-theme-on-surface); backdrop-filter: blur(14px); }
+    .hp-classic--buttons-glass { --hp-classic-capsule-blur: 10px; }
     .hp-classic--buttons-glass .hp-classic-header .hp-action:hover,
     .hp-classic--buttons-glass .hp-classic-header .hp-action:focus-visible { background: color-mix(in srgb, var(--b3-theme-primary) 10%, var(--b3-theme-background)); color: var(--b3-theme-primary); }
     .hp-classic--banner-integrated.hp-classic--buttons-glass .hp-action { border-color: color-mix(in srgb, var(--homepage-banner-button-color, #fff) 42%, transparent); background: color-mix(in srgb, var(--homepage-banner-button-color, #fff) 10%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--homepage-banner-button-color, #fff) 18%, transparent); backdrop-filter: blur(16px) saturate(140%); }
@@ -444,45 +446,71 @@
     }
 }
 
-.homepage-container[data-hp-theme="builtin.classic"] .hp-classic-header[data-banner-content="all"]:not(:has(.hp-banner--awaiting-image)) {
-    .hp-top-primary { gap: 8px; }
+.homepage-container[data-hp-theme="builtin.classic"] .hp-classic-header[data-banner-content="all"]:has(.hp-classic-banner__image) {
+    --hp-classic-scrim-x: 22%;
+    --hp-classic-scrim-y: 48%;
+    --hp-classic-scrim-ink: #0a1b2c;
+    --hp-classic-scrim-opacity: 64%;
+    --hp-classic-capsule-fill: rgb(248 251 255 / 88%);
+    --hp-classic-capsule-edge: rgb(255 255 255 / 76%);
+    --hp-classic-capsule-ink: #192736;
 
-    .hp-identity__title,
-    .hp-status__text {
-        padding: 4px 8px;
-        border-radius: 6px;
-        text-shadow: none;
-    }
+    &[data-primary-position="actions-first"] { --hp-classic-scrim-x: 78%; }
+    &[data-content-layout="stacked"] { --hp-classic-scrim-y: 26%; }
+    &[data-content-layout="stacked"][data-align="left"] { --hp-classic-scrim-x: 22%; }
+    &[data-content-layout="stacked"][data-align="center"] { --hp-classic-scrim-x: 50%; }
+    &[data-content-layout="stacked"][data-align="right"] { --hp-classic-scrim-x: 78%; }
 
-    .hp-identity__title { --hp-banner-ink: var(--homepage-banner-title-color, white); }
-    .hp-status__text:not(.hp-status__text--error) { --hp-banner-ink: var(--homepage-banner-status-color, white); }
-    .hp-status__text--error { --hp-banner-ink: #ffd4d4; }
+    &.hp-classic-header--custom-ink {
+        --hp-classic-scrim-ink: #050b15;
+        --hp-classic-scrim-opacity: 94%;
 
-    :is(.hp-identity__title, .hp-status__text, .hp-action, .hp-status__refresh) {
-        --hp-banner-backplate: #141a23;
-        background: color-mix(in srgb, var(--hp-banner-backplate) 93%, var(--hp-accent));
         @supports (color: contrast-color(red)) {
-            --hp-banner-backplate: contrast-color(var(--hp-banner-ink));
+            --hp-classic-scrim-ink: color-mix(in srgb, contrast-color(var(--homepage-banner-status-color, #fff)) 96%, #22394f);
         }
     }
 
+    :root[data-theme-mode="dark"] & {
+        --hp-classic-capsule-fill: rgb(19 29 42 / 87%);
+        --hp-classic-capsule-edge: rgb(226 238 255 / 22%);
+        --hp-classic-capsule-ink: #f1f5fa;
+    }
+
+    .hp-classic-banner__overlay::after {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse 52% 90% at var(--hp-classic-scrim-x) var(--hp-classic-scrim-y),
+            color-mix(in srgb, var(--hp-classic-scrim-ink) var(--hp-classic-scrim-opacity), transparent) 0%,
+            color-mix(in srgb, var(--hp-classic-scrim-ink) calc(var(--hp-classic-scrim-opacity) * .93), transparent) 32%,
+            color-mix(in srgb, var(--hp-classic-scrim-ink) calc(var(--hp-classic-scrim-opacity) * .45), transparent) 58%,
+            transparent 86%);
+        mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 60%, transparent);
+        content: "";
+    }
+
+    .hp-top-primary { gap: 12px; }
+    .hp-top-actions .hp-actions { column-gap: 8px; }
+
+    .hp-top-primary :is(.hp-identity__title, .hp-status__text) { text-shadow: 0 1px 3px rgb(0 0 0 / 38%); }
+
     :is(.hp-actions, .hp-status) :is(.hp-action, .hp-status__refresh),
     :is(.hp-actions, .hp-status) :is(.hp-action, .hp-status__refresh):is(:hover, :focus-visible, :disabled) {
-        --hp-banner-ink: var(--homepage-banner-button-color, white);
-        background: color-mix(in srgb, var(--hp-banner-backplate) 93%, var(--hp-accent));
-        border-color: transparent;
-        box-shadow: none;
+        border-color: var(--hp-classic-capsule-edge);
+        border-radius: 999px;
+        background: var(--hp-classic-capsule-fill);
+        box-shadow: 0 2px 8px rgb(5 16 28 / 12%);
+        color: color-mix(in srgb, var(--hp-classic-capsule-ink) 84%, var(--homepage-banner-button-color, #fff));
         text-shadow: none;
-        backdrop-filter: none;
-        transition: border-color 140ms ease-out, transform 140ms ease-out;
+        backdrop-filter: blur(var(--hp-classic-capsule-blur, 8px));
+        transition: background-color 140ms ease-out, border-color 140ms ease-out;
 
         svg { filter: none; }
-
-        &:hover { border-color: currentColor; }
-        &:focus-visible { outline-offset: 2px; }
+        &:hover { background: color-mix(in srgb, var(--hp-classic-capsule-fill) 88%, var(--hp-classic-capsule-edge)); }
+        &:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
+        :is(.hp-actions, .hp-status) :is(.hp-action, .hp-status__refresh):is(:hover, :focus-visible, :disabled),
         :is(.hp-actions, .hp-status) :is(.hp-action, .hp-status__refresh) { transition: none; }
     }
 }

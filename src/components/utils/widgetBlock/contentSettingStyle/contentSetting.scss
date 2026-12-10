@@ -89,6 +89,18 @@
         p { margin: 0; padding: 0.5rem; color: var(--b3-theme-on-surface-light, #888); }
     }
 
+    &.settings-container--desktop .widget-search-results {
+        position: relative;
+        inset: auto;
+        z-index: 2;
+        max-height: min(168px, 26vh);
+        background: var(--b3-theme-background, Canvas);
+        box-shadow: 0 6px 16px rgb(0 0 0 / 12%);
+        overscroll-behavior-y: contain;
+
+        button:focus-visible { outline-offset: -2px; }
+    }
+
     .widget-quick-search input:focus-visible,
     .widget-quick-search button:focus-visible {
         outline: 2px solid var(--b3-theme-primary);

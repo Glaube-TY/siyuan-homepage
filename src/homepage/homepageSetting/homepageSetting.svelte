@@ -1884,7 +1884,7 @@
         />
         {#if activeTab === "homepage"}
             <div class="content-scroll-area">
-                <div class="homepage-content-settings">
+                <div class="homepage-content-settings" class:homepage-content-settings--compact={!plugin?.isMobile && settingsActiveTab === "behavior"}>
                     {#if settingsActiveTab === "behavior"}
                         <HomepageGlobalSection
                             tempAutoOpenHomepage={tempAutoOpenHomepage}
