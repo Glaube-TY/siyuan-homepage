@@ -50,13 +50,13 @@ test("Simple collection rows wrap document names and keep date and path metadata
     assert.match(css, /builtin\.simple-test[^{}]*data-widget-placement=homepage[^{}]*:focus-visible[^{}]*\{[^{}]*outline: 2px solid var\(--hp-focus\)/s);
 });
 
-test("Shared desktop widget presentation is limited to Classic and Simple homepages", () => {
+test("Shared desktop widget presentation is limited to the supported homepage themes", () => {
     const css = styles("../src/homepage/theme/builtins/classic/widgets/index.scss");
     const block = css.match(/([^{}]+)\{[^{}]*--hp-viz-ink:/)[1];
     assert.match(block, /\[data-hp-compact-widgets\]/);
     assert.match(block, /data-widget-placement=homepage/);
     const runtime = source("../src/homepage/theme/widgetPresentation/runtime.ts");
-    assert.match(runtime, /function isCompactDesktopWidgetTheme[^{}]+\{\s*return themeId === CLASSIC_HOMEPAGE_THEME_ID \|\| themeId === "builtin\.simple-test";\s*\}/);
+    assert.match(runtime, /function isCompactDesktopWidgetTheme[^{}]+\{\s*return themeId === CLASSIC_HOMEPAGE_THEME_ID \|\| themeId === "builtin\.simple-test" \|\| themeId === "builtin\.paper";\s*\}/);
     const homepage = source("../src/homepage/homepage.svelte");
     assert.match(homepage, /data-hp-compact-widgets=\{isCompactDesktopWidgetTheme\(themeResolution.effectiveThemeId\) \? "" : undefined\}/);
 });

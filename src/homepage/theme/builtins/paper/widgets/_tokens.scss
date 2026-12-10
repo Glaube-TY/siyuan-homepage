@@ -6,10 +6,15 @@
     --hp-widget-space-5: 20px;
     --hp-widget-title-size: 14px;
     --hp-widget-body-size: 13px;
-    --hp-widget-meta-size: 12px;
-    --hp-widget-row-height: 42px;
+    --hp-widget-meta-size: 11px;
+    --hp-widget-row-height: 34px;
     --hp-widget-divider: color-mix(in srgb, var(--hp-paper-ink) 9%, transparent);
     --hp-widget-hover: color-mix(in srgb, var(--hp-paper-accent) 8%, transparent);
-    --hp-widget-icon-bg: color-mix(in srgb, var(--hp-paper-accent) 8%, var(--hp-paper-card));
-    --hp-widget-note-line: color-mix(in srgb, var(--hp-paper-ink) 7%, transparent);
+    --hp-widget-inset: color-mix(in srgb, var(--hp-paper-ink) 5%, var(--hp-paper-card));
+    --hp-classic-notes-text: var(--hp-paper-ink);
+    --hp-classic-notes-meta: var(--hp-paper-ink-muted);
+    --hp-classic-notes-hover: var(--hp-widget-hover);
+    --hp-classic-notes-accent: var(--hp-paper-accent);
+    --hp-classic-notes-danger: var(--hp-text-error);
+    --hp-classic-sub-surface: var(--hp-widget-inset);
 }
