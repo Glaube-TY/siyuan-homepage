@@ -7,6 +7,8 @@
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import { isValidSiyuanBlockId } from "../../utils/widget-instance-utils";
     import { normalizeProtyleDisplayConfig } from "./protyleDisplayConfig";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
 
     // 组件销毁后丢弃异步结果，避免更新已卸载状态
     let isDestroyed = false;
@@ -30,6 +32,8 @@
 
     let { plugin, contentTypeJson = "{}", placement = "homepage" }: Props = $props();
     const mobile = $derived(placement === "mobile");
+    let classicDesktop = $state(false);
+    const validatesSource = $derived(mobile || classicDesktop);
 
     function parseContentTypeJson(raw: string): any {
         try {
@@ -52,7 +56,7 @@
     let retryVersion = $state(0);
     let unavailableRandomDoc = $state(false);
     let statusMessage = $state("");
-    const mountedBlockID = $derived(mobile && validatedBlockID !== blockID ? "" : blockID);
+    const mountedBlockID = $derived(validatesSource && validatedBlockID !== blockID ? "" : blockID);
 
     // 文档来源变化时更新目标。漫游结果异步返回，generation 用于丢弃旧请求。
     $effect(() => {
@@ -60,13 +64,14 @@
 
         const generation = ++sourceGeneration;
         if (isRandomDoc) {
-            if (mobile) void retryVersion;
+            const validate = validatesSource;
+            if (validate) void retryVersion;
             blockID = "";
             unavailableRandomDoc = false;
             void getRandomDocID(generation).then((found) => {
-                if (mobile && !isDestroyed && generation === sourceGeneration) unavailableRandomDoc = !found;
+                if (validate && !isDestroyed && generation === sourceGeneration) unavailableRandomDoc = !found;
             }).catch(() => {
-                if (mobile && !isDestroyed && generation === sourceGeneration) unavailableRandomDoc = true;
+                if (validate && !isDestroyed && generation === sourceGeneration) unavailableRandomDoc = true;
             });
         } else {
             blockID = configuredBlockID;
@@ -74,7 +79,7 @@
     });
 
     $effect(() => {
-        if (!mobile || !isMounted) return;
+        if (!validatesSource || !isMounted) return;
         void retryVersion;
         const targetID = blockID;
         validatedBlockID = "";
@@ -160,7 +165,7 @@
                 });
             } catch (error) {
                 console.warn("[Protyle] new Protyle failed:", error);
-                if (mobile) {
+                if (validatesSource) {
                     validatedBlockID = "";
                     statusMessage = "暂时无法加载文档或块。";
                 }
@@ -188,17 +193,48 @@
     }
 </script>
 
+{#snippet openSource()}
+    <button
+        type="button"
+        class="open-source-button"
+        title="在思源中打开原文"
+        aria-label="在思源中打开原文"
+        onclick={(event) => {
+            event.stopPropagation();
+            openDocs(plugin, mountedBlockID);
+        }}
+    >
+        <SiyuanIcon name="open" size={15} />
+    </button>
+{/snippet}
+
 <div
     class="content-display"
     class:mobile
     class:show-mobile-status={mobile && !mountedBlockID}
+    class:show-desktop-status={classicDesktop && !mountedBlockID}
     class:content-full-width={displayConfig.contentWidthMode === "full"}
     class:content-padding-custom={displayConfig.contentPadding !== "system"}
     class:inner-card={displayConfig.innerCard}
     style={`--protyle-outer-padding:${displayConfig.outerPadding}px;--protyle-content-padding:${displayConfig.contentPadding === "system" ? 0 : displayConfig.contentPadding}px;`}
+    use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}
 >
+    {#if classicDesktop && mountedBlockID}
+        <div class="classic-document-toolbar">
+            <span>文档编辑器</span>
+            {@render openSource()}
+        </div>
+    {/if}
     <div id="protyle" bind:this={divProtyle}></div>
-    {#if mobile && !mountedBlockID}
+    {#if classicDesktop && !mountedBlockID}
+        {#if statusMessage}
+            <WidgetFeedback title="文档不可用" detail={statusMessage} failed onAction={() => retryVersion += 1} />
+        {:else if !blockID && !isRandomDoc}
+            <WidgetFeedback title="未绑定文档" detail="在组件设置中选择文档或填写块 ID" />
+        {:else}
+            <WidgetFeedback title="正在校验文档或块…" loading />
+        {/if}
+    {:else if mobile && !mountedBlockID}
         <div class="document-status" data-mobile-embed-state role={statusMessage ? "alert" : "status"}>
             {#if statusMessage}
                 <p>{statusMessage}</p>
@@ -210,19 +246,8 @@
             {/if}
         </div>
     {/if}
-    {#if !displayConfig.showBreadcrumb && mountedBlockID && isValidSiyuanBlockId(mountedBlockID)}
-        <button
-            type="button"
-            class="open-source-button"
-            title="在思源中打开原文"
-            aria-label="在思源中打开原文"
-            onclick={(event) => {
-                event.stopPropagation();
-                openDocs(plugin, mountedBlockID);
-            }}
-        >
-            <SiyuanIcon name="open" size={15} />
-        </button>
+    {#if !classicDesktop && !displayConfig.showBreadcrumb && mountedBlockID && isValidSiyuanBlockId(mountedBlockID)}
+        {@render openSource()}
     {/if}
 </div>
 

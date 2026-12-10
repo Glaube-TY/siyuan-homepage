@@ -21,6 +21,7 @@
         AccountingStoreStatus,
     } from "./accountingTypes";
     import { subscribeHomepageBusinessDataUpdated } from "../common/homepageBusinessDataEvents";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
 
     interface Props {
         plugin: any;
@@ -35,6 +36,7 @@
     let parsedContent = $derived(parseContent(contentTypeJson));
     let config = $derived(normalizeAccountingWidgetConfig(parsedContent.data));
     let advancedEnabled = $state(false);
+    let classicDesktop = $state(false);
     let isLoading = $state(true);
     let currentYearRecords = $state<AccountingRecord[]>([]);
     let recentRecords = $state<AccountingRecord[]>([]);
@@ -164,6 +166,7 @@
             detailDialogRef = dialog;
             dialog.dialog.element.classList.add("accounting-detail-dialog-host");
             if (dialog.mobile) dialog.dialog.element.classList.add("accounting-detail-dialog-host--mobile");
+            else if (classicDesktop) dialog.dialog.element.classList.add("accounting-detail-dialog-host--classic");
         } catch {
             detailDialogRef = null;
             status = { ...status, message: "打开记账详情失败" };
@@ -171,7 +174,8 @@
     }
 </script>
 
-<div class="accounting-widget" class:mobile-accounting={placement === "mobile"} data-widget-part="root">
+<div class="accounting-widget" class:mobile-accounting={placement === "mobile"} data-widget-part="root"
+    use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if !advancedEnabled}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
@@ -251,8 +255,19 @@
                         <div class="recent-list" data-widget-part="list">
                             {#each summary.recentRecords as record (record.recordId)}
                                 <button type="button" class="recent-row" onclick={() => openDetail("record", record.recordId)}>
-                                    <span class="category">{record.categoryPrimary || "其他"}</span>
-                                    <span class="record-title">{record.title}</span>
+                                    {#if classicDesktop}
+                                        <span class="classic-record-copy">
+                                            <span class="record-title" title={record.title}>{record.title}</span>
+                                            <span class="classic-record-meta">
+                                                <time datetime={record.date}>{record.date}</time>
+                                                <span class="category">{record.categoryPrimary || "其他"}</span>
+                                            </span>
+                                            {#if record.note?.trim()}<span class="classic-record-note" title={record.note}>{record.note}</span>{/if}
+                                        </span>
+                                    {:else}
+                                        <span class="category">{record.categoryPrimary || "其他"}</span>
+                                        <span class="record-title">{record.title}</span>
+                                    {/if}
                                     <span class="amount" class:income={record.direction === "income"} class:expense={record.direction === "expense"}>
                                         {record.direction === "income" ? "+" : record.direction === "expense" ? "-" : ""}{formatAccountingCurrency(record.amount, record.currency || effectiveCurrency)}
                                     </span>

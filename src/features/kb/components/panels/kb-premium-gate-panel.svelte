@@ -27,7 +27,7 @@
 </script>
 
 {#if advanced}
-    <KbMainPanel {placement} {onOpenSettings} {onClose} />
+    <KbMainPanel {placement} {onOpenSettings} {onClose} onOpenWidgetSettings={() => { void plugin?.openKbSettingsDialog?.(); }} />
 {:else}
     <div class="kb-premium-gate" class:dock={placement === "dock"} class:mobile={placement === "mobile"}>
         {#if placement === "mobile" && onClose}

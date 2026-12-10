@@ -56,13 +56,16 @@
   import type { AttachedKbDoc } from "../../types/chat";
   import { isCurrentConversationRecord } from "../../types/conversation-record";
   import { detachTemporaryWorkbenchUsages } from "../../services/agent-workbench/tools/homepage/temporary-workbench-store";
+  import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
 
   export let placement: "dock" | "tab" | "mobile" = "dock";
   export let onOpenSettings: (() => void) | undefined = undefined;
+  export let onOpenWidgetSettings: (() => void) | undefined = undefined;
   export let onClose: (() => void) | undefined = undefined;
   let sessionHydrationReady = false;
   let sessionHydrationFailed = false;
   let kbSettingsLoadState: "loading" | "ready" | "error" = "loading";
+  let classicDesktop = false;
 
   /** 当前面板实例的稳定路由 ID；不会在会话切换时变化。 */
   const panelInstanceId = `kb-panel-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -194,6 +197,7 @@
   $: activeConversation = conversations.find((conversation) => conversation.id === activeConversationId);
   // Unknown/corrupt records are fail-closed like Legacy archives.
   $: legacyReadOnly = !isCurrentConversationRecord(activeConversation);
+  $: needsChatModel = classicDesktop && sessionHydrationReady && !legacyReadOnly && kbSettingsLoadState === "ready" && chatModelOptions.length === 0;
   $: composerPlaceholder = sessionHydrationReady && legacyReadOnly
     ? "旧版会话为只读归档"
     : sessionHydrationFailed
@@ -202,7 +206,7 @@
         ? "正在加载会话与设置…"
         : kbSettingsLoadState === "error"
           ? "设置读取失败，暂不可用"
-          : placement === "mobile" ? "输入问题…" : "输入问题，按 Enter 发送";
+          : needsChatModel ? "请先配置聊天模型" : placement === "mobile" ? "输入问题…" : "输入问题，按 Enter 发送";
 
   $: availableModes = placement === "tab" ? TAB_CHAT_MODES : undefined;
 
@@ -828,7 +832,7 @@
       conversationSidebarOpen = false;
       return;
     }
-    onOpenSettings?.();
+    (onOpenSettings ?? (classicDesktop ? onOpenWidgetSettings : undefined))?.();
   }
 
   function handleCloseMobileSettings() {
@@ -1572,7 +1576,8 @@
   });
 </script>
 
-<div class={`kb-main-panel style-${chatAppearance.style}`} class:empty-chat={messages.length === 0} class:has-sidebar={conversationPanelView.hasSidebar} class:mobile={placement === "mobile"}>
+<div class={`kb-main-panel style-${chatAppearance.style}`} class:empty-chat={messages.length === 0} class:has-sidebar={conversationPanelView.hasSidebar} class:mobile={placement === "mobile"}
+  use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
   <!-- 会话侧边栏（Dock 不使用内嵌侧栏，会话管理走统一弹窗） -->
   {#if conversationPanelView.renderInlineSidebar}
     {#if placement === "mobile" && conversationSidebarOpen}
@@ -1633,6 +1638,7 @@
           <span class="btn-icon"><SiyuanIcon name="iconSettings" size={15} /></span>
         </button>
       </div>
+      {#if classicDesktop}<span class="classic-kb-title">AI 知识库</span>{/if}
       <div class="toolbar-right">
         <button
           type="button"
@@ -1679,11 +1685,12 @@
           chatAppearanceStyle={chatAppearance.style}
           userAvatar={chatAppearance.userAvatar}
           assistantAvatar={chatAppearance.assistantAvatar}
-          {suggestedQuestions}
+          suggestedQuestions={needsChatModel ? [] : suggestedQuestions}
           {workbenchDisplayMode}
           {reasoningDisplayMode}
-          emptyTitle="开始提问"
-          emptyDescription={placement === "tab"
+          preferEmptyCopy={needsChatModel}
+          emptyTitle={needsChatModel ? "未配置聊天模型" : "开始提问"}
+          emptyDescription={needsChatModel ? "打开 AI 知识库设置，添加聊天模型。" : placement === "tab"
             ? "标签页聊天不绑定当前文档，可使用全库问答检索知识库内容"
             : "选择提问范围，在下方输入框输入问题开始对话"}
         />

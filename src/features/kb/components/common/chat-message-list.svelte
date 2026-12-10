@@ -18,6 +18,7 @@
 
   export let emptyTitle: string = "开始对话";
   export let emptyDescription: string = "读取当前文档后，即可开始提问";
+  export let preferEmptyCopy: boolean = false;
 
   // 根据样式推导空态文案与图标（default 保持原有 props）
   const STYLE_EMPTY_META: Record<
@@ -29,10 +30,10 @@
     card: { title: "今天想聊点什么？", desc: "我可以帮你整理思路、查找资料或撰写内容。", icon: "iconNotebrain" },
   };
 
-  $: displayEmptyTitle = chatAppearanceStyle === "default"
+  $: displayEmptyTitle = preferEmptyCopy || chatAppearanceStyle === "default"
     ? emptyTitle
     : STYLE_EMPTY_META[chatAppearanceStyle].title;
-  $: displayEmptyDescription = chatAppearanceStyle === "default"
+  $: displayEmptyDescription = preferEmptyCopy || chatAppearanceStyle === "default"
     ? emptyDescription
     : STYLE_EMPTY_META[chatAppearanceStyle].desc;
   $: displayEmptyIconName = chatAppearanceStyle === "default"

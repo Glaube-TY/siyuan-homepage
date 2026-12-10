@@ -24,6 +24,7 @@
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import { confirmDialogBoolean, safeConfirmContent } from "@/libs/dialog";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
 
     interface Props {
         plugin: any;
@@ -52,6 +53,7 @@
 
     let { plugin, contentTypeJson = "{}", placement }: Props = $props();
     const mobile = $derived(placement === "mobile");
+    let classicDesktop = $state(false);
 
     let parsedContent = $derived(parseContent(contentTypeJson));
     let widgetTitle = $derived(parsedContent.data?.fixedAssetsTitle || "固定资产");
@@ -371,7 +373,7 @@
     }
 </script>
 
-<div class="fixed-assets-widget" class:mobile data-widget-part="root">
+<div class="fixed-assets-widget" class:mobile data-widget-part="root" use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if !advancedEnabled}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
@@ -402,6 +404,9 @@
         <div class="asset-header">
             <WidgetSemanticTitle widgetType="fixedAssets" configuredTitle={widgetTitle} semanticLabel="固定资产" fallbackIcon="iconWorkspace" />
             <div class="asset-subtitle">共 {assets.length} 件物品</div>
+            {#if classicDesktop && sortedAssets.length > 0}
+                <button type="button" class="classic-asset-create" onclick={openCreateEditor}>添加资产</button>
+            {/if}
         </div>
 
         <div class="asset-scroll-area" data-widget-part="body">
@@ -421,9 +426,11 @@
                 </div>
             {:else}
                 <div class="asset-list">
-                    <button class="asset-create-card" onclick={openCreateEditor}>
-                        <span>添加资产</span>
-                    </button>
+                    {#if !classicDesktop}
+                        <button class="asset-create-card" onclick={openCreateEditor}>
+                            <span>添加资产</span>
+                        </button>
+                    {/if}
                     {#each sortedAssets as asset (asset.id)}
                         {@const iconResult = getIconResult(asset.icon)}
                         <article class="asset-card">
@@ -437,20 +444,33 @@
                                 </span>
                                 <span class="asset-info">
                                     <span class="asset-name">{asset.name}</span>
-                                    <span class="asset-meta">
-                                        {asset.category} · {formatCurrency(getAssetTotalCost(asset))} · {formatCost(getAssetPeriodCost(asset, itemCostPeriod, currentDate), FIXED_ASSET_COST_PERIODS[itemCostPeriod].suffix)}
-                                    </span>
+                                    {#if classicDesktop}
+                                        <span class="asset-meta classic-asset-meta">
+                                            <time datetime={asset.purchaseDate}>{asset.purchaseDate}</time>
+                                            <span>{asset.category}</span>
+                                        </span>
+                                    {:else}
+                                        <span class="asset-meta">
+                                            {asset.category} · {formatCurrency(getAssetTotalCost(asset))} · {formatCost(getAssetPeriodCost(asset, itemCostPeriod, currentDate), FIXED_ASSET_COST_PERIODS[itemCostPeriod].suffix)}
+                                        </span>
+                                    {/if}
                                     {#if asset.note?.trim()}
                                         <span class="asset-note" title={asset.note}>{asset.note}</span>
                                     {/if}
                                 </span>
                                 <span class="asset-days">
-                                    <strong>{getOwnedDays(asset)}</strong>
-                                    <span>天</span>
+                                    {#if classicDesktop}
+                                        <strong>{formatCurrency(getAssetTotalCost(asset))}</strong>
+                                        <span>{formatCost(getAssetPeriodCost(asset, itemCostPeriod, currentDate), FIXED_ASSET_COST_PERIODS[itemCostPeriod].suffix)}</span>
+                                        <span>{getOwnedDays(asset)} 天</span>
+                                    {:else}
+                                        <strong>{getOwnedDays(asset)}</strong>
+                                        <span>天</span>
+                                    {/if}
                                     {#if mobile}<span class="asset-edit-label">编辑</span>{/if}
                                 </span>
                             </button>
-                            <button class="asset-delete" onclick={() => handleDeleteAsset(asset)} title="删除资产" aria-label={mobile ? `删除资产 ${asset.name}` : undefined}>删除</button>
+                            <button class="asset-delete" onclick={() => handleDeleteAsset(asset)} title="删除资产" aria-label={mobile || classicDesktop ? `删除资产 ${asset.name}` : undefined}>删除</button>
                         </article>
                     {/each}
                 </div>

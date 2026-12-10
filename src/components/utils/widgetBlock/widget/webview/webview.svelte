@@ -1,6 +1,9 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
     import { getRuntimeKind } from "@/components/tools/runtimeEnv";
+    import { observeClassicDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
+    import { resolveClassicWebAddress, validateHttpWebviewUrl } from "./webviewAddress";
 
     interface Props {
         contentTypeJson?: string;
@@ -15,7 +18,10 @@
 
     // URL 相关
     let rawUrl: string = $state("");
-    let normalizedUrl: string = $state("about:blank");
+    let candidateUrl: string = $state("about:blank");
+    let classicDesktop = $state(false);
+    const classicAddress = $derived(classicDesktop ? resolveClassicWebAddress(rawUrl, candidateUrl) : null);
+    const normalizedUrl = $derived(classicAddress?.url ?? (mobile ? validateHttpWebviewUrl(candidateUrl) : candidateUrl));
 
     // iframe 状态
     let iframeStatus: "idle" | "loading" | "loaded" | "timeout" | "error" = $state("idle");
@@ -64,33 +70,22 @@
     }
     let isValidWebUrl = $derived(isValidNormalizedWebUrl(normalizedUrl));
 
-    function validateMobileUrl(url: string): string {
-        try {
-            const { protocol } = new URL(url);
-            if (protocol === "http:" || protocol === "https:") return url;
-        } catch {
-            return "about:blank";
-        }
-        return "about:blank";
-    }
-
     onMount(() => {
         runtimeKind = getRuntimeKind();
 
         try {
             const config = JSON.parse(contentTypeJson);
-            if (config.type === "custom-web" && config.data?.[0]?.url) {
+            if (config.type === "custom-web" && typeof config.data?.[0]?.url === "string") {
                 rawUrl = config.data[0].url;
             }
         } catch (e) {
             console.error("无法解析 contentTypeJson", e);
         }
 
-        const nextUrl = normalizeWebviewUrl(rawUrl);
-        normalizedUrl = mobile ? validateMobileUrl(nextUrl) : nextUrl;
+        candidateUrl = normalizeWebviewUrl(rawUrl);
 
         // Web/Docker 模式下，有效 URL 时启动 loading 状态
-        if (!mobile && runtimeKind === "browser" && isValidNormalizedWebUrl(nextUrl)) {
+        if (!mobile && runtimeKind === "browser" && isValidWebUrl) {
             startIframeLoading();
         }
     });
@@ -136,8 +131,14 @@
     }
 </script>
 
-<div class="web-container" class:mobile>
-    {#if mobile && !isValidWebUrl}
+<div class="web-container" class:mobile use:observeClassicDesktopWidget={(classic) => { classicDesktop = classic; }}>
+    {#if classicAddress && classicAddress.status !== "ready"}
+        <WidgetFeedback
+            title={classicAddress.status === "empty" ? "未配置网址" : "网址格式无效"}
+            detail={classicAddress.status === "empty" ? "在组件设置中输入网址" : "请在组件设置中检查网址"}
+            failed={classicAddress.status === "invalid"}
+        />
+    {:else if mobile && !isValidWebUrl}
         <div class="web-placeholder" data-mobile-embed-state>
             <p>{rawUrl.trim() ? "网页地址格式无效，请检查是否以 http:// 或 https:// 开头。" : "尚未配置网页地址，请在组件设置中输入网址。"}</p>
         </div>
@@ -187,8 +188,8 @@
             </div>
         {:else}
             <div class="web-compat-card">
-                <div class="web-compat-title">网页端/Docker 兼容模式</div>
-                <div class="web-compat-desc">使用 iframe 兼容模式，部分网站可能因安全策略拒绝嵌入。</div>
+                <div class="web-compat-title">{classicDesktop ? "网页浏览器 · 兼容模式" : "网页端/Docker 兼容模式"}</div>
+                <div class="web-compat-desc">{classicDesktop ? "页面无法内嵌时，可在新标签页查看。" : "使用 iframe 兼容模式，部分网站可能因安全策略拒绝嵌入。"}</div>
                 <div class="web-compat-actions">
                     <button class="web-open-link" onclick={openInNewTab}>新标签页打开</button>
                 </div>
