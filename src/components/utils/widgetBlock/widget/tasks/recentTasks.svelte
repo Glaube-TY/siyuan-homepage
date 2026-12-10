@@ -12,6 +12,12 @@
     } from "@/components/tools/siyuanComponentDataApi";
     import type { WidgetRuntimeContext } from "../../widgetMountRegistry";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+    import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
+    import { subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
+    import { parseTaskLine } from "@/features/task-data/task-parser";
+    import { formatLocalDate } from "@/components/tools/date-utils";
+    import ClassicTaskMetadata from "./ClassicTaskMetadata.svelte";
+    import { resolveTaskRowPresentation } from "./taskRowPresentation";
 
     interface Props {
         plugin: any;
@@ -24,6 +30,8 @@
 
     const parsed = $derived(JSON.parse(contentTypeJson));
     const isMobilePlacement = $derived(placement === "mobile");
+    let widgetRoot = $state<HTMLDivElement>();
+    let classicDesktop = $state(false);
 
     // 原始数据
     let recentTasks: RecentTasksInfo[] = $state([]);
@@ -64,6 +72,9 @@
     }
 
     onMount(() => {
+        const stopPresentation = widgetRoot && subscribeWidgetPresentation(widgetRoot, ({ surface, themeId }) => {
+            classicDesktop = surface === "desktop-homepage" && themeId === CLASSIC_HOMEPAGE_THEME_ID;
+        });
         isDestroyed = false;
         isInitializing = true;
         taskStatusMessage = "正在初始化任务索引...";
@@ -81,6 +92,7 @@
             });
 
         return () => {
+            stopPresentation?.();
             isDestroyed = true;
         };
     });
@@ -287,7 +299,7 @@
         </div>
     </div>
 {:else}
-    <div class="content-display" data-widget-part="root">
+    <div class="content-display" data-widget-part="root" bind:this={widgetRoot}>
         <WidgetSemanticTitle
             widgetType="TaskMan"
             configuredTitle={TaskManTitle || "📋任务管理"}
@@ -302,11 +314,15 @@
                 </div>
             {:else if displayedTasks.length > 0}
                 {#each displayedTasks as task (task.id + "-" + task.updated)}
+                    {@const entry = classicDesktop && showTasksDetails
+                        ? resolveTaskRowPresentation(task.content, parseTaskLine(task.markdown).parsed, task.checked, formatLocalDate(new Date()))
+                        : null}
                     <li class="task-item" data-widget-part="item" class:completed={task.checked}>
                         <div class="task-header" data-widget-part="primary">
                             <span class="checkbox-label">
                                 <input
                                     type="checkbox"
+                                    aria-label={`切换任务完成状态：${entry?.title || task.content}`}
                                     bind:checked={task.checked}
                                     onchange={(e) => {
                                         e.stopPropagation();
@@ -330,14 +346,20 @@
                                 }}
                                 tabindex="0"
                                 role="button"
-                                aria-label={task.content}
+                                aria-label={entry?.title || task.content}
                                 title={task.content}
                             >
-                                {task.content}
+                                {entry?.title || task.content}
                             </div>
                         </div>
 
-                        {#if showTasksDetails}
+                        {#if entry}
+                            <ClassicTaskMetadata
+                                {entry}
+                                created={/^\d{14}$/.test(task.created) ? `${task.created.slice(0, 4)}-${task.created.slice(4, 6)}-${task.created.slice(6, 8)}` : undefined}
+                                source={task.hpath}
+                            />
+                        {:else if showTasksDetails}
                             <span class="task-created-time" data-widget-part="meta"
                                 >📅 {formatDate(task.created)}</span
                             >

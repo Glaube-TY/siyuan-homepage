@@ -11,6 +11,8 @@
         subscribeHomepageEntitlement,
     } from "@/features/entitlement/homepage-entitlement";
     import { resolveStikynotStylePreset } from "./stikynotPresets";
+    import { stikynotToolbarLabel, trackClassicStikynotPalette } from "./stikynotToolbar";
+    import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
 
     interface Props {
         plugin: any;
@@ -38,6 +40,7 @@
     let errorMessage: string = $state("");
     let editorInitPromise: Promise<void> | null = null;
     let stopTrackingToolbarOverflow: (() => void) | undefined;
+    let stopTrackingPalette: (() => void) | undefined;
     let retryEditorAfterInitialization = false;
     let destroyed = false;
 
@@ -92,6 +95,21 @@
                 });
                 const toolbar = editor.getModule("toolbar")?.container as HTMLElement | undefined;
                 toolbar?.setAttribute("aria-label", "便签格式工具栏");
+                if (toolbar) {
+                    toolbar.setAttribute("role", "group");
+                    for (const control of toolbar.querySelectorAll<HTMLElement>("button, .ql-picker-label")) {
+                        const owner = control.closest(".ql-picker") ?? control;
+                        const format = [...owner.classList].find((name) => name.startsWith("ql-") && !name.startsWith("ql-picker") && !name.endsWith("-picker"));
+                        const label = format && stikynotToolbarLabel(format.slice(3), control.getAttribute("value") ?? undefined);
+                        if (label) {
+                            control.setAttribute("title", label);
+                            control.setAttribute("aria-label", label);
+                        }
+                    }
+                }
+                editor.root.setAttribute("aria-label", "便签正文");
+                editor.root.setAttribute("role", "textbox");
+                editor.root.setAttribute("aria-multiline", "true");
                 const instanceId = resolveWidgetRuntimeInstanceId(runtimeContext.instanceId, parsedContent);
                 if (runtimeContext.deviceViewContext && !instanceId) throw new Error("便签缺少运行实例 ID");
                 const saved = runtimeContext.deviceViewContext && instanceId
@@ -101,7 +119,10 @@
                     editor.root.innerHTML = saved.html;
                 }
                 if (!destroyed && editor) {
-                    if (toolbar) stopTrackingToolbarOverflow = trackToolbarOverflow(toolbar);
+                    if (toolbar) {
+                        stopTrackingToolbarOverflow = trackToolbarOverflow(toolbar);
+                        stopTrackingPalette = trackClassicStikynotPalette(toolbar);
+                    }
                     editor.on("text-change", autoSaveContent);
                 }
             } catch (e) {
@@ -140,6 +161,8 @@
         }
         stopTrackingToolbarOverflow?.();
         stopTrackingToolbarOverflow = undefined;
+        stopTrackingPalette?.();
+        stopTrackingPalette = undefined;
         editor?.off?.("text-change", autoSaveContent);
         editor = null;
     }
@@ -171,6 +194,7 @@
 
 <div
     class="stikynot-display"
+    data-stikynot-preset={backgroundPreset.value}
     style:background-image={backgroundImage ? `url(${backgroundImage})` : undefined}
     style:color={customColor || undefined}
 >
@@ -198,6 +222,9 @@
         <div class="stikynot-error">{errorMessage}</div>
     {:else}
         <div class="stikynot-editor-shell" role="group" aria-label="便签编辑器">
+            <div class="stikynot-heading">
+                <WidgetSemanticTitle widgetType="stikynot" configuredTitle="便签" semanticLabel="便签" fallbackIcon="iconEdit" />
+            </div>
             <div bind:this={editorContainer} class="stikynot-content"></div>
         </div>
     {/if}
@@ -245,6 +272,8 @@
             height: 100%;
             min-height: 0;
         }
+
+        .stikynot-heading { display: none; }
 
         /* ---- editor area (order:1) ---- */
         :global(.ql-container.ql-snow) {

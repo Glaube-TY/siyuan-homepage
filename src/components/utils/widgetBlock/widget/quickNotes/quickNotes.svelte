@@ -184,6 +184,11 @@
         compact={isMobilePlacement}
         summary={isMobilePlacement ? quickNotesList.length : undefined}
     />
+    {#if !isMobilePlacement && quickNotesEnabled}
+        <button class="quick-notes-add" type="button" title="添加快速笔记" aria-label="添加快速笔记" onclick={() => void plugin?.openQuickNotesDialog?.()}>
+            <SiyuanIcon name="create" size={15} />
+        </button>
+    {/if}
     <div class="quick-notes-content-container" data-widget-part="body">
         {#if quickNotesConfigLoadState === "loading"}
             <p class="empty-tip" data-widget-part="empty">正在读取快速笔记设置…</p>
@@ -203,9 +208,10 @@
                                 class="delete-btn"
                                 data-widget-part="actions"
                                 title="删除该条笔记"
+                                aria-label="删除该条笔记"
                                 onclick={() => handleDelete(note.id)}
                             >
-                                {#if isMobilePlacement}<SiyuanIcon name="delete" size={17} />{:else}×{/if}
+                                <SiyuanIcon name="delete" size={isMobilePlacement ? 17 : 14} />
                             </button>
                         {/snippet}
                         {#snippet copyNoteButton()}
@@ -214,9 +220,10 @@
                                 class="copy-btn"
                                 data-widget-part="actions"
                                 title="复制笔记"
+                                aria-label="复制笔记"
                                 onclick={() => void handleCopy(note.content)}
                             >
-                                {#if isMobilePlacement}<SiyuanIcon name="iconCopy" size={17} />{:else}C{/if}
+                                <SiyuanIcon name="iconCopy" size={isMobilePlacement ? 17 : 14} />
                             </button>
                         {/snippet}
                         {#snippet noteBody()}
@@ -232,9 +239,11 @@
                                 {@render deleteNoteButton()}
                             </div>
                         {:else}
-                            {@render deleteNoteButton()}
-                            {@render copyNoteButton()}
                             {@render noteBody()}
+                            <div class="note-actions">
+                                {@render copyNoteButton()}
+                                {@render deleteNoteButton()}
+                            </div>
                         {/if}
                     </div>
                 {/each}
@@ -244,6 +253,9 @@
 </div>
 
 <style lang="scss">
+    .quick-notes-add { display: none; }
+    .note-actions { display: contents; }
+
     .content-display {
         width: 100%;
         height: calc(100%);

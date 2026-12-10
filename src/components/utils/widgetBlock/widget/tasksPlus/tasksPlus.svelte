@@ -1,6 +1,8 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+    import { CLASSIC_HOMEPAGE_THEME_ID } from "@/homepage/theme/registry/themeRegistry";
+    import { subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
     import { showMessage } from "siyuan";
     import { openDocs } from "@/components/tools/openDocs";
     import { formatTasksList } from "@/features/task-data/task-query";
@@ -12,6 +14,9 @@
     import { loadTaskData } from "@/features/task-data/task-data-service";
     import LocalIndexEmptyState from "../common/LocalIndexEmptyState.svelte";
     import type { WidgetRuntimeContext } from "../../widgetMountRegistry";
+    import ClassicTaskMetadata from "../tasks/ClassicTaskMetadata.svelte";
+    import { formatLocalDate } from "@/components/tools/date-utils";
+    import { resolveTaskRowPresentation } from "../tasks/taskRowPresentation";
 
     interface Props {
         plugin: any;
@@ -22,6 +27,8 @@
 
     let { plugin, contentTypeJson = "{}", runtimeContext = {}, placement = "homepage" }: Props = $props();
     const isMobilePlacement = $derived(placement === "mobile");
+    let widgetRoot = $state<HTMLDivElement>();
+    let classicDesktop = $state(false);
 
     const parsed = $derived(JSON.parse(contentTypeJson));
     let TaskManPlusTitle = $derived(parsed.data?.TaskManPlusTitle || "📋任务管理Plus");
@@ -296,6 +303,9 @@
     onMount(() => {
         isDestroyed = false;
         void loadTasks();
+        if (widgetRoot && !isMobilePlacement) return subscribeWidgetPresentation(widgetRoot, ({ surface, themeId }) => {
+            classicDesktop = surface === "desktop-homepage" && themeId === CLASSIC_HOMEPAGE_THEME_ID;
+        });
     });
 
     onDestroy(() => {
@@ -303,7 +313,7 @@
     });
 </script>
 
-<div class="content-display" class:mobile-task-plus={isMobilePlacement} data-widget-part="root">
+<div class="content-display" class:mobile-task-plus={isMobilePlacement} data-widget-part="root" bind:this={widgetRoot}>
     <WidgetSemanticTitle
         widgetType="TaskManPlus"
         configuredTitle={TaskManPlusTitle}
@@ -316,13 +326,16 @@
     <div class="tasks-list-container" data-widget-part="list">
         {#if Array.isArray(tasksListFormat) && tasksListFormat.length > 0}
             {#each tasksListFormat as task}
-                <div class="task-item" data-widget-part="item">
+                {@const completed = task.taskCheck?.includes("X") || task.taskCheck?.includes("x")}
+                {@const entry = classicDesktop
+                    ? resolveTaskRowPresentation(task.taskname || "未命名任务", task.parsed, Boolean(completed), formatLocalDate(new Date()))
+                    : null}
+                <div class="task-item" data-widget-part="item" class:completed={classicDesktop && completed}>
                     {#snippet checkbox()}
                         <input
                             type="checkbox"
-                            aria-label={isMobilePlacement ? `切换任务完成状态：${task.taskname || "未命名任务"}` : undefined}
-                            checked={task.taskCheck?.includes("X") ||
-                                task.taskCheck?.includes("x")}
+                            aria-label={`切换任务完成状态：${entry?.title || task.taskname || "未命名任务"}`}
+                            checked={completed}
                             class="task-checkbox"
                             onchange={(e) => handleCheck(e, task)}
                         />
@@ -335,7 +348,7 @@
                             onclick={() => openDocs(plugin, task.id, 1)}
                             title={task.taskname || "未命名任务"}
                         >
-                            {task.taskname || "未命名任务"}
+                            {entry?.title || task.taskname || "未命名任务"}
                         </button>
                     {/snippet}
                     {#if isMobilePlacement}
@@ -344,35 +357,39 @@
                             {@render title()}
                         </div>
                     {:else}
-                        <label class="checkbox-label">
+                        <div class="checkbox-label">
                             {@render checkbox()}
                             {@render title()}
-                        </label>
+                        </div>
                     {/if}
                     <div class="tasks-details" data-widget-part="meta">
-                        <div class="meta-row">
-                            {#if task.parsed.startDate || task.parsed.deadline}
-                                <div class="date-group">
-                                    {#if task.parsed.startDate}
-                                        <span class="date-item">
-                                            ⌛
-                                            {task.parsed.startDate}
-                                        </span>
-                                    {/if}
-                                    {#if task.parsed.deadline}
-                                        <span class="date-item">
-                                            📅
-                                            {task.parsed.deadline}
-                                        </span>
-                                    {/if}
-                                </div>
-                            {/if}
-                            {#if task.parsed.priority}
-                                <span class="priority">
-                                    {task.parsed.priority}
-                                </span>
-                            {/if}
-                        </div>
+                        {#if entry}
+                            <ClassicTaskMetadata {entry} source={task.hpath} />
+                        {:else}
+                            <div class="meta-row">
+                                {#if task.parsed.startDate || task.parsed.deadline}
+                                    <div class="date-group">
+                                        {#if task.parsed.startDate}
+                                            <span class="date-item">
+                                                ⌛
+                                                {task.parsed.startDate}
+                                            </span>
+                                        {/if}
+                                        {#if task.parsed.deadline}
+                                            <span class="date-item">
+                                                📅
+                                                {task.parsed.deadline}
+                                            </span>
+                                        {/if}
+                                    </div>
+                                {/if}
+                                {#if task.parsed.priority}
+                                    <span class="priority">
+                                        {task.parsed.priority}
+                                    </span>
+                                {/if}
+                            </div>
+                        {/if}
 
                         <div class="meta-row">
                             {#if task.parsed.recurrence}
@@ -403,10 +420,12 @@
                             </div>
                         {/if}
 
-                        <div class="hpath">
-                            📄
-                            {task.hpath}
-                        </div>
+                        {#if !entry}
+                            <div class="hpath">
+                                📄
+                                {task.hpath}
+                            </div>
+                        {/if}
                     </div>
                 </div>
             {/each}

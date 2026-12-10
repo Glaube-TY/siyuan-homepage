@@ -17,6 +17,7 @@
     import { resolveBuiltinDocIcon, resolveConfiguredDocIcon, type DocIconResult } from "@/components/tools/docIcon";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
+    import { formatLocalDate } from "@/components/tools/date-utils";
 
     interface Props {
         plugin: any;
@@ -747,6 +748,7 @@
                                 }}
                                 role="button"
                                 tabindex="0"
+                                aria-current={getDailyNoteDate(doc) === formatLocalDate(new Date()) ? "date" : undefined}
                                 aria-label="打开最近日记：{doc.content}"
                             >
                                 {#if iconResult.type === "image"}
