@@ -4,7 +4,6 @@ export const cardWidgetPresentation: WidgetPresentationManifest = Object.freeze(
     contractVersion: WIDGET_PRESENTATION_CONTRACT_VERSION,
     shell: Object.freeze({
         id: "card.elevated",
-        variants: 3,
         exclude: Object.freeze({
             presentationIds: Object.freeze([
                 "card.workspace.native.pic-caro",
@@ -12,9 +11,9 @@ export const cardWidgetPresentation: WidgetPresentationManifest = Object.freeze(
             presentationVariants: Object.freeze(["timedate.dial"]),
         }),
         tokens: Object.freeze({
-            background: "var(--hp-card-surface-raised)",
+            background: "var(--hp-card-surface)",
             border: "1px solid var(--hp-card-border)",
-            borderRadius: "18px",
+            borderRadius: "var(--hp-radius-card)",
             boxShadow: "var(--hp-card-shadow-widget)",
         }),
     }),

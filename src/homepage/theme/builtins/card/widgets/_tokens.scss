@@ -3,14 +3,17 @@
     --hp-widget-space-2: 8px;
     --hp-widget-space-3: 12px;
     --hp-widget-space-4: 16px;
-    --hp-widget-space-5: 20px;
-    --hp-widget-title-size: 15px;
+    --hp-widget-title-size: 14px;
     --hp-widget-body-size: 13px;
-    --hp-widget-meta-size: 12px;
-    --hp-widget-row-height: 44px;
-    --hp-widget-divider: var(--hp-card-divider);
-    --hp-widget-hover: color-mix(in srgb, var(--hp-card-accent) 7%, var(--hp-card-surface-raised));
-    --hp-widget-pressed: color-mix(in srgb, var(--hp-card-accent) 11%, var(--hp-card-surface-raised));
-    --hp-widget-icon-bg: color-mix(in srgb, var(--hp-card-accent) 10%, var(--hp-card-surface-raised));
-    --hp-widget-state-bg: var(--hp-card-surface-sunken);
+    --hp-widget-meta-size: 11px;
+    --hp-widget-row-height: 34px;
+    --hp-widget-divider: var(--hp-card-border);
+    --hp-widget-hover: color-mix(in srgb, var(--hp-card-accent) 8%, transparent);
+    --hp-widget-inset: var(--hp-card-surface-muted);
+    --hp-classic-notes-text: var(--hp-card-text);
+    --hp-classic-notes-meta: var(--hp-card-text-muted);
+    --hp-classic-notes-hover: var(--hp-widget-hover);
+    --hp-classic-notes-accent: var(--hp-card-accent);
+    --hp-classic-notes-danger: var(--hp-text-error);
+    --hp-classic-sub-surface: var(--hp-widget-inset);
 }

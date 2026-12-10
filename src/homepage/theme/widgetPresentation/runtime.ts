@@ -158,7 +158,7 @@ export function getWidgetPresentationContext(element: HTMLElement): WidgetPresen
 }
 
 export function isCompactDesktopWidgetTheme(themeId: string | undefined): boolean {
-    return themeId === CLASSIC_HOMEPAGE_THEME_ID || themeId === "builtin.simple-test" || themeId === "builtin.paper";
+    return themeId === CLASSIC_HOMEPAGE_THEME_ID || themeId === "builtin.simple-test" || themeId === "builtin.paper" || themeId === "builtin.card";
 }
 
 export function observeCompactDesktopWidget(element: HTMLElement, onChange: (compact: boolean) => void): { destroy: () => void } {

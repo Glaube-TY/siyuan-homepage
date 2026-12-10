@@ -14,7 +14,7 @@
 
 <div class="hp-theme hp-theme--card">
     <div class="hp-card-shell" class:hp-card-shell--without-banner={!banner.enabled}>
-        <header class="hp-top-layout hp-card-header" data-content-layout={topLayout.contentLayout} data-banner-position={topLayout.bannerPosition} data-primary-position={topLayout.primaryPosition} data-banner-content={topLayout.bannerContent} data-align={topLayout.align} data-hp-context-region="title">
+        <header class="hp-top-layout hp-card-header" data-content-layout={topLayout.contentLayout} data-banner-position={topLayout.bannerPosition} data-primary-position={topLayout.primaryPosition} data-banner-content={banner.enabled ? topLayout.bannerContent : "none"} data-align={topLayout.align} data-hp-context-region="title">
             <div class="hp-top-primary hp-card-intro">
                 <div class="hp-card-identity-panel">
                     <HomepageIdentity {identity} />
