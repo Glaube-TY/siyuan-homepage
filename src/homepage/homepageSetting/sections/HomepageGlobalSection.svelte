@@ -17,7 +17,7 @@
     }: Props = $props();
 </script>
 
-<SettingSection title="主页行为">
+<SettingSection title="主页行为" hideTitle>
     <SettingRow
         title="自动打开主页"
         description="启动思源后自动进入主页"

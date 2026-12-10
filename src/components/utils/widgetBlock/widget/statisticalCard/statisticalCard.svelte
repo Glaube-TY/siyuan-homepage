@@ -7,6 +7,7 @@
         STAT_INDEX_UPDATED_EVENT,
     } from "../../../../tools/statisticalAPI";
     import { sql } from "@/api";
+    import { desktopStatisticalColor, isDefaultStatisticalColor } from "./statisticalCardColor";
     import type { WidgetRuntimeContext } from "../../widgetMountRegistry";
 
     interface Props {
@@ -36,19 +37,12 @@
     let isInitializing = $state(false);
     let destroyed = false;
 
-    const titleColor = $derived(isMobilePlacement && isDefaultStatisticalColor(statisticalCardTitleColor)
-        ? "var(--hp-mobile-note-secondary, var(--b3-theme-on-background))"
-        : statisticalCardTitleColor);
-    const countColor = $derived(isMobilePlacement && isDefaultStatisticalColor(statisticalCardCountColor)
-        ? "var(--b3-theme-on-background)"
-        : statisticalCardCountColor);
-
-    function isDefaultStatisticalColor(color: unknown): boolean {
-        if (typeof color !== "string") return true;
-        const value = color.trim().toLowerCase();
-        return value === "" || value === "#000" || value === "#000000" ||
-            /^rgb\(\s*(?:0\s*,\s*0\s*,\s*0|0\s+0\s+0)\s*\)$/.test(value);
-    }
+    const titleColor = $derived(isMobilePlacement
+        ? (isDefaultStatisticalColor(statisticalCardTitleColor) ? "var(--hp-mobile-note-secondary, var(--b3-theme-on-background))" : statisticalCardTitleColor)
+        : desktopStatisticalColor(statisticalCardTitleColor, parsedContent.data?.statisticalCardTitleColorCustom === true));
+    const countColor = $derived(isMobilePlacement
+        ? (isDefaultStatisticalColor(statisticalCardCountColor) ? "var(--b3-theme-on-background)" : statisticalCardCountColor)
+        : desktopStatisticalColor(statisticalCardCountColor, parsedContent.data?.statisticalCardCountColorCustom === true));
 
     let advancedEnabled = $state(false);
 

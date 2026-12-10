@@ -488,14 +488,20 @@
         if (clientWidth <= 0) return false;
 
         const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-        const gapPx = gap * rootFontSize;
+        const savedGapPx = gap * rootFontSize;
+        const comfortableGapPx = themeResolution.effectiveThemeId === "builtin.classic" && gap === DEFAULT_WIDGET_GAP
+            ? Math.min(12, Math.max(10, clientWidth / 150))
+            : savedGapPx;
+        const gapPx = (clientWidth - comfortableGapPx * (layoutNumber - 1)) / layoutNumber >= 16
+            ? comfortableGapPx
+            : savedGapPx;
         const cellSize = (clientWidth - gapPx * (layoutNumber - 1)) / layoutNumber;
 
         if (!Number.isFinite(cellSize) || cellSize <= 0) return false;
 
         container.style.setProperty("--widget-cell-size", `${cellSize}px`);
         container.style.gridTemplateColumns = `repeat(${layoutNumber}, minmax(0, 1fr))`;
-        container.style.gap = `${gap}rem`;
+        container.style.gap = `${gapPx}px`;
         return true;
     }
 
@@ -3391,6 +3397,7 @@
     $effect(() => {
         widgetLayoutNumber;
         widgetGap;
+        themeResolution.effectiveThemeId;
         if (!homepageConfigLoaded || !initialWidgetGridReady) return;
         tick().then(() => {
             if (homepageComponentDestroyed) return;

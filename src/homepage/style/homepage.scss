@@ -130,6 +130,10 @@ body > .shp-falling-canvas {
     position: fixed;
 }
 
+body:has(.b3-dialog--open .b3-dialog__container:not(.fn__none)) > .shp-falling-canvas {
+    visibility: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .shp-falling-container,
     .shp-falling-canvas {

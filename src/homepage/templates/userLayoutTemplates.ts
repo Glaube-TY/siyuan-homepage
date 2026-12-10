@@ -1810,7 +1810,7 @@ const WIDGET_TYPE_DISPLAY_NAMES: Record<string, string> = {
     "childDocs": "子文档",
     "favorites": "收藏文档",
     "recent-journals": "最近日记",
-    "dailyQuote": "每日一言",
+    "dailyQuote": "每日一句",
     "countdown": "倒计时",
     "focus": "专注计时",
     "TaskMan": "任务管理",

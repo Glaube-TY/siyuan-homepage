@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { tick } from "svelte";
+    import { dismissHomepageMenu, homepageNavigationIndex } from "./homepageKeyboard";
     import { floatingPopoverAction } from "@/components/utils/shared/floating-popover-action";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import PremiumMark from "@/components/utils/shared/PremiumMark.svelte";
@@ -18,27 +20,54 @@
     let primary = $derived(visibleItems.filter((item) => item.placement === "primary"));
     let overflow = $derived(visibleItems.filter((item) => item.placement === "overflow"));
 
-    function closeOverflow(focusTrigger = false): void {
+    function closeOverflow(focusTrigger = true): void {
         overflowOpen = false;
-        if (focusTrigger) overflowButton?.focus();
+        dismissHomepageMenu(overflowButton, focusTrigger);
     }
 
-    function handleWindowPointerDown(event: PointerEvent): void {
+    function menuItems(): HTMLButtonElement[] {
+        return Array.from(overflowMenu?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
+    }
+
+    async function openOverflow(last = false): Promise<void> {
+        overflowOpen = true;
+        await tick();
+        const items = menuItems();
+        items[last ? items.length - 1 : 0]?.focus({ preventScroll: true });
+    }
+
+    function handleOutsideClick(event: PointerEvent): void {
         if (!overflowOpen || !(event.target instanceof Node)) return;
         if (overflowButton?.contains(event.target) || overflowMenu?.contains(event.target)) return;
         closeOverflow();
     }
 
     function handleWindowKeydown(event: KeyboardEvent): void {
-        if (event.key === "Escape" && overflowOpen) closeOverflow(true);
+        if (event.key === "Escape" && overflowOpen) {
+            event.preventDefault();
+            closeOverflow();
+            return;
+        }
+        if (event.target === overflowButton && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            event.preventDefault();
+            void openOverflow(event.key === "ArrowUp");
+            return;
+        }
+        if (!overflowOpen || !(event.target instanceof HTMLButtonElement) || !overflowMenu?.contains(event.target)) return;
+        if (event.key === "Tab") {
+            closeOverflow();
+            return;
+        }
+        const items = menuItems();
+        const next = homepageNavigationIndex(event.key, items.indexOf(event.target), items.length, true);
+        if (next === undefined) return;
+        event.preventDefault();
+        items[next]?.focus({ preventScroll: true });
     }
 
     async function invokeOverflowAction(id: string): Promise<void> {
-        try {
-            await actions.invoke(id);
-        } finally {
-            closeOverflow();
-        }
+        closeOverflow();
+        await actions.invoke(id);
     }
 
     $effect(() => {
@@ -46,7 +75,7 @@
     });
 </script>
 
-<svelte:window onpointerdown={handleWindowPointerDown} onkeydown={handleWindowKeydown} />
+<svelte:window onclick={handleOutsideClick} onkeydown={handleWindowKeydown} />
 
 <div class="hp-actions" data-hp-context-region="actions" class:hp-actions--compact={compact} role="navigation" aria-label="主页功能">
     <div class="hp-actions__primary">
@@ -60,7 +89,7 @@
     </div>
     {#if overflow.length > 0}
         <div class="hp-actions__overflow">
-            <button class="hp-action hp-action--more" type="button" bind:this={overflowButton} aria-label="更多" aria-haspopup="menu" aria-expanded={overflowOpen} onclick={() => (overflowOpen = !overflowOpen)}>
+            <button class="hp-action hp-action--more" type="button" bind:this={overflowButton} aria-label="更多" aria-haspopup="menu" aria-expanded={overflowOpen} onclick={() => (overflowOpen ? closeOverflow() : void openOverflow())}>
                 <span class="hp-action__icon" aria-hidden="true"><SiyuanIcon name="more" size={14} /></span>
                 {#if !compact}<span class="hp-action__label">更多</span>{/if}
             </button>
@@ -69,10 +98,11 @@
                     class="hp-actions__menu"
                     bind:this={overflowMenu}
                     role="menu"
+                    aria-label="更多主页功能"
                     use:floatingPopoverAction={{ referenceEl: overflowButton, placement: "bottom-start", offset: 8, shiftPadding: 8, open: overflowOpen }}
                 >
                     {#each overflow as item (item.id)}
-                        <button class="hp-actions__menu-item" type="button" role="menuitem" data-hp-action={item.action} onclick={() => void invokeOverflowAction(item.id)}>
+                        <button class="hp-actions__menu-item" type="button" role="menuitem" tabindex="-1" data-hp-action={item.action} onclick={() => void invokeOverflowAction(item.id)}>
                             {#if item.iconName}<span class="hp-action__icon" aria-hidden="true"><SiyuanIcon name={item.iconName} size={14} /></span>{/if}
                             <span class="hp-action__label">{item.label}</span>
                             {#if getButtonActionMeta(item)?.requiresAdvanced}<PremiumMark />{/if}

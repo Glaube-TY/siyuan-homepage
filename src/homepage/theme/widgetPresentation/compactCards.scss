@@ -1,4 +1,4 @@
-@mixin compact-cards($placement, $inset) {
+@mixin compact-cards($placement, $inset, $stacked-meta: false) {
     .widget-block[data-widget-placement="#{$placement}"]:not([data-widget-presentation-category="intrinsic"]) .hp-widget-title {
         display: flex;
         align-items: center;
@@ -114,7 +114,15 @@
                 &:not(:has([data-widget-part="primary"])) {
                     overflow: hidden;
                     text-overflow: ellipsis;
-                    white-space: nowrap;
+                    @if $stacked-meta {
+                        display: -webkit-box;
+                        -webkit-box-orient: vertical;
+                        -webkit-line-clamp: 2;
+                        white-space: normal;
+                        overflow-wrap: anywhere;
+                    } @else {
+                        white-space: nowrap;
+                    }
                 }
             }
 
@@ -132,13 +140,21 @@
 
         &:is([data-widget-kind="list"], [data-widget-kind="calendar"])
             [data-widget-part="item"]:has(> [data-widget-part="primary"] + [data-widget-part="meta"]:last-child) {
-            display: flex;
-            flex-direction: row;
-            align-items: center;
-            gap: 6px;
+            @if $stacked-meta {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 2px;
 
-            > [data-widget-part="primary"] { flex: 1; }
-            > [data-widget-part="meta"] { max-width: 43%; margin: 0; }
+                > [data-widget-part="meta"] { max-width: 100%; margin: 0; }
+            } @else {
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                gap: 6px;
+
+                > [data-widget-part="primary"] { flex: 1; }
+                > [data-widget-part="meta"] { max-width: 43%; margin: 0; }
+            }
         }
 
         &[data-widget-kind="task"]

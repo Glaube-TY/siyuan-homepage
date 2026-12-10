@@ -14,8 +14,8 @@
 .shp-homepage-settings {
     display: flex;
     box-sizing: border-box;
-    width: min(1180px, calc(100vw - 48px));
-    height: min(760px, calc(100vh - 48px));
+    width: min(1040px, calc(100vw - 48px));
+    height: min(680px, calc(100vh - 48px));
     resize: both;
     overflow: hidden;
     min-width: min(760px, calc(100vw - 48px));
@@ -39,7 +39,7 @@
         flex: 1;
         overflow-y: auto;
         padding: 1.5rem;
-        padding-bottom: 80px;
+        padding-bottom: 40px;
         min-width: 0;
 
         &.full-content {

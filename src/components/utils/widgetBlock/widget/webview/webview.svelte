@@ -275,6 +275,16 @@
         font-size: 0.85rem;
     }
 
+    .web-container:not(.mobile) .web-open-link {
+        background: color-mix(in srgb, var(--b3-theme-primary, Highlight) 87%, black);
+        color: var(--b3-theme-on-primary, HighlightText);
+    }
+
+    .web-container:not(.mobile) .web-open-link:focus-visible {
+        outline: 2px solid var(--b3-theme-on-background, CanvasText);
+        outline-offset: 2px;
+    }
+
     .web-open-link:hover {
         opacity: 0.9;
     }

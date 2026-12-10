@@ -372,6 +372,10 @@
             }
         }
     }
+    .content-display:not(.mobile-sql) .sql-status-detail {
+        color: color-mix(in srgb, var(--b3-theme-on-surface, CanvasText) 48%, var(--b3-theme-on-background, CanvasText));
+    }
+
     .mobile-sql .sql-display-content {
         --hp-mobile-sql-accent: color-mix(in srgb, var(--b3-theme-primary) 58%, var(--b3-theme-on-background));
 

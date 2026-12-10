@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
+import { isDefaultStatisticalColor as isDefault } from "../src/components/utils/widgetBlock/widget/statisticalCard/statisticalCardColor.ts";
 import { HomepageReadScope, invalidateHomepageReads, withHomepageFileMutation } from "../src/utils/runtime/homepageReadScope.ts";
 import { isMobileWidgetNearViewport, isMobileWidgetSectionVisible } from "../src/homepage/mobileHomepage/mobileWidgetViewport.ts";
 import { closeOnMobileBack, disposeMobileDialogNavigation, registerMobileDialogNavigation } from "../src/libs/mobileDialogNavigation.ts";
@@ -339,11 +340,6 @@ test("content sheet back climbs each subpage and exits existing settings directl
 });
 
 test("statistical cards recognize legacy black and preserve user-selected colors", () => {
-    const source = readSvelteFunctions(
-        "components/utils/widgetBlock/widget/statisticalCard/statisticalCard",
-        ["isDefaultStatisticalColor"],
-    );
-    const isDefault = runInNewContext(`${source}\nisDefaultStatisticalColor`);
     for (const color of [undefined, null, "", " #000 ", "#000000", "rgb(0, 0, 0)", "RGB(0 0 0)"]) {
         assert.equal(isDefault(color), true, String(color));
     }

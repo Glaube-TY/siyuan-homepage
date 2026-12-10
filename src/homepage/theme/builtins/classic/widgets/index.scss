@@ -1,5 +1,6 @@
 @use "../../../widgetPresentation/compactCards" as cards;
 
 .homepage-container[data-hp-theme="builtin.classic"] {
-    @include cards.compact-cards("homepage", 12px 14px);
+    @include cards.compact-cards("homepage", 10px 10px, $stacked-meta: true);
+
 }

@@ -7,6 +7,7 @@
 
     interface Props {
         title?: string;
+        hideTitle?: boolean;
         focusKey?: string;
         premium?: boolean;
         children?: import('svelte').Snippet;
@@ -14,6 +15,7 @@
 
     let {
         title = "",
+        hideTitle = false,
         focusKey,
         premium = false,
         children
@@ -26,7 +28,7 @@
     data-homepage-setting-section={title}
     tabindex="-1"
 >
-    {#if title}
+    {#if title && !hideTitle}
         <div class="setting-section__title">
             <span class="setting-section__title-text">{title}</span>
             {#if premium}<PremiumMark />{/if}

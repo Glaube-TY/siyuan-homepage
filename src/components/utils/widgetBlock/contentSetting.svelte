@@ -373,9 +373,11 @@
   let statisticalCardTitle: string = $state("统计卡片");
   let statisticalCardTitleSize: number = $state(1);
   let statisticalCardTitleColor: string = $state("#000000");
+  let statisticalCardTitleColorCustom = $state(false);
   let statisticalCardContent: string = $state("notebooksCount");
   let statisticalCardCountSize: number = $state(2);
   let statisticalCardCountColor: string = $state("#000000");
+  let statisticalCardCountColorCustom = $state(false);
   let customSQLCount: string = $state("");
 
   // 音乐播放器相关
@@ -468,7 +470,7 @@
   ];
   const INFO_WIDGET_OPTIONS: readonly WidgetOptionBase[] = [
     { value: "HOT", label: "热搜" },
-    { value: "dailyQuote", label: "每日一言" },
+    { value: "dailyQuote", label: "每日一句" },
     { value: "News", label: "新闻资讯" },
     { value: "constellation", label: "星座运势" },
     { value: "historyDays", label: "历史上的今天" },
@@ -929,6 +931,8 @@
           parsedData.data?.statisticalCardTitle || statisticalCardTitle;
         statisticalCardTitleSize =
           parsedData.data?.statisticalCardTitleSize || statisticalCardTitleSize;
+        statisticalCardTitleColorCustom = parsedData.data?.statisticalCardTitleColorCustom === true;
+        statisticalCardCountColorCustom = parsedData.data?.statisticalCardCountColorCustom === true;
         statisticalCardTitleColor =
           parsedData.data?.statisticalCardTitleColor ||
           statisticalCardTitleColor;
@@ -1340,9 +1344,11 @@
             bind:statisticalCardTitle
             bind:statisticalCardTitleSize
             bind:statisticalCardTitleColor
+            bind:statisticalCardTitleColorCustom
             bind:statisticalCardContent
             bind:statisticalCardCountSize
             bind:statisticalCardCountColor
+            bind:statisticalCardCountColorCustom
             bind:customSQLCount
           />
         {/if}
@@ -2026,9 +2032,11 @@
               statisticalCardTitle,
               statisticalCardTitleSize,
               statisticalCardTitleColor,
+              ...(statisticalCardTitleColorCustom ? { statisticalCardTitleColorCustom: true } : {}),
               statisticalCardContent,
               statisticalCardCountSize,
               statisticalCardCountColor,
+              ...(statisticalCardCountColorCustom ? { statisticalCardCountColorCustom: true } : {}),
               customSQLCount,
             },
           };

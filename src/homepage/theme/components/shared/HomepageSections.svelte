@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { homepageNavigationIndex, homepageTabIndex } from "./homepageKeyboard";
     import type { HomepageSectionsModel } from "../../api/types";
     interface Props { sections: HomepageSectionsModel; vertical?: boolean; }
     let { sections, vertical = false }: Props = $props();
@@ -14,8 +15,19 @@
         };
     }
 
+    const activeId = $derived(sections.items.find((section) => section.active)?.id);
+
+    function navigateSection(event: KeyboardEvent, index: number): void {
+        const nextIndex = homepageNavigationIndex(event.key, index, sections.items.length, vertical);
+        if (nextIndex === undefined) return;
+        event.preventDefault();
+        const next = sections.items[nextIndex];
+        sectionButtons.get(next.id)?.focus({ preventScroll: true });
+        if (next.id !== activeId) void sections.select(next.id);
+    }
+
     $effect(() => {
-        const activeSectionId = sections.items.find((section) => section.active)?.id;
+        const activeSectionId = activeId;
         if (!activeSectionId || !navigationElement) return;
         const frameId = requestAnimationFrame(() => {
             const button = sectionButtons.get(activeSectionId);
@@ -38,8 +50,8 @@
 
 {#if sections.enabled && sections.items.length > 0}
     <div bind:this={navigationElement} class="hp-sections" class:hp-sections--vertical={vertical} class:hp-sections--align-center={!vertical && sections.navAlign === "center"} class:hp-sections--align-right={!vertical && sections.navAlign === "right"} role="tablist" aria-label="组件分区导航" aria-orientation={vertical ? "vertical" : "horizontal"}>
-        {#each sections.items as section (section.id)}
-            <button use:registerSectionButton={section.id} type="button" class="hp-section" class:hp-section--active={section.active} role="tab" aria-selected={section.active} onclick={() => void sections.select(section.id)}>{section.name}</button>
+        {#each sections.items as section, index (section.id)}
+            <button use:registerSectionButton={section.id} type="button" class="hp-section" class:hp-section--active={section.active} role="tab" aria-selected={section.active} tabindex={homepageTabIndex(section.id, activeId, sections.items[0]?.id)} onkeydown={(event) => navigateSection(event, index)} onclick={() => void sections.select(section.id)}>{section.name}</button>
         {/each}
     </div>
 {/if}

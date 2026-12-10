@@ -8,9 +8,11 @@
         statisticalCardTitle?: string;
         statisticalCardTitleSize?: number;
         statisticalCardTitleColor?: string;
+        statisticalCardTitleColorCustom?: boolean;
         statisticalCardContent?: string;
         statisticalCardCountSize?: number;
         statisticalCardCountColor?: string;
+        statisticalCardCountColorCustom?: boolean;
         customSQLCount?: string;
     }
 
@@ -19,9 +21,11 @@
         statisticalCardTitle = $bindable(),
         statisticalCardTitleSize = $bindable(),
         statisticalCardTitleColor = $bindable(),
+        statisticalCardTitleColorCustom = $bindable(false),
         statisticalCardContent = $bindable(),
         statisticalCardCountSize = $bindable(),
         statisticalCardCountColor = $bindable(),
+        statisticalCardCountColorCustom = $bindable(false),
         customSQLCount = $bindable()
     }: Props = $props();
 </script>
@@ -45,7 +49,11 @@
         </SettingRow>
 
         <SettingRow title="标题颜色">
-            <input type="color" bind:value={statisticalCardTitleColor} />
+            <input type="color" aria-label="标题颜色" bind:value={statisticalCardTitleColor} onchange={() => (statisticalCardTitleColorCustom = true)} />
+            <button type="button" class="b3-button b3-button--text" onclick={() => {
+                statisticalCardTitleColor = "#000000";
+                statisticalCardTitleColorCustom = false;
+            }}>跟随主题</button>
         </SettingRow>
     </SettingSection>
 
@@ -85,7 +93,11 @@
         </SettingRow>
 
         <SettingRow title="数字颜色">
-            <input type="color" bind:value={statisticalCardCountColor} />
+            <input type="color" aria-label="数字颜色" bind:value={statisticalCardCountColor} onchange={() => (statisticalCardCountColorCustom = true)} />
+            <button type="button" class="b3-button b3-button--text" onclick={() => {
+                statisticalCardCountColor = "#000000";
+                statisticalCardCountColorCustom = false;
+            }}>跟随主题</button>
         </SettingRow>
     </SettingSection>
 
