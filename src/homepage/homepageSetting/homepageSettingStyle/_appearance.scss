@@ -1,3 +1,5 @@
+@use "../../theme/builtins/technology/palette";
+
 .appearance-settings {
     padding: 4px;
 
@@ -102,19 +104,15 @@
     }
 
     .theme-card__preview[data-theme-preview="builtin.technology"] {
-        --shp-preview-canvas: #04131f;
-        --shp-preview-surface: color-mix(in srgb, #092a36 90%, var(--shp-preview-canvas));
-        --shp-preview-border: color-mix(in srgb, var(--shp-preview-accent) 34%, transparent);
-        --shp-preview-accent: #55ece9;
-        --shp-preview-radius: 2px;
-        --shp-preview-grid: color-mix(in srgb, var(--shp-preview-accent) 12%, transparent);
-        background-image:
-            linear-gradient(var(--shp-preview-grid) 1px, transparent 1px),
-            linear-gradient(90deg, var(--shp-preview-grid) 1px, transparent 1px);
-        background-size: 10px 10px;
+        @include palette.tokens;
 
-        .theme-card__preview-toolbar::after { background: #f2c477; opacity: 1; }
-        .theme-card__preview-tile:nth-child(2) { border-color: color-mix(in srgb, #f2c477 58%, transparent); }
+        --shp-preview-canvas: var(--hp-tech-bg);
+        --shp-preview-surface: var(--hp-tech-panel);
+        --shp-preview-border: var(--hp-tech-line);
+        --shp-preview-accent: var(--hp-tech-cyan);
+        --shp-preview-radius: 5px;
+
+        .theme-card__preview-toolbar { border: 0; border-block-end: 1px solid var(--shp-preview-border); background: transparent; }
     }
 
     .theme-card__preview[data-theme-preview="builtin.hand-drawn"] {

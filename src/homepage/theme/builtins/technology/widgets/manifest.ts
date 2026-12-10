@@ -4,7 +4,6 @@ export const technologyWidgetPresentation: WidgetPresentationManifest = Object.f
     contractVersion: WIDGET_PRESENTATION_CONTRACT_VERSION,
     shell: Object.freeze({
         id: "technology.hud",
-        variants: 3,
         exclude: Object.freeze({
             widgetTypes: Object.freeze(["PicCaro"]),
             presentationVariants: Object.freeze(["timedate.dial"]),
@@ -12,8 +11,8 @@ export const technologyWidgetPresentation: WidgetPresentationManifest = Object.f
         tokens: Object.freeze({
             background: "var(--hp-tech-panel)",
             border: "1px solid var(--hp-tech-line)",
-            borderRadius: "3px",
-            boxShadow: "var(--hp-tech-shadow)",
+            borderRadius: "var(--hp-radius-card)",
+            boxShadow: "none",
         }),
     }),
     generic: Object.freeze({ id: "technology.workspace.generic" }),

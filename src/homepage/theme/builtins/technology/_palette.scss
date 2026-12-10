@@ -1,0 +1,23 @@
+@mixin tokens {
+    --hp-tech-bg: #eef2f7;
+    --hp-tech-panel: #fcfdff;
+    --hp-tech-text: #182b3b;
+    --hp-tech-muted: #475b6d;
+    --hp-tech-cyan: #22586b;
+    --hp-tech-danger: #96363d;
+
+    :root[data-theme-mode="dark"] & {
+        --hp-tech-bg: #0d1622;
+        --hp-tech-panel: #132231;
+        --hp-tech-text: #e4edf6;
+        --hp-tech-muted: #acbdce;
+        --hp-tech-cyan: #9acbd7;
+        --hp-tech-danger: #f1a2a6;
+    }
+
+    --hp-tech-panel-muted: color-mix(in srgb, var(--hp-tech-text) 5%, var(--hp-tech-panel));
+    --hp-tech-cyan-soft: color-mix(in srgb, var(--hp-tech-cyan) 8%, transparent);
+    --hp-tech-line: color-mix(in srgb, var(--hp-tech-text) 16%, var(--hp-tech-panel));
+    --hp-tech-line-strong: color-mix(in srgb, var(--hp-tech-text) 27%, var(--hp-tech-panel));
+    --hp-tech-control-line: color-mix(in srgb, var(--hp-tech-text) 60%, var(--hp-tech-panel));
+}

@@ -263,7 +263,12 @@
             : color("--b3-theme-on-surface-light", ink));
         const emptyOpacity = dark && mobile ? 0.16 : dark ? 0.08 : 0.12;
         const emptyFill = palette?.empty ?? (echarts.color.modifyAlpha(ink, emptyOpacity) || "rgba(127, 127, 127, 0.16)");
-        const colorGradient = getColorGradient(colorPreset, customColor, classic, dark);
+        const defaultRamp = classic && colorPreset === "github"
+            ? theme.getPropertyValue("--hp-heatmap-default-ramp").trim().split(/\s+/)
+            : [];
+        const colorGradient = defaultRamp.length === 5 && defaultRamp.every((fill) => echarts.color.parse(fill))
+            ? defaultRamp
+            : getColorGradient(colorPreset, customColor, classic, dark);
         const labelColors = colorGradient.map((fill) => heatLabelColor(fill, surface, ink));
         const maxValue = Math.max(1, ...Object.values(currentCounts));
         const chartWidth = chartContainer.clientWidth;

@@ -158,7 +158,7 @@ export function getWidgetPresentationContext(element: HTMLElement): WidgetPresen
 }
 
 export function isCompactDesktopWidgetTheme(themeId: string | undefined): boolean {
-    return themeId === CLASSIC_HOMEPAGE_THEME_ID || themeId === "builtin.simple-test" || themeId === "builtin.paper" || themeId === "builtin.card" || themeId === "builtin.hand-drawn";
+    return themeId === CLASSIC_HOMEPAGE_THEME_ID || themeId === "builtin.simple-test" || themeId === "builtin.paper" || themeId === "builtin.card" || themeId === "builtin.hand-drawn" || themeId === "builtin.technology";
 }
 
 export function observeCompactDesktopWidget(element: HTMLElement, onChange: (compact: boolean) => void): { destroy: () => void } {

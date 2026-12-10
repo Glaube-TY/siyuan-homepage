@@ -7,14 +7,14 @@ export const definition: HomepageThemeDefinition = {
     apiVersion: HOMEPAGE_THEME_API_VERSION,
     id: "builtin.technology",
     name: "科技",
-    description: "以深海网格、青色信息光与琥珀重点构成克制的未来控制台。",
+    description: "用浅灰蓝与深石板色呈现精密面板、青蓝标记和等宽数字。",
     version: "1.0.0",
     author: "Glaube-TY",
     access: "vip",
     surfaces: ["desktop-homepage"],
     renderer: TechnologyTheme,
     widgetPresentation: technologyWidgetPresentation,
-    preview: { tags: ["科技", "HUD", "深海"] },
+    preview: { tags: ["科技", "仪表", "双模式"] },
     features: { banner: true, widgetAppearance: "theme-controlled" },
 };
 
