@@ -52,6 +52,30 @@ test("Countdown image cards use one light scrim without the inset SVG rectangle"
         && declarations.includes("display: none;")));
 });
 
+test("Desktop clock and quote veil stays under the text and only coats photos", () => {
+    const photoVeil = shared.find(({ selector, declarations }) =>
+        selector.includes(".content-display-classic[data-clock-backdrop]::before")
+        && declarations.includes("backdrop-filter: blur(2px);"));
+    assert.ok(photoVeil);
+    const desktopWidget = ".homepage-container[data-hp-theme] .widget-block[data-widget-placement=homepage]";
+    assert.deepEqual(photoVeil.selector.split(/,\s*/), [
+        desktopWidget + "[data-widget-type=timedate] .content-display-classic[data-clock-backdrop]::before",
+        desktopWidget + "[data-widget-type=dailyQuote] .content-display.quote-image .overlay",
+    ]);
+    assert.match(photoVeil.declarations, /background: color-mix\(in srgb, var\(--b3-theme-background, Canvas\) 26%, transparent\);/);
+    assert.match(photoVeil.declarations, /inset: 0;[\s\S]*z-index: 0;[\s\S]*border-radius: inherit;/);
+    assert.match(photoVeil.declarations, /pointer-events: none;/);
+    assert.ok(shared.some(({ selector, declarations }) =>
+        selector.endsWith(".content-display-classic[data-clock-backdrop] > div")
+        && declarations.includes("z-index: 1;")));
+    assert.ok(classic.some(({ selector, declarations }) =>
+        selector.endsWith(".content-display:not(.quote-image) .overlay")
+        && declarations.includes("backdrop-filter: none;")));
+    assert.ok(shared.some(({ selector, declarations }) =>
+        selector.endsWith(".content-display.quote-image .classic-quote-reading blockquote::before")
+        && declarations.includes("color: inherit;")));
+});
+
 test("Classic sticky note paper overrides only apply to the plain preset", () => {
     const rules = classic.filter(({ selector }) => selector.includes("[data-stikynot-preset"));
     assert.ok(rules.length > 0);

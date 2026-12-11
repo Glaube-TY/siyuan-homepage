@@ -1,8 +1,11 @@
 .homepage-container[data-hp-theme] .widget-block[data-widget-placement="homepage"] {
     &[data-widget-type="timedate"] {
         .content-display-classic[data-clock-backdrop] {
+            isolation: isolate;
             border-radius: 0;
 
+            &::before { content: ""; }
+            > div { position: relative; z-index: 1; }
             .text-overlay { background-color: transparent; }
         }
 
@@ -19,20 +22,33 @@
         [data-weather-style="simple1"] svg text { text-shadow: 0 1px 2px rgb(0 0 0 / 70%); }
     }
 
-    &[data-widget-type="dailyQuote"] .quote-image {
+    &[data-widget-type="dailyQuote"] .content-display.quote-image {
         position: relative;
         isolation: isolate;
         border-radius: 0;
         box-shadow: none;
 
-        .overlay { border-radius: 0; backdrop-filter: none; }
+        .classic-quote-reading blockquote::before { color: inherit; }
+
         .daily-quote-content-container {
             border: 0;
             border-radius: 0;
             background-color: transparent;
+            color: var(--b3-theme-on-background, CanvasText);
 
             &:hover { box-shadow: none; }
         }
+    }
+
+    &[data-widget-type="timedate"] .content-display-classic[data-clock-backdrop]::before,
+    &[data-widget-type="dailyQuote"] .content-display.quote-image .overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        border-radius: inherit;
+        background: color-mix(in srgb, var(--b3-theme-background, Canvas) 26%, transparent);
+        backdrop-filter: blur(2px);
+        pointer-events: none;
     }
 
     &[data-widget-type="countdown"] .shp-countdown-widget-cards > button.image {
