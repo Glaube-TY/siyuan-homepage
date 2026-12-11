@@ -4594,8 +4594,8 @@
     "workspaces.diary.noActivityYet": "No activity yet",
     "workspaces.diary.thisEntryCanOnlyBeDeletedWhenTheWorkspaceCanLocateItsSourceDeletionCannotBeUndoneHere": "This entry can only be deleted when the workspace can locate its source. Deletion cannot be undone here.",
     "workspaces.diary.projects": "Projects",
-    "workspaces.diary.thisWeekSReview": "This week's review",
-    "workspaces.diary.thisMonthSSummary": "This month's summary",
+    "workspaces.diary.thisWeekSReview": "Weekly review",
+    "workspaces.diary.thisMonthSSummary": "Monthly summary",
     "workspaces.diary.availableOnTheDueDate": "Available on the due date",
     "workspaces.diary.createDiary": "Create diary",
     "workspaces.diary.fillInTemplate3": "Fill in template",
@@ -4967,7 +4967,7 @@
     "workspaces.diary.reviewDueHint": "Finish this review when you close out the day.",
     "workspaces.diary.pendingNotifications": "Pending: {value1}",
     "workspaces.diary.taskDueDate": "Due date: {value1}",
-    "workspaces.favorites.defaultUngrouped": "Default group (ungrouped)",
+    "workspaces.favorites.defaultUngrouped": "Ungrouped",
     "workspaces.favorites.groupCount.one": "{count} group",
     "workspaces.favorites.groupCount.other": "{count} groups",
     "workspaces.favorites.groupedDocumentCount.one": "· {count} document in groups",
@@ -4975,5 +4975,9 @@
     "workspaces.favorites.favoriteCount.one": "{count} favorite",
     "workspaces.favorites.favoriteCount.other": "{count} favorites",
     "workspaces.favorites.ungroupedCount.one": "{count} ungrouped",
-    "workspaces.favorites.ungroupedCount.other": "{count} ungrouped"
+    "workspaces.favorites.ungroupedCount.other": "{count} ungrouped",
+    "workspaces.diary.periodShort.day": "D",
+    "workspaces.diary.periodShort.week": "W",
+    "workspaces.diary.periodShort.month": "M",
+    "workspaces.diary.periodShort.year": "Y"
 }

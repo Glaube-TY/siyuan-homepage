@@ -2699,7 +2699,8 @@ export default class PluginHomepage extends Plugin {
         initialTab: string,
         initialAction?: EnhancedDiaryWorkspaceAction,
     ): Promise<void> {
-        if (!await this.ensureHomepageAdvanced("强化日记工作台")) return;
+        const workspaceTitle = getPluginI18n(this).t("shell.host.diaryWorkspace");
+        if (!await this.ensureHomepageAdvanced(workspaceTitle)) return;
 
         if (this.isMobileFrontend()) {
             this.openMobileEnhancedDiaryWorkspace(initialTab, initialAction);
@@ -2715,8 +2716,8 @@ export default class PluginHomepage extends Plugin {
             app: this.app,
             custom: {
                 icon: "iconTask",
-                title: getPluginI18n(this).t("shell.host.diaryWorkspace"),
-                data: { text: "强化日记工作台" },
+                title: workspaceTitle,
+                data: { text: workspaceTitle },
                 id: ENHANCED_DIARY_WORKSPACE_TAB_ID,
             },
         });

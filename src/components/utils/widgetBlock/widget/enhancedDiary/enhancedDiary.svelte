@@ -338,10 +338,10 @@
     }
 
     const PERIOD_SHORT_LABELS: Record<EnhancedDiaryPeriod, string> = {
-        day: workspaceMessage("widget.media.day"),
-        week: workspaceMessage("workspaces.habits.week"),
-        month: workspaceMessage("widget.media.month"),
-        year: workspaceMessage("widget.media.year"),
+        day: workspaceMessage("workspaces.diary.periodShort.day"),
+        week: workspaceMessage("workspaces.diary.periodShort.week"),
+        month: workspaceMessage("workspaces.diary.periodShort.month"),
+        year: workspaceMessage("workspaces.diary.periodShort.year"),
     };
 
     interface HomepageAttentionItem {

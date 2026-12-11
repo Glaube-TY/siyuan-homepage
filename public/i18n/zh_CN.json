@@ -4975,5 +4975,9 @@
     "workspaces.favorites.favoriteCount.one": "共 {count} 篇",
     "workspaces.favorites.favoriteCount.other": "共 {count} 篇",
     "workspaces.favorites.ungroupedCount.one": "未分组 {count} 篇",
-    "workspaces.favorites.ungroupedCount.other": "未分组 {count} 篇"
+    "workspaces.favorites.ungroupedCount.other": "未分组 {count} 篇",
+    "workspaces.diary.periodShort.day": "日",
+    "workspaces.diary.periodShort.week": "周",
+    "workspaces.diary.periodShort.month": "月",
+    "workspaces.diary.periodShort.year": "年"
 }
