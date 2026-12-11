@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { sqlSelectReadonly } from "./read-only-kernel";
 
 function getDocumentIdFromActiveTab(): string | null {
@@ -169,7 +170,7 @@ export async function resolveDocMetaForAttachment(docId: string): Promise<DocAtt
       const sqlTitle = (rows[0].content || "").trim();
       return {
         docId,
-        title: domTitle || sqlTitle || "未命名文档",
+        title: domTitle || sqlTitle || getHostI18n().t("widget.latestDocs.untitled"),
         box: rows[0].box || undefined,
         path: rows[0].path || undefined,
       };
@@ -180,6 +181,6 @@ export async function resolveDocMetaForAttachment(docId: string): Promise<DocAtt
 
   return {
     docId,
-    title: domTitle || "未命名文档",
+    title: domTitle || getHostI18n().t("widget.latestDocs.untitled"),
   };
 }

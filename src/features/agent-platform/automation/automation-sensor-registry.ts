@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { loadOpenTasks } from "@/features/task-notify/task-notify-rules";
 import { getDiaryDocForNotify, loadDiaryConfig } from "@/features/enhanced-diary-notify/enhanced-diary-notify-rules";
 
@@ -20,7 +21,8 @@ function localDate(value: Date): string {
 }
 
 registerAutomationSensor({
-  id: "task-overdue", label: "逾期任务变化",
+  id: "task-overdue",
+  get label() { return getHostI18n().t("ai.automation.overdueTaskSensor"); },
   async evaluate(now) {
     const today = localDate(now);
     const tasks = (await loadOpenTasks()).filter((task) => {
@@ -33,7 +35,8 @@ registerAutomationSensor({
 });
 
 registerAutomationSensor({
-  id: "enhanced-diary-status", label: "今日日记状态变化",
+  id: "enhanced-diary-status",
+  get label() { return getHostI18n().t("ai.automation.diaryStatusSensor"); },
   async evaluate(now) {
     const config = await loadDiaryConfig();
     const result = await getDiaryDocForNotify(now, config.dailyNotebookId);

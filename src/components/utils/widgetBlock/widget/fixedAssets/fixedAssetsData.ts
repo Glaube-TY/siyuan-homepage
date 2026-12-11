@@ -304,18 +304,16 @@ export type FixedAssetCostPeriod = "hour" | "day" | "week" | "month" | "quarter"
 
 export interface FixedAssetCostPeriodMeta {
     value: FixedAssetCostPeriod;
-    label: string;
-    suffix: string;
     dailyMultiplier: number;
 }
 
 export const FIXED_ASSET_COST_PERIODS: Record<FixedAssetCostPeriod, FixedAssetCostPeriodMeta> = {
-    hour: { value: "hour", label: "小时", suffix: "/时", dailyMultiplier: 1 / 24 },
-    day: { value: "day", label: "日均", suffix: "/天", dailyMultiplier: 1 },
-    week: { value: "week", label: "周均", suffix: "/周", dailyMultiplier: 7 },
-    month: { value: "month", label: "月均", suffix: "/月", dailyMultiplier: 30.4375 },
-    quarter: { value: "quarter", label: "季均", suffix: "/季", dailyMultiplier: 30.4375 * 3 },
-    year: { value: "year", label: "年均", suffix: "/年", dailyMultiplier: 365.25 },
+    hour: { value: "hour", dailyMultiplier: 1 / 24 },
+    day: { value: "day", dailyMultiplier: 1 },
+    week: { value: "week", dailyMultiplier: 7 },
+    month: { value: "month", dailyMultiplier: 30.4375 },
+    quarter: { value: "quarter", dailyMultiplier: 30.4375 * 3 },
+    year: { value: "year", dailyMultiplier: 365.25 },
 };
 
 export function normalizeFixedAssetCostPeriod(

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { loadOpenTasks } from "@/features/task-data/task-query";
 import { loadCountdownCenterData } from "@/components/utils/widgetBlock/widget/countdown/countdownData";
 import { getCountdownOccurrencesInRange } from "@/components/utils/widgetBlock/widget/countdown/countdownDateEngine";
@@ -27,10 +28,10 @@ function inRange(date: string, start: Date, end: Date): boolean {
 
 function cleanTaskTitle(value: string): string {
   return (
-    String(value || "任务")
+    String(value || "")
       .replace(/<[^>]+>/g, "")
       .replace(/^[*-]\s*\[[ xX]\]\s*/, "")
-      .trim() || "任务"
+      .trim() || getHostI18n().t("workspaces.calendar.taskLabel")
   );
 }
 
@@ -64,7 +65,7 @@ const builtInProviders: GlobalCalendarProvider[] = [
           source: "tasks",
           date: eventStart,
           title,
-          subtitle: project.visibleProjectReference?.replace(/^📁\s*/, "") || "任务",
+          subtitle: project.visibleProjectReference?.replace(/^📁\s*/, "") || getHostI18n().t("workspaces.calendar.taskLabel"),
           entityId: task.id,
           startAt: `${eventStart}T00:00:00`,
           endAt: `${eventEnd}T23:59:00`,
@@ -97,6 +98,7 @@ const builtInProviders: GlobalCalendarProvider[] = [
       const entries = await getEnhancedDiaryIndexEntries(
         config.dailyNotebookId,
       );
+      const { t } = getHostI18n();
       return Object.values(entries)
         .map((entry) => ({
           entry,
@@ -107,8 +109,8 @@ const builtInProviders: GlobalCalendarProvider[] = [
           id: `diary:${entry.id}`,
           source: "diary" as const,
           date,
-          title: entry.title || `${date} 日记`,
-          subtitle: "日记",
+          title: entry.title || t("workspaces.calendar.datedDiary", { date }),
+          subtitle: t("workspaces.diary.diary"),
           target: { kind: "block" as const, id: entry.id },
         }));
     },
@@ -125,7 +127,7 @@ const builtInProviders: GlobalCalendarProvider[] = [
           source: "countdown" as const,
           date: occurrence.localDate,
           title: event.name,
-          subtitle: event.note || "纪念日",
+          subtitle: event.note || getHostI18n().t("widget.countdown.title"),
           target: event.linkedBlockId
             ? { kind: "block" as const, id: event.linkedBlockId }
             : { kind: "countdown" as const, eventId: event.id },

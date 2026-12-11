@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { createI18n, normalizeLocale } from "../src/i18n/createI18n.ts";
 import { checkCatalogs, checkParameterTypes, readCatalog, readProjectCatalogs } from "../scripts/i18n/catalog.mjs";
-import { additionsBeyondBaseline, baselineFor, findVisibleChinese } from "../scripts/i18n/scan-ui.mjs";
+import { additionsBeyondBaseline, baselineFor, findVisibleChinese, scanSource } from "../scripts/i18n/scan-ui.mjs";
 import { classifyWidgetTitle, getHistoricalWidgetTitles, projectWidgetTitle } from "../src/homepage/theme/widgetPresentation/titleCompatibility.ts";
 import { getConstellationApiValue, getConstellationDisplayName } from "../src/components/utils/widgetBlock/widget/constellation/constellationShared.ts";
 import { describeDesktopWidgetFailure } from "../src/utils/desktopWidgetRequest.ts";
@@ -111,6 +113,42 @@ test("AST baseline rejects newly displayed text and extra occurrences", () => {
     assert.deepEqual(original.map((entry) => entry.key).sort(), ["原文字", "原标签", "提示"]);
     const after = findVisibleChinese(path, before + '<span>{true ? "原文字" : "新文字"}</span>');
     assert.deepEqual(additionsBeyondBaseline(after, baselineFor(original)).map((entry) => entry.key), ["原文字", "新文字"]);
+});
+
+test("reviewed AST exemptions allow only the recorded occurrences", (context) => {
+    const root = mkdtempSync(join(tmpdir(), "homepage-i18n-"));
+    const folder = join(root, "src");
+    const file = join(folder, "sample.svelte");
+    mkdirSync(folder);
+    context.after(() => {
+        unlinkSync(file);
+        rmdirSync(folder);
+        rmdirSync(root);
+    });
+    const previous = '<p>旧文案</p><p>旧文案</p>';
+    const entry = findVisibleChinese("src/sample.svelte", previous)[0];
+    const exemptions = [{ file: entry.file, key: entry.key, context: entry.context, count: 2, reason: "Legacy fixture" }];
+    writeFileSync(file, previous);
+    assert.equal(scanSource(root, exemptions).remaining.length, 0);
+    writeFileSync(file, previous + '<p>旧文案</p>');
+    assert.equal(scanSource(root, exemptions).remaining.length, 1);
+    writeFileSync(file, '<p>旧文案</p>');
+    assert.throws(() => scanSource(root, exemptions), /unused i18n exemptions/);
+});
+
+test("kernel without Intl can format plain and plural messages from packaged catalogs", () => {
+    const international = globalThis.Intl;
+    try {
+        globalThis.Intl = undefined;
+        const en = createI18n("ja", undefined, english, { strict: false, warn() {} });
+        const zh = createI18n("zh_cn", chinese, english);
+        assert.equal(zh.language, "zh-CN");
+        assert.equal(en.t("widget.latestDocs.settings.count", { count: 1 }), "1 document");
+        assert.equal(en.t("widget.latestDocs.settings.count", { count: 2 }), "2 documents");
+        assert.equal(zh.t("common.save"), chinese["common.save"]);
+    } finally {
+        globalThis.Intl = international;
+    }
 });
 
 test("startup binding precedes entry registration and pilot keeps historical title identity", () => {

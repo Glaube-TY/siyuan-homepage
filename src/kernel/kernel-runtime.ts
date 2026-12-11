@@ -1,4 +1,4 @@
-import { bindPluginI18n, getHostI18n } from "@/i18n/pluginI18n";
+import { bindPluginI18n } from "@/i18n/pluginI18n";
 import { normalizeLocale } from "@/i18n/createI18n";
 import type { RobotKernelHost } from "../kernel/kernel-host";
 import { createKernelHttpPort } from "../kernel/kernel-http-port";
@@ -92,6 +92,7 @@ export class RobotKernelRuntime {
   private mobileRuntimeDevice = false;
   private cancelOwnershipCheck: (() => void) | null = null;
   private disposed = false;
+  private catalogLocale?: string;
 
   constructor(
     private readonly host: RobotKernelHost,
@@ -425,6 +426,7 @@ export class RobotKernelRuntime {
   }
 
   private async resolveRuntimeDevice(): Promise<void> {
+    let locale = "en";
     try {
       const response = await this.host.siyuanPost("/api/system/getConf", {});
       const data =
@@ -439,19 +441,7 @@ export class RobotKernelRuntime {
         conf.system && typeof conf.system === "object"
           ? (conf.system as Record<string, unknown>)
           : {};
-      const locale = normalizeLocale(conf.lang);
-      if (locale === "zh-CN" && getHostI18n().language !== locale) {
-        const catalog = await this.host.siyuanGetFile("/data/plugins/siyuan-homepage/i18n/zh_CN.json").catch(() => null);
-        if (typeof catalog === "string") {
-          try {
-            bindPluginI18n(this, locale, JSON.parse(catalog));
-          } catch {
-            bindPluginI18n(this, "en", undefined);
-          }
-        }
-      } else if (locale !== "zh-CN") {
-        bindPluginI18n(this, locale, undefined);
-      }
+      locale = normalizeLocale(conf.lang);
       const deviceId = typeof system.id === "string" ? system.id.trim() : "";
       const container =
         typeof system.container === "string" ? system.container.trim() : "";
@@ -459,15 +449,44 @@ export class RobotKernelRuntime {
       this.mobileRuntimeDevice = /android|ios|iphone|ipad|harmony|mobile/.test(
         `${container}|${os}`.toLowerCase(),
       );
-      if (!deviceId) return;
-      this.runtimeDevice = {
-        deviceId,
-        deviceName: typeof system.name === "string" ? system.name.trim() : "",
-        container,
-      };
+      if (deviceId) {
+        this.runtimeDevice = {
+          deviceId,
+          deviceName: typeof system.name === "string" ? system.name.trim() : "",
+          container,
+        };
+      }
     } catch {
       this.runtimeDevice = null;
       this.mobileRuntimeDevice = false;
+    }
+    await this.loadRuntimeCatalogs(locale);
+  }
+
+  private async loadRuntimeCatalogs(locale: string): Promise<void> {
+    if (this.catalogLocale === locale) return;
+    const needsChinese = locale === "zh-CN";
+    const [english, chinese] = await Promise.all([
+      this.readRuntimeCatalog("en_US", "en"),
+      needsChinese ? this.readRuntimeCatalog("zh_CN", "zh-CN") : undefined,
+    ]);
+    if (!english && !chinese) {
+      this.host.log.warn({ status: "i18n_catalog_unavailable", message: "Plugin translation files could not be loaded." });
+      return;
+    }
+    bindPluginI18n(this, locale, needsChinese ? chinese : english, english ?? chinese);
+    if (english && (!needsChinese || chinese)) this.catalogLocale = locale;
+  }
+
+  private async readRuntimeCatalog(filename: "en_US" | "zh_CN", expectedLocale: "en" | "zh-CN"): Promise<unknown> {
+    try {
+      const content = await this.host.siyuanGetFile(`/data/plugins/siyuan-homepage/i18n/${filename}.json`);
+      const catalog: unknown = typeof content === "string" ? JSON.parse(content) : content;
+      return catalog && typeof catalog === "object" && (catalog as Record<string, unknown>)["meta.locale"] === expectedLocale
+        ? catalog
+        : undefined;
+    } catch {
+      return undefined;
     }
   }
 

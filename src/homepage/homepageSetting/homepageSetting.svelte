@@ -1341,7 +1341,7 @@
 
     // 添加新按钮
     function addNewButton() {
-        const result = addButton(buttonsList, nextId);
+        const result = addButton(buttonsList, nextId, t("settings.buttons.newButton"));
         buttonsList = result.buttons;
         selectedButton = result.newButton;
         nextId = result.nextId;

@@ -122,7 +122,10 @@ export async function getNotificationTargetOptions(selected: NotificationDeliver
       key: `external:${channel.id}`,
       kind: "external" as const,
       channelId: channel.id,
-      title: `${channel.type === "feishu" ? "飞书" : "Webhook"}：${channel.title}`,
+      title: getHostI18n().t("notifications.center.externalChannelName", {
+        channel: channel.type === "feishu" ? getHostI18n().t("notifications.center.feishu") : "Webhook",
+        name: channel.title,
+      }),
       enabled: settings.external.enabled && channel.enabled,
       availableOnCurrentDevice: true,
       reason: settings.external.enabled && channel.enabled ? undefined : getHostI18n().t("notifications.center.disabledInNotificationCenter"),

@@ -98,7 +98,7 @@ export function normalizeSong(raw: unknown): SubsonicSong {
     const item = asRecord(raw);
     return {
         id: requiredId(item.id, "歌曲"),
-        title: String(item.title || item.name || "未知歌曲"),
+        title: String(item.title || item.name || getHostI18n().t("widget.music.unknownTrack")),
         artist: optionalString(item.artist), artistId: optionalString(item.artistId),
         album: optionalString(item.album), albumId: optionalString(item.albumId),
         duration: optionalNumber(item.duration), bitRate: optionalNumber(item.bitRate),

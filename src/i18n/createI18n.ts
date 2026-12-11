@@ -21,6 +21,7 @@ export function normalizeLocale(locale: unknown): string {
     if (typeof locale !== "string" || !locale.trim()) return "en";
     const normalized = locale.trim().replace(/_/g, "-");
     if (normalized.toLowerCase() === "zh-cht") return "zh-TW";
+    if (typeof Intl === "undefined") return normalized.toLowerCase() === "zh-cn" ? "zh-CN" : normalized;
     try {
         return Intl.getCanonicalLocales(normalized)[0] ?? "en";
     } catch {
@@ -62,7 +63,7 @@ export function createI18n(
     const numbers = formatterCache((options: Intl.NumberFormatOptions) => new Intl.NumberFormat(language, options));
 
     function number(value: number, options: Intl.NumberFormatOptions = {}): string {
-        return numbers(options).format(value);
+        return typeof Intl === "undefined" ? String(value) : numbers(options).format(value);
     }
 
     function render(template: string, parameters: MessageValues): string {
@@ -82,7 +83,10 @@ export function createI18n(
         function messageKey(selectedLanguage: string): string {
             if (!plural) return key;
             if (typeof count !== "number" || !Number.isFinite(count)) throw new Error("Invalid plural count");
-            return key + (pluralRules(selectedLanguage).select(count) === "one" ? ".one" : ".other");
+            const singular = typeof Intl === "undefined"
+                ? selectedLanguage === "en" && count === 1
+                : pluralRules(selectedLanguage).select(count) === "one";
+            return key + (singular ? ".one" : ".other");
         }
 
         try {

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import {
     DEFAULT_MOUSE_TRAIL_EFFECT_ID,
     MOUSE_TRAIL_EFFECT_API_VERSION,
@@ -51,7 +52,7 @@ class GlowMouseTrailRenderer implements MouseTrailRenderer {
 export const glowMouseTrailEffect: MouseTrailEffectDefinition = Object.freeze({
     id: DEFAULT_MOUSE_TRAIL_EFFECT_ID,
     apiVersion: MOUSE_TRAIL_EFFECT_API_VERSION,
-    label: "柔光尾流",
-    description: "轻量的柔光粒子拖尾，使用固定粒子池和合成动画。",
+    get label() { return getHostI18n().t("settings.effects.glow.name"); },
+    get description() { return getHostI18n().t("settings.effects.glow.description"); },
     createRenderer: (context) => new GlowMouseTrailRenderer(context),
 });

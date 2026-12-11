@@ -36,7 +36,8 @@
     "zh_CN": "提供个性化首页布局和丰富的功能模块以及 AI 知识库功能。"
   },
   "readme": {
-    "default": "README.md"
+    "default": "README.md",
+    "en_US": "README_en_US.md"
   },
   "funding": {
     "custom": [

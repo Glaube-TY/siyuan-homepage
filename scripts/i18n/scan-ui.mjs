@@ -159,21 +159,24 @@ function identity({ file, context, key }) {
 }
 
 export function scanSource(root, exemptions) {
-    const excluded = new Set();
+    const excluded = new Map();
+    let exemptPositions = 0;
     for (const entry of exemptions) {
         if (["file", "context", "key", "reason"].some((part) => typeof entry[part] !== "string" || !entry[part].trim())) {
             throw new Error("Each i18n exemption requires file, context, key and reason");
         }
         const signature = identity(entry);
         if (excluded.has(signature)) throw new Error("Duplicate i18n exemption " + signature);
-        excluded.add(signature);
+        const count = entry.count ?? 1;
+        if (!Number.isSafeInteger(count) || count < 1) throw new Error("Invalid i18n exemption count " + signature);
+        excluded.set(signature, count);
+        exemptPositions += count;
     }
 
     const appSources = readdirSync(resolve(root, "src"), { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile() && /\.(svelte|[cm]?[jt]s)$/.test(entry.name))
         .map((entry) => resolve(entry.parentPath, entry.name)).sort();
     const remaining = [];
-    const matched = new Set();
     for (const absolute of appSources) {
         const file = relative(root, absolute).split(sep).join("/");
         const source = readFileSync(absolute, "utf8");
@@ -186,12 +189,14 @@ export function scanSource(root, exemptions) {
         }
         for (const finding of findings) {
             const signature = identity(finding);
-            if (excluded.has(signature)) matched.add(signature);
+            const count = excluded.get(signature) ?? 0;
+            if (count > 0) excluded.set(signature, count - 1);
             else remaining.push(finding);
         }
     }
-    if (matched.size !== excluded.size) {
-        throw new Error("Remove unused i18n exemptions: " + [...excluded].filter((entry) => !matched.has(entry)).join(", "));
+    const unused = [...excluded].filter(([, count]) => count > 0);
+    if (unused.length) {
+        throw new Error("Remove unused i18n exemptions: " + unused.map(([signature, count]) => signature + " × " + count).join(", "));
     }
     const groups = new Map();
     for (const item of remaining) {
@@ -203,7 +208,7 @@ export function scanSource(root, exemptions) {
     }
     const domains = Object.fromEntries([...groups].sort(([left], [right]) => left.localeCompare(right, "en"))
         .map(([group, counts]) => [group, { files: counts.files.size, positions: counts.positions }]));
-    return { domains, remaining, scannedFiles: appSources.length, exemptions: matched.size };
+    return { domains, remaining, scannedFiles: appSources.length, exemptions: excluded.size, exemptPositions };
 }
 
 function fingerprint({ context, key }) {

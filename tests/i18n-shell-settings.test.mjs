@@ -82,7 +82,7 @@ test("display names localize defaults and preserve persisted user labels and IDs
     assert.equal(normalizeButtonsList([legacy])[0].label, legacy.label);
     assert.equal(getButtonDisplayLabel(normalizeButtonsList([legacy])[0], en.t), "Search notes");
     const defaultSection = { id: "mobile-home", name: "主页" };
-    assert.equal(getMobileSectionDisplayName(defaultSection, en.t), "Home");
+    assert.equal(getMobileSectionDisplayName(defaultSection, en.t), "Homepage");
     assert.equal(getMobileSectionDisplayName({ ...defaultSection, name: "我的主页" }, en.t), "我的主页");
     assert.equal(getMobileSectionDisplayName({ ...defaultSection, id: "user-home" }, en.t), "主页");
     assert.equal(getThemeDisplayName({ id: "builtin.simple-test", name: "简洁" }, en.t), "Minimal");

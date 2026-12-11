@@ -1,3 +1,4 @@
+import type { I18n } from "@/i18n/createI18n";
 import type { NotebrainAgentWorkspaceSettings, NotebrainPermissionAction } from "../../../types/settings";
 
 function wildcardToRegExp(rule: string): RegExp {
@@ -95,6 +96,7 @@ export function analyzeNotebrainCommandRisk(
     allowSystemInfoCommands: boolean;
     allowAbsolutePaths: boolean;
   },
+  translate?: I18n["t"],
 ): CommandRiskResult {
   const reasons: string[] = [];
   const categories: string[] = [];
@@ -124,7 +126,7 @@ function patternDisplay(pattern: string | RegExp): string {
   // System info / privacy
   for (const pattern of SYSTEM_INFO_PATTERNS) {
     if (patternMatches(lower, pattern)) {
-      reasons.push(`会读取本机系统/网络/用户信息（${patternDisplay(pattern)}）`);
+      reasons.push(translate?.("ai.command.risk.systemInfo", { match: patternDisplay(pattern) }) ?? `会读取本机系统/网络/用户信息（${patternDisplay(pattern)}）`);
       categories.push("system_info");
       hasSystemInfo = true;
       if (!settings.allowSystemInfoCommands) level = "high";
@@ -136,7 +138,7 @@ function patternDisplay(pattern: string | RegExp): string {
   // Strong shell
   for (const pattern of STRONG_SHELL_PATTERNS) {
     if (patternMatches(lower, pattern)) {
-      reasons.push(`使用强 shell/脚本引擎（${patternDisplay(pattern)}）`);
+      reasons.push(translate?.("ai.command.risk.shell", { match: patternDisplay(pattern) }) ?? `使用强 shell/脚本引擎（${patternDisplay(pattern)}）`);
       categories.push("strong_shell");
       hasStrongShell = true;
       level = "high";
@@ -147,7 +149,7 @@ function patternDisplay(pattern: string | RegExp): string {
   // File operations
   for (const pattern of FILE_OPS_PATTERNS) {
     if (patternMatches(lower, pattern)) {
-      reasons.push(`可能修改或删除文件（${patternDisplay(pattern).trim()}）`);
+      reasons.push(translate?.("ai.command.risk.files", { match: patternDisplay(pattern).trim() }) ?? `可能修改或删除文件（${patternDisplay(pattern).trim()}）`);
       categories.push("file_ops");
       if (level !== "high") level = "medium";
       // Mark dangerous delete verbs
@@ -161,7 +163,7 @@ function patternDisplay(pattern: string | RegExp): string {
   // Network
   for (const pattern of NETWORK_PATTERNS) {
     if (patternMatches(lower, pattern)) {
-      reasons.push(`会发起外部网络请求（${patternDisplay(pattern)}）`);
+      reasons.push(translate?.("ai.command.risk.network", { match: patternDisplay(pattern) }) ?? `会发起外部网络请求（${patternDisplay(pattern)}）`);
       categories.push("network");
       hasNetwork = true;
       if (!settings.allowNetworkAccess) level = "high";
@@ -178,7 +180,7 @@ function patternDisplay(pattern: string | RegExp): string {
     /\\\\[^\\/\s]+[\\/][^\\/\s]+/.test(command) ||
     /\/home\b|\/etc\b|\/users\b|\/root\b|\/tmp\b|\/var\b/.test(lower)
   ) {
-    reasons.push("包含绝对路径，可能访问 notebrain 工作区外路径");
+    reasons.push(translate?.("ai.command.risk.absolute") ?? "包含绝对路径，可能访问 notebrain 工作区外路径");
     categories.push("absolute_path");
     hasAbsolutePath = true;
     if (!settings.allowAbsolutePaths) level = "high";
@@ -186,7 +188,7 @@ function patternDisplay(pattern: string | RegExp): string {
 
   // Parent path
   if (/\.\./.test(command)) {
-    reasons.push("包含父级路径 (..)，可能逃逸工作区");
+    reasons.push(translate?.("ai.command.risk.parent") ?? "包含父级路径 (..)，可能逃逸工作区");
     categories.push("parent_path");
     level = "high";
   }
@@ -194,7 +196,7 @@ function patternDisplay(pattern: string | RegExp): string {
   // Destructive version control operations
   for (const pattern of DESTRUCTIVE_VCS_PATTERNS) {
     if (lower.includes(pattern)) {
-      reasons.push(`包含破坏性版本控制操作（${pattern}）`);
+      reasons.push(translate?.("ai.command.risk.vcs", { match: pattern }) ?? `包含破坏性版本控制操作（${pattern}）`);
       categories.push("destructive_vcs");
       hasDestructiveVcs = true;
       level = "high";
@@ -205,7 +207,7 @@ function patternDisplay(pattern: string | RegExp): string {
   // Pipe / redirect
   for (const ch of PIPE_REDIRECT_CHARS) {
     if (command.includes(ch)) {
-      reasons.push(`包含管道或重定向（${ch}）`);
+      reasons.push(translate?.("ai.command.risk.redirect", { match: ch }) ?? `包含管道或重定向（${ch}）`);
       categories.push("pipe_redirect");
       hasPipeRedirect = true;
       level = "high";

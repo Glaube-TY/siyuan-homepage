@@ -42,6 +42,7 @@ function kernelConfig(): UserConfig {
         // Goja is not a browser. Compile optional dependency feature probes out;
         // Kernel-owned code must use the official host capabilities instead.
         define: {
+            __HOMEPAGE_KERNEL__: "true",
             window: "undefined",
             document: "undefined",
             HTMLElement: "undefined",

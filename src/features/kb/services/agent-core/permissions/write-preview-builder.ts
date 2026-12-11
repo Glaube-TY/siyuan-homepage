@@ -1,3 +1,4 @@
+import type { StaticMessageKey } from "@/i18n/createI18n";
 import { getHostI18n } from "@/i18n/pluginI18n";
 import type { NativeTool } from "../tools/native-tool";
 import type { ToolPermissionPreview } from "./tool-preview";
@@ -1067,20 +1068,20 @@ function buildGenericTaskDiaryWritePreview(tool: NativeTool, args: Record<string
   });
 }
 
-const SIYUAN_ACTION_PREVIEW_TITLES: Record<string, string> = {
-  siyuan_block_attr: getHostI18n().t("ai.chat.manageBlockAttributes"),
-  siyuan_block_ref: getHostI18n().t("ai.chat.manageBlockReferences"),
-  siyuan_block_state: getHostI18n().t("ai.chat.changeBlockState"),
-  siyuan_doc_transform: getHostI18n().t("ai.chat.convertDocumentStructure"),
-  siyuan_database_view: getHostI18n().t("ai.chat.updateDatabaseView"),
-  siyuan_notebook_manage: getHostI18n().t("ai.chat.manageNotebooks"),
-  siyuan_doc_tree: getHostI18n().t("ai.chat.manageTheDocumentTree"),
-  siyuan_tag_manage: getHostI18n().t("ai.chat.manageTags"),
-  siyuan_bookmark_manage: getHostI18n().t("ai.chat.manageBookmarks"),
-  siyuan_asset_manage: getHostI18n().t("ai.chat.manageAssets"),
-  siyuan_workspace_file: getHostI18n().t("ai.chat.restrictedWorkspaceFiles"),
-  siyuan_riff_deck: getHostI18n().t("ai.chat.manageFlashcardDecks"),
-  siyuan_riff_card: getHostI18n().t("ai.chat.manageFlashcards"),
+const SIYUAN_ACTION_PREVIEW_TITLE_KEYS: Record<string, StaticMessageKey | undefined> = {
+  siyuan_block_attr: "ai.chat.manageBlockAttributes",
+  siyuan_block_ref: "ai.chat.manageBlockReferences",
+  siyuan_block_state: "ai.chat.changeBlockState",
+  siyuan_doc_transform: "ai.chat.convertDocumentStructure",
+  siyuan_database_view: "ai.chat.updateDatabaseView",
+  siyuan_notebook_manage: "ai.chat.manageNotebooks",
+  siyuan_doc_tree: "ai.chat.manageTheDocumentTree",
+  siyuan_tag_manage: "ai.chat.manageTags",
+  siyuan_bookmark_manage: "ai.chat.manageBookmarks",
+  siyuan_asset_manage: "ai.chat.manageAssets",
+  siyuan_workspace_file: "ai.chat.restrictedWorkspaceFiles",
+  siyuan_riff_deck: "ai.chat.manageFlashcardDecks",
+  siyuan_riff_card: "ai.chat.manageFlashcards",
 };
 
 const HIGH_RISK_SIYUAN_ACTIONS = new Set([
@@ -1127,7 +1128,8 @@ function joinTargetLines(args: Record<string, unknown>): string {
 
 function buildSiyuanActionPreview(tool: NativeTool, args: Record<string, unknown>): ToolPermissionPreview {
   const action = typeof args.action === "string" ? args.action : "unknown";
-  const title = SIYUAN_ACTION_PREVIEW_TITLES[tool.name] ?? tool.title;
+  const titleKey = SIYUAN_ACTION_PREVIEW_TITLE_KEYS[tool.name];
+  const title = titleKey ? getHostI18n().t(titleKey) : tool.title;
   const isHighRisk = HIGH_RISK_SIYUAN_ACTIONS.has(action)
     || tool.name === "siyuan_doc_transform"
     || (tool.name === "siyuan_notebook_manage" && action === "remove")
@@ -1739,7 +1741,7 @@ export function buildToolPermissionPreview(tool: NativeTool, args: Record<string
     return buildGenericTaskDiaryWritePreview(tool, args);
   }
 
-  if (tool.name in SIYUAN_ACTION_PREVIEW_TITLES) {
+  if (tool.name in SIYUAN_ACTION_PREVIEW_TITLE_KEYS) {
     return buildSiyuanActionPreview(tool, args);
   }
 

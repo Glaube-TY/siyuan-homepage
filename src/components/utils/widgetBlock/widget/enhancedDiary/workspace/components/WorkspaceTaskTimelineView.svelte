@@ -7,6 +7,11 @@
     interface Props { models: WorkspaceTaskViewModel[]; today: string; onSelect: (model: WorkspaceTaskViewModel) => void; onPreview: (model: WorkspaceTaskViewModel, anchor: HTMLElement, source: "pointer" | "focus" | "click" | "keyboard") => void; onPreviewPointerLeave: (model: WorkspaceTaskViewModel) => void; onPreviewFocusLeave: (model: WorkspaceTaskViewModel) => void; }
     let { models, today, onSelect, onPreview, onPreviewPointerLeave, onPreviewFocusLeave }: Props = $props();
     let range = $state<"30" | "90" | "365" | "all">("90");
+    const eventLabels = {
+        source: workspaceMessage("workspaces.diary.taskRecorded"),
+        start: workspaceMessage("widget.tasks.startDate"),
+        deadline: workspaceMessage("widget.tasks.dueDate"),
+    };
     const events = $derived(buildWorkspaceTaskTimelineEvents(models, range, today));
     const groups = $derived.by(() => {
         const map = new Map<string, WorkspaceTaskTimelineEvent[]>();
@@ -22,7 +27,7 @@
 
 <section class="task-timeline">
     <header><div><strong>{workspaceMessage("workspaces.diary.taskTimeline")}</strong><span>{workspaceMessage("workspaces.diary.showsSourceStartAndDueDates")}</span></div><select bind:value={range} aria-label={workspaceMessage("workspaces.diary.timelineRange")}><option value="30">{workspaceMessage("workspaces.diary.numberDays")}</option><option value="90">{workspaceMessage("workspaces.diary.numberDays3")}</option><option value="365">{workspaceMessage("workspaces.diary.numberYear")}</option><option value="all">{workspaceMessage("mobile.all")}</option></select></header>
-    {#if groups.length}<div class="timeline">{#each groups as group}<section class:today={group.date === today}><time>{group.date}</time><div class="events">{#each group.items as event (event.id)}<button type="button" class="task-preview-trigger" onmouseenter={(mouseEvent) => onPreview(event.model, mouseEvent.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(event.model)} onfocus={(focusEvent) => onPreview(event.model, focusEvent.currentTarget, "focus")} onfocusout={(focusEvent) => handlePreviewFocusOut(focusEvent, event.model)} onclick={(clickEvent) => { onSelect(event.model); onPreview(event.model, clickEvent.currentTarget, "click"); }}><span class={`node ${event.kind}`}><WorkspaceTaskIcon name={icon(event.kind)} /></span><span class="event-content"><span><strong>{event.label}</strong>{event.model.task.completed ? workspaceMessage("workspaces.diary.done4") : ""}</span><b>{event.model.task.taskname}</b><small>{event.model.projectPathLabel}</small></span></button>{/each}</div></section>{/each}</div>{:else}<p class="empty">{workspaceMessage("workspaces.diary.noDatedTaskEventsInThisRange")}</p>{/if}
+    {#if groups.length}<div class="timeline">{#each groups as group}<section class:today={group.date === today}><time>{group.date}</time><div class="events">{#each group.items as event (event.id)}<button type="button" class="task-preview-trigger" onmouseenter={(mouseEvent) => onPreview(event.model, mouseEvent.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(event.model)} onfocus={(focusEvent) => onPreview(event.model, focusEvent.currentTarget, "focus")} onfocusout={(focusEvent) => handlePreviewFocusOut(focusEvent, event.model)} onclick={(clickEvent) => { onSelect(event.model); onPreview(event.model, clickEvent.currentTarget, "click"); }}><span class={`node ${event.kind}`}><WorkspaceTaskIcon name={icon(event.kind)} /></span><span class="event-content"><span><strong>{eventLabels[event.kind]}</strong>{event.model.task.completed ? workspaceMessage("workspaces.diary.done4") : ""}</span><b>{event.model.task.taskname}</b><small>{event.model.projectPathLabel}</small></span></button>{/each}</div></section>{/each}</div>{:else}<p class="empty">{workspaceMessage("workspaces.diary.noDatedTaskEventsInThisRange")}</p>{/if}
 </section>
 
 <style>

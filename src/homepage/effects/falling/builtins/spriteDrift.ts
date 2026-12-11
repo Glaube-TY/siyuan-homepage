@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import {
     DEFAULT_FALLING_EFFECT_ID,
     FALLING_EFFECT_API_VERSION,
@@ -272,7 +273,7 @@ class SpriteDriftRenderer implements FallingEffectRenderer {
 export const spriteDriftFallingEffect: FallingEffectDefinition = Object.freeze({
     id: DEFAULT_FALLING_EFFECT_ID,
     apiVersion: FALLING_EFFECT_API_VERSION,
-    label: "轻量飘落",
-    description: "使用单 Canvas、固定粒子池和统一帧循环渲染的轻量飘落特效。",
+    get label() { return getHostI18n().t("settings.effects.spriteDrift.name"); },
+    get description() { return getHostI18n().t("settings.effects.spriteDrift.description"); },
     createRenderer: (context) => new SpriteDriftRenderer(context),
 });

@@ -9,11 +9,11 @@ export function normalizeButtons(buttons: ButtonItem[]): ButtonItem[] {
     return normalizeButtonsListFromRegistry(buttons) as ButtonItem[];
 }
 
-export function addButton(buttons: ButtonItem[], nextId: number): { buttons: ButtonItem[]; newButton: ButtonItem; nextId: number } {
+export function addButton(buttons: ButtonItem[], nextId: number, label: string): { buttons: ButtonItem[]; newButton: ButtonItem; nextId: number } {
     const newId = nextId + 1;
     const newButton: ButtonItem = {
         id: newId,
-        label: `新建按钮`,
+        label,
         checked: false,
         order: buttons.length > 0 ? Math.max(...buttons.map((b) => b.order)) + 1 : 0,
     };

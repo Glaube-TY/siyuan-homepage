@@ -6,6 +6,7 @@
  * preview 构建与实际执行逻辑，供聚合 action 调用。
  */
 
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { NotebrainAgentWorkspaceSettings, RuntimeToolsSettings } from "../../../../types/settings";
 import type { ToolResult } from "../../../agent-workbench/contracts/tool-contract";
 import type { RunNotebrainCommandArgs, RunNotebrainCommandResult } from "../../../agent-workbench/command/notebrain-command-runner";
@@ -56,29 +57,32 @@ export function buildNotebrainCommandPermissionPreview(
 ): Record<string, unknown> {
   const parsed = parseRunCommandArgs(args);
   const command = parsed.command;
+  const { t } = getHostI18n();
   const policy = evaluateNotebrainCommandPermission(settings, command);
+  const strictMode = settings.commandStrictWorkspaceMode !== false;
   const risk = analyzeNotebrainCommandRisk(command, {
-    strictMode: settings.commandStrictWorkspaceMode !== false,
+    strictMode,
     allowNetworkAccess: settings.allowNetworkAccess === true,
     allowSystemInfoCommands: settings.allowSystemInfoCommands === true,
     allowAbsolutePaths: settings.allowAbsolutePaths === true,
-  });
+  }, t);
   const cwd = toProjectDefaultRelativePath(parsed.cwd ?? ".");
   const safeCommand = redactCommandPreviewText(command, 500);
   const safeCwd = redactCommandPreviewText(cwd, 180);
-  const riskDisplayLevel = risk.level;
-  const riskLabel = riskDisplayLevel === "high" ? "⚠ 高风险" : riskDisplayLevel === "medium" ? "中风险" : "低风险";
+  const riskLabel = t(risk.level === "high" ? "workspaces.diary.highRisk" : risk.level === "medium" ? "ai.permission.mediumRisk" : "ai.permission.lowRisk");
+  const strictModeLabel = t(strictMode ? "ai.command.strictModeOn" : "ai.command.strictModeOff");
+  const scopeWarning = t("ai.command.scopeWarning");
   const summaryParts = [
-    `命令：${safeCommand}`,
-    `cwd：${safeCwd}`,
-    `风险：${riskLabel}`,
-    ...risk.reasons.map((r) => `- ${r}`),
-    settings.commandStrictWorkspaceMode !== false ? "严格模式：是" : "严格模式：否",
+    t("ai.command.commandValue", { command: safeCommand }),
+    `cwd: ${safeCwd}`,
+    t("ai.command.riskValue", { risk: riskLabel }),
+    ...risk.reasons.map((reason) => `- ${reason}`),
+    strictModeLabel,
   ];
 
   return {
-    title: riskDisplayLevel === "high" ? `本地命令执行 ⚠ 高风险` : "本地命令执行",
-    risk: riskDisplayLevel === "high" ? "high" : riskDisplayLevel === "medium" ? "medium" : "low",
+    title: t(risk.level === "high" ? "ai.command.confirmHighRiskCommand" : "ai.command.confirmCommand"),
+    risk: risk.level,
     summary: summaryParts.join("\n"),
     permissionAction: risk.hardDeny ? "deny" : policy.action,
     permissionReasonCode: risk.hardDeny
@@ -87,25 +91,25 @@ export function buildNotebrainCommandPermissionPreview(
         ? "permission_denied"
         : undefined,
     permissionReason: risk.hardDeny
-      ? `严格工作区模式已拒绝高风险命令：${risk.reasons.join("；")}`
+      ? t("ai.command.strictDeniedDetail", { reasons: risk.reasons.join(" · ") })
       : policy.action === "deny"
-        ? `命令匹配 deny 规则：${policy.matchedRule ?? ""}`
+        ? t("ai.command.denyRuleMatch", { rule: policy.matchedRule ?? "" })
         : undefined,
-    operationLabel: "执行 Notebrain 本地命令",
+    operationLabel: t("ai.command.runCommand"),
     targetSummary: `cwd=${safeCwd}`,
-    impactSummary: "将在 notebrain/projects/default 限制工作区内执行非交互式命令。",
-    riskReason: risk.reasons.length > 0 ? risk.reasons.join("；") : "本地命令不是系统级沙箱，仅有 cwd 限制。",
+    impactSummary: t("ai.command.commandImpact"),
+    riskReason: risk.reasons.join(" · ") || scopeWarning,
     warnings: [
-      "这不是系统级沙箱，只限制 cwd。",
+      scopeWarning,
       ...risk.reasons,
-      ...(risk.hardDeny ? ["严格模式已拒绝，不进入确认执行。"] : []),
+      ...(risk.hardDeny ? [t("ai.command.strictDenied")] : []),
     ],
     sections: [
-      { label: "命令", value: safeCommand },
+      { label: t("ai.command.command"), value: safeCommand },
       { label: "cwd", value: safeCwd },
-      { label: "执行限制", value: `${settings.commandStrictWorkspaceMode !== false ? "严格模式：开启" : "严格模式：关闭"}\n不是系统级沙箱，仅限制 cwd。` },
-      { label: "运行参数", value: [`timeout=${parsed.timeoutMs ?? settings.defaultCommandTimeoutMs}`, `maxOutputChars=${parsed.maxOutputChars ?? settings.maxCommandOutputChars}`].join("\n") },
-      { label: "风险类别", value: risk.categories.length > 0 ? risk.categories.join("、") : "未标记" },
+      { label: t("ai.command.executionLimits"), value: `${strictModeLabel}\n${scopeWarning}` },
+      { label: t("ai.command.options"), value: [`timeout=${parsed.timeoutMs ?? settings.defaultCommandTimeoutMs}`, `maxOutputChars=${parsed.maxOutputChars ?? settings.maxCommandOutputChars}`].join("\n") },
+      { label: t("ai.command.riskCategories"), value: risk.categories.join(", ") || t("ai.chat.notSpecified") },
     ],
     argsPreview: {
       command: safeCommand,
@@ -116,7 +120,7 @@ export function buildNotebrainCommandPermissionPreview(
       riskLevel: risk.level,
       riskReasons: risk.reasons,
       riskCategories: risk.categories,
-      strictWorkspaceMode: settings.commandStrictWorkspaceMode !== false,
+      strictWorkspaceMode: strictMode,
       hardDeny: risk.hardDeny,
     },
   };

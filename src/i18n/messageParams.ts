@@ -15,7 +15,6 @@ export interface MessageParams {
     "ai.chat.agentNote": { value: string | number };
     "ai.chat.andMore": { value: string | number };
     "ai.chat.andMore2": { detail: string | number; value: string | number };
-    "ai.chat.annotationIds": { value: string | number };
     "ai.chat.appendsCharactersUsingYourSettings": { value: string | number };
     "ai.chat.authentication": { value: string | number };
     "ai.chat.awaitingConfirmation": { displayName: string | number };
@@ -23,8 +22,6 @@ export interface MessageParams {
     "ai.chat.cancelled": { displayName: string | number };
     "ai.chat.cards": { value: string | number };
     "ai.chat.category": { value: string | number };
-    "ai.chat.category2": { value: string | number };
-    "ai.chat.category3": { value: string | number };
     "ai.chat.cellsToUpdate": { value: string | number };
     "ai.chat.characters": { value: string | number };
     "ai.chat.characters2": { value: string | number };
@@ -68,7 +65,6 @@ export interface MessageParams {
     "ai.chat.fieldsOutsideTheAgentAllowlist": { value: string | number };
     "ai.chat.fieldsWithDefaultValues": { value: string | number };
     "ai.chat.fieldType": { value: string | number };
-    "ai.chat.first": { detail: string | number; value: string | number };
     "ai.chat.focusedForSecondsStatus": { detail: string | number; value: string | number };
     "ai.chat.homepageWidgetAction": { value: string | number };
     "ai.chat.impact": { value: string | number };
@@ -141,7 +137,16 @@ export interface MessageParams {
     "ai.chat.viewId": { value: string | number };
     "ai.chat.writeCharacters": { detail: string | number; value: string | number };
     "ai.chat.writeCharactersTo": { detail: string | number; value: string | number };
-    "ai.errors.mainErrors": { value: string | number };
+    "ai.command.commandValue": { command: string | number };
+    "ai.command.denyRuleMatch": { rule: string | number };
+    "ai.command.risk.files": { match: string | number };
+    "ai.command.risk.network": { match: string | number };
+    "ai.command.risk.redirect": { match: string | number };
+    "ai.command.risk.shell": { match: string | number };
+    "ai.command.risk.systemInfo": { match: string | number };
+    "ai.command.risk.vcs": { match: string | number };
+    "ai.command.riskValue": { risk: string | number };
+    "ai.command.strictDeniedDetail": { reasons: string | number };
     "ai.errors.noActionsRequireReplayOrHaveUnknownResultsResume": { value: string | number };
     "ai.errors.primaryCodes": { codes: string | number };
     "ai.errors.readOnlyStepsCompleted": { detail: string | number; value: string | number };
@@ -157,9 +162,7 @@ export interface MessageParams {
     "ai.mcp.enabled": { detail: string | number; value: string | number };
     "ai.mcp.importedMcpServers": { detail: string | number; value: string | number };
     "ai.mcp.removedAndClearedIndexedToolsSaveSettingsToPersist": { detail: string | number; value: string | number };
-    "ai.mcp.skippedExisting": { value: string | number };
     "ai.mcp.skippedStdioServersThisDeviceDoesNotSupportStdio": { detail: string | number; value: string | number };
-    "ai.mcp.skippedStdioServersUnsupportedOnThisDevice": { value: string | number };
     "ai.mcp.syncedMcpServers": { detail: string | number; value: string | number };
     "ai.mcp.syncedTools": { detail: string | number; value: string | number };
     "ai.mcp.syncServerQuestion": { name: string | number };
@@ -384,6 +387,7 @@ export interface MessageParams {
     "notifications.center.delivery.targetStatus": { status: string | number; target: string | number };
     "notifications.center.expectedAFileAtThisNotificationDataPath": { value1: string | number };
     "notifications.center.expectedAFolderInThisNotificationDataPath": { value1: string | number };
+    "notifications.center.externalChannelName": { channel: string | number; name: string | number };
     "notifications.center.feishuReturnedCode": { value1: string | number; value2: string | number };
     "notifications.center.feishuSecretForIsMissingAfterSaving": { value1: string | number };
     "notifications.center.feishuUrlForIsMissingAfterSaving": { value1: string | number };
@@ -515,6 +519,7 @@ export interface MessageParams {
     "widget.viz.documentsUpdated": { value1: string | number; value2: string | number };
     "widget.viz.words": { value1: string | number; value2: string | number };
     "workspaces.calendar.calendarFor": { value1: string | number; value2: string | number };
+    "workspaces.calendar.datedDiary": { date: string | number };
     "workspaces.calendar.entries": { value1: string | number; value2: string | number };
     "workspaces.calendar.entries2": { value1: string | number; value2: string | number };
     "workspaces.calendar.entriesFor": { value1: string | number };

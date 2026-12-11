@@ -21,7 +21,6 @@ export interface WorkspaceTaskTimelineEvent {
     id: string;
     date: string;
     kind: WorkspaceTaskTimelineEventKind;
-    label: string;
     model: WorkspaceTaskViewModel;
 }
 
@@ -79,9 +78,9 @@ export function buildWorkspaceTaskTimelineEvents(
     const events: WorkspaceTaskTimelineEvent[] = [];
     models.forEach((model) => {
         const task = model.task;
-        if (task.sourceDate && inRange(task.sourceDate)) events.push({ id: `${task.blockId}:source`, date: task.sourceDate, kind: "source", label: "记录任务", model });
-        if (model.validStartDate && inRange(model.validStartDate)) events.push({ id: `${task.blockId}:start`, date: model.validStartDate, kind: "start", label: "开始", model });
-        if (model.validDeadline && inRange(model.validDeadline)) events.push({ id: `${task.blockId}:deadline`, date: model.validDeadline, kind: "deadline", label: "截止", model });
+        if (task.sourceDate && inRange(task.sourceDate)) events.push({ id: `${task.blockId}:source`, date: task.sourceDate, kind: "source", model });
+        if (model.validStartDate && inRange(model.validStartDate)) events.push({ id: `${task.blockId}:start`, date: model.validStartDate, kind: "start", model });
+        if (model.validDeadline && inRange(model.validDeadline)) events.push({ id: `${task.blockId}:deadline`, date: model.validDeadline, kind: "deadline", model });
     });
     return events.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind) || a.model.stableOrder - b.model.stableOrder);
 }

@@ -101,11 +101,11 @@ export type RecentDocsSortBy = "viewedAt" | "updated" | "openAt" | "closedAt";
 
 export const RECENT_DOCS_MAX_LIMIT = 20;
 
-export const RECENT_DOCS_SORT_OPTIONS: Array<{ value: RecentDocsSortBy; label: string }> = [
-    { value: "viewedAt", label: "最近浏览" },
-    { value: "updated", label: "最近修改" },
-    { value: "openAt", label: "最近打开" },
-    { value: "closedAt", label: "最近关闭" },
+export const RECENT_DOCS_SORT_OPTIONS: Array<{ value: RecentDocsSortBy }> = [
+    { value: "viewedAt" },
+    { value: "updated" },
+    { value: "openAt" },
+    { value: "closedAt" },
 ];
 
 export interface ComponentTaskInfo {

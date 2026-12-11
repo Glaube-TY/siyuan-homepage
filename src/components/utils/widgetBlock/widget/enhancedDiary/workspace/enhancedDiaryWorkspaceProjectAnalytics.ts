@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { EnhancedDiaryProjectIndexPayload } from "../enhancedDiaryProjectTypes";
 import type { EnhancedDiaryProjectRecordIndexItem } from "../enhancedDiaryProjectRecordIndex";
 import type { EnhancedDiaryWorkspaceTask } from "./enhancedDiaryWorkspaceTaskService";
@@ -169,27 +170,28 @@ export function analyzeEnhancedDiaryProject(params: {
     const recentRecords = [...records].sort((a, b) =>
         b.date.localeCompare(a.date) || blockTime(b.headingBlockId).localeCompare(blockTime(a.headingBlockId))
     ).slice(0, 5);
+    const { t } = getHostI18n();
     const timeline: ProjectTimelineEvent[] = [
         ...tasks.filter((task) => validDate(task.sourceDate)).map((task) => ({
             id: `task:${task.blockId}`,
             date: task.sourceDate!,
             kind: "task" as const,
-            typeLabel: task.sourceKind === "migrated" ? "任务记录" : "任务创建",
+            typeLabel: t(task.sourceKind === "migrated" ? "workspaces.diary.taskRecorded" : "workspaces.diary.taskCreated"),
             title: task.taskname,
             blockId: task.blockId,
             projectPath: task.projectPath || [],
-            statusLabel: task.completed ? "当前已完成" : task.isOverdue ? "当前已逾期" : "当前待完成",
+            statusLabel: t(task.completed ? "workspaces.diary.completed" : task.isOverdue ? "workspaces.diary.overdue" : "workspaces.diary.pending"),
             statusTone: task.completed ? "primary" as const : task.isOverdue ? "danger" as const : "muted" as const,
         })),
         ...records.filter((record) => validDate(record.date)).map((record) => ({
             id: `record:${record.id}`,
             date: record.date,
             kind: record.isKeyRecord ? "key" as const : "record" as const,
-            typeLabel: record.isKeyRecord ? "关键记录" : "记录",
-            title: record.preview || "空记录",
+            typeLabel: t(record.isKeyRecord ? "workspaces.diary.keyRecord" : "workspaces.diary.recordLabel"),
+            title: record.preview || t("workspaces.diary.emptyRecord"),
             blockId: record.headingBlockId,
             projectPath: record.projectPath || [],
-            statusLabel: record.category || "未分类",
+            statusLabel: record.category || t("workspaces.diary.uncategorizedRecord"),
             statusTone: record.isKeyRecord ? "primary" as const : "muted" as const,
         })),
     ].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
