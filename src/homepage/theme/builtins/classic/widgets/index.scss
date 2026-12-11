@@ -44,15 +44,6 @@
         .hp-widget-title__icon svg { width: 15px !important; height: 15px !important; }
         .hp-widget-title__summary { color: var(--hp-classic-notes-meta); font-variant-numeric: tabular-nums; }
 
-        :is([data-widget-part="body"], [data-widget-part="list"]) {
-            scrollbar-width: thin;
-            scrollbar-color: transparent transparent;
-        }
-
-        &:is(:hover, :focus-within) :is([data-widget-part="body"], [data-widget-part="list"]) {
-            scrollbar-color: color-mix(in srgb, var(--hp-classic-notes-text) 28%, transparent) transparent;
-        }
-
         [data-widget-part="item"] { transition: background-color 140ms ease-out; }
         [data-widget-part="item"]:is(:hover, :focus-within) { background-color: var(--hp-classic-notes-hover); }
 

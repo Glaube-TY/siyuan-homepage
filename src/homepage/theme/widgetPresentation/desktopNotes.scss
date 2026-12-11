@@ -40,8 +40,6 @@
             gap: 6px;
             background: var(--hp-paper-tools);
             color: var(--hp-paper-ink);
-            scrollbar-width: thin;
-            scrollbar-color: color-mix(in srgb, var(--hp-paper-meta) 45%, transparent) transparent;
 
             &:focus-within { mask-image: none; }
 

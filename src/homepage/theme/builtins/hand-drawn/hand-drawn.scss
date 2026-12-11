@@ -224,6 +224,16 @@
         overflow: hidden;
         border-radius: var(--hp-radius-card);
         background: var(--hp-sketch-card-muted);
+
+        &::after {
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            background: color-mix(in srgb, var(--hp-sketch-pencil) 80%, transparent);
+            mask: url("./sketch-banner-frame.svg") center / 100% 100% no-repeat;
+            content: "";
+            pointer-events: none;
+        }
     }
 
     .hp-banner__reset {
@@ -259,7 +269,6 @@
         margin-block-end: 12px;
         overflow-x: auto;
         overflow-y: hidden;
-        scrollbar-width: thin;
     }
 
     .hp-sections--align-center { justify-content: safe center; }
@@ -345,6 +354,7 @@
 
     @media (forced-colors: active) {
         :is(.hp-action, .hp-top-banner) { border: 1px solid CanvasText; }
+        .hp-top-banner::after { content: none; }
         .hp-section--active::before, .hp-section--active::after { background: CanvasText; }
     }
 

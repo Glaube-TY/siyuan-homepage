@@ -70,11 +70,6 @@
         .hp-widget-feedback strong { font-weight: 650; }
         .hp-widget-feedback p { margin: 0; color: var(--hp-bench-meta); font-size: 12px; }
         .hp-widget-feedback button { @include control; flex: 0 0 auto; }
-
-        :is(.custom-text, .asset-scroll-area, .accounting-card, .recent-list, .messages-container) {
-            scrollbar-width: thin;
-            scrollbar-color: color-mix(in srgb, var(--hp-bench-ink) 33%, transparent) transparent;
-        }
     }
 
     .widget-block[data-widget-placement="homepage"][data-widget-type="custom-text"] {

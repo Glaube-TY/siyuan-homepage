@@ -1,4 +1,5 @@
 @use "../widgetPresentation/desktopBackdrops";
+@use "desktopScrollbars";
 
 .homepage-container[data-hp-theme] {
     --hp-page-bg: var(--b3-theme-background, #fff);

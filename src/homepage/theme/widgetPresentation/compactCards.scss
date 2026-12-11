@@ -67,15 +67,6 @@
             list-style: none;
         }
 
-        :is([data-widget-part="body"], [data-widget-part="list"]) {
-            scrollbar-width: thin;
-            scrollbar-color: transparent transparent;
-        }
-
-        &:is(:hover, :focus-within) :is([data-widget-part="body"], [data-widget-part="list"]) {
-            scrollbar-color: var(--b3-scroll-color, var(--b3-border-color, GrayText)) transparent;
-        }
-
         [data-widget-part="item"] {
             flex-shrink: 0;
             box-sizing: border-box;

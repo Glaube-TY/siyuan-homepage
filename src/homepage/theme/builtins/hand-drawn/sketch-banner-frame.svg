@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 240" preserveAspectRatio="none">
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <path vector-effect="non-scaling-stroke" stroke-width="2"
+      d="M 20 7
+         C 117 4 207 9 301 6 S 496 10 604 7 S 784 4 887 7 S 1087 11 1180 7
+         C 1221 5 1264 6 1300 7 Q 1312 7 1313 20
+         C 1315 51 1310 77 1313 112 S 1310 181 1312 220 Q 1311 233 1298 233
+         C 1160 237 1060 230 930 233 S 709 236 589 232 S 376 236 248 233
+         C 170 231 82 235 20 232 Q 7 232 7 219
+         C 5 182 9 154 6 115 S 8 48 7 20 Q 7 8 20 7 Z"/>
+    <path vector-effect="non-scaling-stroke" stroke-width=".85" opacity=".35"
+      d="M 21 9
+         C 113 6 204 11 303 8 S 489 11 605 9 S 789 6 887 9 S 1084 13 1181 9
+         C 1225 7 1267 7 1299 9 Q 1310 9 1311 21
+         C 1313 50 1308 79 1311 112 S 1309 181 1310 219 Q 1309 230 1297 231
+         C 1159 234 1065 228 929 231 S 715 234 590 230 S 380 234 247 231
+         C 165 229 83 233 21 230 Q 9 230 9 218
+         C 7 181 11 152 8 116 S 10 49 9 21 Q 9 10 21 9 Z"/>
+  </g>
+</svg>

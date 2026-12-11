@@ -1,0 +1,63 @@
+@property --hp-scrollbar-thumb-color {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: transparent;
+}
+
+.homepage-container[data-hp-theme] {
+    --hp-scrollbar-ink: var(--hp-text, var(--b3-theme-on-background, CanvasText));
+
+    :is(.widget-block[data-widget-placement="homepage"], .hp-sections) {
+        --hp-scrollbar-thumb-color: transparent;
+
+        &:is(:hover, :focus-within) {
+            --hp-scrollbar-thumb-color: color-mix(in srgb, var(--hp-scrollbar-ink) 38%, transparent);
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :is(.widget-block[data-widget-placement="homepage"] .hp-widget-frame, .hp-sections) {
+            transition: --hp-scrollbar-thumb-color var(--hp-motion-fast, 160ms) ease-out;
+        }
+    }
+
+    :is(
+        .widget-block[data-widget-type][data-widget-placement="homepage"],
+        .widget-block[data-widget-type][data-widget-placement="homepage"] *,
+        .hp-sections
+    ) {
+        @supports selector(::-webkit-scrollbar) {
+            scrollbar-width: auto;
+            scrollbar-color: auto;
+
+            &::-webkit-scrollbar {
+                display: block;
+                width: 6px;
+                height: 6px;
+                background: transparent;
+            }
+
+            &::-webkit-scrollbar-button { display: none; }
+
+            &::-webkit-scrollbar-track,
+            &::-webkit-scrollbar-track-piece,
+            &::-webkit-scrollbar-corner { background: transparent; }
+
+            &::-webkit-scrollbar-thumb {
+                border: 0;
+                border-radius: 999px;
+                background: var(--hp-scrollbar-thumb-color);
+                box-shadow: none;
+            }
+
+            &::-webkit-scrollbar-thumb:hover {
+                background: color-mix(in srgb, var(--hp-scrollbar-ink) 58%, transparent);
+            }
+        }
+
+        @supports not selector(::-webkit-scrollbar) {
+            scrollbar-width: thin;
+            scrollbar-color: var(--hp-scrollbar-thumb-color) transparent;
+        }
+    }
+}

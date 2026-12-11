@@ -111,7 +111,6 @@
             min-inline-size: 0;
             overflow: auto;
             overscroll-behavior: contain;
-            scrollbar-width: thin;
         }
 
         .classic-news-body .classic-bulletin { display: block; width: 100%; min-height: 0; height: auto; object-fit: contain; }
@@ -308,7 +307,7 @@
 
     .widget-block[data-widget-placement="homepage"][data-widget-type="HOT"] {
         .content-display { padding: 8px 10px; }
-        .HOT-content-container { display: flex; flex-direction: column; min-block-size: 0; padding: 0; scrollbar-width: thin; }
+        .HOT-content-container { display: flex; flex-direction: column; min-block-size: 0; padding: 0; }
         .hot-list[data-widget-part="list"] .hot-item[data-widget-part="item"] {
             margin: 0;
             padding: 0;
@@ -377,7 +376,6 @@
             box-sizing: border-box;
             overflow-y: auto;
             text-align: start;
-            scrollbar-width: thin;
             user-select: text;
         }
         .classic-quote-reading blockquote { max-width: 45ch; margin: 0; font-family: Georgia, "Microsoft YaHei", serif; line-height: 1.62; overflow-wrap: anywhere; }
@@ -386,7 +384,7 @@
 
     .widget-block[data-widget-placement="homepage"][data-widget-type="constellation"] {
         .content-display { min-height: 0; padding: 8px 10px; }
-        .constellation-body { padding-inline-end: 2px; scrollbar-width: thin; }
+        .constellation-body { padding-inline-end: 2px; }
         .fortune-card, .fortune-card1, .fortune-card2 { gap: 4px; }
         .fortune-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .fortune-metrics .fortune-item:first-child { grid-column: 1 / -1; }

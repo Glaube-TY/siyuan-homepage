@@ -61,3 +61,19 @@ test("Hand-drawn desktop keeps four organic frames and respects intrinsic widget
     assert.match(css, /\.stats-grid\s*\{[^{}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
     assert.doesNotMatch(css, /border(?:-block-end|-bottom)?:[^;]+dashed|\[data-widget-part=meta\]\s*\{[^{}]*display:\s*none/);
 });
+
+test("The hand-drawn banner uses a wide frame with fixed stroke widths", () => {
+    const css = styles("hand-drawn.scss");
+    const frame = source("sketch-banner-frame.svg");
+    const bounds = frame.match(/viewBox="0 0 (\d+) (\d+)"/);
+    assert.ok(bounds);
+    assert.ok(Number(bounds[1]) / Number(bounds[2]) >= 5);
+    assert.equal([...frame.matchAll(/<path\b/g)].length, 2);
+    assert.equal([...frame.matchAll(/<path\b[^>]*vector-effect="non-scaling-stroke"/g)].length, 2);
+
+    const overlay = css.match(/\.hp-top-banner::after\s*\{([^{}]+)\}/)?.[1] ?? "";
+    assert.match(overlay, /inset: 0;/);
+    assert.match(overlay, /z-index: 5;/);
+    assert.match(overlay, /mask: url\("\.\/sketch-banner-frame\.svg"\)/);
+    assert.match(overlay, /pointer-events: none;/);
+});
