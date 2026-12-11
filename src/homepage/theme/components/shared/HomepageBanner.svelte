@@ -21,6 +21,8 @@
         ariaLabel = "主页横幅",
         children,
     }: Props = $props();
+    let loadedImageSrc = $state("");
+    let imageReady = $derived(Boolean(banner.imageSrc && loadedImageSrc === banner.imageSrc && !banner.fallbackReason));
 
     function bannerImageNode(node: HTMLImageElement) {
         banner.setImageElement(node);
@@ -31,7 +33,8 @@
 <section
     class={`hp-banner ${className}`.trim()}
     class:hp-banner--empty={banner.emptyReason === "unconfigured" && !banner.imageSrc && !banner.fallbackReason}
-    class:hp-banner--awaiting-image={banner.integrated && !banner.imageSrc}
+    class:hp-banner--awaiting-image={banner.integrated && !imageReady}
+    class:hp-banner--image-ready={imageReady}
     data-hp-context-region="banner"
     {style}
     aria-label={ariaLabel}
@@ -49,17 +52,11 @@
             alt=""
             class={`hp-banner__image ${imageClass}`.trim()}
             aria-hidden="true"
+            onload={(event) => loadedImageSrc = event.currentTarget.getAttribute("src") ?? ""}
+            onerror={() => loadedImageSrc = ""}
         />
     {:else if banner.emptyReason === "unconfigured"}
         <div class="hp-banner__empty-state" role="status">横幅未配置图片</div>
-    {/if}
-    {#if banner.imageSrc && banner.integrated && banner.glassEnabled && !banner.fallbackReason}
-        <div
-            class="hp-banner__glass"
-            class:hp-banner__glass--custom={banner.glassColorMode === "custom"}
-            style={`--homepage-banner-glass-color: ${banner.glassColor}; --homepage-banner-glass-opacity: ${banner.glassOpacity}%; --homepage-banner-glass-blur: ${banner.glassBlur}px;`}
-            aria-hidden="true"
-        ></div>
     {/if}
     {#if banner.imageSrc && !banner.fallbackReason}
         {@render children?.()}
@@ -126,28 +123,5 @@
     .hp-banner.hp-banner--dragging .hp-banner__image {
         transition: none !important;
         cursor: grabbing !important;
-    }
-
-    .hp-banner__glass {
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-        background: color-mix(
-            in srgb,
-            var(--hp-surface, var(--b3-theme-background, #fff))
-                var(--homepage-banner-glass-opacity, 18%),
-            transparent
-        );
-        backdrop-filter: blur(var(--homepage-banner-glass-blur, 12px)) saturate(135%);
-        pointer-events: none;
-    }
-
-    .hp-banner__glass--custom {
-        background: color-mix(
-            in srgb,
-            var(--homepage-banner-glass-color, #fff)
-                var(--homepage-banner-glass-opacity, 18%),
-            transparent
-        );
     }
 </style>

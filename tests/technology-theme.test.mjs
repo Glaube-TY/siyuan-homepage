@@ -48,23 +48,17 @@ test("Technology and its settings preview share both high-contrast palettes", ()
     for (const token of ["bg", "panel", "cyan"]) {
         assert.deepEqual(palette(preview, token), palette(css, token));
     }
-    assert.match(css, /--hp-tech-veil: color-mix\(in srgb, var\(--hp-tech-panel\) 94%, transparent\)/);
     assert.match(css, /--hp-focus: var\(--hp-tech-cyan\)/);
     assert.match(css, /\.hp-section--active::after\s*\{[^{}]*height: 2px/);
-    assert.match(css, /\.hp-tech-banner::after\s*\{[^{}]*radial-gradient/);
     assert.doesNotMatch(css, /\.hp-tech-shell::before|\.hp-tech-banner-panel::after|repeating-linear-gradient|--b3-theme-background:/);
 
     for (const [mode, surface] of panel.entries()) {
-        const [worstPhoto, worstCustomInk] = mode === 0 ? [rgb("000000"), rgb("ffffff")] : [rgb("ffffff"), rgb("000000")];
-        const veil = mix(surface, worstPhoto, 0.94);
-        for (const background of [canvas[mode], surface, mix(body[mode], surface, 0.05), veil]) {
+        for (const background of [canvas[mode], surface, mix(body[mode], surface, 0.05)]) {
             for (const ink of [body[mode], muted[mode], accent[mode], danger[mode]]) {
                 assert.ok(contrast(ink, background) >= 4.5);
             }
         }
-        assert.ok(contrast(mix(muted[mode], worstCustomInk, 0.96), veil) >= 4.5);
-        assert.ok(contrast(mix(body[mode], worstCustomInk, 0.92), veil) >= 4.5);
-        assert.ok(contrast(mix(body[mode], surface, 0.6), veil) >= 3);
+        assert.ok(contrast(mix(body[mode], surface, 0.6), surface) >= 3);
     }
 });
 

@@ -168,7 +168,6 @@
         DEFAULT_HOMEPAGE_TOP_LAYOUT,
         type HomepageTopLayoutModel,
     } from "./theme/runtime/topLayout";
-    import { createClassicRuntimeAppearanceSettings } from "./theme/builtins/classic/presentationSettings";
     import { syncHomepageWidgetPresentations } from "./theme/widgetPresentation/syncRuntime";
     import { serializeWidgetShellTokens } from "./theme/widgetPresentation/shell";
     import type {
@@ -4123,24 +4122,9 @@
         await saveBannerDisplaySettings(plugin, { scrollTop: 0 });
     }
 
-    const effectiveThemeAppearanceSettings = $derived.by((): Readonly<Record<string, unknown>> => {
-        const persistedSettings = homepageAppearance.themeSettings[themeResolution.effectiveThemeId] ?? {};
-        if (themeResolution.effectiveThemeId !== CLASSIC_HOMEPAGE_THEME_ID) {
-            return Object.freeze({ ...persistedSettings });
-        }
-        return createClassicRuntimeAppearanceSettings(persistedSettings, {
-            titleAlign: homepageTopLayout.align,
-            quickButtonStyle,
-            bannerTitleColor,
-            bannerStatusColor,
-            bannerButtonColor,
-            bannerGlassEnabled,
-            bannerGlassColorMode,
-            bannerGlassColor,
-            bannerGlassOpacity,
-            bannerGlassBlur,
-        });
-    });
+    const effectiveThemeAppearanceSettings = $derived(Object.freeze({
+        ...homepageAppearance.themeSettings[themeResolution.effectiveThemeId],
+    }));
 
     const showThemeBanner = $derived(supportsHomepageThemeBanner(themeResolution.definition) && bannerEnabled);
     const isBannerIntegrated = $derived(showThemeBanner && reserveBannerHeight && homepageTopLayout.bannerContent === "all");
@@ -4221,10 +4205,12 @@
     data-hp-theme-transition={homepageThemeTransition?.themeId}
     data-hp-widget-appearance-policy={themeResolution.definition.features?.widgetAppearance ?? "user-configurable"}
     data-hp-widget-shell={homepageWidgetShell?.id}
+    data-hp-quick-button-style={quickButtonStyle}
     style={homepageWidgetShellStyle}
     style:--homepage-banner-title-color={bannerTitleColor}
     style:--homepage-banner-status-color={bannerStatusColor}
     style:--homepage-banner-button-color={bannerButtonColor}
+    style:--hp-top-standalone-action-ink={bannerButtonColor.toLowerCase() === DEFAULT_BANNER_INTEGRATED_COLOR ? undefined : bannerButtonColor}
     aria-busy={homepageInitialLoadState === "loading" || homepageInitialLoadState === "revealing" || homepageThemeTransition !== null}
     bind:this={homepageRootElement}
     use:initializeHomepageContextMenu

@@ -27,7 +27,7 @@ function contrast(ink, surface) {
     return (light + 0.05) / (dark + 0.05);
 }
 
-test("Paper text and focus retain contrast on sheets, frames and photo overlays in both modes", () => {
+test("Paper text and focus retain contrast on sheets, frames and the banner reset in both modes", () => {
     const match = shell.match(/:root\[data-theme-mode="dark"\] & \{([^}]+)\}/);
     const darkTokens = match[1];
     const lightTokens = shell.replace(match[0], "");
@@ -43,10 +43,8 @@ test("Paper text and focus retain contrast on sheets, frames and photo overlays 
         }
         const edge = mix(paper("ink"), paper("card"), percent("control-edge"));
         for (const image of [[0, 0, 0], [255, 255, 255]]) {
-            const veil = mix(paper("sheet"), image, percent("veil"));
             const capsule = mix(paper("card"), image, percent("capsule"));
-            assert.ok(contrast(paper("ink-muted"), veil) >= 4.5);
-            assert.ok(contrast(paper("ink"), capsule) >= 4.5);
+            assert.ok(contrast(paper("ink-muted"), capsule) >= 4.5);
             assert.ok(contrast(paper("accent"), capsule) >= 3);
             assert.ok(contrast(edge, capsule) >= 3);
         }

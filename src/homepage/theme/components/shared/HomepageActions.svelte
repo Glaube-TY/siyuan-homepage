@@ -10,8 +10,9 @@
         actions: HomepageActionsModel;
         compact?: boolean;
         exclude?: readonly string[];
+        menuAlign?: "start" | "end";
     }
-    let { actions, compact = false, exclude = [] }: Props = $props();
+    let { actions, compact = false, exclude = [], menuAlign = "start" }: Props = $props();
     let overflowOpen = $state(false);
     let overflowButton: HTMLButtonElement | undefined = $state();
     let overflowMenu: HTMLDivElement | undefined = $state();
@@ -99,7 +100,7 @@
                     bind:this={overflowMenu}
                     role="menu"
                     aria-label="更多主页功能"
-                    use:floatingPopoverAction={{ referenceEl: overflowButton, placement: "bottom-start", offset: 8, shiftPadding: 8, open: overflowOpen }}
+                    use:floatingPopoverAction={{ referenceEl: overflowButton, placement: menuAlign === "start" ? "bottom-start" : "bottom-end", offset: 8, shiftPadding: 8, open: overflowOpen }}
                 >
                     {#each overflow as item (item.id)}
                         <button class="hp-actions__menu-item" type="button" role="menuitem" tabindex="-1" data-hp-action={item.action} onclick={() => void invokeOverflowAction(item.id)}>

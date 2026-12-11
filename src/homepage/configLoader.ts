@@ -662,8 +662,5 @@ export function planHomepageBackgroundImage(config: HomepageConfig, advanced: bo
 }
 
 export function resolveButtonsList(config: HomepageConfig): HomepageButtonItem[] {
-    if (!config.buttonsList || config.buttonsList.length === 0) {
-        return createDefaultButtons();
-    }
-    return config.buttonsList.map((item) => ({ ...item }));
+    return (config.buttonsList ?? createDefaultButtons()).map((item) => ({ ...item }));
 }

@@ -36,15 +36,11 @@ test("Hand-drawn desktop keeps paper ink, action edges and keyboard focus readab
     assert.match(css, /--hp-focus: var\(--hp-sketch-accent\)/);
     assert.match(css, /\.hp-section--active::before\s*\{[^{}]*rotate\(-1.6deg\)/);
     assert.match(css, /\.hp-section--active::after\s*\{[^{}]*rotate\(0.7deg\)/);
-    assert.match(css, /\.hp-sketch-banner::after\s*\{[^{}]*radial-gradient/);
     assert.doesNotMatch(css, /\.hp-sketch-shell::(?:before|after)|clip-path:|sketch-page-frame/);
     for (const [mode, card] of palette("card").entries()) {
         const worstPhoto = mode === 0 ? [0, 0, 0] : [255, 255, 255];
-        const veil = mix(card, worstPhoto, weight("veil"));
         const capsule = mix(card, worstPhoto, weight("capsule"));
         const edge = mix(ink[mode], card, weight("control-edge"));
-        assert.ok(contrast(mix(pencil[mode], [255, 255, 255], 0.96), veil) >= 4.5);
-        assert.ok(contrast(mix(ink[mode], [255, 255, 255], 0.92), capsule) >= 4.5);
         assert.ok(contrast(edge, capsule) >= 3);
         for (const backdrop of [canvas[mode], card, capsule]) {
             assert.ok(contrast(pencil[mode], backdrop) >= 4.5);

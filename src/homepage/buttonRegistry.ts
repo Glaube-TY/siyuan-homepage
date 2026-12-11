@@ -89,9 +89,10 @@ function normalizeBoolean(value: unknown, defaultValue: boolean): boolean {
 }
 
 export function normalizeButtonsList(rawList: unknown): HomepageButtonItem[] {
-    if (!Array.isArray(rawList) || rawList.length === 0) {
+    if (!Array.isArray(rawList)) {
         return createDefaultButtons();
     }
+    if (rawList.length === 0) return [];
 
     const normalized = rawList.map((item, index): HomepageButtonItem => {
         const raw = item as Record<string, unknown>;

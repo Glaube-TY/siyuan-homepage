@@ -1,11 +1,8 @@
 <script lang="ts">
     import type { HomepageThemeProps } from "../../api/types";
     import HomepageThemeRegion from "../../components/HomepageThemeRegion.svelte";
-    import HomepageActions from "../../components/shared/HomepageActions.svelte";
-    import HomepageBanner from "../../components/shared/HomepageBanner.svelte";
-    import HomepageIdentity from "../../components/shared/HomepageIdentity.svelte";
+    import HomepageTopHeader from "../../components/shared/HomepageTopHeader.svelte";
     import HomepageSections from "../../components/shared/HomepageSections.svelte";
-    import HomepageStatus from "../../components/shared/HomepageStatus.svelte";
     import "./hand-drawn.scss";
     import "./widgets/index.scss";
 
@@ -13,25 +10,8 @@
 </script>
 
 <div class="hp-theme hp-theme--hand-drawn">
-    <div class="hp-sketch-shell" class:hp-sketch-shell--without-banner={!banner.enabled}>
-        <header class="hp-top-layout hp-sketch-header" data-content-layout={topLayout.contentLayout} data-banner-position={topLayout.bannerPosition} data-primary-position={topLayout.primaryPosition} data-banner-content={banner.enabled ? topLayout.bannerContent : "none"} data-align={topLayout.align} data-hp-context-region="title">
-            <div class="hp-top-primary hp-sketch-heading">
-                <HomepageIdentity {identity} />
-                <HomepageStatus {status} />
-            </div>
-            <div class="hp-top-actions"><HomepageActions {actions} /></div>
-            {#if banner.enabled}
-            <div class="hp-top-banner hp-sketch-banner-stage" data-hp-context-region="banner">
-                <HomepageBanner
-                    {banner}
-                    class="hp-sketch-banner"
-                    imageClass="hp-sketch-banner__image"
-                    resetClass="hp-sketch-banner__reset"
-                    style={`--hp-sketch-banner-height: ${banner.height}px;`}
-                />
-            </div>
-            {/if}
-        </header>
+    <div class="hp-sketch-shell">
+        <HomepageTopHeader {identity} {banner} {status} {actions} {topLayout} class="hp-sketch-header" />
 
         <HomepageSections {sections} />
 

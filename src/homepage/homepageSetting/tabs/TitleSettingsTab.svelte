@@ -289,8 +289,8 @@
         </select>
     </SettingRow>
 
-    <SettingRow title="左右顺序" description="交换标题状态区与快捷按钮区的位置">
-        <select class="control-sm" value={effectiveTopLayoutForSettings.primaryPosition} disabled={!advancedEnabled || tempHomepageTopLayout.contentLayout === 'stacked'} onchange={(e) => updateTopLayout({ primaryPosition: (e.currentTarget as HTMLSelectElement).value as HomepageTopLayoutModel['primaryPosition'] })}>
+    <SettingRow title="内容顺序" description="交换标题状态区与快捷按钮区的顺序">
+        <select class="control-sm" value={effectiveTopLayoutForSettings.primaryPosition} disabled={!advancedEnabled} onchange={(e) => updateTopLayout({ primaryPosition: (e.currentTarget as HTMLSelectElement).value as HomepageTopLayoutModel['primaryPosition'] })}>
             <option value="content-first">标题在前</option>
             <option value="actions-first">按钮在前</option>
         </select>
@@ -355,7 +355,7 @@
             />
         </SettingRow>
 
-        <SettingRow title="横幅毛玻璃层" description={!advancedEnabled ? "当前不显示毛玻璃层" : "在横幅图片和标题内容之间增加可调毛玻璃层"}>
+        <SettingRow title="横幅毛玻璃层" description={!advancedEnabled ? "当前不显示毛玻璃层" : "在标题、状态语与快捷按钮的内容区显示毛玻璃"}>
             <input
                 type="checkbox"
                 class="b3-switch fn__flex-center"

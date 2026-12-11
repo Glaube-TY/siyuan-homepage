@@ -24,7 +24,7 @@ function contrast(ink, surface) {
     return (high + 0.05) / (low + 0.05);
 }
 
-test("Card desktop navigation and banner retain readable ink and focus in both appearances", () => {
+test("Card desktop navigation and banner reset retain contrast in both appearances", () => {
     const css = source("card.scss");
     const palette = (name) => [...css.matchAll(new RegExp(`--hp-card-${name}: #([0-9a-f]{6});`, "g"))]
         .map((match) => match[1].match(/../g).map((hex) => parseInt(hex, 16)));
@@ -34,18 +34,15 @@ test("Card desktop navigation and banner retain readable ink and focus in both a
     const accent = palette("accent");
     const ink = palette("text");
     assert.match(css, /--hp-focus: var\(--hp-card-accent\)/);
-    assert.match(css, /\.hp-card-banner::after\s*\{[^{}]*radial-gradient/);
     assert.match(css, /\.hp-section--active:hover\s*\{[^{}]*border-color: var\(--hp-card-control-edge\)/);
     for (const [mode, surface] of palette("surface").entries()) {
         const worstPhoto = mode === 0 ? [0, 0, 0] : [255, 255, 255];
-        const veil = mix(surface, worstPhoto, weight("veil"));
         const capsule = mix(surface, worstPhoto, weight("capsule"));
         const active = mix(accent[mode], surface, weight("accent-soft"));
         const edge = mix(ink[mode], surface, weight("control-edge"));
         assert.ok(contrast(muted[mode], canvas[mode]) >= 4.5);
         assert.ok(contrast(accent[mode], active) >= 4.5);
-        assert.ok(contrast(mix(muted[mode], [255, 255, 255], 0.96), veil) >= 4.5);
-        assert.ok(contrast(mix(ink[mode], [255, 255, 255], 0.9), capsule) >= 4.5);
+        assert.ok(contrast(ink[mode], capsule) >= 4.5);
         for (const backdrop of [canvas[mode], active, capsule]) {
             assert.ok(contrast(edge, backdrop) >= 3);
             assert.ok(contrast(accent[mode], backdrop) >= 3);
