@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useI18n } from "@/i18n/svelteI18n";
-  const translate = useI18n().t;
+  const { t: translate, language } = useI18n();
   import { escapeHtml } from "@/components/tools/mdToHtml";
   import type { EditDiffPreview, EditBlockDiffEntry, InlineDiffPart } from "../../services/doc-content-edit/doc-content-edit-types";
 
@@ -27,7 +27,7 @@
     if (s.addedLines > 0 || s.removedLines > 0) {
       parts.push(translate("ai.permission.lines", { value: String(s.addedLines), detail: String(s.removedLines) }));
     }
-    return parts.join("，");
+    return parts.join(language === "zh-CN" ? "，" : ", ");
   }
 
   function splitLines(text: string): string[] {
@@ -71,9 +71,7 @@
 
 {#if editDiffPreview}
   <div class="diff-viewer">
-    <!-- Fixed header: summary + stats only -->
     <div class="diff-header">
-      <div class="diff-header-summary">{editDiffPreview.summary}</div>
       <div class="diff-header-meta">
         {#if hasChanges()}
           <span class="stat stat-changes">{buildStatsText()}</span>
@@ -170,12 +168,6 @@
     flex-shrink: 0;
     border-bottom: 1px solid var(--b3-border-color);
     background: var(--b3-theme-background);
-  }
-
-  .diff-header-summary {
-    font-size: 12px;
-    color: var(--b3-theme-on-surface-light);
-    margin-bottom: 4px;
   }
 
   .diff-header-meta {

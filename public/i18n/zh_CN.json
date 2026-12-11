@@ -8129,5 +8129,18 @@
     "membership.error.invalidRedemptionFormat": "兑换码格式不正确，请检查复制内容。",
     "membership.error.redemptionAlreadyUsed": "该兑换码已经被使用。请使用最近一次兑换码，或刷新会员状态。",
     "membership.error.invalidUser": "当前账号识别信息无效，请重新登录思源后重试。",
-    "membership.error.signingUnavailable": "激活服务暂未完成配置，请联系作者。"
+    "membership.error.signingUnavailable": "激活服务暂未完成配置，请联系作者。",
+    "ai.permission.confirmBlockUpdate": "确认修改内容块",
+    "ai.permission.confirmBlockInsert": "确认添加内容块",
+    "ai.permission.confirmBlockDeletion": "确认删除内容块",
+    "ai.permission.confirmBlockMove": "确认移动内容块",
+    "ai.permission.confirmDocumentCreate": "确认新建文档",
+    "ai.permission.confirmDocumentRename": "确认重命名文档",
+    "ai.permission.confirmDocumentDeletion": "确认删除文档",
+    "ai.permission.confirmDocumentReplace": "确认替换文档正文",
+    "ai.permission.deleteNestedBlocks": "以下内容块及其子块将从文档中删除。请核对目标。",
+    "ai.permission.createWithContent": "新建文档并写入初始内容",
+    "ai.permission.createEmptyDocument": "新建空文档",
+    "ai.permission.insertBeforeBlock": "在参考块前插入 Markdown",
+    "ai.permission.insertAfterBlock": "在参考块后插入 Markdown"
 }

@@ -1262,9 +1262,9 @@ export async function runAgentWorkbenchModeFlow(
       }
 
       // 用户可读错误消息：优先使用结构化 displayError，缺失时使用稳定通用提示。
-      const errMsg = displayError
-        ? `${displayError.title}：${displayError.message}${displayError.completedStepsSummary ? `\n${displayError.completedStepsSummary}` : ""}`
-        : "本轮未完成：模型没有给出可继续执行的有效内容，本轮已停止。";
+      const failure = displayError ?? mapAgentErrorToUserFacing({ agentErrorCode: safeCode });
+      const errMsg = [getHostI18n().t("ai.errors.titleAndMessage", failure), displayError?.completedStepsSummary]
+        .filter(Boolean).join("\n");
 
       result = {
         scope: { type: "whole_kb" },

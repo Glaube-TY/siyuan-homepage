@@ -925,7 +925,7 @@
     "settings.alreadyCountedInDataStorageAndIn": "Already counted in data storage and in the total.",
     "settings.measuredAt": "Measured at",
     "settings.nav.aiKnowledgeBase.models": "Models and services",
-    "settings.nav.aiKnowledgeBase.entries": "Knowledge Base entry points",
+    "settings.nav.aiKnowledgeBase.entries": "Chat entry points",
     "settings.nav.aiKnowledgeBase.status": "Status AI",
     "settings.nav.aiKnowledgeBase.selection": "Selection toolbar",
     "settings.nav.aiKnowledgeBase.webSearch": "Web search",
@@ -8129,5 +8129,18 @@
     "membership.error.invalidRedemptionFormat": "Invalid redemption code format. Check what you copied.",
     "membership.error.redemptionAlreadyUsed": "This code was already used. Use your latest code or refresh membership status.",
     "membership.error.invalidUser": "Could not verify the account. Sign in to SiYuan again and retry.",
-    "membership.error.signingUnavailable": "The activation service is not configured. Contact support."
+    "membership.error.signingUnavailable": "The activation service is not configured. Contact support.",
+    "ai.permission.confirmBlockUpdate": "Confirm block edit",
+    "ai.permission.confirmBlockInsert": "Confirm block insertion",
+    "ai.permission.confirmBlockDeletion": "Confirm block deletion",
+    "ai.permission.confirmBlockMove": "Confirm block move",
+    "ai.permission.confirmDocumentCreate": "Confirm document creation",
+    "ai.permission.confirmDocumentRename": "Confirm document rename",
+    "ai.permission.confirmDocumentDeletion": "Confirm document deletion",
+    "ai.permission.confirmDocumentReplace": "Confirm document replacement",
+    "ai.permission.deleteNestedBlocks": "Verify the blocks below. Deleting a parent also deletes its child blocks.",
+    "ai.permission.createWithContent": "Create document with initial content",
+    "ai.permission.createEmptyDocument": "Create empty document",
+    "ai.permission.insertBeforeBlock": "Insert Markdown before the reference block",
+    "ai.permission.insertAfterBlock": "Insert Markdown after the reference block"
 }

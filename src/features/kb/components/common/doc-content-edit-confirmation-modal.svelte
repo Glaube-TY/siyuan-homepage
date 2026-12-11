@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useI18n } from "@/i18n/svelteI18n";
-  const translate = useI18n().t;
+  import type { StaticMessageKey } from "@/i18n/createI18n";
   import { createEventDispatcher } from "svelte";
   import {
     getDocContentEditConfirmation,
@@ -9,6 +9,18 @@
   import type { DocContentEditConfirmation, DocContentEditDisplayItem } from "../../services/doc-content-edit/doc-content-edit-types";
   import { formatSiyuanTimestamp } from "../../services/doc-content-edit/doc-content-edit-display";
   import EditDiffViewer from "./edit-diff-viewer.svelte";
+
+  const translate = useI18n().t;
+  const confirmationTitles: Record<DocContentEditConfirmation["action"], StaticMessageKey> = {
+    update_block: "ai.permission.confirmBlockUpdate",
+    insert_block: "ai.permission.confirmBlockInsert",
+    delete_blocks: "ai.permission.confirmBlockDeletion",
+    move_block: "ai.permission.confirmBlockMove",
+    create_doc: "ai.permission.confirmDocumentCreate",
+    rename_doc: "ai.permission.confirmDocumentRename",
+    delete_doc: "ai.permission.confirmDocumentDeletion",
+    replace_doc_content: "ai.permission.confirmDocumentReplace",
+  };
 
   export let confirmationId: string | null = null;
   export let open: boolean = false;
@@ -28,19 +40,17 @@
 
   $: deleteAction = confirmation?.action === "delete_doc" || confirmation?.action === "delete_blocks";
   $: createAction = confirmation?.action === "create_doc" || confirmation?.action === "insert_block";
-  $: resolvedDialogTitle = confirmation?.presentation?.heading
-    || (confirmation?.visualCompare?.type === "block_diff" ? confirmation.visualCompare.diff.title : "")
-    || (deleteAction ? "确认删除" : createAction ? "确认添加" : translate("ai.permission.confirmChange"));
+  $: resolvedDialogTitle = translate(confirmation ? confirmationTitles[confirmation.action] ?? "ai.permission.confirmChange" : "ai.permission.confirmChange");
   $: resolvedConfirmLabel = confirming
     ? translate("ai.permission.confirming")
     : deleteAction
-      ? "确认删除"
+      ? translate("mobile.confirmDeletion")
       : createAction
-        ? "确认添加"
+        ? translate("ai.permission.confirmAddition")
         : translate("ai.permission.confirm");
   $: createDestinationLabel = confirmation?.presentation?.destination?.label
     ?? confirmation?.target.title
-    ?? "目标位置";
+    ?? translate("ai.permission.destinationPosition");
 
   $: if (open && confirmationId) {
     loadConfirmation();
@@ -222,7 +232,7 @@
                 <span class="operation-marker operation-marker-delete" aria-hidden="true">!</span>
                 <div>
                   <strong>{translate("ai.permission.pendingDeletion")}</strong>
-                  <p>{confirmation.presentation?.description ?? translate("ai.permission.verifyThatTheseAreTheItemsYouWantToDelete")}</p>
+                  <p>{translate(confirmation.action === "delete_blocks" ? "ai.permission.deleteNestedBlocks" : "ai.permission.verifyThatTheseAreTheItemsYouWantToDelete")}</p>
                 </div>
               </div>
               <div class="section-caption">{translate("ai.permission.itemsToDelete")}</div>
@@ -262,7 +272,7 @@
                 <span class="operation-marker operation-marker-create" aria-hidden="true">+</span>
                 <div>
                   <strong>{translate("ai.permission.pendingAddition")}</strong>
-                  <p>{confirmation.presentation?.description ?? translate("ai.permission.verifyTheDestinationAndContent")}</p>
+                  <p>{translate("ai.permission.verifyTheDestinationAndContent")}</p>
                 </div>
               </div>
               <dl class="create-details">
@@ -278,14 +288,16 @@
                         {/each}
                       </div>
                     {/if}
-                  {#if confirmation.presentation?.destination?.detail}
-                    <small>{confirmation.presentation.destination.detail}</small>
+                  {#if confirmation.action === "insert_block" && confirmation.target.title}
+                    <small>{confirmation.target.title}</small>
                   {/if}
                   </dd>
                 </div>
                 <div class="create-detail-row">
                   <dt>{translate("ai.permission.insertMethod")}</dt>
-                  <dd><strong>{confirmation.presentation?.method ?? translate("ai.permission.writeNewContent")}</strong></dd>
+                  <dd><strong>{translate(confirmation.action === "create_doc"
+                      ? confirmation.presentation?.addedContent?.trim() ? "ai.permission.createWithContent" : "ai.permission.createEmptyDocument"
+                      : confirmation.toolInput.position === "before" ? "ai.permission.insertBeforeBlock" : "ai.permission.insertAfterBlock")}</strong></dd>
                 </div>
               </dl>
               {#if confirmation.presentation?.addedContent}
