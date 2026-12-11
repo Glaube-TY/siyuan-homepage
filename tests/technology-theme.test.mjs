@@ -74,7 +74,7 @@ test("Technology uses one desktop widget shell and keeps image and dial shapes i
     assert.match(manifest, /boxShadow: "none"/);
     assert.doesNotMatch(css, /shell-variant=|mask:|gradient\(/);
     assert.match(css, /font-variant-numeric: tabular-nums/);
-    assert.match(css, /\.stats-grid\s*\{[^{}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+    assert.doesNotMatch(css, /\.(?:stats-grid|review-desktop-stats)\b/);
     assert.match(css, /\.clock-face\s*\{[^{}]*fill: var\(--hp-tech-panel\)/);
     assert.equal(ramps.length, 2);
     for (const [, ramp] of ramps) {

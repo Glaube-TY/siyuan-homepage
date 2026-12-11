@@ -58,7 +58,7 @@ test("Hand-drawn desktop keeps four organic frames and respects intrinsic widget
     assert.match(css, /shell-state=applied[^{}]*::after\s*\{[^{}]*mask: var\(--hp-sketch-widget-frame\)/);
     assert.match(css, /shell-variant="4"[^{}]*\{[^{}]*--hp-sketch-widget-frame: var\(--hp-sketch-frame-d\)/);
     assert.match(css, /workspace\.condition-docs[^{}]*\[data-widget-part=body\]\s*\{[^{}]*round\(down, 100%, var\(--hp-sketch-document-row\)\)/s);
-    assert.match(css, /\.stats-grid\s*\{[^{}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+    assert.doesNotMatch(css, /\.(?:stats-grid|review-desktop-stats)\b/);
     assert.doesNotMatch(css, /border(?:-block-end|-bottom)?:[^;]+dashed|\[data-widget-part=meta\]\s*\{[^{}]*display:\s*none/);
 });
 

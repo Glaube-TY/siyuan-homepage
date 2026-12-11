@@ -1,0 +1,275 @@
+.review-docs-widget:not(.mobile-review) {
+    --hp-review-ink: var(--hp-classic-notes-text, var(--hp-text, var(--b3-theme-on-background, CanvasText)));
+    --hp-review-muted: var(--hp-classic-notes-meta, var(--hp-text-muted, var(--b3-theme-on-surface, CanvasText)));
+    --hp-review-surface: var(--hp-surface, var(--b3-theme-surface, Canvas));
+    --hp-review-accent: var(--hp-classic-notes-accent, color-mix(in srgb, var(--b3-theme-primary) 52%, var(--hp-review-ink)));
+    --hp-review-danger: var(--hp-classic-notes-danger, color-mix(in srgb, var(--b3-theme-error) 42%, var(--hp-review-ink)));
+    --hp-review-line: var(--hp-widget-divider, var(--hp-border, var(--b3-border-color)));
+    --hp-review-inset: var(--hp-classic-sub-surface, color-mix(in srgb, var(--hp-review-ink) 4%, transparent));
+    --hp-review-hover: var(--hp-classic-notes-hover, color-mix(in srgb, var(--hp-review-ink) 8%, transparent));
+    container: review-docs / inline-size;
+    gap: 6px;
+    color: var(--hp-review-ink);
+
+    .review-docs-header {
+        align-items: stretch;
+        min-width: 0;
+        padding-inline: 0 30px;
+        text-align: start;
+    }
+
+    .review-docs-body { gap: 8px; }
+    .status-hint { color: var(--hp-review-muted); font-size: 11px; }
+
+    .review-desktop-stats {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        flex: 0 0 auto;
+        gap: 4px;
+        min-width: 0;
+        margin: 0;
+    }
+
+    .review-desktop-metric {
+        display: grid;
+        grid-template-rows: 20px 1fr;
+        gap: 2px;
+        min-width: 0;
+        padding: 5px 2px;
+        border-radius: 6px;
+        background: var(--hp-review-inset);
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+
+        dt {
+            grid-row: 2;
+            min-width: 0;
+            color: var(--hp-review-muted);
+            font-size: 11px;
+            line-height: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        dd {
+            grid-row: 1;
+            min-width: 0;
+            margin: 0;
+            overflow: hidden;
+            font-size: 16px;
+            font-weight: 650;
+            line-height: 20px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        &.is-overdue dd { color: var(--hp-review-danger); }
+    }
+
+    .review-desktop-toolbar {
+        display: flex;
+        align-items: center;
+        flex: 0 0 auto;
+        gap: 5px;
+        min-width: 0;
+
+        > select { flex: 0 0 auto; max-inline-size: 35%; }
+        > input { flex: 1 1 0; min-width: 0; }
+        > button { flex: 0 0 auto; }
+    }
+
+    :is(.review-desktop-toolbar, .review-desktop-popover) :is(select, input, button) {
+        box-sizing: border-box;
+        min-width: 0;
+        height: 28px;
+        padding-inline: 6px;
+        border: 1px solid var(--hp-review-line);
+        border-radius: 5px;
+        background: var(--hp-review-surface);
+        color: var(--hp-review-ink);
+        font: inherit;
+        font-size: 12px;
+    }
+
+    .review-desktop-toolbar input::placeholder { color: var(--hp-review-muted); }
+    .review-desktop-filter:is(.has-active-filters, [aria-expanded="true"]) {
+        border-color: color-mix(in srgb, var(--hp-review-accent) 35%, transparent);
+        background: color-mix(in srgb, var(--hp-review-accent) 8%, var(--hp-review-surface));
+        color: var(--hp-review-accent);
+    }
+
+    .review-desktop-list { display: flex; gap: 0; }
+    .review-desktop-list .local-index-empty-state { padding: 5px 3px; }
+
+    .review-desktop-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+        min-width: 0;
+        padding: 5px 1px;
+        border-block-end: 1px solid var(--hp-review-line);
+        font-size: 12px;
+
+        &:is(:hover, :focus-within) { background: var(--hp-review-hover); }
+    }
+
+    .review-desktop-card-main {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+        white-space: nowrap;
+    }
+
+    :is(.review-desktop-card-main, .review-desktop-popover, .review-desktop-toolbar) button:enabled { cursor: pointer; }
+    .review-desktop-card-main button {
+        flex: 0 0 auto;
+        padding: 0 5px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--hp-review-ink);
+        font: inherit;
+        line-height: 24px;
+    }
+
+    .review-desktop-card-main .review-desktop-title {
+        display: flex;
+        flex: 1 1 0;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+        width: auto;
+        padding: 0;
+        font-weight: 620;
+        text-align: start;
+
+        &:hover { color: var(--hp-review-accent); }
+        .title-text { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+
+    .review-desktop-card-main .review-desktop-complete {
+        background: color-mix(in srgb, var(--hp-review-accent) 10%, var(--hp-review-surface));
+        color: var(--hp-review-accent);
+        font-weight: 630;
+    }
+
+    .review-desktop-card-main .review-desktop-more {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+    }
+
+    .review-desktop-status {
+        flex: 0 0 auto;
+        padding-inline: 5px;
+        border-radius: 999px;
+        background: var(--hp-review-inset);
+        color: var(--hp-review-muted);
+        font-size: 10px;
+        font-variant-numeric: tabular-nums;
+        line-height: 18px;
+    }
+
+    .review-desktop-status-detail { margin-inline-start: 2px; }
+
+    [data-review-status="today"] .review-desktop-status { color: var(--hp-review-accent); }
+    [data-review-status="overdue"] .review-desktop-status {
+        background: color-mix(in srgb, var(--hp-review-danger) 8%, transparent);
+        color: var(--hp-review-danger);
+    }
+
+    :is(.review-desktop-meta, .review-desktop-note) {
+        padding-inline-start: 19px;
+        min-width: 0;
+        overflow: hidden;
+        color: var(--hp-review-muted);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        line-height: 15px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .review-desktop-popover {
+        position: fixed;
+        inset: auto;
+        box-sizing: border-box;
+        inline-size: max-content;
+        min-inline-size: 152px;
+        max-inline-size: calc(100vw - 16px);
+        max-block-size: calc(100dvh - 16px);
+        margin: 0;
+        padding: 5px;
+        overflow: auto;
+        visibility: hidden;
+        border: 1px solid var(--hp-control-border, var(--hp-review-line));
+        border-radius: var(--hp-radius-control, 6px);
+        background: var(--hp-review-surface);
+        color: var(--hp-review-ink);
+        box-shadow: var(--hp-shadow-card, var(--b3-dialog-shadow));
+        font-size: 12px;
+
+        &:popover-open { display: grid; }
+        &.review-desktop-popover-positioned { visibility: visible; }
+        &::backdrop { background: transparent; }
+
+        &[data-review-popup="filters"] {
+            inline-size: min(218px, calc(100vw - 16px));
+            gap: 6px;
+            padding: 8px;
+        }
+
+        label {
+            display: grid;
+            grid-template-columns: 46px minmax(0, 1fr);
+            align-items: center;
+            gap: 4px;
+            color: var(--hp-review-muted);
+        }
+
+        select { width: 100%; }
+        hr { width: 100%; margin: 4px 0; border: 0; border-block-start: 1px solid var(--hp-review-line); }
+
+        button[role="menuitem"] {
+            width: 100%;
+            padding-inline: 8px;
+            border: 0;
+            background: transparent;
+            text-align: start;
+            white-space: nowrap;
+        }
+
+        button.review-desktop-narrow-postpone { display: none; }
+        button.review-desktop-delete { color: var(--hp-review-danger); }
+        .review-desktop-filter-reset { justify-self: end; }
+    }
+
+    :is(.review-desktop-card-main, .review-desktop-popover, .review-desktop-toolbar) button:enabled:hover { background: var(--hp-review-hover); }
+    :is(.review-desktop-card-main, .review-desktop-popover, .review-desktop-toolbar) :is(button, select, input):focus-visible {
+        outline: 2px solid var(--hp-review-ink);
+        outline-offset: -2px;
+    }
+
+    @container review-docs (max-width: 380px) {
+        .review-desktop-postpone { display: none; }
+        .review-desktop-popover button.review-desktop-narrow-postpone { display: block; }
+    }
+
+    @container review-docs (max-width: 340px) {
+        .review-desktop-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        .review-desktop-metric { grid-column: span 2; }
+        .review-desktop-metric:nth-child(n+4) { grid-column: span 3; }
+    }
+
+    @container review-docs (max-width: 240px) {
+        .review-desktop-card-main { gap: 3px; }
+        .review-desktop-status-detail { display: none; }
+    }
+
+    @container review-docs (max-width: 180px) {
+        .review-desktop-complete-detail { display: none; }
+    }
+}

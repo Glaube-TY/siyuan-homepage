@@ -17,6 +17,8 @@
     import ReviewDocsDialog from "./reviewDocsDialog.svelte";
     import ReviewDatePickerDialog from "./ReviewDatePickerDialog.svelte";
     import ReviewForgettingCurveDialog from "./ReviewForgettingCurveDialog.svelte";
+    import ReviewDocsPopover from "./ReviewDocsPopover.svelte";
+    import { desktopReviewStatus, desktopReviewTitle, reviewFilterCount } from "./reviewDocsDesktopPresentation";
     import {
         clearReviewTarget,
         completeReviewOnce,
@@ -32,9 +34,11 @@
     import { loadReviewLogStats } from "./reviewDocsData";
     import {
         addDaysFromToday,
+        diffDays,
         getNextIntervalReviewDate,
         parseIntervalsText,
         shouldUseIntervalSchedule,
+        toLocalDateString,
     } from "./reviewDocsSchedule";
     import {
         DEFAULT_REVIEW_DOCS_CONFIG,
@@ -52,6 +56,7 @@
     }
 
     let { plugin, contentTypeJson = "{}", placement = "homepage" }: Props = $props();
+    const instanceId = $props.id();
     const isMobilePlacement = $derived(placement === "mobile");
     let showMobileFilters = $state(false);
     let mobileItemDetails = $state("");
@@ -71,6 +76,11 @@
     let searchText = $state("");
     let floatDocTimeout: number | null = $state(null);
     let mouseLeaveTimeout: number | null = $state(null);
+    type DesktopReviewPanel = { kind: "filters" } | { kind: "actions" | "postpone"; item: ReviewItem };
+    type ActiveDesktopPanel = DesktopReviewPanel & { anchor: HTMLButtonElement; owner: DesktopReviewPanel["kind"]; focusLast: boolean };
+    const desktopPanelId = `${instanceId}-review-panel`;
+    let desktopPanel = $state.raw<ActiveDesktopPanel | null>(null);
+    let desktopFilterButton = $state<HTMLButtonElement>();
     // 组件销毁后丢弃异步 SQL 结果，避免更新已卸载状态
     let isDestroyed = false;
     let unsubscribeDataUpdated: (() => void) | null = null;
@@ -164,6 +174,24 @@
         }
     }
 
+    function previewReviewItem(item: ReviewItem, event: MouseEvent): void {
+        if (!config.reviewDocsShowFloatDoc || plugin.isMobile) return;
+        clearFloatDocTimeouts();
+        floatDocTimeout = window.setTimeout(() => {
+            createFloatingDocPopup({ ...item, content: item.title }, event, plugin);
+            floatDocTimeout = null;
+        }, config.reviewDocsFloatDocShowTime * 1000);
+    }
+
+    function leaveReviewPreview(): void {
+        if (!config.reviewDocsShowFloatDoc || plugin.isMobile) return;
+        clearFloatDocTimeouts();
+        mouseLeaveTimeout = window.setTimeout(() => {
+            setMouseOnTrigger(false);
+            mouseLeaveTimeout = null;
+        }, 150);
+    }
+
     const parsedContent = $derived(parseContent(contentTypeJson));
     const config = $derived(normalizeConfig(parsedContent.data || {}));
     const reviewDocsSelectedNotebookIds = $derived<string[]>(
@@ -185,6 +213,58 @@
         search: searchText,
         limit: config.reviewDocsLimit,
     }));
+
+    const desktopFilterCount = $derived(reviewFilterCount(selectedCategory, selectedPriority, currentSortBy, config.reviewDocsSortBy));
+    const desktopMetrics = $derived([
+        { label: "今日", value: summary.today },
+        { label: "逾期", value: summary.overdue, overdue: summary.overdue > 0 },
+        { label: `未来 ${config.reviewDocsFutureDays} 天`, value: summary.future },
+        { label: "今日已复习", value: todayReviewed ?? "--" },
+        { label: "总计划", value: summary.total },
+    ]);
+
+    function closeDesktopPanel(panel = desktopPanel): void {
+        if (!panel || desktopPanel !== panel) return;
+        desktopPanel = null;
+        const focusTarget = panel.anchor.isConnected && panel.anchor.getClientRects().length ? panel.anchor : desktopFilterButton;
+        focusTarget?.focus({ preventScroll: true });
+    }
+
+    function toggleDesktopPanel(anchor: HTMLButtonElement, panel: DesktopReviewPanel, focusLast = false): void {
+        if (desktopPanel?.anchor === anchor && desktopPanel.kind === panel.kind) {
+            closeDesktopPanel();
+            return;
+        }
+        clearFloatDocTimeouts();
+        if (config.reviewDocsShowFloatDoc) hideImmediately();
+        const owner = desktopPanel?.anchor === anchor ? desktopPanel.owner : panel.kind;
+        desktopPanel = { ...panel, anchor, owner, focusLast };
+    }
+
+    function openDesktopMenuOnArrow(event: KeyboardEvent & { currentTarget: HTMLButtonElement }, panel: DesktopReviewPanel): void {
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        event.preventDefault();
+        event.stopPropagation();
+        toggleDesktopPanel(event.currentTarget, panel, event.key === "ArrowUp");
+    }
+
+    async function runDesktopMenuAction(action: (item: ReviewItem) => void | Promise<void>): Promise<void> {
+        const panel = desktopPanel;
+        if (!panel || panel.kind === "filters") return;
+        const { anchor, item } = panel;
+        closeDesktopPanel(panel);
+        await action(item);
+        if (!anchor.isConnected && document.activeElement === document.body) {
+            desktopFilterButton?.focus({ preventScroll: true });
+        }
+    }
+
+    function resetDesktopFilters(): void {
+        selectedCategory = "";
+        selectedPriority = "all";
+        currentSortBy = config.reviewDocsSortBy;
+        closeDesktopPanel();
+    }
 
     function openReviewItem(item: ReviewItem) {
         if (config.reviewDocsShowFloatDoc && !plugin.isMobile) {
@@ -346,7 +426,10 @@
         const value = select.value;
         select.value = "";
         if (!value) return;
+        await postponeReviewItem(item, value);
+    }
 
+    async function postponeReviewItem(item: ReviewItem, value: string) {
         let nextDate = "";
         if (value === "tomorrow") nextDate = addDaysFromToday(1);
         if (value === "three") nextDate = addDaysFromToday(3);
@@ -451,6 +534,41 @@
     }
 </script>
 
+{#snippet viewOptions()}
+    <option value="due">待复习</option>
+    <option value="today">今日</option>
+    <option value="overdue">逾期</option>
+    <option value="future">未来</option>
+    <option value="all">全部</option>
+{/snippet}
+
+{#snippet categoryOptions()}
+    <option value="">全部分类</option>
+    {#each categories as category}
+        <option value={category}>{category}</option>
+    {/each}
+{/snippet}
+
+{#snippet priorityOptions()}
+    <option value="all">全部优先级</option>
+    <option value="high">高</option>
+    <option value="medium">中</option>
+    <option value="low">低</option>
+{/snippet}
+
+{#snippet sortOptions()}
+    <option value="dueAsc">到期优先</option>
+    <option value="priorityDesc">优先级</option>
+    <option value="updatedDesc">更新</option>
+    <option value="createdDesc">标记</option>
+    <option value="reviewCountAsc">次数少</option>
+{/snippet}
+
+{#snippet desktopMenuItem(label: string, action: (item: ReviewItem) => void | Promise<void>, disabled = false, danger = false)}
+    <button class:review-desktop-delete={danger} type="button" role="menuitem" tabindex="-1" {disabled}
+        onclick={() => void runDesktopMenuAction(action)}>{label}</button>
+{/snippet}
+
 <div class="review-docs-widget" class:mobile-review={isMobilePlacement} data-widget-part="root">
     {#if !advancedEnabled}
         <AdvancedFeatureLock
@@ -483,6 +601,7 @@
 
         <div class="review-docs-body" data-widget-part="body">
         {#if config.reviewDocsShowStats}
+            {#if isMobilePlacement}
             <div class="stats-grid">
                 <div class="stat-card">
                     <span>今日</span>
@@ -505,48 +624,63 @@
                     <strong>{summary.total}</strong>
                 </div>
             </div>
+            {:else}
+                <dl class="review-desktop-stats" aria-label="复习统计">
+                    {#each desktopMetrics as metric (metric.label)}
+                        <div class="review-desktop-metric" class:is-overdue={metric.overdue}>
+                            <dt>{metric.label}</dt>
+                            <dd>{metric.value}</dd>
+                        </div>
+                    {/each}
+                </dl>
+            {/if}
             {#if logStatusMessage}
                 <div class="status-hint">{logStatusMessage}</div>
             {/if}
         {/if}
 
-        {#if !isMobilePlacement || showMobileFilters}
+        {#if !isMobilePlacement}
+            <div class="review-desktop-toolbar" data-widget-part="actions">
+                <select bind:value={currentView} aria-label="复习视图">
+                    {@render viewOptions()}
+                </select>
+                <input type="search" bind:value={searchText} placeholder="搜索标题、路径、备注" aria-label="搜索标题、路径、备注" />
+                <button
+                    class="review-desktop-filter"
+                    class:has-active-filters={desktopFilterCount > 0}
+                    type="button"
+                    bind:this={desktopFilterButton}
+                    aria-haspopup="dialog"
+                    aria-controls={desktopPanel?.anchor === desktopFilterButton ? desktopPanelId : undefined}
+                    aria-expanded={desktopPanel?.kind === "filters"}
+                    onclick={(event) => toggleDesktopPanel(event.currentTarget, { kind: "filters" })}
+                >
+                    筛选{#if desktopFilterCount > 0} · {desktopFilterCount}{/if}
+                </button>
+            </div>
+        {:else if showMobileFilters}
         <div class="toolbar" data-widget-part="actions">
             <select bind:value={currentView} aria-label="复习视图">
-                <option value="due">待复习</option>
-                <option value="today">今日</option>
-                <option value="overdue">逾期</option>
-                <option value="future">未来</option>
-                <option value="all">全部</option>
+                {@render viewOptions()}
             </select>
 
             <select bind:value={selectedCategory} aria-label="分类筛选">
-                <option value="">全部分类</option>
-                {#each categories as category}
-                    <option value={category}>{category}</option>
-                {/each}
+                {@render categoryOptions()}
             </select>
 
             <select bind:value={selectedPriority} aria-label="优先级筛选">
-                <option value="all">全部优先级</option>
-                <option value="high">高</option>
-                <option value="medium">中</option>
-                <option value="low">低</option>
+                {@render priorityOptions()}
             </select>
 
             <select bind:value={currentSortBy} aria-label="排序">
-                <option value="dueAsc">到期优先</option>
-                <option value="priorityDesc">优先级</option>
-                <option value="updatedDesc">更新</option>
-                <option value="createdDesc">标记</option>
-                <option value="reviewCountAsc">次数少</option>
+                {@render sortOptions()}
             </select>
 
             <input type="search" bind:value={searchText} placeholder="搜索标题、路径、备注" />
         </div>
         {/if}
 
-        <div class="review-list" data-widget-part="list" aria-busy={isLoading}>
+        <div class="review-list" class:review-desktop-list={!isMobilePlacement} data-widget-part="list" aria-busy={isLoading}>
             {#if isLoading}
                 <div class="empty-state">加载复习计划...</div>
             {:else if visibleItems.length === 0}
@@ -566,7 +700,7 @@
                         message={reviewIndexStatus === "limited" ? reviewIndexMessage : "可从文档或块菜单加入复习计划。"}
                         {plugin} indexFocusKey="index-review" />
                 {/if}
-            {:else}
+            {:else if isMobilePlacement}
                 {#each visibleItems as item}
                     <article
                         class={`review-card status-${item.dueStatus}`}
@@ -576,49 +710,27 @@
                                 type="button"
                                 class="title-button"
                                 onclick={() => openReviewItem(item)}
-                                onmouseenter={(event) => {
-                                    if (config.reviewDocsShowFloatDoc && !plugin.isMobile) {
-                                        clearFloatDocTimeouts();
-                                        floatDocTimeout = window.setTimeout(() => {
-                                            createFloatingDocPopup({ ...item, content: item.title }, event, plugin);
-                                            floatDocTimeout = null;
-                                        }, config.reviewDocsFloatDocShowTime * 1000);
-                                    }
-                                }}
-                                onmouseleave={() => {
-                                    if (config.reviewDocsShowFloatDoc && !plugin.isMobile) {
-                                        clearFloatDocTimeouts();
-                                        mouseLeaveTimeout = window.setTimeout(() => {
-                                            setMouseOnTrigger(false);
-                                            mouseLeaveTimeout = null;
-                                        }, 150);
-                                    }
-                                }}
+                                onmouseenter={(event) => previewReviewItem(item, event)}
+                                onmouseleave={leaveReviewPreview}
                             >
                                 <span class="type-icon">{item.type === "doc" ? "📄" : "▣"}</span>
-                                {#if isMobilePlacement}
-                                    <span class="mobile-review-heading">
-                                        <span class="title-text">{item.title}</span>
-                                        <span class="mobile-review-status" class:overdue={item.dueStatus === "overdue"}>{statusLabel(item)}</span>
-                                    </span>
-                                {:else}
-                                    <span class="title-text" title={item.title}>{item.title}</span>
-                                {/if}
+                                <span class="mobile-review-heading">
+                                    <span class="title-text">{item.title}</span>
+                                    <span class="mobile-review-status" class:overdue={item.dueStatus === "overdue"}>{statusLabel(item)}</span>
+                                </span>
                             </button>
-                            {#if isMobilePlacement}
-                                <button class="review-item-toggle" type="button"
-                                    aria-label={mobileItemDetails === item.id ? "收起复习操作" : "展开复习操作"}
-                                    aria-expanded={mobileItemDetails === item.id}
-                                    onclick={() => (mobileItemDetails = mobileItemDetails === item.id ? "" : item.id)}>
-                                    <SiyuanIcon name="more" size={17} />
-                                </button>
-                            {/if}
-                            {#if (!isMobilePlacement || mobileItemDetails === item.id) && config.reviewDocsShowPath && (item.hpath || item.path)}
+                            <button class="review-item-toggle" type="button"
+                                aria-label={mobileItemDetails === item.id ? "收起复习操作" : "展开复习操作"}
+                                aria-expanded={mobileItemDetails === item.id}
+                                onclick={() => (mobileItemDetails = mobileItemDetails === item.id ? "" : item.id)}>
+                                <SiyuanIcon name="more" size={17} />
+                            </button>
+                            {#if mobileItemDetails === item.id && config.reviewDocsShowPath && (item.hpath || item.path)}
                                 <div class="path-text">{item.hpath || item.path}</div>
                             {/if}
                         </div>
 
-                        {#if !isMobilePlacement || mobileItemDetails === item.id}
+                        {#if mobileItemDetails === item.id}
                         <div class="meta-row">
                             <span class="date-pill">{item.attrs.nextDate}</span>
                             <span class={`status-pill ${item.dueStatus}`}>{statusLabel(item)}</span>
@@ -688,8 +800,109 @@
                         {/if}
                     </article>
                 {/each}
+            {:else}
+                {#each visibleItems as item (item.id)}
+                    {@const titleTooltip = desktopReviewTitle(item, config.reviewDocsShowPath)}
+                    {@const status = desktopReviewStatus(item, item.dueStatus === "future" ? diffDays(item.attrs.nextDate, toLocalDateString()) : 0)}
+                    {@const busy = actionTargetId === item.id}
+                    {@const postponeOpen = desktopPanel?.kind === "postpone" && desktopPanel.owner === "postpone" && desktopPanel.item.id === item.id}
+                    {@const actionsOpen = !!desktopPanel && desktopPanel.kind !== "filters" && desktopPanel.owner === "actions" && desktopPanel.item.id === item.id}
+                    {@const metadata = [
+                        item.attrs.nextDate,
+                        item.attrs.category || "未分类",
+                        item.attrs.priority ? priorityLabel(item.attrs.priority) + "优先" : "未设优先级",
+                        "第 " + item.attrs.reviewCount + " 次",
+                        planLabel(item.attrs.plan),
+                    ].join(" · ")}
+                    <article class="review-desktop-card" data-widget-part="item" data-review-id={item.id} data-review-status={item.dueStatus}>
+                        <div class="review-desktop-card-main">
+                            <button
+                                class="title-button review-desktop-title"
+                                type="button"
+                                onclick={() => openReviewItem(item)}
+                                onmouseenter={(event) => previewReviewItem(item, event)}
+                                onmouseleave={leaveReviewPreview}
+                            >
+                                <SiyuanIcon name={item.type === "doc" ? "iconFile" : "iconParagraph"} size={14} />
+                                <span class="title-text" title={titleTooltip}>{item.title}</span>
+                            </button>
+                            <span class="review-desktop-status" title={[status.label, status.detail].filter(Boolean).join(" ")}>
+                                {status.label}{#if status.detail}<span class="review-desktop-status-detail">{status.detail}</span>{/if}
+                            </span>
+                            <button class="review-desktop-complete" type="button" disabled={busy} title="完成本次" aria-label="完成本次"
+                                onclick={() => void handleComplete(item)}>
+                                完成<span class="review-desktop-complete-detail">本次</span>
+                            </button>
+                            <button
+                                class="review-desktop-postpone"
+                                type="button"
+                                aria-haspopup="menu"
+                                aria-expanded={postponeOpen}
+                                aria-controls={postponeOpen ? desktopPanelId : undefined}
+                                disabled={busy}
+                                onclick={(event) => toggleDesktopPanel(event.currentTarget, { kind: "postpone", item })}
+                                onkeydown={(event) => openDesktopMenuOnArrow(event, { kind: "postpone", item })}
+                            >推迟</button>
+                            <button
+                                class="review-desktop-more"
+                                type="button"
+                                title="更多操作"
+                                aria-label={`更多操作：${item.title}`}
+                                aria-haspopup="menu"
+                                aria-expanded={actionsOpen}
+                                aria-controls={actionsOpen ? desktopPanelId : undefined}
+                                onclick={(event) => toggleDesktopPanel(event.currentTarget, { kind: "actions", item })}
+                                onkeydown={(event) => openDesktopMenuOnArrow(event, { kind: "actions", item })}
+                            ><SiyuanIcon name="more" size={16} /></button>
+                        </div>
+                        <div class="review-desktop-meta" title={metadata}>{metadata}</div>
+                        {#if config.reviewDocsShowNote && item.attrs.note.trim()}
+                            <div class="review-desktop-note" title={item.attrs.note}>{item.attrs.note}</div>
+                        {/if}
+                    </article>
+                {/each}
             {/if}
         </div>
+        {#if !isMobilePlacement && desktopPanel}
+            {@const panel = desktopPanel}
+            {#key panel}
+                <ReviewDocsPopover
+                    id={desktopPanelId}
+                    kind={panel.kind}
+                    anchor={panel.anchor}
+                    focusLast={panel.focusLast}
+                    label={panel.kind === "filters" ? "筛选复习文档" : panel.kind === "postpone" ? "推迟复习" : "复习计划更多操作"}
+                    onDismiss={() => closeDesktopPanel(panel)}
+                >
+                    {#if panel.kind === "filters"}
+                        <label>分类<select aria-label="分类" bind:value={selectedCategory}>{@render categoryOptions()}</select></label>
+                        <label>优先级<select aria-label="优先级" bind:value={selectedPriority}>{@render priorityOptions()}</select></label>
+                        <label>排序<select aria-label="排序" bind:value={currentSortBy}>{@render sortOptions()}</select></label>
+                        <button class="review-desktop-filter-reset" type="button" disabled={!desktopFilterCount} onclick={resetDesktopFilters}>恢复默认</button>
+                    {:else if panel.kind === "postpone"}
+                        {@render desktopMenuItem("明天", (item) => postponeReviewItem(item, "tomorrow"))}
+                        {@render desktopMenuItem("三天后", (item) => postponeReviewItem(item, "three"))}
+                        {@render desktopMenuItem("一周后", (item) => postponeReviewItem(item, "week"))}
+                        {@render desktopMenuItem("自定义日期", (item) => postponeReviewItem(item, "custom"))}
+                    {:else}
+                        {@const item = panel.item}
+                        {@const busy = actionTargetId === item.id}
+                        {@render desktopMenuItem("打开文档", openReviewItem)}
+                        {#if item.attrs.plan === "ebbinghaus"}
+                            {@render desktopMenuItem("遗忘曲线", openForgettingCurveDialog)}
+                        {/if}
+                        {@render desktopMenuItem("选择下次复习", handleSelectNext, busy)}
+                        {@render desktopMenuItem("编辑计划", openEditDialog)}
+                        {@render desktopMenuItem("编辑备注", handleInlineNoteEdit)}
+                        <button class="review-desktop-narrow-postpone" type="button" role="menuitem" tabindex="-1" disabled={busy}
+                            onclick={() => toggleDesktopPanel(panel.anchor, { kind: "postpone", item })}>推迟</button>
+                        <hr />
+                        {@render desktopMenuItem("结束复习", handleFinish, busy)}
+                        {@render desktopMenuItem("删除计划", handleClear, busy, true)}
+                    {/if}
+                </ReviewDocsPopover>
+            {/key}
+        {/if}
         </div>
     {/if}
 </div>

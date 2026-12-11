@@ -152,7 +152,7 @@
 
 @container hp-widget (min-width: 560px) {
     .homepage-container[data-hp-theme="builtin.technology"]
-        .widget-block[data-widget-placement="homepage"]:is([data-widget-kind="list"], [data-widget-kind="task"])
+        .widget-block[data-widget-placement="homepage"]:is([data-widget-kind="list"], [data-widget-kind="task"]):not([data-widget-type="reviewDocs"])
         [data-widget-part="list"] {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -81,30 +81,6 @@
         }
     }
 
-    .widget-block[data-widget-placement="homepage"] .review-docs-widget:not(.mobile-review) {
-        .review-docs-header { padding-inline: 0; align-items: stretch; }
-        .stats-grid { gap: 6px; }
-
-        .stat-card {
-            flex-basis: max(84px, calc((100% - 12px) / 3));
-            padding: 6px 8px;
-            border: 0;
-            background: var(--hp-classic-sub-surface);
-        }
-
-        .stat-card span { color: var(--hp-classic-notes-meta); opacity: 1; }
-        .stat-card.danger strong { color: var(--hp-classic-notes-danger); }
-
-        .review-card { border: 0; background: var(--hp-classic-sub-surface); }
-        .review-card :is(.path-text, .note-row, .meta-row span, .status-pill.future) {
-            color: var(--hp-classic-notes-meta);
-            font-variant-numeric: tabular-nums;
-        }
-        .review-card .status-pill.today, .review-card .action-row .curve-button { color: var(--hp-classic-notes-accent); }
-        .review-card .status-pill.overdue { color: var(--hp-classic-notes-danger); }
-        .toolbar { padding: 0; background: transparent; }
-    }
-
     .widget-block[data-widget-placement="homepage"][data-widget-presentation-scope="full"]:is([data-widget-type="TaskMan"], [data-widget-type="TaskManPlus"]) {
         [data-widget-part="list"] { gap: 4px; }
         .task-item[data-widget-part="item"]:has(> :is(.task-header[data-widget-part="primary"], .checkbox-label)) {

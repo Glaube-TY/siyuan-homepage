@@ -2,6 +2,7 @@
 @use "desktopScrollbars";
 @use "desktopDocumentTitles";
 @use "../widgetPresentation/desktopEnhancedDiary";
+@use "../widgetPresentation/desktopReviewDocs";
 
 .homepage-container[data-hp-theme] {
     --hp-page-bg: var(--b3-theme-background, #fff);

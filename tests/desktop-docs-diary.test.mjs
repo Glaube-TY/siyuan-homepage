@@ -31,7 +31,8 @@ test("desktop document titles share one truncation rule and expose the full titl
         }
         assert.match(widgetSource(widget), /<span class="doc-title"/);
     }
-    assert.match(widgetSource("reviewDocs"), /<span class="title-text" title=\{item\.title\}>/);
+    assert.match(widgetSource("reviewDocs"), /titleTooltip = desktopReviewTitle\(item, config\.reviewDocsShowPath\)/);
+    assert.match(widgetSource("reviewDocs"), /<span class="title-text" title=\{titleTooltip\}>/);
 });
 
 test("enhanced diary reuses the quick actions in the desktop title and the mobile body", () => {
