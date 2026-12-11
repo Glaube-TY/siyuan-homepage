@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { provideI18n, useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy, tick } from "svelte";
     import Sortable from "sortablejs";
     import { showMessage } from "siyuan";
@@ -33,6 +34,8 @@
     type MobileSettingsPage = "main" | "autoOpen" | "quickActions" | "actionList" | "notifications";
 
     let { plugin, close }: Props = $props();
+    provideI18n(() => plugin);
+    const { t } = useI18n();
 
     let page = $state<MobileSettingsPage>("main");
     let settingsRoot = $state<HTMLDivElement | null>(null);
@@ -58,19 +61,18 @@
     const enabledActionCount = $derived(sortedActionItems.filter((item) => item.enabled).length);
     const normalizedButtonSize = $derived(normalizeMobileQuickActionButtonSize(mobileQuickActionsButtonSize));
     const normalizedAutoOpenTarget = $derived(normalizeMobileAutoOpenTarget(mobileAutoOpenTarget));
-    const autoOpenTargetLabel = $derived(
-        MOBILE_AUTO_OPEN_TARGET_DEFINITIONS.find((d) => d.id === normalizedAutoOpenTarget)?.label || "移动端主页"
-    );
+    const autoOpenTarget = $derived(MOBILE_AUTO_OPEN_TARGET_DEFINITIONS.find((item) => item.id === normalizedAutoOpenTarget));
+    const autoOpenTargetLabel = $derived(autoOpenTarget ? t(autoOpenTarget.labelKey) : t("mobile.mobileHomepage"));
     const pageTitle = $derived(
         page === "autoOpen"
-            ? "自动打开窗口"
+            ? t("mobile.openOnStartup")
             : page === "quickActions"
-                ? "悬浮快捷按钮"
+                ? t("mobile.floatingQuickActions")
                 : page === "notifications"
-                    ? "通知设置"
-                : page === "actionList"
-                    ? "快捷按钮管理"
-                    : "移动端设置",
+                    ? t("mobile.notificationSettings")
+                    : page === "actionList"
+                        ? t("mobile.manageQuickActions")
+                        : t("mobile.settings.title"),
     );
 
     // 保存队列：串行化避免 revision 竞争
@@ -128,10 +130,10 @@
             if (version !== loadRequestVersion || destroyed) return;
             if (configLoadedOnce) {
                 // 已成功加载过：读取失败时保留当前值
-                loadError = "移动端设置暂时无法刷新，将保留当前配置";
+                loadError = t("mobile.settings.refreshFailed");
             } else {
                 // 首次读取失败：不覆盖默认占位值，显示错误状态
-                loadError = "移动端设置暂时无法读取";
+                loadError = t("mobile.settings.readFailed");
             }
         } finally {
             if (version === loadRequestVersion && !destroyed) {
@@ -155,7 +157,7 @@
             } as HomepageSettingConfig, "mobile-homepage");
             window.dispatchEvent(new CustomEvent("homepage-settings-saved"));
         } catch {
-            showMessage("保存移动端设置失败", 3000, "error");
+            showMessage(t("mobile.couldNotSaveMobileSettings"), 3000, "error");
         } finally {
             isSaving = false;
         }
@@ -277,27 +279,27 @@
 <div class="shp-mobile-quick-settings" bind:this={settingsRoot}>
     <header class="shp-mobile-quick-settings__header">
         {#if page === "main"}
-            <button type="button" class="shp-mobile-quick-settings__icon-button" aria-label="关闭移动端设置" onclick={close}>
+            <button type="button" class="shp-mobile-quick-settings__icon-button" aria-label={t("mobile.closeMobileSettings")} onclick={close}>
                 <SiyuanIcon name="close" size={18} />
             </button>
         {:else}
-            <button type="button" class="shp-mobile-quick-settings__icon-button" aria-label="返回" onclick={goBack}>
+            <button type="button" class="shp-mobile-quick-settings__icon-button" aria-label={t("mobile.back")} onclick={goBack}>
                 <SiyuanIcon name="previous" size={18} />
             </button>
         {/if}
         <strong>{pageTitle}</strong>
         <span class="shp-mobile-quick-settings__status">
-            {isSaving ? "保存中" : isLoading && configLoadedOnce ? "同步中" : ""}
+            {isSaving ? t("settings.save.working") : isLoading && configLoadedOnce ? t("mobile.syncing") : ""}
         </span>
     </header>
 
     {#if isLoading && !configLoadedOnce}
-        <div class="shp-mobile-quick-settings__state">加载中...</div>
+        <div class="shp-mobile-quick-settings__state">{t("mobile.loading")}</div>
     {:else if !configLoadedOnce && loadError}
         <div class="shp-mobile-quick-settings__state shp-mobile-quick-settings__error-state">
             <p>{loadError}</p>
             <button type="button" class="shp-mobile-quick-settings__retry-btn" onclick={() => void loadConfig()} disabled={isLoading}>
-                重新加载
+                {t("mobile.reload")}
             </button>
         </div>
     {:else if page === "main"}
@@ -307,8 +309,8 @@
                     <SiyuanIcon name="iconhomepage" size={20} />
                 </span>
                 <span class="shp-mobile-quick-settings__nav-text">
-                    <strong>自动打开窗口</strong>
-                    <small>{mobileAutoOpenEnabled ? `启动后打开：${autoOpenTargetLabel}` : "已关闭"}</small>
+                    <strong>{t("mobile.openOnStartup")}</strong>
+                    <small>{mobileAutoOpenEnabled ? t("mobile.openOnStartup2", { target: autoOpenTargetLabel }) : t("mobile.off")}</small>
                 </span>
                 <SiyuanIcon name="next" size={16} />
             </button>
@@ -317,8 +319,8 @@
                     <SiyuanIcon name="settings" size={20} />
                 </span>
                 <span class="shp-mobile-quick-settings__nav-text">
-                    <strong>悬浮快捷按钮</strong>
-                    <small>{mobileQuickActionsEnabled ? `${enabledActionCount} 个入口已显示` : "已关闭"}</small>
+                    <strong>{t("mobile.floatingQuickActions")}</strong>
+                    <small>{mobileQuickActionsEnabled ? t("mobile.visibleActions", { count: enabledActionCount }) : t("mobile.off")}</small>
                 </span>
                 <SiyuanIcon name="next" size={16} />
             </button>
@@ -327,8 +329,8 @@
                     <SiyuanIcon name="notifications" size={20} />
                 </span>
                 <span class="shp-mobile-quick-settings__nav-text">
-                    <strong>通知设置</strong>
-                    <small>管理当前手机的系统通知和通知计划</small>
+                    <strong>{t("mobile.notificationSettings")}</strong>
+                    <small>{t("mobile.manageSystemNotificationsAndSchedulesOnThis")}</small>
                 </span>
                 <SiyuanIcon name="next" size={16} />
             </button>
@@ -338,8 +340,8 @@
             <section class="shp-mobile-quick-settings__panel">
                 <label class="shp-mobile-quick-settings__switch-row">
                     <span>
-                        <strong>开启自动打开窗口</strong>
-                        <small>移动端启动后自动打开所选界面</small>
+                        <strong>{t("mobile.enableStartupAction")}</strong>
+                        <small>{t("mobile.openTheSelectedScreenWhenTheMobile")}</small>
                     </span>
                     <input
                         type="checkbox"
@@ -354,7 +356,7 @@
             {#if mobileAutoOpenEnabled}
                 <section class="shp-mobile-quick-settings__panel">
                     <div class="shp-mobile-quick-settings__field-title">
-                        <strong>自动打开</strong>
+                        <strong>{t("mobile.openOnStartup3")}</strong>
                     </div>
                     <div class="shp-mobile-quick-settings__target-list">
                         {#each MOBILE_AUTO_OPEN_TARGET_DEFINITIONS as definition (definition.id)}
@@ -369,8 +371,8 @@
                                     <MobileQuickActionIcon name={definition.icon} />
                                 </span>
                                 <span class="shp-mobile-quick-settings__action-text">
-                                    <strong>{definition.label}</strong>
-                                    <small>{definition.description}</small>
+                                    <strong>{t(definition.labelKey)}</strong>
+                                    <small>{t(definition.descriptionKey)}</small>
                                 </span>
                             </button>
                         {/each}
@@ -383,8 +385,8 @@
             <section class="shp-mobile-quick-settings__panel">
                 <label class="shp-mobile-quick-settings__switch-row">
                     <span>
-                        <strong>开启悬浮快捷按钮</strong>
-                        <small>在手机右下角显示可展开的快捷入口</small>
+                        <strong>{t("mobile.showFloatingQuickActions")}</strong>
+                        <small>{t("mobile.showExpandableQuickActionsAtTheBottom")}</small>
                     </span>
                     <input
                         type="checkbox"
@@ -398,12 +400,12 @@
 
             <section class="shp-mobile-quick-settings__panel">
                 <div class="shp-mobile-quick-settings__field-title">
-                    <strong>主按钮大小</strong>
+                    <strong>{t("mobile.mainButtonSize")}</strong>
                     <span>{normalizedButtonSize}px</span>
                 </div>
                 <input
                     type="range"
-                    aria-label="主按钮大小"
+                    aria-label={t("mobile.mainButtonSize")}
                     min={MIN_MOBILE_QUICK_ACTION_BUTTON_SIZE}
                     max={MAX_MOBILE_QUICK_ACTION_BUTTON_SIZE}
                     step="1"
@@ -419,8 +421,8 @@
                     <SiyuanIcon name="drag" size={20} />
                 </span>
                 <span class="shp-mobile-quick-settings__nav-text">
-                    <strong>快捷按钮管理</strong>
-                    <small>显示开关与顺序</small>
+                    <strong>{t("mobile.manageQuickActions")}</strong>
+                    <small>{t("mobile.visibilityAndOrder")}</small>
                 </span>
                 <SiyuanIcon name="next" size={16} />
             </button>
@@ -435,19 +437,19 @@
                 {#each sortedActionItems as item (item.id)}
                     {@const definition = getActionDefinition(item.id)}
                     <section class="shp-mobile-quick-settings__action-card" data-action-id={item.id}>
-                        <span class="shp-mobile-quick-settings__action-drag-handle" aria-label="拖拽排序" title="拖拽排序">⋮⋮</span>
+                        <span class="shp-mobile-quick-settings__action-drag-handle" aria-label={t("mobile.dragToReorder")} title={t("mobile.dragToReorder")}>⋮⋮</span>
                         <span class="shp-mobile-quick-settings__action-icon">
                             <MobileQuickActionIcon name={definition?.icon || "open"} />
                         </span>
                         <span class="shp-mobile-quick-settings__action-text">
-                            <strong>{definition?.label || item.id}</strong>
+                            <strong>{definition ? t(definition.labelKey) : item.id}</strong>
                             <small>{definition?.description || ""}</small>
                         </span>
                         <div class="shp-mobile-quick-settings__action-controls">
                             <input
                                 type="checkbox"
                                 class="b3-switch fn__flex-center"
-                                aria-label={`显示${definition?.label || item.id}`}
+                                aria-label={t("mobile.show", { action: definition ? t(definition.labelKey) : item.id })}
                                 checked={item.enabled}
                                 disabled={isSaving || !configLoadedOnce || isLoading}
                                 onchange={(e) => setActionEnabled(item.id, (e.currentTarget as HTMLInputElement).checked)}

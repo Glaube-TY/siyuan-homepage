@@ -163,7 +163,7 @@
         : "list1",
   );
 
-  const title = $derived(isLatestDocs ? t("widget.latestDocs.title") : getMobileWidgetLabel(widgetType));
+  const title = $derived(getMobileWidgetLabel(widgetType, t));
   const fields = $derived(getFields(widgetType, form));
 
   const defaultBackgrounds = {

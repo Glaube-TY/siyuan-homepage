@@ -1,9 +1,12 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import {
         ROBOT_ASSISTANT_SUB_TABS,
         type RobotAssistantSubTab,
     } from "../robotAssistantTabs";
     import PremiumMark from "@/components/utils/shared/PremiumMark.svelte";
+
+    const { t } = useI18n();
 
     interface Props {
         activeTab: RobotAssistantSubTab;
@@ -14,7 +17,7 @@
     let { activeTab, advancedEnabled, onTabChange }: Props = $props();
 </script>
 
-<nav class="sub-tab-nav" aria-label="机器人助手设置分类">
+<nav class="sub-tab-nav" aria-label={t("settings.robotAssistantSettingsCategories")}>
     {#each ROBOT_ASSISTANT_SUB_TABS as tab (tab.id)}
         <button
             type="button"
@@ -23,7 +26,7 @@
             aria-current={activeTab === tab.id ? "page" : undefined}
             onclick={() => onTabChange(tab.id)}
         >
-            <span>{tab.label}</span>
+            <span>{t(tab.labelKey)}</span>
             {#if tab.requiresAdvanced}<PremiumMark />{/if}
         </button>
     {/each}

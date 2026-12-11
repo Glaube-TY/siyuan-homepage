@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { tick } from "svelte";
     import { dismissHomepageMenu, homepageNavigationIndex } from "./homepageKeyboard";
     import { floatingPopoverAction } from "@/components/utils/shared/floating-popover-action";
@@ -6,6 +7,8 @@
     import PremiumMark from "@/components/utils/shared/PremiumMark.svelte";
     import { getButtonActionMeta } from "@/homepage/buttonRegistry";
     import type { HomepageActionsModel } from "../../api/types";
+
+    const { t } = useI18n();
     interface Props {
         actions: HomepageActionsModel;
         compact?: boolean;
@@ -78,7 +81,7 @@
 
 <svelte:window onclick={handleOutsideClick} onkeydown={handleWindowKeydown} />
 
-<div class="hp-actions" data-hp-context-region="actions" class:hp-actions--compact={compact} role="navigation" aria-label="主页功能">
+<div class="hp-actions" data-hp-context-region="actions" class:hp-actions--compact={compact} role="navigation" aria-label={t("shell.homepageActions")}>
     <div class="hp-actions__primary">
         {#each primary as item (item.id)}
             <button class="hp-action" type="button" data-hp-action={item.action} aria-label={compact ? item.label : undefined} title={item.shortcut ? `${item.label} · ${item.shortcut}` : item.label} onclick={() => void actions.invoke(item.id)}>
@@ -90,16 +93,16 @@
     </div>
     {#if overflow.length > 0}
         <div class="hp-actions__overflow">
-            <button class="hp-action hp-action--more" type="button" bind:this={overflowButton} aria-label="更多" aria-haspopup="menu" aria-expanded={overflowOpen} onclick={() => (overflowOpen ? closeOverflow() : void openOverflow())}>
+            <button class="hp-action hp-action--more" type="button" bind:this={overflowButton} aria-label={t("shell.more")} aria-haspopup="menu" aria-expanded={overflowOpen} onclick={() => (overflowOpen ? closeOverflow() : void openOverflow())}>
                 <span class="hp-action__icon" aria-hidden="true"><SiyuanIcon name="more" size={14} /></span>
-                {#if !compact}<span class="hp-action__label">更多</span>{/if}
+                {#if !compact}<span class="hp-action__label">{t("shell.more")}</span>{/if}
             </button>
             {#if overflowOpen}
                 <div
                     class="hp-actions__menu"
                     bind:this={overflowMenu}
                     role="menu"
-                    aria-label="更多主页功能"
+                    aria-label={t("shell.moreHomepageActions")}
                     use:floatingPopoverAction={{ referenceEl: overflowButton, placement: menuAlign === "start" ? "bottom-start" : "bottom-end", offset: 8, shiftPadding: 8, open: overflowOpen }}
                 >
                     {#each overflow as item (item.id)}

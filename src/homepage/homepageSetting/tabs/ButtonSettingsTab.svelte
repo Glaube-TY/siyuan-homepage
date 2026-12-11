@@ -1,13 +1,17 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount, tick } from 'svelte';
     import Sortable from 'sortablejs';
     import type { ButtonItem, ButtonSettingsActions } from '../types';
     import { displayShortcut, eventToShortcutString } from '../../header/quick-button';
     import { isCoreButton, getButtonActionMeta } from '../buttonSettings';
+    import { getButtonDisplayLabel } from "../../buttonRegistry";
     import SettingSection from '@/libs/components/SettingSection.svelte';
     import SettingRow from '@/libs/components/SettingRow.svelte';
     import PremiumMark from '@/components/utils/shared/PremiumMark.svelte';
     import SiyuanIcon from '@/components/utils/shared/SiyuanIcon.svelte';
+
+    const { t } = useI18n();
 
     interface Props {
         buttonsList: ButtonItem[];
@@ -27,7 +31,7 @@
     let buttonsListEl: HTMLDivElement | null = $state(null);
     let sortable: Sortable | null = null;
 
-    let selectedButtonMeta = $derived(selectedButton ? getButtonActionMeta(selectedButton) : null);
+    let selectedButtonMeta = $derived(selectedButton ? getButtonActionMeta(selectedButton, t) : null);
     let selectedIsCore = $derived(selectedButton ? isCoreButton(selectedButton) : false);
 
     onMount(() => {
@@ -99,7 +103,7 @@
 <!-- 上层：说明区域 -->
 <SettingSection>
     <div class="button-settings-intro">
-        <p class="intro-text">拖动左侧按钮可调整所有快捷按钮的顺序；开关控制是否直接显示在主页快捷栏，关闭后会收纳到“更多”菜单。内置按钮只提供功能说明，不能修改功能或删除。</p>
+        <p class="intro-text">{t("settings.dragButtonsToReorderTurnAnItem")}</p>
     </div>
 </SettingSection>
 
@@ -202,24 +206,25 @@
 </style>
 
 <!-- 下层：按钮管理器 -->
-<SettingSection title="快捷按钮管理" focusKey="buttons">
+<SettingSection title={t("settings.manageQuickButtons")} focusKey="buttons">
     <div class="buttons-editor">
         <!-- 左栏：按钮列表 -->
         <div class="buttons-list-panel">
             <div class="buttons-list" bind:this={buttonsListEl}>
                 {#each buttonsList as item (item.id)}
+                    {@const label = getButtonDisplayLabel(item, t)}
                     <div
                         class="button-list-item"
                         class:active={selectedButton?.id === item.id}
                         data-button-id={item.id}
-                        data-homepage-setting-title={item.label}
+                        data-homepage-setting-title={label}
                         tabindex="-1"
                     >
                         <button
                             type="button"
                             class="button-drag-handle"
-                            title="拖动排序"
-                            aria-label={`拖动 ${item.label} 调整顺序`}
+                            title={t("settings.dragToReorder")}
+                            aria-label={t("settings.dragToReorder2", { button: label })}
                         >
                             <SiyuanIcon name="drag" size={14} />
                         </button>
@@ -227,13 +232,13 @@
                             type="button"
                             class="button-select"
                             onclick={() => actions.onSelectButton(item)}
-                            aria-label={`选择按钮 ${item.label}`}
+                            aria-label={t("settings.select", { button: label })}
                         >
                             {#if getButtonActionMeta(item)?.icon}
                                 <SiyuanIcon name={getButtonActionMeta(item)!.icon} size={15} />
                             {/if}
                             <span class="button-name">
-                                {item.label}
+                                {label}
                                 {#if getButtonActionMeta(item)?.requiresAdvanced}<PremiumMark />{/if}
                             </span>
                         </button>
@@ -242,7 +247,7 @@
                             class="b3-switch fn__flex-center"
                             checked={item.checked}
                             onchange={(e) => actions.onToggleButtonChecked(item.id, (e.currentTarget as HTMLInputElement).checked)}
-                            aria-label={`${item.checked ? '将按钮收纳到更多菜单' : '将按钮显示在主页快捷栏'}：${item.label}`}
+                            aria-label={t(item.checked ? "settings.button.moveToMore" : "settings.button.showOnBar", { button: label })}
                         />
                     </div>
                 {/each}
@@ -252,7 +257,7 @@
                 onclick={actions.onAddNewButton}
             >
                 <span class="add-icon">+</span>
-                <span>添加按钮</span>
+                <span>{t("settings.addButton")}</span>
             </button>
         </div>
 
@@ -260,7 +265,7 @@
         <div class="button-detail-panel">
             {#if selectedButton}
                 <div class="detail-header">
-                    <h4 class="detail-title">正在编辑：{selectedButton.label}</h4>
+                    <h4 class="detail-title">{t("settings.editing")}{selectedButton.label}</h4>
                 </div>
 
                 {#if selectedIsCore}
@@ -270,13 +275,13 @@
                                 <SiyuanIcon name={selectedButtonMeta.icon} size={18} />
                             {/if}
                             <span class="builtin-info-title">
-                                {selectedButtonMeta?.title ?? selectedButton.label}
+                                {getButtonDisplayLabel(selectedButton, t)}
                                 {#if selectedButtonMeta?.requiresAdvanced}<PremiumMark />{/if}
                             </span>
-                            <span class="builtin-info-badge">{selectedButtonMeta?.badge ?? "内置功能"}</span>
+                            <span class="builtin-info-badge">{selectedButtonMeta?.badge ?? t("settings.builtInAction")}</span>
                         </div>
-                        <p class="builtin-lock-tip">该按钮可以拖动排序，也可以选择直接显示在主页快捷栏或收纳到“更多”菜单，但不支持修改标签、功能、快捷键或删除。</p>
-                        <p class="builtin-info-desc">{selectedButtonMeta?.description ?? "这是插件内置功能按钮，可控制其快捷栏位置，但不支持自定义。"}</p>
+                        <p class="builtin-lock-tip">{t("settings.youCanReorderThisButtonOrMove")}</p>
+                        <p class="builtin-info-desc">{selectedButtonMeta?.description ?? t("settings.youCanPlaceThisBuiltInAction")}</p>
                         {#if selectedButtonMeta?.sourceText}
                             <div class="builtin-info-section">
                                 <p class="builtin-info-source">
@@ -289,7 +294,7 @@
                         {/if}
                         {#if selectedButtonMeta?.usage}
                             <div class="builtin-info-section">
-                                <h5 class="builtin-info-section-title">使用说明</h5>
+                                <h5 class="builtin-info-section-title">{t("settings.usage")}</h5>
                                 <ul class="builtin-info-list">
                                     {#each selectedButtonMeta.usage as item}
                                         <li>{item}</li>
@@ -299,7 +304,7 @@
                         {/if}
                         {#if selectedButtonMeta?.safety}
                             <div class="builtin-info-section">
-                                <h5 class="builtin-info-section-title">安全策略</h5>
+                                <h5 class="builtin-info-section-title">{t("settings.safeguards")}</h5>
                                 <ul class="builtin-info-list">
                                     {#each selectedButtonMeta.safety as item}
                                         <li>{item}</li>
@@ -312,8 +317,8 @@
                     <!-- 自定义按钮设置项 -->
                     <div class="detail-content">
                         <SettingRow
-                            title="按钮标签"
-                            description="显示在顶栏的按钮文字"
+                            title={t("settings.buttonLabel")}
+                            description={t("settings.theTextShownInTheTopBar")}
                         >
                             <input
                                 type="text"
@@ -323,20 +328,20 @@
                                     currentLabel = (e.currentTarget as HTMLInputElement).value;
                                     actions.onUpdateButtonLabel(currentLabel);
                                 }}
-                                placeholder="例如：我的快捷方式"
+                                placeholder={t("settings.eGMyShortcut")}
                             />
                         </SettingRow>
 
                         <SettingRow
-                            title="快捷键"
-                            description="点击输入框后按下组合键设置"
+                            title={t("settings.shortcut")}
+                            description={t("settings.selectTheFieldAndPressAKey")}
                         >
                             <input
                                 type="text"
                                 class="control-full shortcut-input"
                                 class:capturing={isCapturingShortcut}
                                 readonly
-                                placeholder={isCapturingShortcut ? "请按下快捷键..." : "点击后按下组合键"}
+                                placeholder={isCapturingShortcut ? t("settings.pressAKeyCombination") : t("settings.clickAndPressAKeyCombination")}
                                 value={isCapturingShortcut ? "" : (selectedButton.shortcut ? displayShortcut(selectedButton.shortcut) : "")}
                                 onclick={startCapturing}
                                 onblur={stopCapturing}
@@ -353,13 +358,13 @@
                             onclick={actions.onDeleteCustomButton}
                         >
                             <SiyuanIcon name="delete" size={14} />
-                            <span>删除此按钮</span>
+                            <span>{t("settings.deleteThisButton")}</span>
                         </button>
                     </div>
                 {/if}
             {:else}
                 <div class="empty-state">
-                    <p>请选择左侧按钮以查看或编辑其详情</p>
+                    <p>{t("settings.selectAButtonToViewOrEdit")}</p>
                 </div>
             {/if}
         </div>

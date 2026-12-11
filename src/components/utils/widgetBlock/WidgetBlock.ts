@@ -1,3 +1,4 @@
+import { getPluginI18n } from "@/i18n/pluginI18n";
 import { confirmDialogBoolean, svelteDialog } from "../../../libs/dialog";
 import WidgetBlockStyle from "./styleSetting.svelte";
 import WidgetBlockContent from "./contentSetting.svelte";
@@ -259,7 +260,7 @@ export class WidgetBlock {
             return true;
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
-            showMessage(`空白组件保存失败：${reason}`, 5000, "error");
+            showMessage(getPluginI18n(this.plugin).t("shell.widget.draftFailed", { reason: reason }), 5000, "error");
             return false;
         }
     }
@@ -286,7 +287,7 @@ export class WidgetBlock {
         };
     }
 
-    public showMountError(message = "组件暂时无法加载，切换回此分栏时将重试"): void {
+    public showMountError(message = getPluginI18n(this.plugin).t("shell.widget.mountFailed")): void {
         this.cleanupMountedWidget();
         const errorElement = document.createElement("div");
         errorElement.className = "homepage-widget-local-error";
@@ -433,15 +434,16 @@ export class WidgetBlock {
     };
 
     private openContextMenu(clientX: number, clientY: number): void {
+        const { t } = getPluginI18n(this.plugin);
         const menu = new Menu("homepage-widget-context-menu");
         menu.addItem({
             icon: "iconSettings",
-            label: "内容设置",
+            label: t("shell.widget.content"),
             click: () => this.openContentSettings(),
         });
         menu.addItem({
             icon: "iconRefresh",
-            label: "刷新组件",
+            label: t("shell.widget.refresh"),
             disabled: this.isNewInstance && !this.draftConfigPersisted,
             click: () => void this.refreshContent(),
         });
@@ -463,7 +465,7 @@ export class WidgetBlock {
                     disabled: action.disabled?.(actionContext) === true,
                     click: () => void Promise.resolve(action.execute(actionContext)).catch((error) => {
                         const message = error instanceof Error ? error.message : String(error);
-                        showMessage(`组件操作失败：${message}`, 5000, "error");
+                        showMessage(t("shell.widget.actionFailed", { reason: message }), 5000, "error");
                     }),
                 });
             }
@@ -471,7 +473,7 @@ export class WidgetBlock {
         menu.addSeparator();
         menu.addItem({
             icon: "iconTheme",
-            label: this.resolveAppearancePolicy() === "theme-controlled" ? "组件大小" : "样式设置",
+            label: this.resolveAppearancePolicy() === "theme-controlled" ? t("shell.widget.resize") : t("shell.widget.style"),
             click: () => this.openStyleSettings(),
         });
         const layoutEditItem = getHomepageLayoutEditMenuItem(this.element);
@@ -479,7 +481,7 @@ export class WidgetBlock {
         menu.addSeparator();
         menu.addItem({
             icon: "iconTrashcan",
-            label: "删除组件",
+            label: t("shell.widget.delete"),
             warning: true,
             click: () => void this.confirmAndDeleteFromCurrentSurface(),
         });
@@ -530,7 +532,7 @@ export class WidgetBlock {
                 const appearancePolicy = this.resolveAppearancePolicy();
 
                 const dialogRef = svelteDialog({
-                    title: "组件样式",
+                    title: getPluginI18n(this.plugin).t("shell.widget.styleTitle"),
                     constructor: (containerEl: HTMLElement) => {
                         return mount(WidgetBlockStyle, {
                                                     target: containerEl,
@@ -557,8 +559,8 @@ export class WidgetBlock {
 
     private async confirmAndDeleteFromCurrentSurface(): Promise<void> {
         const confirmed = await confirmDialogBoolean({
-            title: "删除组件",
-            content: "确定要从当前界面删除这个组件吗？\n\n布局引用和组件配置会按现有保护规则处理，此操作无法撤销。",
+            title: getPluginI18n(this.plugin).t("shell.widget.delete"),
+            content: getPluginI18n(this.plugin).t("shell.widget.deleteConfirm"),
         });
         if (!confirmed) return;
 
@@ -566,7 +568,7 @@ export class WidgetBlock {
             this.destroy();
             this.element.remove();
             this.currentBlockForSettingsRef.value = null;
-            showMessage("组件已从当前界面删除", 3000);
+            showMessage(getPluginI18n(this.plugin).t("shell.widget.removed"), 3000);
             return;
         }
 
@@ -584,20 +586,20 @@ export class WidgetBlock {
                 this.element.remove();
                 this.currentBlockForSettingsRef.value = null;
                 if (result.status === "layoutCommittedConfigRetained") {
-                    showMessage("组件已从主页移除，配置文件因保护性错误保留", 5000);
+                    showMessage(getPluginI18n(this.plugin).t("shell.widget.removedKeep"), 5000);
                 } else {
-                    showMessage("组件已从当前界面删除", 3000);
+                    showMessage(getPluginI18n(this.plugin).t("shell.widget.removed"), 3000);
                 }
                 return;
             }
             if (result.status === "notCommitted") {
-                showMessage(`组件删除失败（布局未提交）：${result.reason}`, 5000, "error");
+                showMessage(getPluginI18n(this.plugin).t("shell.widget.deleteNotSaved", { reason: result.reason }), 5000, "error");
                 return;
             }
-            showMessage(`组件删除状态无法确认，请人工检查：${result.reason}`, 6000, "error");
+            showMessage(getPluginI18n(this.plugin).t("shell.widget.deleteUnverified", { reason: result.reason }), 6000, "error");
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
-            showMessage(`组件删除失败：${reason}`, 5000, "error");
+            showMessage(getPluginI18n(this.plugin).t("shell.widget.deleteFailed", { reason: reason }), 5000, "error");
         }
     }
 
@@ -605,7 +607,7 @@ export class WidgetBlock {
                 this.currentBlockForSettingsRef.value = this.element;
 
                 const dialogRef = svelteDialog({
-                    title: "组件内容",
+                    title: getPluginI18n(this.plugin).t("shell.widget.contentTitle"),
                     width: "min(750px, calc(100vw - 32px))",
                     height: "72vh",
                     constructor: (containerEl: HTMLElement) => {

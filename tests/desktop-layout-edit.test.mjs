@@ -50,7 +50,7 @@ test("layout reorder uses the rendered revision, protects drafts and reverts uns
 });
 
 test("both desktop menus share the edit mode entry, and lifecycle exit clears it", () => {
-    assert.match(homepage, /label: editing \? "退出编辑布局" : "编辑布局"/);
+    assert.match(homepage, /label: editing \? t\("shell.exitLayoutEditing"\) : t\("shell.editLayout"\)/);
     assert.match(homepage, /plugin\.readOnly !== true[^]*?canSaveLayoutFromRestoreState/);
     assert.match(homepage, /target\.closest\("\.hp-widget-workspace"\)[^]*?getHomepageLayoutEditMenuItem\(container\)/);
     assert.match(widget, /getHomepageLayoutEditMenuItem\(this\.element\)/);

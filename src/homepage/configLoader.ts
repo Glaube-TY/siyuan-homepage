@@ -266,6 +266,8 @@ const VALID_FALLING_SPEEDS: FallingSpeed[] = ["low", "medium", "high"];
 const MIN_BANNER_SCROLL_TOP = -10000;
 const MAX_BANNER_SCROLL_TOP = 10000;
 
+export const DEFAULT_HOMEPAGE_TITLE = "思源笔记首页";
+
 const DEFAULT_HOMEPAGE_CONFIG: HomepageConfig = {
     homepageAppearance: normalizeHomepageAppearanceConfig(undefined),
     bannerEnabled: true,
@@ -277,7 +279,7 @@ const DEFAULT_HOMEPAGE_CONFIG: HomepageConfig = {
     TitleIconEmoji: "",
     TitleIconImage: null,
     titleIconType: "emoji",
-    customTitle: "思源笔记首页",
+    customTitle: DEFAULT_HOMEPAGE_TITLE,
     homepageTopLayout: { ...DEFAULT_HOMEPAGE_TOP_LAYOUT },
     quickButtonStyle: DEFAULT_QUICK_BUTTON_STYLE,
     bannerTitleColor: DEFAULT_BANNER_INTEGRATED_COLOR,

@@ -8,6 +8,15 @@ const englishFile = new URL("../../public/i18n/en_US.json", import.meta.url);
 const paramsFile = new URL("../../src/i18n/messageParams.ts", import.meta.url);
 const namespacedKey = /^[a-z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)+$/;
 const pluralSuffix = /\.(one|other)$/;
+const shortcutAliases = new Map([
+    ["打开主页", "command.openHomepage"],
+    ["快速笔记", "command.quickNotes"],
+    ["打开记账", "command.openAccounting"],
+    ["打开强化日记工作台", "command.openDiaryWorkspace"],
+    ["强化日记工作台：新建任务", "command.createDiaryTask"],
+    ["强化日记工作台：快速记录", "command.createDiaryRecord"],
+    ["新标签页AI对话", "command.openAiChat"],
+]);
 
 export function readCatalog(source, language) {
     const catalog = JSON.parse(source);
@@ -21,7 +30,8 @@ export function readCatalog(source, language) {
         if (keys.has(key)) throw new Error(language + " contains duplicate key " + key);
         keys.add(key);
         const message = catalog[key];
-        if (!namespacedKey.test(key) || typeof message !== "string" || !message.trim() || htmlTag.test(message)) {
+        if ((!namespacedKey.test(key) && !shortcutAliases.has(key))
+            || typeof message !== "string" || !message.trim() || htmlTag.test(message)) {
             throw new Error(language + " contains invalid text at " + key);
         }
         try {
@@ -40,6 +50,11 @@ export function checkCatalogs(chinese, english) {
         throw new Error("Chinese and English message keys differ");
     }
     const parameters = new Map();
+    for (const [alias, key] of shortcutAliases) {
+        if (key in english && (chinese[alias] !== chinese[key] || english[alias] !== english[key])) {
+            throw new Error("Shortcut alias mismatch for " + key);
+        }
+    }
     for (const key of keys) {
         const names = messageParameters(english[key]);
         if (names.join(",") !== messageParameters(chinese[key]).join(",")) {
@@ -73,6 +88,9 @@ export function readProjectCatalogs() {
     const chinese = readCatalog(readFileSync(chineseFile, "utf8"), "zh-CN");
     const english = readCatalog(readFileSync(englishFile, "utf8"), "en");
     const parameters = checkCatalogs(chinese, english);
+    for (const [alias, key] of shortcutAliases) {
+        if (!(alias in english) || !(key in english)) throw new Error("Missing shortcut alias " + alias);
+    }
     return { chinese, english, parameters };
 }
 

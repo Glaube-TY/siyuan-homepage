@@ -1,6 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import PremiumMark from "@/components/utils/shared/PremiumMark.svelte";
     import type { HomepageBannerModel } from "../../api/types";
+
+    const { t } = useI18n();
 
     interface Props {
         banner: HomepageBannerModel;
@@ -42,7 +45,7 @@
     {#if banner.fallbackReason === "premium_required"}
         <div class="hp-banner__premium-fallback" role="status">
             <PremiumMark size={14} />
-            <span>每日一图暂不可用</span>
+            <span>{t("shell.dailyImageUnavailable")}</span>
         </div>
     {:else if banner.imageSrc}
         <img
@@ -56,7 +59,7 @@
             onerror={() => loadedImageSrc = ""}
         />
     {:else if banner.emptyReason === "unconfigured"}
-        <div class="hp-banner__empty-state" role="status">横幅未配置图片</div>
+        <div class="hp-banner__empty-state" role="status">{t("shell.noBannerImageConfigured")}</div>
     {/if}
     {#if banner.imageSrc && !banner.fallbackReason}
         {@render children?.()}
@@ -65,8 +68,8 @@
         <button
             class={`hp-banner__reset ${resetClass}`.trim()}
             type="button"
-            title="恢复默认位置"
-            aria-label="恢复横幅默认位置"
+            title={t("shell.resetPosition")}
+            aria-label={t("shell.resetBannerPosition")}
             onclick={() => void banner.resetPosition()}
         >↺</button>
     {/if}

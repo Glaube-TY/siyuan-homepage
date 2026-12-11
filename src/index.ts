@@ -17,7 +17,7 @@ import {
     type TPluginDataChangeReason,
 } from "siyuan";
 import { setSiyuanRuntimePort } from "@/runtime/siyuan-runtime-port";
-import { bindPluginI18n } from "@/i18n/pluginI18n";
+import { bindPluginI18n, getPluginI18n } from "@/i18n/pluginI18n";
 import { scheduleIdleTask } from "@/utils/runtime/idleTask";
 import { createDeferredAppearanceUpdater } from "@/utils/runtime/deferredAppearance";
 import { createRuntimePerformanceTrace } from "@/utils/performance/runtimePerformance";
@@ -586,7 +586,7 @@ export default class PluginHomepage extends Plugin {
                     showMessage(formatDeviceViewBlockedUserMessage(error), 0, "error");
                 }
             } else if (this.deviceIdentityUnavailable) {
-                showMessage("设备身份初始化失败，主页和侧边栏暂不可用；独立业务仍可使用。", 0, "error");
+                showMessage(getPluginI18n(this).t("shell.host.deviceIdentityUnavailable"), 0, "error");
             } else {
                 console.warn("[Homepage] 设备视图初始化失败；独立业务继续运行", error);
             }
@@ -1258,8 +1258,9 @@ export default class PluginHomepage extends Plugin {
                             await this.runMobileQuickAction(target);
                         } catch (_error) {
                             const definition = MOBILE_QUICK_ACTION_DEFINITIONS.find((d) => d.id === target);
-                            const targetLabel = definition?.label || target;
-                            showMessage(`自动打开“${targetLabel}”失败`, 3500, "error");
+                            const { t } = getPluginI18n(this);
+                            const targetLabel = definition ? t(definition.labelKey) : target;
+                            showMessage(t("shell.host.autoOpenFailed", { target: targetLabel }), 3500, "error");
                         }
                     }
                 }
@@ -1296,6 +1297,11 @@ export default class PluginHomepage extends Plugin {
             type: TAB_TYPE,
             async init() {
                 if (!this.element) return;
+                const tabTitle = this.tab?.title;
+                if (tabTitle === "首页" || tabTitle === "Homepage") {
+                    const label = this.tab.headElement?.querySelector(".item__text");
+                    if (label?.textContent === tabTitle) label.textContent = getPluginI18n(self).t("shell.host.home");
+                }
                 // 无论此前是未决还是失败，都先等待同一个可重试身份屏障。
                 try {
                     await self.ensureDeviceIdentityForRuntime();
@@ -1356,7 +1362,7 @@ export default class PluginHomepage extends Plugin {
                 }
 
                 if (self.isMobileFrontend()) {
-                    showMessage("移动端工作台还在开发中", 3000);
+                    showMessage(getPluginI18n(self).t("shell.host.mobileWorkspaceUnavailable"), 3000);
                     return;
                 }
 
@@ -1770,11 +1776,11 @@ export default class PluginHomepage extends Plugin {
 
                 if (!isLifetime && reminderKey !== this.homepageEntitlementReminderKey) {
                     if (remainingDays === 7) {
-                        showMessage("您的激活码还有 7 天过期，建议及时更新！");
+                        showMessage(getPluginI18n(this).t("shell.host.activationWeek"));
                     } else if (remainingDays === 3) {
-                        showMessage("您的激活码还有 3 天过期，建议及时更新！");
+                        showMessage(getPluginI18n(this).t("shell.host.activationThreeDays"));
                     } else if (remainingDays === 1) {
-                        showMessage("您的激活码还有 1 天过期，建议及时更新！");
+                        showMessage(getPluginI18n(this).t("shell.host.activationTomorrow"));
                     }
                     this.homepageEntitlementReminderKey = reminderKey;
                 }
@@ -2135,13 +2141,15 @@ export default class PluginHomepage extends Plugin {
 
     private registerDesktopCommands(): void {
         if (this.isMobile || this.desktopCommandsRegistered) return;
+        const { t } = getPluginI18n(this);
         this.addCommand({
             langKey: "打开主页",
+            langText: t("command.openHomepage"),
             hotkey: "⇧⌘H",
             callback: () => {
                 // 检查是否为移动端
                 if (this.isMobile) {
-                    showMessage("❌移动端不支持快捷键开启");
+                    showMessage(getPluginI18n(this).t("shell.host.mobileShortcutUnavailable"));
                     return;
                 } else {
                     this.openHomepage();
@@ -2150,6 +2158,7 @@ export default class PluginHomepage extends Plugin {
         });
         this.addCommand({
             langKey: "快速笔记",
+            langText: t("command.quickNotes"),
             hotkey: "⇧⌘Q",
             callback: () => {
                 void this.openQuickNotesDialog();
@@ -2157,6 +2166,7 @@ export default class PluginHomepage extends Plugin {
         });
         this.addCommand({
             langKey: "打开记账",
+            langText: t("command.openAccounting"),
             hotkey: "",
             callback: () => {
                 void openAccountingDetailDialogFromPlugin(this, "overview");
@@ -2164,6 +2174,7 @@ export default class PluginHomepage extends Plugin {
         });
         this.addCommand({
             langKey: "打开强化日记工作台",
+            langText: t("command.openDiaryWorkspace"),
             hotkey: "",
             callback: () => {
                 this.openEnhancedDiaryWorkspace("overview");
@@ -2171,6 +2182,7 @@ export default class PluginHomepage extends Plugin {
         });
         this.addCommand({
             langKey: "强化日记工作台：新建任务",
+            langText: t("command.createDiaryTask"),
             hotkey: "",
             callback: () => {
                 this.openEnhancedDiaryWorkspace("tasks", "create-task");
@@ -2178,6 +2190,7 @@ export default class PluginHomepage extends Plugin {
         });
         this.addCommand({
             langKey: "强化日记工作台：快速记录",
+            langText: t("command.createDiaryRecord"),
             hotkey: "",
             callback: () => {
                 this.openEnhancedDiaryWorkspace("records", "create-record");
@@ -2185,6 +2198,7 @@ export default class PluginHomepage extends Plugin {
         });
         this.addCommand({
             langKey: "新标签页AI对话",
+            langText: t("command.openAiChat"),
             hotkey: "",
             callback: () => {
                 void this.openKbChatTab();
@@ -2202,14 +2216,14 @@ export default class PluginHomepage extends Plugin {
             const quickNotesAddPosition = config.quickNotesAddPosition;
 
             if (!quickNotesEnabled) {
-                showMessage("❌请先在主页设置中开启快速笔记");
+                showMessage(getPluginI18n(this).t("shell.host.quickNotesDisabled"));
                 return;
             } else if (!quickNotesPosition || !String(quickNotesPosition).trim()) {
-                showMessage("❌请先在主页设置中设置快速笔记的位置");
+                showMessage(getPluginI18n(this).t("shell.host.quickNotesLocationMissing"));
                 return;
             } else {
                 const dialog = svelteDialog({
-                    title: "快速笔记",
+                    title: getPluginI18n(this).t("command.quickNotes"),
                     width: "min(480px, calc(100vw - 32px))",
                     height: "340px",
                     constructor: (containerEl: HTMLElement) => {
@@ -2229,7 +2243,7 @@ export default class PluginHomepage extends Plugin {
             }
         } catch (error) {
             console.warn("[Homepage] 打开快速笔记失败:", error);
-            showMessage("快速笔记配置暂不可读，请稍后重试");
+            showMessage(getPluginI18n(this).t("shell.host.quickNotesSettingsUnavailable"));
         }
     }
 
@@ -2239,7 +2253,7 @@ export default class PluginHomepage extends Plugin {
         const homepageTopBar = this.addTopBar({
             id: HOMEPAGE_TOPBAR_ID,
             icon: "iconhomepage",
-            title: "打开主页",
+            title: getPluginI18n(this).t("command.openHomepage"),
             position: "left",
             callback: () => {
                 if (this.isMobile) {
@@ -2264,7 +2278,7 @@ export default class PluginHomepage extends Plugin {
             const kbTopBar = this.addTopBar({
                 id: KB_CHAT_TOPBAR_ID,
                 icon: "iconNotebrain",
-                title: "打开 AI 知识库",
+                title: getPluginI18n(this).t("shell.host.openKnowledgeBase"),
                 position: "left",
                 callback: () => this.openKbChatTab(),
             });
@@ -2328,7 +2342,7 @@ export default class PluginHomepage extends Plugin {
         if (!await this.ensureHomepageAdvanced("音乐播放器")) return;
         this.ensureMobileMusicRuntime();
         if (!this.mobileMusicRuntimeInstance) {
-            showMessage("移动音乐播放器暂不可用，请确认高级功能已启用。", 5000, "error");
+            showMessage(getPluginI18n(this).t("shell.host.mobileMusicUnavailable"), 5000, "error");
             return;
         }
 
@@ -2345,7 +2359,7 @@ export default class PluginHomepage extends Plugin {
             if (request.unavailableReason) showMessage(request.unavailableReason, 5000, "error");
             return;
         }
-        showMessage("NAS 音乐播放器仍在初始化，请稍后重试。", 5000, "error");
+        showMessage(getPluginI18n(this).t("shell.host.mobileMusicStarting"), 5000, "error");
     }
 
     private ensureMobileMusicRuntime(): void {
@@ -2410,6 +2424,7 @@ export default class PluginHomepage extends Plugin {
     }
 
     private buildMobileQuickActions(config: PluginConfig): MobileQuickAction[] {
+        const { t } = getPluginI18n(this);
         const definitionById = new Map(MOBILE_QUICK_ACTION_DEFINITIONS.map((item) => [item.id, item]));
 
         return normalizeMobileQuickActionItems(config.mobileQuickActionItems)
@@ -2420,8 +2435,8 @@ export default class PluginHomepage extends Plugin {
                 if (!definition) return null;
                 return {
                     id: definition.id,
-                    label: definition.label,
-                    description: definition.description,
+                    label: t(definition.labelKey),
+                    description: t(definition.descriptionKey),
                     icon: definition.icon,
                     run: () => this.runMobileQuickAction(definition.id),
                 };
@@ -2455,6 +2470,7 @@ export default class PluginHomepage extends Plugin {
         this.mobileQuickActionsInstance = mount(MobileQuickActions as any, {
             target: host,
             props: {
+                plugin: this,
                 actions,
                 buttonSize,
                 position: config.mobileQuickActionsPosition,
@@ -2665,7 +2681,7 @@ export default class PluginHomepage extends Plugin {
             app: this.app,
             custom: {
                 icon: "iconhomepage",
-                title: "首页",
+                title: getPluginI18n(this).t("shell.host.home"),
                 data: { text: "思源笔记首页" },
                 id: TAB_ID,
             },
@@ -2699,7 +2715,7 @@ export default class PluginHomepage extends Plugin {
             app: this.app,
             custom: {
                 icon: "iconTask",
-                title: "强化日记工作台",
+                title: getPluginI18n(this).t("shell.host.diaryWorkspace"),
                 data: { text: "强化日记工作台" },
                 id: ENHANCED_DIARY_WORKSPACE_TAB_ID,
             },
@@ -2745,7 +2761,7 @@ export default class PluginHomepage extends Plugin {
         };
 
         dialogRef = svelteDialog({
-            title: "强化日记工作台",
+            title: getPluginI18n(this).t("shell.host.diaryWorkspace"),
             mobileHeader: "hidden",
             mobileCloseControl: "content",
             constructor: (containerEl: HTMLElement) => {
@@ -2777,7 +2793,7 @@ export default class PluginHomepage extends Plugin {
             return;
         }
         const dialog = svelteDialog({
-            title: "AI 知识库设置",
+            title: getPluginI18n(this).t("shell.host.knowledgeBaseSettings"),
             width: "960px",
             height: "72vh",
             constructor: (containerEl: HTMLElement) => {
@@ -2802,7 +2818,7 @@ export default class PluginHomepage extends Plugin {
 
         const config = await this.getPluginConfig();
         if (config.aiKbTabEnabled === false) {
-            showMessage("AI 知识库标签页对话未开启，请在主页设置中启用", 3000);
+            showMessage(getPluginI18n(this).t("shell.host.aiTabDisabled"), 3000);
             return;
         }
 
@@ -2812,7 +2828,7 @@ export default class PluginHomepage extends Plugin {
             app: this.app,
             custom: {
                 icon: "iconNotebrain",
-                title: "新标签页AI对话",
+                title: getPluginI18n(this).t("command.openAiChat"),
                 data: { text: "新标签页AI对话" },
                 id: KB_CHAT_TAB_ID,
             },
@@ -2820,60 +2836,15 @@ export default class PluginHomepage extends Plugin {
     }
 
     private findKbDockButton(): HTMLElement | null {
-        const exactSelector = `.dock__item[data-type="${this.name}${KB_DOCK_TYPE}"]`;
-        const fuzzySelectors = [
-            `.dock__item[data-type$="${KB_DOCK_TYPE}"]`,
-            `.dock__item[data-type*="${KB_DOCK_TYPE}"]`,
-            `.dock__item[data-title="侧边栏AI对话"]`,
-            `.dock__item[aria-label*="侧边栏AI对话"]`,
-        ];
-
-        // Collect all candidates: [element, dockContainerId or null]
-        const candidates: Array<{ el: HTMLElement; container: string | null }> = [];
-
-        // Search each dock container by priority, then document-wide
-        const dockContainers = ["#dockRight", "#dockLeft", "#dockBottom"];
-        for (const containerId of dockContainers) {
-            const container = document.querySelector(containerId);
-            if (!container) continue;
-            const el = container.querySelector(exactSelector) as HTMLElement | null;
-            if (el) candidates.push({ el, container: containerId });
-        }
-
-        // If exact selector found nothing, try document-wide
-        if (candidates.length === 0) {
-            const el = document.querySelector(exactSelector) as HTMLElement | null;
-            if (el) {
-                const container = el.closest("#dockRight, #dockLeft, #dockBottom");
-                candidates.push({ el, container: container?.id ?? null });
-            }
-        }
-
-        // If still nothing, fall back to fuzzy selectors document-wide
-        if (candidates.length === 0) {
-            for (const selector of fuzzySelectors) {
-                const el = document.querySelector(selector) as HTMLElement | null;
-                if (el) {
-                    const container = el.closest("#dockRight, #dockLeft, #dockBottom");
-                    candidates.push({ el, container: container?.id ?? null });
-                    break;
-                }
-            }
-        }
-
-        if (candidates.length === 0) return null;
-
-        // Preference: active button > visible button > first found
-        const active = candidates.find((c) => c.el.classList.contains("dock__item--active"));
-        if (active) return active.el;
-
-        const visible = candidates.find((c) => {
-            const style = getComputedStyle(c.el);
-            return style.display !== "none" && style.visibility !== "hidden";
-        });
-        if (visible) return visible.el;
-
-        return candidates[0].el;
+        const registeredType = this.docks[KB_DOCK_TYPE]?.id;
+        const currentType = this.name + KB_DOCK_TYPE;
+        const dockItems = Array.from(document.querySelectorAll<HTMLElement>(".dock__item[data-type]"));
+        const current = dockItems.filter((item) => item.dataset.type === currentType || item.dataset.type === registeredType);
+        const candidates = current.length ? current : dockItems.filter((item) =>
+            item.dataset.type === KB_DOCK_TYPE || item.dataset.type === `${this.name}-${KB_DOCK_TYPE}`);
+        return candidates.find((item) => item.classList.contains("dock__item--active"))
+            ?? candidates.find((item) => item.getClientRects().length > 0 && getComputedStyle(item).visibility !== "hidden")
+            ?? candidates[0] ?? null;
     }
 
     private isKbDockContainerMounted(): boolean {
@@ -2946,7 +2917,7 @@ export default class PluginHomepage extends Plugin {
                 reason: "ai_kb_dock_disabled",
                 isMobile: false,
             }, "warn");
-            showMessage("此功能需要开启 AI 知识库侧边栏，请在主页设置中启用「开启侧边栏对话」", 3000);
+            showMessage(getPluginI18n(this).t("shell.host.aiDockDisabled"), 3000);
             return false;
         }
 
@@ -3024,7 +2995,7 @@ export default class PluginHomepage extends Plugin {
             return true;
         }
 
-        showMessage("AI 知识库侧边栏已打开，但问答面板尚未就绪，请确认已开启高级功能后再使用选区问答", 4000);
+        showMessage(getPluginI18n(this).t("shell.host.aiDockNotReady"), 4000);
         return false;
     }
 
@@ -3036,7 +3007,7 @@ export default class PluginHomepage extends Plugin {
             if (error instanceof DeviceViewAccessBlockedError) {
                 showMessage(formatDeviceViewBlockedUserMessage(error), 0, "error");
             } else {
-                showMessage("移动主页暂不可用；未修改现有主页数据，请稍后重试。", 5000, "error");
+                showMessage(getPluginI18n(this).t("shell.host.mobileHomeUnavailable"), 5000, "error");
             }
             return;
         }
@@ -3049,7 +3020,7 @@ export default class PluginHomepage extends Plugin {
         }
 
         this.currentMobileDialog = svelteDialog({
-            title: "移动主页",
+            title: getPluginI18n(this).t("mobile.mobileHomepage"),
             mobileHeader: "hidden",
             mobileCloseControl: "content",
             onMobileBackRequest: (component) => component.requestBack(),
@@ -3080,7 +3051,7 @@ export default class PluginHomepage extends Plugin {
         }
 
         this.currentMobileKbDialog = svelteDialog({
-            title: "AI 知识库",
+            title: getPluginI18n(this).t("widget.notebrain.title"),
             mobileHeader: "hidden",
             mobileCloseControl: "content",
             constructor: (containerEl: HTMLElement) => {
@@ -3113,7 +3084,7 @@ export default class PluginHomepage extends Plugin {
         }
 
         this.currentMobileSettingsDialog = svelteDialog({
-            title: "移动端设置",
+            title: getPluginI18n(this).t("mobile.settings.title"),
             mobileHeader: "hidden",
             mobileCloseControl: "content",
             constructor: (containerEl: HTMLElement) => {
@@ -3196,7 +3167,7 @@ export default class PluginHomepage extends Plugin {
                 position: "RightTop",
                 size: { width: 200, height: 0 },
                 icon: "iconhomepage",
-                title: "打开侧边栏主页",
+                title: getPluginI18n(this).t("shell.host.openSidebar"),
             },
             data: {
                 text: "这是一个主页侧边栏。"
@@ -3235,7 +3206,7 @@ export default class PluginHomepage extends Plugin {
                 position: "RightTop",
                 size: { width: 360, height: 0 },
                 icon: "iconNotebrain",
-                title: "侧边栏AI对话",
+                title: getPluginI18n(this).t("shell.ai.dockTitle"),
             },
             data: {},
             type: KB_DOCK_TYPE,
@@ -3439,12 +3410,12 @@ export default class PluginHomepage extends Plugin {
         return [
             {
                 icon: "iconCalendar",
-                label: "加入复习计划",
+                label: getPluginI18n(this).t("shell.host.addReview"),
                 click: () => this.openReviewDocsDialog(target, "create"),
             },
             {
                 icon: "iconClose",
-                label: "取消复习计划",
+                label: getPluginI18n(this).t("shell.host.cancelReview"),
                 click: () => void this.removeReviewDocsPlan(target),
             },
         ];
@@ -3453,7 +3424,7 @@ export default class PluginHomepage extends Plugin {
     private addHomepageReviewSubmenu(menu: any, target: ReviewMenuTarget): void {
         menu.addItem({
             icon: "iconhomepage",
-            label: "主页插件",
+            label: getPluginI18n(this).t("shell.host.pluginName"),
             type: "submenu",
             submenu: this.createHomepageReviewMenuItems(target),
         });
@@ -3465,10 +3436,10 @@ export default class PluginHomepage extends Plugin {
         if (options?.includeTaskEditor) {
             menu.addItem({
                 icon: "iconTask",
-                label: "任务编辑器（主页插件）",
+                label: getPluginI18n(this).t("shell.host.taskEditorMenu"),
                 click: () => {
                     const dialog = svelteDialog({
-                        title: "任务编辑器",
+                        title: getPluginI18n(this).t("shell.host.taskEditor"),
                         constructor: (containerEl: HTMLElement) => {
                             return mount(TasksEditingDialog as any, {
                                 target: containerEl,
@@ -3490,16 +3461,16 @@ export default class PluginHomepage extends Plugin {
     private addFavoriteDocumentSubmenu(menu: any, docId: string): void {
         menu.addItem({
             icon: "iconhomepage",
-            label: "主页插件",
+            label: getPluginI18n(this).t("shell.host.pluginName"),
             type: "submenu",
             submenu: [
                 {
                     icon: "iconHeart",
-                    label: "收藏文档",
+                    label: getPluginI18n(this).t("shell.host.favoriteDoc"),
                     click: async () => {
                         try {
                             await updateFavoriteIndex(docId, true);
-                            showMessage("已收藏");
+                            showMessage(getPluginI18n(this).t("shell.host.favorited"));
                         } catch (err) {
                             showMessage(err instanceof Error ? err.message : "收藏失败");
                         }
@@ -3507,11 +3478,11 @@ export default class PluginHomepage extends Plugin {
                 },
                 {
                     icon: "iconClose",
-                    label: "取消收藏",
+                    label: getPluginI18n(this).t("shell.host.unfavoriteDoc"),
                     click: async () => {
                         try {
                             await updateFavoriteIndex(docId, false);
-                            showMessage("已取消收藏");
+                            showMessage(getPluginI18n(this).t("shell.host.unfavorited"));
                         } catch (err) {
                             showMessage(err instanceof Error ? err.message : "取消收藏失败");
                         }

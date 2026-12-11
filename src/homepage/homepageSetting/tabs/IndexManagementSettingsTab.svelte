@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { formatLocalDate } from "@/components/tools/date-utils";
     import { showMessage } from "siyuan";
@@ -42,6 +43,8 @@
         readEnhancedDiaryProjectRecordIndex,
         formatEnhancedDiaryProjectRecordDiagnostics,
     } from "@/components/utils/widgetBlock/widget/enhancedDiary/enhancedDiaryProjectRecordIndex";
+
+    const { t } = useI18n();
 
     type StatusChangeHandler = (status: ComponentMigrationStatus) => void | Promise<void>;
 
@@ -394,16 +397,16 @@
             const index = await readEnhancedDiaryProjectRecordIndex(config.dailyNotebookId || "", { fresh: true });
             if (!isActive) return;
             await writeTextToClipboard(formatEnhancedDiaryProjectRecordDiagnostics(index));
-            if (isActive) showMessage("诊断摘要已复制，不含日记正文或项目内容。");
-        } catch { if (isActive) showMessage("诊断摘要读取或复制失败，请重试。", 5000, "error"); }
+            if (isActive) showMessage(t("settings.diagnosticsCopiedWithoutNoteOrProjectContent"));
+        } catch { if (isActive) showMessage(t("settings.couldNotReadOrCopyDiagnosticsTry"), 5000, "error"); }
         finally { if (isActive) isCopyingProjectRecordDiagnostics = false; }
     }
 </script>
 
-<SettingSection title="检索总操作">
+<SettingSection title={t("settings.indexOperations")}>
     <SettingRow
-        title="一键重建所有检索"
-        description="对所有组件索引执行全量重建。重建会执行用户可感知的索引建设 SQL，只在你点击时执行，用于建立或重建本地索引。"
+        title={t("settings.rebuildAllIndexes")}
+        description={t("settings.rebuildEveryLocalWidgetIndexThisRuns")}
     >
         <button
             type="button"
@@ -411,12 +414,12 @@
             onclick={handleRebuildAll}
             disabled={!plugin || isRebuildingAll || isRefreshingAll || isProjectIndexRebuilding}
         >
-            {isRebuildingAll ? "重建中..." : "一键重建所有检索"}
+            {isRebuildingAll ? t("settings.rebuilding") : t("settings.rebuildAllIndexes")}
         </button>
     </SettingRow>
     <SettingRow
-        title="一键刷新所有检索"
-        description="基于最近文档快照，只更新变动文档，不做全库扫描。刷新只做本地索引校验和最近文档增量。"
+        title={t("settings.refreshAllIndexes")}
+        description={t("settings.refreshesChangedDocumentsFromTheRecentDocument")}
     >
         <button
             type="button"
@@ -424,15 +427,15 @@
             onclick={handleRefreshAll}
             disabled={!plugin || isRefreshingAll || isRebuildingAll || isProjectIndexRebuilding}
         >
-            {isRefreshingAll ? "刷新中..." : "一键刷新所有检索"}
+            {isRefreshingAll ? t("settings.refreshing") : t("settings.refreshAllIndexes")}
         </button>
     </SettingRow>
 </SettingSection>
 
-<SettingSection title="收藏文档索引" focusKey="index-favorites">
+<SettingSection title={t("settings.favoriteDocumentsIndex")} focusKey="index-favorites">
     <SettingRow
-        title="刷新收藏索引"
-        description="检查收藏索引中的文档是否仍然存在，并移除已失效的记录。"
+        title={t("settings.refreshTheFavoritesIndex")}
+        description={t("settings.checkThatIndexedDocumentsStillExistAnd")}
     >
         <button
             type="button"
@@ -440,23 +443,23 @@
             onclick={handleFavoritesRefresh}
             disabled={!plugin || isFavoritesRefreshing}
         >
-            {isFavoritesRefreshing ? "刷新中..." : "刷新收藏索引"}
+            {isFavoritesRefreshing ? t("settings.refreshing") : t("settings.refreshTheFavoritesIndex")}
         </button>
     </SettingRow>
-    <SettingRow title="最近状态">
+    <SettingRow title={t("settings.lastStatus")}>
         <span class="index-status-text">{formatStatus(favoritesIndexStatus)}</span>
     </SettingRow>
     {#if favoritesIndexStatus.lastMessage}
-        <SettingRow title="最近消息">
+        <SettingRow title={t("settings.lastMessage")}>
             <span class="index-status-text">{favoritesIndexStatus.lastMessage}</span>
         </SettingRow>
     {/if}
 </SettingSection>
 
-<SettingSection title="复习文档索引" focusKey="index-review">
+<SettingSection title={t("settings.documentReviewIndex")} focusKey="index-review">
     <SettingRow
-        title="刷新复习索引"
-        description="检查复习索引中的文档和内容块是否仍然存在，并移除已失效的记录。"
+        title={t("settings.refreshTheReviewIndex")}
+        description={t("settings.checkThatIndexedDocumentsAndBlocksStill")}
     >
         <button
             type="button"
@@ -464,23 +467,23 @@
             onclick={handleReviewRefresh}
             disabled={!plugin || isReviewRefreshing}
         >
-            {isReviewRefreshing ? "刷新中..." : "刷新复习索引"}
+            {isReviewRefreshing ? t("settings.refreshing") : t("settings.refreshTheReviewIndex")}
         </button>
     </SettingRow>
-    <SettingRow title="最近状态">
+    <SettingRow title={t("settings.lastStatus")}>
         <span class="index-status-text">{formatStatus(reviewDocsIndexStatus)}</span>
     </SettingRow>
     {#if reviewDocsIndexStatus.lastMessage}
-        <SettingRow title="最近消息">
+        <SettingRow title={t("settings.lastMessage")}>
             <span class="index-status-text">{reviewDocsIndexStatus.lastMessage}</span>
         </SettingRow>
     {/if}
 </SettingSection>
 
-<SettingSection title="任务索引" focusKey="index-tasks">
+<SettingSection title={t("settings.taskIndex")} focusKey="index-tasks">
     <SettingRow
-        title="刷新最近文档增量索引"
-        description="基于最近文档快照，只对变动文档按 root_id 精确刷新任务索引，不做全库扫描。"
+        title={t("settings.refreshFromRecentDocuments")}
+        description={t("settings.refreshTheTaskIndexForChangedDocument")}
     >
         <button
             type="button"
@@ -488,12 +491,12 @@
             onclick={handleTaskRefresh}
             disabled={!plugin || isTaskRefreshing}
         >
-            {isTaskRefreshing ? "刷新中..." : "刷新任务增量索引"}
+            {isTaskRefreshing ? t("settings.refreshing") : t("settings.refreshTheTaskIndex")}
         </button>
     </SettingRow>
     <SettingRow
-        title="重建任务索引"
-        description="扫描任务块，重建本地任务索引。只在你点击时执行，用于建立或重建本地索引。"
+        title={t("settings.rebuildTheTaskIndex")}
+        description={t("settings.scanTaskBlocksToRebuildTheLocal")}
     >
         <button
             type="button"
@@ -501,21 +504,21 @@
             onclick={handleTaskRebuild}
             disabled={!plugin || isTaskRebuilding}
         >
-            {isTaskRebuilding ? "重建中..." : "重建任务索引"}
+            {isTaskRebuilding ? t("settings.rebuilding") : t("settings.rebuildTheTaskIndex")}
         </button>
     </SettingRow>
-    <SettingRow title="最近状态">
+    <SettingRow title={t("settings.lastStatus")}>
         <span class="index-status-text">{formatStatus(taskIndexStatus)}</span>
     </SettingRow>
     {#if taskIndexStatus.lastMessage}
-        <SettingRow title="最近消息">
+        <SettingRow title={t("settings.lastMessage")}>
             <span class="index-status-text">{taskIndexStatus.lastMessage}</span>
         </SettingRow>
     {/if}
 </SettingSection>
 
-<SettingSection title="热力图索引" focusKey="index-heatmap">
-    <SettingRow title="重建范围（月）" description="设置热力图重建的月份范围，默认 12 个月（1-60）">
+<SettingSection title={t("settings.heatmapIndex")} focusKey="index-heatmap">
+    <SettingRow title={t("settings.rebuildRangeMonths")} description={t("settings.enterMonthsTheDefaultIs")}>
         <input
             type="number"
             class="control-xs"
@@ -525,8 +528,8 @@
         />
     </SettingRow>
     <SettingRow
-        title="刷新最近文档增量索引"
-        description="基于最近文档快照，只对变动文档按 root_id 精确刷新热力图贡献，不做全库扫描。"
+        title={t("settings.refreshFromRecentDocuments")}
+        description={t("settings.refreshHeatmapContributionsForChangedDocumentRoot")}
     >
         <button
             type="button"
@@ -534,12 +537,12 @@
             onclick={handleHeatmapRefresh}
             disabled={!plugin || isHeatmapRefreshing}
         >
-            {isHeatmapRefreshing ? "刷新中..." : "刷新热力图增量索引"}
+            {isHeatmapRefreshing ? t("settings.refreshing") : t("settings.refreshTheHeatmapIndex")}
         </button>
     </SettingRow>
     <SettingRow
-        title="重建热力图索引"
-        description="按当前范围重建本地热力图索引。只在你点击时执行，用于建立或重建本地索引。"
+        title={t("settings.rebuildTheHeatmapIndex")}
+        description={t("settings.rebuildTheLocalHeatmapIndexForThe")}
     >
         <button
             type="button"
@@ -547,23 +550,23 @@
             onclick={handleHeatmapRebuild}
             disabled={!plugin || isHeatmapRebuilding}
         >
-            {isHeatmapRebuilding ? "重建中..." : "重建热力图索引"}
+            {isHeatmapRebuilding ? t("settings.rebuilding") : t("settings.rebuildTheHeatmapIndex")}
         </button>
     </SettingRow>
-    <SettingRow title="最近状态">
+    <SettingRow title={t("settings.lastStatus")}>
         <span class="index-status-text">{formatStatus(heatmapIndexStatus)}</span>
     </SettingRow>
     {#if heatmapIndexStatus.lastMessage}
-        <SettingRow title="最近消息">
+        <SettingRow title={t("settings.lastMessage")}>
             <span class="index-status-text">{heatmapIndexStatus.lastMessage}</span>
         </SettingRow>
     {/if}
 </SettingSection>
 
-<SettingSection title="统计卡片索引">
+<SettingSection title={t("settings.statisticsIndex")}>
     <SettingRow
-        title="刷新最近文档增量索引"
-        description="基于最近文档快照，只对变动文档按 root_id 精确刷新统计贡献，不做全库扫描。"
+        title={t("settings.refreshFromRecentDocuments")}
+        description={t("settings.refreshStatisticsForChangedDocumentRootIds")}
     >
         <button
             type="button"
@@ -571,12 +574,12 @@
             onclick={handleStatRefresh}
             disabled={!plugin || isStatRefreshing}
         >
-            {isStatRefreshing ? "刷新中..." : "刷新统计增量索引"}
+            {isStatRefreshing ? t("settings.refreshing") : t("settings.refreshTheStatisticsIndex")}
         </button>
     </SettingRow>
     <SettingRow
-        title="重建统计索引"
-        description="手动扫描 blocks 表必要字段，重建本地统计索引。只在你点击时执行，用于建立或重建本地索引。"
+        title={t("settings.rebuildTheStatisticsIndex")}
+        description={t("settings.scanTheRequiredBlockFieldsAndRebuild")}
     >
         <button
             type="button"
@@ -584,77 +587,77 @@
             onclick={handleStatRebuild}
             disabled={!plugin || isStatRebuilding}
         >
-            {isStatRebuilding ? "重建中..." : "重建统计索引"}
+            {isStatRebuilding ? t("settings.rebuilding") : t("settings.rebuildTheStatisticsIndex")}
         </button>
     </SettingRow>
-    <SettingRow title="最近状态">
+    <SettingRow title={t("settings.lastStatus")}>
         <span class="index-status-text">{formatStatus(statIndexStatus)}</span>
     </SettingRow>
     {#if statIndexStatus.lastMessage}
-        <SettingRow title="最近消息">
+        <SettingRow title={t("settings.lastMessage")}>
             <span class="index-status-text">{statIndexStatus.lastMessage}</span>
         </SettingRow>
     {/if}
 </SettingSection>
 
-<SettingSection title="日记基础索引">
+<SettingSection title={t("settings.dailyNoteIndex")}>
     <SettingRow
-        title="刷新日记索引"
-        description="通过思源官方日记日期属性识别日记，不要求强化模板；只处理当前日记笔记本中的最近变动文档。"
+        title={t("settings.refreshTheDailyNoteIndex")}
+        description={t("settings.useSiyuanSDailyNoteDateAttribute")}
     >
         <button type="button" class="index-action-btn" onclick={handleEnhancedDiaryRefresh} disabled={!plugin || isEnhancedDiaryRefreshing}>
-            {isEnhancedDiaryRefreshing ? "刷新中..." : "刷新日记索引"}
+            {isEnhancedDiaryRefreshing ? t("settings.refreshing") : t("settings.refreshTheDailyNoteIndex")}
         </button>
     </SettingRow>
     <SettingRow
-        title="重建日记索引"
-        description="只按当前笔记本的官方日记日期属性识别；普通日记无需强化模板，不扫描全库正文。"
+        title={t("settings.rebuildTheDailyNoteIndex")}
+        description={t("settings.indexNotesInTheCurrentNotebookBy")}
     >
         <button type="button" class="index-action-btn" onclick={handleEnhancedDiaryRebuild} disabled={!plugin || isEnhancedDiaryRebuilding}>
-            {isEnhancedDiaryRebuilding ? "重建中..." : "重建日记索引"}
+            {isEnhancedDiaryRebuilding ? t("settings.rebuilding") : t("settings.rebuildTheDailyNoteIndex")}
         </button>
     </SettingRow>
-    <SettingRow title="最近状态">
+    <SettingRow title={t("settings.lastStatus")}>
         <span class="index-status-text">{formatStatus(enhancedDiaryIndexStatus)}</span>
     </SettingRow>
     {#if enhancedDiaryIndexStatus.lastMessage}
-        <SettingRow title="最近消息">
+        <SettingRow title={t("settings.lastMessage")}>
             <span class="index-status-text">{enhancedDiaryIndexStatus.lastMessage}</span>
         </SettingRow>
     {/if}
 </SettingSection>
 
-<SettingSection title="强化日记项目索引">
+<SettingSection title={t("settings.enhancedDiaryProjectIndex")}>
     <SettingRow
-        title="重建强化日记项目索引"
-        description="先更新项目及子项目结构，再建立日记快速记录与项目之间的关联。普通日记自动跳过，不要求使用强化模板。"
+        title={t("settings.rebuildTheEnhancedDiaryProjectIndex")}
+        description={t("settings.updateTheProjectStructureThenLinkQuick")}
     >
         <button type="button" class="index-action-btn" onclick={handleProjectIndexRebuild} disabled={!plugin || isProjectIndexRebuilding || isRebuildingAll || isRefreshingAll}>
-            {isProjectIndexRebuilding ? "重建中..." : "重建强化日记项目索引"}
+            {isProjectIndexRebuilding ? t("settings.rebuilding") : t("settings.rebuildTheEnhancedDiaryProjectIndex")}
         </button>
     </SettingRow>
-    <SettingRow title="最近状态">
-        <span class="index-status-text">{isProjectIndexRebuilding ? "正在依次重建项目结构和记录关联..." : formatProjectIndexesStatus(projectIndexStatus, projectRecordIndexStatus)}</span>
+    <SettingRow title={t("settings.lastStatus")}>
+        <span class="index-status-text">{isProjectIndexRebuilding ? t("settings.rebuildingProjectStructureAndRecordLinks") : formatProjectIndexesStatus(projectIndexStatus, projectRecordIndexStatus)}</span>
     </SettingRow>
     {#if projectIndexStatus.lastStatus !== "success" && projectIndexStatus.lastMessage}
-        <SettingRow title="项目结构阶段">
+        <SettingRow title={t("settings.projectStructure")}>
             <span class="index-status-text">{projectIndexStatus.lastMessage}</span>
         </SettingRow>
     {/if}
-    {#if projectRecordIndexStatus.lastStatus !== "success" && projectRecordIndexStatus.lastMessage}<SettingRow title="记录关联阶段"><span class="index-status-text">{projectRecordIndexStatus.lastMessage}</span></SettingRow>{/if}
+    {#if projectRecordIndexStatus.lastStatus !== "success" && projectRecordIndexStatus.lastMessage}<SettingRow title={t("settings.recordLinks")}><span class="index-status-text">{projectRecordIndexStatus.lastMessage}</span></SettingRow>{/if}
     {#if projectRecordIndexStatus.source === "enhanced-diary-project-record-incomplete"}
-        <SettingRow title="诊断摘要" description="仅包含日记 ID、日期、失败阶段、原因代码和缺失字段路径，可复制给开发者排查。">
+        <SettingRow title={t("settings.diagnostics")} description={t("settings.shareNoteIdsDatesStageReasonCodes")}>
             <button type="button" class="index-action-btn" onclick={handleCopyProjectRecordDiagnostics} disabled={!plugin || isProjectIndexRebuilding || isRebuildingAll || isRefreshingAll || isCopyingProjectRecordDiagnostics}>
-                {isCopyingProjectRecordDiagnostics ? "复制中..." : "复制诊断摘要"}
+                {isCopyingProjectRecordDiagnostics ? t("settings.copying") : t("settings.copyDiagnostics")}
             </button>
         </SettingRow>
     {/if}
 </SettingSection>
 
-<SettingSection title="数据维护" focusKey="maintenance-clean-empty-docs">
-    <SettingRow title="清理空文档">
+<SettingSection title={t("settings.dataMaintenance")} focusKey="maintenance-clean-empty-docs">
+    <SettingRow settingId="homepage.indexing.clean-empty-docs" title={t("shell.button.cleanEmptyDocs")}>
         <button type="button" class="index-action-btn" onclick={() => openEmptyDocCleanerDialog(plugin)} disabled={!plugin}>
-            清理空文档
+            {t("shell.button.cleanEmptyDocs")}
         </button>
     </SettingRow>
 </SettingSection>

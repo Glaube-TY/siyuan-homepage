@@ -54,7 +54,7 @@ test("Desktop banner uses exact user colors and applies glass only to a loaded i
     assert.match(header, /integrated && banner\?\.glassEnabled \? banner : undefined/);
     assert.match(header, /glass\?\.glassColorMode === "custom" \? glass\.glassColor/);
     const settingsPanel = source("homepageSetting/tabs/TitleSettingsTab.svelte");
-    assert.match(settingsPanel, /\{#if tempBannerEnabled && tempHomepageTopLayout\.bannerContent === "all"\}(?:(?!\{\/if\})[\s\S])*<SettingRow title="横幅毛玻璃层"/);
+    assert.match(settingsPanel, /\{#if tempBannerEnabled && tempHomepageTopLayout\.bannerContent === "all"\}(?:(?!\{\/if\})[\s\S])*<SettingRow settingId="homepage\.title\.glass-enabled"/);
     const settings = source("homepageSetting/homepageSetting.svelte");
     assert.match(settings, /bannerGlassEnabled: tempBannerGlassEnabled,/);
     assert.doesNotMatch(host, /radial-gradient\(/);

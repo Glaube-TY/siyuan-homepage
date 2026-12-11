@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { provideI18n, useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import MobileQuickActionIcon from "./MobileQuickActionIcon.svelte";
@@ -27,6 +28,7 @@
     }
 
     interface Props {
+        plugin: object;
         actions: MobileQuickAction[];
         buttonSize: number;
         mainIcon?: string;
@@ -35,12 +37,15 @@
     }
 
     let {
+        plugin,
         actions,
         buttonSize = DEFAULT_MOBILE_QUICK_ACTION_BUTTON_SIZE,
         mainIcon = "iconhomepage",
         position,
         onPositionChange,
     }: Props = $props();
+    provideI18n(() => plugin);
+    const { t } = useI18n();
 
     let expanded = $state(false);
     let busyActionId = $state<string | null>(null);
@@ -231,7 +236,7 @@
 </script>
 
 {#if expanded}
-    <button type="button" class="siyuan-homepage-mobile-quick-actions__backdrop" aria-label="关闭快捷操作菜单" onclick={closeActions}></button>
+    <button type="button" class="siyuan-homepage-mobile-quick-actions__backdrop" aria-label={t("mobile.closeQuickActions")} onclick={closeActions}></button>
 {/if}
 <div
     bind:this={rootEl}
@@ -248,7 +253,7 @@
     style={positionStyle}
 >
     {#if expanded}
-        <div class="siyuan-homepage-mobile-quick-actions__list" role="menu" aria-label="移动端快捷操作">
+        <div class="siyuan-homepage-mobile-quick-actions__list" role="menu" aria-label={t("mobile.mobileQuickActions")}>
             {#each actions as action (action.id)}
                 <button
                     type="button"
@@ -276,9 +281,9 @@
         type="button"
         class="siyuan-homepage-mobile-quick-actions__main"
         class:music-is-playing={musicPlaybackActive}
-        aria-label={expanded ? "收起移动端快捷操作" : musicPlaybackActive ? "后台正在播放音乐，展开快捷操作" : "展开移动端快捷操作"}
+        aria-label={expanded ? t("mobile.collapseMobileQuickActions") : musicPlaybackActive ? t("mobile.musicIsPlayingExpandQuickActions") : t("mobile.expandMobileQuickActions")}
         aria-expanded={expanded}
-        title={expanded ? "收起快捷操作" : "展开快捷操作"}
+        title={expanded ? t("mobile.collapseQuickActions") : t("mobile.expandQuickActions")}
         onpointerdown={handleMainPointerDown}
         onpointermove={handleMainPointerMove}
         onpointerup={handleMainPointerUp}

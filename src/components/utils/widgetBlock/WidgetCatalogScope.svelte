@@ -1,16 +1,18 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { DeviceViewSurface } from "@/homepage/deviceView/deviceViewTypes";
 
     let { surface }: { surface: DeviceViewSurface } = $props();
 
-    const labels: Record<DeviceViewSurface, string> = {
-        "desktop-homepage": "本机桌面主页",
-        "desktop-sidebar": "本机侧边栏",
-        "mobile-homepage": "移动端共享主页",
-    };
+    const { t } = useI18n();
+    const labels = {
+        "desktop-homepage": "shell.widget.scopeDesktop",
+        "desktop-sidebar": "shell.widget.scopeSidebar",
+        "mobile-homepage": "shell.widget.scopeMobile",
+    } as const;
 </script>
 
-<span class="widget-catalog-scope">当前作用域：{labels[surface]}</span>
+<span class="widget-catalog-scope">{t("shell.widget.scope", { scope: t(labels[surface]) })}</span>
 
 <style>
     .widget-catalog-scope {

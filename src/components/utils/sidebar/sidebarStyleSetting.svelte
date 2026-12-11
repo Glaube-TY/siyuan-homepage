@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { showMessage } from "siyuan";
     import { saveLayout as saveSidebarLayout } from "@/components/utils/sidebar/widget_layout";
@@ -30,6 +31,7 @@
         borderWidth = $bindable(1),
         blockElement = null,
     }: Props = $props();
+    const { t } = useI18n(() => plugin);
 
     const rowSpans = [1, 2, 3, 4];
     let savingSize = $state(false);
@@ -50,7 +52,7 @@
             if (previousStyle === null) element.removeAttribute("style");
             else element.setAttribute("style", previousStyle);
             console.warn("[Sidebar] 保存组件尺寸失败", error);
-            showMessage("组件尺寸保存失败，请重试。", 5000, "error");
+            showMessage(t("shell.couldNotSaveTheWidgetSizeTry"), 5000, "error");
             return;
         } finally {
             savingSize = false;
@@ -173,10 +175,10 @@
 <div class="settings-group" aria-busy={savingSize}>
     <div class="setting-item">
         <div class="size-options-row">
-            <h4>改变尺寸</h4>
+            <h4>{t("shell.resize")}</h4>
 
             {#each [1, 2] as columns (columns)}
-                {@const label = columns === 1 ? "单列" : "双列"}
+                {@const label = t(columns === 1 ? "shell.sidebar.oneColumn" : "shell.sidebar.twoColumns")}
                 <div class="size-options-group" role="group" aria-label={label}>
                     <span>{label}</span>
                     <div class="size-options">
@@ -184,7 +186,7 @@
                             <button
                                 type="button"
                                 class="b3-button b3-button--outline size-option"
-                                aria-label={`设置为 ${rows} 行 ${columns} 列`}
+                                aria-label={t("shell.setSizeToRowsColumns", { rows: rows, columns: columns })}
                                 disabled={savingSize}
                                 onclick={() => applySize(rows, columns)}
                             >
@@ -199,13 +201,13 @@
 
     <div class="setting-item">
         <div class="style-controls-row">
-            <h4 style="margin-bottom: 0.5rem;">自定义样式</h4>
+            <h4 style="margin-bottom: 0.5rem;">{t("shell.customStyle")}</h4>
 
             <!-- 第一行：背景颜色 + 背景透明度 -->
             <div class="style-subgroup" style="margin-bottom: 0.5rem; ">
                 <!-- 颜色选择器 -->
                 <div class="color-picker-group">
-                    <label for="bg-color">背景颜色:</label>
+                    <label for="bg-color">{t("shell.backgroundColor")}</label>
                     <input
                         id="bg-color"
                         type="color"
@@ -220,7 +222,7 @@
 
                 <!-- 透明度滑块 -->
                 <div class="opacity-slider-group">
-                    <label for="bg-opacity">背景透明度:</label>
+                    <label for="bg-opacity">{t("shell.backgroundOpacity")}</label>
                     <input
                         id="bg-opacity"
                         type="range"
@@ -242,7 +244,7 @@
             <div class="style-subgroup">
                 <!-- 边框颜色选择器 -->
                 <div class="border-color-picker-group">
-                    <label for="border-color">边框颜色:</label>
+                    <label for="border-color">{t("shell.borderColor")}</label>
                     <input
                         id="border-color"
                         type="color"
@@ -257,7 +259,7 @@
 
                 <!-- 边框粗细滑块 -->
                 <div class="border-width-slider-group">
-                    <label for="border-width">边框粗细:</label>
+                    <label for="border-width">{t("shell.borderWidth")}</label>
                     <input
                         id="border-width"
                         type="range"
@@ -281,11 +283,11 @@
     <div class="action-buttons-row">
         <button class="delete-button" disabled={savingSize} onclick={onDelete}>
             <SiyuanIcon name="delete" size={14} />
-            <span>删除组件</span>
+            <span>{t("shell.deleteWidget")}</span>
         </button>
         <button class="cancel-button" disabled={savingSize} onclick={onClose}>
             <SiyuanIcon name="cancel" size={14} />
-            <span>取消</span>
+            <span>{t("common.cancel")}</span>
         </button>
     </div>
 </div>

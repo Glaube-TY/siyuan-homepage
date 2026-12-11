@@ -1,6 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from '@/libs/components/SettingSection.svelte';
     import SettingRow from '@/libs/components/SettingRow.svelte';
+
+    const { t } = useI18n();
 
     interface Props {
         tempAutoOpenHomepage: boolean;
@@ -17,10 +20,10 @@
     }: Props = $props();
 </script>
 
-<SettingSection title="主页行为" hideTitle>
+<SettingSection title={t("settings.nav.behavior")} hideTitle>
     <SettingRow
-        title="自动打开主页"
-        description="启动思源后自动进入主页"
+        title={t("settings.openHomepageOnStartup")}
+        description={t("settings.openTheHomepageWhenSiyuanStarts")}
     >
         <input
             type="checkbox"
@@ -31,9 +34,9 @@
     </SettingRow>
 
     <SettingRow
-        title="开启侧边栏"
+        title={t("settings.enableSidebar")}
         premium
-        description="在桌面端启用主页侧边栏"
+        description={t("settings.showTheHomepageSidebarOnDesktop")}
     >
         <input
             type="checkbox"

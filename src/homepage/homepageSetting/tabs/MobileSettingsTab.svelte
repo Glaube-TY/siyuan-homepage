@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, tick } from "svelte";
     import Sortable from "sortablejs";
     import SettingSection from "@/libs/components/SettingSection.svelte";
@@ -16,6 +17,8 @@
         isMobileQuickActionId,
         type MobileQuickActionSetting,
     } from "../../mobileQuickActions/mobileQuickActionsConfig";
+
+    const { t } = useI18n();
 
     interface Props {
         advancedEnabled?: boolean;
@@ -145,26 +148,26 @@
     onDestroy(() => destroyActionSortable());
 </script>
 
-<SettingSection title="移动端主页" premium>
+<SettingSection title={t("mobile.mobileHomepage2")} premium>
     {#if mobileSettingsLoadState === "loading"}
-        <div class="shp-mobile-settings-state" aria-live="polite">正在读取移动端设置…</div>
+        <div class="shp-mobile-settings-state" aria-live="polite">{t("settings.loadingMobileSettings")}</div>
     {:else if mobileSettingsLoadState === "error"}
         <div class="shp-mobile-settings-state error" role="alert">
-            <span>{mobileSettingsError || "移动端设置暂时无法读取，当前不会使用桌面设置覆盖移动端数据。"}</span>
+            <span>{mobileSettingsError || t("settings.couldNotReadMobileSettingsYourMobile")}</span>
             {#if onRetryMobileSettings}
-                <button type="button" class="b3-button b3-button--text" onclick={() => onRetryMobileSettings?.()}>重试</button>
+                <button type="button" class="b3-button b3-button--text" onclick={() => onRetryMobileSettings?.()}>{t("common.retry")}</button>
             {/if}
         </div>
     {:else if mobileSettingsLoadState === "missing"}
-        <div class="shp-mobile-settings-state">未找到独立的移动端设置视图，当前显示兼容性占位值；读取成功后才能保存移动端设置。</div>
+        <div class="shp-mobile-settings-state">{t("settings.mobileSettingsAreUnavailableDefaultsAreShown")}</div>
     {/if}
     {#if !advancedEnabled}
-        <div class="shp-mobile-settings-lock-tip">当前不可用，开通后可配置和使用；已有设置会继续保留。</div>
+        <div class="shp-mobile-settings-lock-tip">{t("settings.premiumAccessIsRequiredSavedSettingsAre")}</div>
     {/if}
 
     <SettingRow
-        title="移动端自动打开窗口"
-        description={mobileSettingsEditable ? "移动端启动后自动打开所选界面" : "当前不会自动打开，已保存设置会保留"}
+        title={t("settings.mobileStartupAction")}
+        description={mobileSettingsEditable ? t("mobile.openTheSelectedScreenWhenTheMobile") : t("settings.startupActionIsPausedSavedSettingsAre")}
     >
         <input
             type="checkbox"
@@ -177,8 +180,8 @@
 
     {#if mobileAutoOpenEnabled}
         <SettingRow
-            title="自动打开"
-            description="选择启动后默认打开的界面"
+            title={t("mobile.openOnStartup3")}
+            description={t("settings.chooseWhichScreenOpensWhenTheMobile")}
         >
             <div class="shp-mobile-settings-target-list control-full">
                 {#each MOBILE_AUTO_OPEN_TARGET_DEFINITIONS as definition (definition.id)}
@@ -198,8 +201,8 @@
                             {/if}
                         </span>
                         <span class="shp-mobile-settings-action-text">
-                            <span class="shp-mobile-settings-action-label">{definition.label}</span>
-                            <span class="shp-mobile-settings-action-description">{definition.description}</span>
+                            <span class="shp-mobile-settings-action-label">{t(definition.labelKey)}</span>
+                            <span class="shp-mobile-settings-action-description">{t(definition.descriptionKey)}</span>
                         </span>
                     </label>
                 {/each}
@@ -209,8 +212,8 @@
 
     {#if showMobilePreview}
         <SettingRow
-            title="打开手机端主页"
-            description="在电脑上以手机尺寸编辑移动端主页"
+            title={t("settings.openMobileHomepage")}
+            description={t("settings.editTheMobileHomepageInAPhone")}
         >
             <button
                 type="button"
@@ -218,16 +221,16 @@
                 disabled={!mobileSettingsEditable}
                 onclick={() => onOpenMobileHomepagePreview?.()}
             >
-                打开
+                {t("settings.open")}
             </button>
         </SettingRow>
     {/if}
 </SettingSection>
 
-<SettingSection title="悬浮快捷按钮" premium>
+<SettingSection title={t("mobile.floatingQuickActions")} premium>
     <SettingRow
-        title="开启悬浮快捷按钮"
-        description={mobileSettingsEditable ? "在手机端右下角显示可展开的主页快捷入口" : "当前不会显示，已保存设置会保留"}
+        title={t("mobile.showFloatingQuickActions")}
+        description={mobileSettingsEditable ? t("settings.showExpandableHomepageActionsAtTheBottom") : t("settings.hiddenForNowSavedSettingsAreKept")}
     >
         <input
             type="checkbox"
@@ -239,8 +242,8 @@
     </SettingRow>
 
     <SettingRow
-        title="主按钮大小"
-        description={`范围 ${MIN_MOBILE_QUICK_ACTION_BUTTON_SIZE}-${MAX_MOBILE_QUICK_ACTION_BUTTON_SIZE}px`}
+        title={t("mobile.mainButtonSize")}
+        description={t("settings.rangePx", { min: MIN_MOBILE_QUICK_ACTION_BUTTON_SIZE, max: MAX_MOBILE_QUICK_ACTION_BUTTON_SIZE })}
     >
         <div class="shp-mobile-settings-size-control control-full">
             <input
@@ -257,14 +260,14 @@
     </SettingRow>
 
     <SettingRow
-        title="快捷按钮管理"
-        description="拖拽调整顺序，关闭后仅隐藏入口"
+        title={t("settings.manageQuickButtons")}
+        description={t("settings.dragToReorderTurnAnActionOff")}
     >
         <div class="shp-mobile-settings-action-list control-full" bind:this={actionListEl}>
             {#each sortedActionItems as item (item.id)}
                 {@const definition = getActionDefinition(item.id)}
                 <div class="shp-mobile-settings-action-item" data-action-id={item.id}>
-                    <span class="shp-mobile-action-drag-handle" aria-label="拖拽排序" title="拖拽排序">⋮⋮</span>
+                    <span class="shp-mobile-action-drag-handle" aria-label={t("mobile.dragToReorder")} title={t("mobile.dragToReorder")}>⋮⋮</span>
                     <span class="shp-mobile-settings-action-icon">
                         {#if definition?.icon === "wallet"}
                             <AccountingIcon name="wallet" size={17} />
@@ -273,7 +276,7 @@
                         {/if}
                     </span>
                     <span class="shp-mobile-settings-action-text">
-                        <span class="shp-mobile-settings-action-label">{definition?.label || item.id}</span>
+                        <span class="shp-mobile-settings-action-label">{definition ? t(definition.labelKey) : item.id}</span>
                         <span class="shp-mobile-settings-action-description">{definition?.description || ""}</span>
                     </span>
                     <input

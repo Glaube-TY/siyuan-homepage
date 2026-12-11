@@ -1,6 +1,11 @@
 @use './_design-tokens' as *;
 
 .shp-homepage-settings {
+    &:lang(en) {
+        .main-nav-column { width: 168px; }
+        .sub-nav-column { width: 208px; }
+    }
+
     :is(.main-nav-column, .sub-nav-column) button:focus-visible {
         outline: 2px solid var(--b3-theme-primary, Highlight);
         outline-offset: -2px;

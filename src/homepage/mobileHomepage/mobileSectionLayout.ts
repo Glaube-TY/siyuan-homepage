@@ -1,8 +1,17 @@
 import type { DeviceLayoutSection, DeviceViewLayout } from "@/homepage/deviceView/deviceViewTypes";
+import type { I18n } from "@/i18n/createI18n";
 
 export const MOBILE_ALL_SECTION_ID = "all";
+
 export const DEFAULT_MOBILE_SECTION_ID = "mobile-home";
 export const DEFAULT_MOBILE_SECTION_NAME = "主页";
+
+export function getMobileSectionDisplayName(section: MobileHomepageSection | undefined, t: I18n["t"]): string {
+    if (!section || section.id === DEFAULT_MOBILE_SECTION_ID && section.name === DEFAULT_MOBILE_SECTION_NAME) {
+        return t("shell.section.default");
+    }
+    return section.name;
+}
 
 export interface MobileHomepageSection {
     id: string;

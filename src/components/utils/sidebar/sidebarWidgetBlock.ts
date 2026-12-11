@@ -1,3 +1,4 @@
+import { getPluginI18n } from "@/i18n/pluginI18n";
 import { svelteDialog } from "../../../libs/dialog";
 import WidgetBlockStyle from "./sidebarStyleSetting.svelte";
 import WidgetBlockContent from "../widgetBlock/contentSetting.svelte";
@@ -57,12 +58,13 @@ export class WidgetBlock {
     }
 
     private renderControls(includeRefresh = false): string {
+        const { t } = getPluginI18n(this.plugin);
         return `
             <div class="sidebar-widget-controls">
-                <button type="button" class="block-content-button" title="内容设置">${renderSiyuanIcon("settings", 14)}</button>
-                ${includeRefresh ? `<button type="button" class="block-update-button" title="刷新组件">${renderSiyuanIcon("refresh", 14)}</button>` : ""}
-                <button type="button" class="drag-handle" title="拖拽组件">${renderSiyuanIcon("drag", 14)}</button>
-                <button type="button" class="block-style-button" title="样式设置">${renderSiyuanIcon("style", 14)}</button>
+                <button type="button" class="block-content-button" title="${t("shell.widget.content")}">${renderSiyuanIcon("settings", 14)}</button>
+                ${includeRefresh ? `<button type="button" class="block-update-button" title="${t("shell.widget.refresh")}">${renderSiyuanIcon("refresh", 14)}</button>` : ""}
+                <button type="button" class="drag-handle" title="${t("shell.widget.drag")}">${renderSiyuanIcon("drag", 14)}</button>
+                <button type="button" class="block-style-button" title="${t("shell.widget.style")}">${renderSiyuanIcon("style", 14)}</button>
             </div>
         `;
     }
@@ -102,7 +104,7 @@ export class WidgetBlock {
                 this.currentBlockForSettingsRef.value = this.element;
 
                 const dialogRef = svelteDialog({
-                    title: "组件样式",
+                    title: getPluginI18n(this.plugin).t("shell.widget.styleTitle"),
                     constructor: (containerEl: HTMLElement) => {
                         return mount(WidgetBlockStyle, {
                                                     target: containerEl,
@@ -146,7 +148,7 @@ export class WidgetBlock {
                 this.currentBlockForSettingsRef.value = this.element;
 
                 const dialogRef = svelteDialog({
-                    title: "组件内容",
+                    title: getPluginI18n(this.plugin).t("shell.widget.contentTitle"),
                     width: "min(750px, calc(100vw - 32px))",
                     height: "72vh",
                     constructor: (containerEl: HTMLElement) => {

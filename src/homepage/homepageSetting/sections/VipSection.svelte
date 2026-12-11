@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount } from "svelte";
     import { showMessage } from "siyuan";
     import * as advanced from "@/components/tools/advanced";
@@ -17,6 +18,8 @@
     } from "@/services/membershipService";
     import pluginManifest from "../../../../plugin.json";
     import CryptoJS from "crypto-js";
+
+    const { t } = useI18n();
 
     interface Props {
         plugin: any;
@@ -317,7 +320,7 @@
             await onMembershipActivated(result);
         } catch {
             if (isForegroundContextValid(ctx)) {
-                showMessage("会员授权已保存，但界面状态刷新失败，请重新打开设置页。", 3000);
+                showMessage(t("settings.licenseSavedReopenSettingsToRefreshIts"), 3000);
             }
         }
     }
@@ -349,7 +352,7 @@
             await onMembershipRevoked();
         } catch {
             if (isForegroundContextValid(ctx)) {
-                showMessage("会员授权已清除，但界面状态刷新失败，请重新打开设置页。", 3000);
+                showMessage(t("settings.licenseClearedReopenSettingsToRefreshIts"), 3000);
             }
         }
     }
@@ -1079,7 +1082,7 @@
             await onDeactivate();
         } catch (error) {
             if (isForegroundContextValid(ctx)) {
-                showMessage("注销激活失败，请稍后重试。", 3000);
+                showMessage(t("settings.couldNotDeactivateTheLicenseTryAgain"), 3000);
             }
         } finally {
             deactivating = false;
@@ -1122,17 +1125,17 @@
     <div class="membership-offer-hero">
         <div class="membership-offer-heading">
             <PremiumMark size={22} />
-            <h2>{activated ? "续费会员" : "开通会员"}</h2>
+            <h2>{activated ? t("settings.renewMembership") : t("settings.getMembership")}</h2>
         </div>
         {#if activated}
-            <button class="heading-close" onclick={() => (showRenewal = false)} aria-label="收起续费">
+            <button class="heading-close" onclick={() => (showRenewal = false)} aria-label={t("settings.hideRenewalOptions")}>
                 <SiyuanIcon name="iconClose" size={16} />
             </button>
         {/if}
         <p>
             {activated
-                ? "新兑换码会在当前剩余时间基础上累计增加对应会员时长。"
-                : "在爱发电购买会员商品，系统会自动发送兑换码。复制兑换码并返回此页面，即可完成会员激活。"}
+                ? t("settings.theNewCodeAddsTimeToYour")
+                : t("settings.buyAMembershipOnAfdianCopyThe")}
         </p>
         <a
             href="https://glaube-ty.top/tutorials/siyuan-homepage/vip-benefits/"
@@ -1140,7 +1143,7 @@
             rel="noopener noreferrer"
             class="vip-benefits-link"
         >
-            查看完整权益介绍 <SiyuanIcon name="iconRight" size={14} />
+            {t("settings.seeAllBenefits")} <SiyuanIcon name="iconRight" size={14} />
         </a>
     </div>
 
@@ -1164,9 +1167,9 @@
         <summary>
             <span class="benefits-summary-title">
                 <PremiumMark size={18} />
-                核心权益对比
+                {t("settings.comparePlans")}
             </span>
-            <span class="benefits-summary-hint">点击展开查看</span>
+            <span class="benefits-summary-hint">{t("settings.expandComparison")}</span>
         </summary>
         <div class="membership-benefits-content">
             <div class="membership-benefits-table-scroll">
@@ -1178,9 +1181,9 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th scope="col">功能模块</th>
-                            <th scope="col">免费版</th>
-                            <th scope="col" class="vip-column"><PremiumMark size={14} /> 尊享版</th>
+                            <th scope="col">{t("settings.features")}</th>
+                            <th scope="col">{t("settings.free")}</th>
+                            <th scope="col" class="vip-column"><PremiumMark size={14} /> {t("settings.premium")}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1191,14 +1194,14 @@
                                     <span
                                         class:available={benefit.free}
                                         class:unavailable={!benefit.free}
-                                        aria-label={benefit.free ? "支持" : "不支持"}
+                                        aria-label={benefit.free ? t("settings.included") : t("settings.unavailable")}
                                     >{benefit.free ? "✓" : "×"}</span>
                                 </td>
                                 <td class="vip-column">
                                     <span
                                         class:available={benefit.vip}
                                         class:unavailable={!benefit.vip}
-                                        aria-label={benefit.vip ? "支持" : "不支持"}
+                                        aria-label={benefit.vip ? t("settings.included") : t("settings.unavailable")}
                                     >{benefit.vip ? "✓" : "×"}</span>
                                 </td>
                             </tr>
@@ -1209,22 +1212,22 @@
         </div>
     </details>
 
-    <div class="membership-plan-grid" aria-label="会员方案">
+    <div class="membership-plan-grid" aria-label={t("settings.membershipPlans")}>
         <div class="membership-plan-card">
-            <span class="plan-name">月度会员</span>
-            <strong class="plan-price">6 元</strong>
-            <p>适合短期体验和按月使用。</p>
+            <span class="plan-name">{t("settings.monthlyMembership")}</span>
+            <strong class="plan-price">{t("settings.cny")}</strong>
+            <p>{t("settings.forMonthToMonthAccess")}</p>
         </div>
         <div class="membership-plan-card">
-            <span class="plan-name">年度会员</span>
-            <strong class="plan-price">39 元</strong>
-            <p>适合长期持续使用。</p>
+            <span class="plan-name">{t("settings.annualMembership")}</span>
+            <strong class="plan-price">{t("settings.cny2")}</strong>
+            <p>{t("settings.forAYearOfAccess")}</p>
         </div>
         <div class="membership-plan-card permanent recommended">
-            <span class="plan-badge">推荐</span>
-            <span class="plan-name">永久会员</span>
-            <strong class="plan-price">128 元</strong>
-            <p>一次开通，长期享受会员功能与后续支持。</p>
+            <span class="plan-badge">{t("settings.recommended")}</span>
+            <span class="plan-name">{t("settings.lifetimeMembership")}</span>
+            <strong class="plan-price">{t("settings.cny3")}</strong>
+            <p>{t("settings.onePaymentForOngoingAccessAndUpdates")}</p>
         </div>
     </div>
 
@@ -1234,10 +1237,10 @@
             target="_blank"
             rel="noopener noreferrer"
             class="membership-qr-card"
-            aria-label="扫码或点击进入爱发电店铺购买"
+            aria-label={t("settings.scanOrClickToBuyOnAfdian")}
         >
-            <img src={AFDIAN_STORE_QR_URL} alt="爱发电店铺二维码" />
-            <span>扫码或点击进入店铺购买</span>
+            <img src={AFDIAN_STORE_QR_URL} alt={t("settings.afdianStoreQrCode")} />
+            <span>{t("settings.scanOrClickToVisitTheStore")}</span>
         </a>
         <div class="membership-purchase-copy">
             <a
@@ -1246,23 +1249,23 @@
                 rel="noopener noreferrer"
                 class="membership-purchase-button"
             >
-                前往爱发电购买会员 <SiyuanIcon name="iconLink" size={16} />
+                {t("settings.buyMembershipOnAfdian")} <SiyuanIcon name="iconLink" size={16} />
             </a>
-            <small>实际价格与商品内容以爱发电商品页面为准。</small>
-            <div class="membership-code-notice" role="note" aria-label="兑换码领取提醒">
+            <small>{t("settings.seeAfdianForCurrentPricesAndProducts")}</small>
+            <div class="membership-code-notice" role="note" aria-label={t("settings.findYourRedemptionCode")}>
                 <SiyuanIcon name="iconInfo" size={20} />
                 <div>
-                    <strong>购买后请务必查看爱发电私信</strong>
-                    <p>购买相应商品后，兑换码会由系统自动下发至爱发电私信，无需等待人工发送。</p>
+                    <strong>{t("settings.checkYourAfdianMessagesAfterPurchase")}</strong>
+                    <p>{t("settings.afdianSendsTheRedemptionCodeAutomaticallyIn")}</p>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="membership-steps" aria-label="会员激活流程">
-        <div class="membership-step"><span>①</span>前往爱发电选择会员方案</div>
-        <div class="membership-step"><span>②</span>完成购买后，打开爱发电私信复制自动下发的兑换码</div>
-        <div class="membership-step"><span>③</span>返回此处粘贴兑换码并激活</div>
+    <div class="membership-steps" aria-label={t("settings.activateMembership")}>
+        <div class="membership-step"><span>①</span>{t("settings.chooseAMembershipPlanOnAfdian")}</div>
+        <div class="membership-step"><span>②</span>{t("settings.copyTheCodeFromYourAfdianMessages")}</div>
+        <div class="membership-step"><span>③</span>{t("settings.pasteTheCodeHereAndActivateMembership")}</div>
     </div>
 
     {#if liveUserName || liveUserId}
@@ -1270,10 +1273,10 @@
             <div class="redemption-card-heading">
                 <PremiumMark size={18} />
                 <div>
-                    <h3>使用兑换码激活</h3>
-                    <p>兑换码会永久绑定首次兑换的思源账号，请确认当前账号无误。</p>
+                    <h3>{t("settings.activateWithARedemptionCode")}</h3>
+                    <p>{t("settings.theCodeBindsPermanentlyToTheSiyuan")}</p>
                     {#if activated}
-                        <p>新兑换码会在当前剩余时间基础上累计增加对应会员时长。</p>
+                        <p>{t("settings.theNewCodeAddsTimeToYour")}</p>
                     {/if}
                 </div>
             </div>
@@ -1281,7 +1284,7 @@
                 <input
                     type="text"
                     class="redemption-code-input"
-                    placeholder="粘贴爱发电自动发送的会员兑换码"
+                    placeholder={t("settings.pasteTheRedemptionCodeFromAfdian")}
                     bind:value={redemptionCode}
                     disabled={busy}
                     onkeydown={handleKeyDown}
@@ -1291,11 +1294,11 @@
                     onclick={handleRedeem}
                     disabled={getRedeemButtonDisabled()}
                 >
-                    {redeeming ? "正在兑换……" : "兑换并激活"}
+                    {redeeming ? t("settings.redeeming") : t("settings.redeemAndActivate")}
                 </button>
             </div>
             {#if !liveUserId}
-                <p class="redeem-login-hint">请先登录后再兑换。</p>
+                <p class="redeem-login-hint">{t("settings.signInToRedeemACode")}</p>
             {/if}
             {#if redeemError}
                 <div class="redeem-error">{redeemError}</div>
@@ -1306,28 +1309,28 @@
         </div>
 
         <div class="purchase-question">
-            <h4><SiyuanIcon name="iconInfo" size={16} /> 问题咨询</h4>
+            <h4><SiyuanIcon name="iconInfo" size={16} /> {t("settings.membershipSupport")}</h4>
             <div class="question-card">
                 <div class="question-item">
                     <SiyuanIcon name="iconLink" size={20} className="icon" />
                     <div class="question-content">
-                        <strong>邮箱：</strong>
+                        <strong>{t("settings.email")}</strong>
                         <a href="mailto:glaube_ty@qq.com">glaube_ty@qq.com</a>
                     </div>
                 </div>
                 <div class="question-item">
                     <SiyuanIcon name="iconInfo" size={20} className="icon" />
                     <div class="question-content">
-                        <strong>通用 QQ 群（订阅问题请私信管理员）</strong>
+                        <strong>{t("settings.mainQqGroupMessageAnAdminFor")}</strong>
                         <a href={COMMUNITY_GROUP_URL} target="_blank" rel="noopener noreferrer">
-                            思源笔记插件交流群（群号：{COMMUNITY_GROUP_NUMBER}）
+                            {t("settings.siyuanPluginQqGroup")}{COMMUNITY_GROUP_NUMBER}）
                         </a>
                     </div>
                 </div>
             </div>
         </div>
     {:else}
-        <p class="redeem-login-hint">会员功能与账号绑定，请先登录后查看或兑换。</p>
+        <p class="redeem-login-hint">{t("settings.signInToViewOrRedeemAccount")}</p>
     {/if}
 {/snippet}
 
@@ -1337,12 +1340,12 @@
         {#if liveUserName || liveUserId}
             <div class="account-field">
                 <SiyuanIcon name="iconAccount" size={16} />
-                <span>用户名</span>
+                <span>{t("settings.username")}</span>
                 <strong>{liveUserName}</strong>
             </div>
             <div class="account-field">
                 <SiyuanIcon name="iconInfo" size={16} />
-                <span>用户 ID</span>
+                <span>{t("settings.userId")}</span>
                 <strong>{liveUserId}</strong>
             </div>
             <div class="sync-status-area">
@@ -1352,15 +1355,15 @@
                     disabled={busy}
                 >
                     <SiyuanIcon name="iconRefresh" size={14} />
-                    {syncing ? (activated ? "正在刷新会员状态……" : "正在恢复会员……") : (activated ? "刷新会员状态" : "恢复已有会员")}
+                    {syncing ? (activated ? t("settings.refreshingMembership") : t("settings.restoringMembership")) : (activated ? t("settings.refreshMembershipStatus") : t("settings.restoreExistingMembership"))}
                 </button>
-                <span class="sync-status-hint">会员平时使用本地离线验证；本地授权丢失时，可根据当前思源账号恢复服务器中的有效会员。</span>
+                <span class="sync-status-hint">{t("settings.thePluginChecksMembershipOfflineIfYour")}</span>
                 {#if syncMessage}
                     <span class="sync-status-message">{syncMessage}</span>
                 {/if}
             </div>
         {:else}
-            <label for="">请先登录后进行查看！</label>
+            <label for="">{t("settings.signInToViewMembership")}</label>
         {/if}
     </div>
 
@@ -1374,35 +1377,35 @@
             <div class="activated-hero">
                 <div class="activated-badge">
                     <PremiumMark size={14} />
-                    {activationIsLifetime ? "永久会员" : "会员已激活"}
+                    {activationIsLifetime ? t("settings.lifetimeMembership") : t("settings.membershipActive")}
                 </div>
                 <h2>
-                    {activationIsLifetime ? "尊享永久会员" : "会员服务已启用"}
+                    {activationIsLifetime ? t("settings.lifetimePremiumMember") : t("settings.membershipActive2")}
                 </h2>
                 <p class="activated-desc">
-                    感谢你对主页插件的支持。愿它继续陪你整理灵感、沉淀知识，也欢迎把使用建议反馈给作者。
+                    {t("settings.thankYouForSupportingSiyuanHomepage")}
                 </p>
                 {#if activationIsLifetime}
                     <p class="activated-desc lifetime-desc">
-                        你已获得永久会员资格，后续可持续享受会员功能与更新支持。
+                        {t("settings.yourLifetimeMembershipIncludesOngoingAccessTo")}
                     </p>
                 {/if}
             </div>
 
             <div class="activated-stats">
                 <div class="activated-stat">
-                    <span>到期时间</span>
+                    <span>{t("settings.expirationDate")}</span>
                     <strong>{activationDue}</strong>
                 </div>
                 <div class="activated-stat">
-                    <span>剩余天数</span>
+                    <span>{t("settings.daysRemaining")}</span>
                     <strong>
-                        {activationIsLifetime ? "永久" : activationRemainingDays}
+                        {activationIsLifetime ? t("settings.lifetime") : activationRemainingDays}
                     </strong>
                 </div>
                 <div class="activated-stat">
-                    <span>会员类型</span>
-                    <strong>{activationIsLifetime ? "永久会员" : "限时会员"}</strong>
+                    <span>{t("settings.plan")}</span>
+                    <strong>{activationIsLifetime ? t("settings.lifetimeMembership") : t("settings.timeLimitedMembership")}</strong>
                 </div>
             </div>
 
@@ -1414,7 +1417,7 @@
                     rel="noopener noreferrer"
                 >
                     <SiyuanIcon name="iconLink" size={15} />
-                    查看插件教程
+                    {t("settings.readPluginGuide")}
                 </a>
                 <a
                     class="member-link"
@@ -1423,7 +1426,7 @@
                     rel="noopener noreferrer"
                 >
                     <SiyuanIcon name="iconLink" size={15} />
-                    加入主页插件会员群
+                    {t("settings.joinTheMembersQqGroup")}
                 </a>
                 {#if !isPermanentMember}
                     <button
@@ -1432,17 +1435,17 @@
                         disabled={busy}
                     >
                         <SiyuanIcon name={showRenewal ? "iconUp" : "iconAdd"} size={15} />
-                        {showRenewal ? "收起续费" : "续费会员"}
+                        {showRenewal ? t("settings.hideRenewalOptions") : t("settings.renewMembership")}
                     </button>
                 {/if}
             </div>
 
             <div class="member-group-card">
                 <div>
-                    <span>主页插件会员群</span>
-                    <strong>群号：{MEMBER_GROUP_NUMBER}</strong>
+                    <span>{t("settings.homepageMembersQqGroup")}</span>
+                    <strong>{t("settings.groupNumber2")}{MEMBER_GROUP_NUMBER}</strong>
                 </div>
-                <p>群内会同步教程、常见问题和会员相关说明，也欢迎交流你的主页配置思路。</p>
+                <p>{t("settings.findGuidesAnswersAndMembershipUpdatesIn")}</p>
             </div>
 
             <button
@@ -1450,7 +1453,7 @@
                 onclick={handleDeactivate}
                 disabled={busy}
             >
-                {deactivating ? "正在注销……" : "注销激活"}
+                {deactivating ? t("settings.deactivating") : t("settings.deactivate")}
             </button>
 
             {#if showRenewal}
@@ -1462,7 +1465,7 @@
         {:else}
             <div class="activated-loading">
                 <SiyuanIcon name="iconRefresh" size={18} />
-                正在加载会员状态……
+                {t("settings.loadingMembershipStatus")}
             </div>
         {/if}
     {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import { setBlockSize } from "../../components/utils/widgetBlock/utils/block-size-handler";
@@ -11,6 +12,8 @@
         type MobileCardBackgroundMode,
     } from "./mobileWidgetAppearance";
     import type { MobileHomepageSection } from "./mobileSectionLayout";
+
+    const { t } = useI18n();
 
     interface Props {
         blockElement: HTMLElement;
@@ -44,12 +47,12 @@
     let styleSaving = $state(false);
 
     const sizeOptions = [
-        { label: "小卡片", detail: "1x1", value: 11, cells: [0] },
-        { label: "横向", detail: "2x1", value: 12, cells: [0, 1] },
-        { label: "竖向", detail: "1x2", value: 21, cells: [0, 2] },
-        { label: "大卡片", detail: "2x2", value: 22, cells: [0, 1, 2, 3] },
-        { label: "高卡片", detail: "2x3", value: 32, cells: [0, 1, 2, 3, 4, 5] },
-        { label: "满幅", detail: "2x4", value: 42, cells: [0, 1, 2, 3, 4, 5, 6, 7] },
+        { label: t("mobile.smallCard"), detail: "1x1", value: 11, cells: [0] },
+        { label: t("mobile.wideCard"), detail: "2x1", value: 12, cells: [0, 1] },
+        { label: t("mobile.tallCard"), detail: "1x2", value: 21, cells: [0, 2] },
+        { label: t("mobile.largeCard"), detail: "2x2", value: 22, cells: [0, 1, 2, 3] },
+        { label: t("mobile.extraTallCard"), detail: "2x3", value: 32, cells: [0, 1, 2, 3, 4, 5] },
+        { label: t("mobile.fullWidth"), detail: "2x4", value: 42, cells: [0, 1, 2, 3, 4, 5, 6, 7] },
     ];
 
     function hexToRgba(hex: string, opacity: number): string {
@@ -151,23 +154,23 @@
     });
 </script>
 
-<button class="mobile-widget-sheet-backdrop" type="button" aria-label="关闭样式设置" disabled={styleSaving} onclick={onClose}></button>
-<div class="mobile-widget-sheet mobile-widget-style-sheet" role="dialog" aria-modal="true" aria-label="组件样式设置">
+<button class="mobile-widget-sheet-backdrop" type="button" aria-label={t("mobile.closeStyleSettings")} disabled={styleSaving} onclick={onClose}></button>
+<div class="mobile-widget-sheet mobile-widget-style-sheet" role="dialog" aria-modal="true" aria-label={t("mobile.widgetStyleSettings")}>
     <header class="mobile-widget-sheet-header">
         <div>
-            <div class="mobile-widget-sheet-eyebrow">样式设置</div>
-            <h3>{getMobileWidgetLabel(widgetType)}</h3>
+            <div class="mobile-widget-sheet-eyebrow">{t("mobile.styleSettings")}</div>
+            <h3>{getMobileWidgetLabel(widgetType, t)}</h3>
         </div>
-        <button class="mobile-widget-sheet-close" type="button" aria-label="关闭" disabled={styleSaving} onclick={onClose}>
+        <button class="mobile-widget-sheet-close" type="button" aria-label={t("common.close")} disabled={styleSaving} onclick={onClose}>
             <SiyuanIcon name="cancel" size={16} />
         </button>
     </header>
 
     <div class="mobile-widget-sheet-body">
         <section class="mobile-style-section">
-            <h4>主页分区</h4>
+            <h4>{t("mobile.homepageSections")}</h4>
             <label class="mobile-field-row mobile-field-row-wide">
-                <span>显示位置</span>
+                <span>{t("mobile.placement")}</span>
                 <select value={sectionId} disabled={styleSaving} onchange={(event) => void onSectionChanged(
                     (event.currentTarget as HTMLSelectElement).value,
                 )}>
@@ -179,7 +182,7 @@
         </section>
 
         <section class="mobile-style-section">
-            <h4>卡片尺寸</h4>
+            <h4>{t("mobile.cardSize")}</h4>
             <div class="mobile-size-grid">
                 {#each sizeOptions as option}
                     <button
@@ -206,23 +209,23 @@
         </section>
 
         <section class="mobile-style-section">
-            <h4>背景</h4>
-            <div class="mobile-background-mode" role="group" aria-label="卡片背景">
+            <h4>{t("mobile.background")}</h4>
+            <div class="mobile-background-mode" role="group" aria-label={t("mobile.cardBackground")}>
                 <button type="button" aria-pressed={backgroundMode === "theme"} disabled={styleSaving} onclick={() => selectBackgroundMode("theme")}>
-                    跟随主题
+                    {t("mobile.followTheme")}
                 </button>
                 <button type="button" aria-pressed={backgroundMode === "custom"} disabled={styleSaving} onclick={() => selectBackgroundMode("custom")}>
-                    自定义颜色
+                    {t("mobile.customColor")}
                 </button>
             </div>
             {#if backgroundMode === "custom"}
                 <label class="mobile-field-row">
-                    <span>颜色</span>
-                    <input type="color" aria-label="背景颜色" bind:value={backgroundColor} disabled={styleSaving} onchange={commitCustomBackground} />
+                    <span>{t("mobile.color")}</span>
+                    <input type="color" aria-label={t("mobile.backgroundColor")} bind:value={backgroundColor} disabled={styleSaving} onchange={commitCustomBackground} />
                     <em>{backgroundColor.toUpperCase()}</em>
                 </label>
                 <label class="mobile-field-row">
-                    <span>透明度</span>
+                    <span>{t("mobile.opacity")}</span>
                     <input
                         type="range"
                         min="0"
@@ -238,9 +241,9 @@
         </section>
 
         <section class="mobile-style-section">
-            <h4>边框</h4>
+            <h4>{t("mobile.border")}</h4>
             <label class="mobile-field-row">
-                <span>显示边框</span>
+                <span>{t("mobile.showBorder")}</span>
                 <input
                     type="checkbox"
                     class="b3-switch fn__flex-center"
@@ -250,11 +253,11 @@
                 />
             </label>
             <label class="mobile-field-row">
-                <span>颜色</span>
-                <input type="color" aria-label="边框颜色" bind:value={borderColor} disabled={styleSaving} onchange={() => void commitBorder()} />
+                <span>{t("mobile.color")}</span>
+                <input type="color" aria-label={t("mobile.borderColor")} bind:value={borderColor} disabled={styleSaving} onchange={() => void commitBorder()} />
             </label>
             <label class="mobile-field-row">
-                <span>粗细</span>
+                <span>{t("mobile.width2")}</span>
                 <select bind:value={borderWidth} disabled={styleSaving} onchange={() => void commitBorder()}>
                     {#each [0, 1, 2, 3, 4] as width}
                         <option value={width}>{width}px</option>
@@ -264,11 +267,11 @@
         </section>
 
         <section class="mobile-style-section mobile-danger-section">
-            <h4>危险操作</h4>
-            <p>从移动端主页移除此组件。</p>
+            <h4>{t("mobile.deleteWidget")}</h4>
+            <p>{t("mobile.removeThisWidgetFromTheMobileHomepage2")}</p>
             <button type="button" class="mobile-danger-button" disabled={styleSaving} onclick={onDelete}>
                 <SiyuanIcon name="delete" size={16} />
-                <span>删除组件</span>
+                <span>{t("shell.deleteWidget")}</span>
             </button>
         </section>
     </div>

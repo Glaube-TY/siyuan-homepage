@@ -1,6 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import MobileWidgetStyleSheet from "./MobileWidgetStyleSheet.svelte";
     import { saveLayout } from "./mobileHomepage_layout";
+
+    const { t } = useI18n();
 
     interface Props {
         plugin: any;
@@ -30,7 +33,7 @@
     />
 {:else}
     <div class="mobile-widget-style-missing">
-        <p>未找到当前组件。</p>
-        <button type="button" onclick={onClose}>关闭</button>
+        <p>{t("mobile.currentWidgetUnavailable")}</p>
+        <button type="button" onclick={onClose}>{t("common.close")}</button>
     </div>
 {/if}

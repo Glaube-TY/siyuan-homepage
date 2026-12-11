@@ -1,6 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { homepageNavigationIndex, homepageTabIndex } from "./homepageKeyboard";
     import type { HomepageSectionsModel } from "../../api/types";
+
+    const { t } = useI18n();
     interface Props { sections: HomepageSectionsModel; vertical?: boolean; }
     let { sections, vertical = false }: Props = $props();
     let navigationElement = $state<HTMLDivElement | undefined>(undefined);
@@ -49,7 +52,7 @@
 </script>
 
 {#if sections.enabled && sections.items.length > 0}
-    <div bind:this={navigationElement} class="hp-sections" class:hp-sections--vertical={vertical} class:hp-sections--align-center={!vertical && sections.navAlign === "center"} class:hp-sections--align-right={!vertical && sections.navAlign === "right"} role="tablist" aria-label="组件分区导航" aria-orientation={vertical ? "vertical" : "horizontal"}>
+    <div bind:this={navigationElement} class="hp-sections" class:hp-sections--vertical={vertical} class:hp-sections--align-center={!vertical && sections.navAlign === "center"} class:hp-sections--align-right={!vertical && sections.navAlign === "right"} role="tablist" aria-label={t("shell.widgetSections")} aria-orientation={vertical ? "vertical" : "horizontal"}>
         {#each sections.items as section, index (section.id)}
             <button use:registerSectionButton={section.id} type="button" class="hp-section" class:hp-section--active={section.active} role="tab" aria-selected={section.active} tabindex={homepageTabIndex(section.id, activeId, sections.items[0]?.id)} onkeydown={(event) => navigateSection(event, index)} onclick={() => void sections.select(section.id)}>{section.name}</button>
         {/each}

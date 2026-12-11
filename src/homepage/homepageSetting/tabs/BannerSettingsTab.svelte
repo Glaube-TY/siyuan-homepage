@@ -51,8 +51,8 @@
     }: Props = $props();
 
     const BANNER_GLOBAL_TYPE_OPTIONS: readonly Pick<PremiumSelectOption, "value" | "label">[] = [
-        { value: "custom", label: "自定义" },
-        { value: "bing", label: "每日一图" },
+        { value: "custom", label: t("mobile.custom") },
+        { value: "bing", label: t("settings.imageOfTheDay") },
     ];
 
     function getBannerGlobalTypeOptions(): PremiumSelectOption[] {
@@ -79,7 +79,7 @@
             onBannerRemoteUrlChange(url);
             onTempBannerTypeChange("remote");
         } catch {
-            if (alive) showMessage("选择思源资源失败，请确认思源版本不低于 3.8.6，并检查管理员及非只读权限。", 5000, "error");
+            if (alive) showMessage(t("settings.couldNotSelectASiyuanAssetUse"), 5000, "error");
         } finally {
             if (alive) assetPickerBusy = false;
         }
@@ -99,17 +99,17 @@
 </SettingSection>
 
 {#if tempBannerEnabled}
-    <SettingSection title="横幅设置">
-        <SettingRow title="横幅类型" description="选择横幅图片来源">
+    <SettingSection title={t("shell.bannerSettings")}>
+        <SettingRow settingId="homepage.banner.type" title={t("settings.bannerType")} description={t("settings.chooseABannerSource")}>
             <PremiumSelect
                 value={bannerGlobalType}
                 options={getBannerGlobalTypeOptions()}
-                ariaLabel="横幅类型"
+                ariaLabel={t("settings.bannerType")}
                 size="md"
                 onValueChange={onBannerGlobalTypeChange}
             />
         </SettingRow>
-        <SettingRow title="横幅高度" description="设置横幅高度（100-800px）">
+        <SettingRow settingId="homepage.banner.height" title={t("settings.bannerHeight")} description={t("settings.setTheBannerHeightPx")}>
             <input
                 type="number"
                 class="control-sm"
@@ -118,26 +118,26 @@
                 min="100"
                 max="800"
                 step="10"
-                placeholder="例如：300"
+                placeholder={t("settings.eG")}
             />
         </SettingRow>
     </SettingSection>
 
     {#if bannerGlobalType === "custom"}
-        <SettingSection title="图片来源">
-            <SettingRow title="图片来源" description="选择本地上传的图片，或网络/思源资源图片地址">
+        <SettingSection title={t("settings.imageSource")}>
+            <SettingRow settingId="homepage.banner.source" title={t("settings.imageSource")} description={t("settings.uploadALocalImageOrEnterA")}>
                 <select
                     class="control-md"
                     value={tempBannerType}
                     onchange={(e) => onTempBannerTypeChange((e.currentTarget as HTMLSelectElement).value)}
                 >
-                    <option value="local">本地图片</option>
-                    <option value="remote">网络 / 思源资源图片</option>
+                    <option value="local">{t("settings.localImage")}</option>
+                    <option value="remote">{t("settings.webOrSiyuanImage")}</option>
                 </select>
             </SettingRow>
 
             {#if tempBannerType === "local"}
-                <SettingRow title="选择图片" description="从本地选择横幅图片">
+                <SettingRow settingId="homepage.banner.local-image" title={t("settings.chooseImage")} description={t("settings.chooseALocalBannerImage")}>
                     <button
                         onclick={() => fileInputEl?.click()}
                         class="file-action-btn"
@@ -153,60 +153,60 @@
                     />
                 </SettingRow>
             {:else if tempBannerType === "remote"}
-                <SettingRow title="图片地址" description="支持 HTTP/HTTPS 图片 URL 或思源工作空间 /assets/ 图片路径">
+                <SettingRow settingId="homepage.banner.remote-url" title={t("settings.imageAddress")} description={t("settings.useAnHttpSUrlOrA")}>
                     <input
                         type="text"
                         class="control-full"
                         value={bannerRemoteUrl}
                         oninput={(e) => onBannerRemoteUrlChange((e.currentTarget as HTMLInputElement).value)}
-                        placeholder="https://... 或 /assets/example.png"
+                        placeholder={t("settings.httpsOrAssetsExamplePng")}
                     />
                 </SettingRow>
             {/if}
-            <SettingRow title="思源资源" description="选择当前工作空间已有图片，无需重新上传">
+            <SettingRow title={t("settings.siyuanAssets")} description={t("settings.chooseAnExistingImageFromThisWorkspace")}>
                 <button type="button" class="b3-button b3-button--outline" disabled={assetPickerBusy}
                     aria-busy={assetPickerBusy} onclick={handleAssetSelect}>
-                    {assetPickerBusy ? "正在选择…" : "从思源资源中选择图片"}
+                    {assetPickerBusy ? t("settings.choosing") : t("settings.chooseAnImageFromSiyuanAssets")}
                 </button>
             </SettingRow>
         </SettingSection>
 
         <!-- 图片预览 -->
         {#if previewSource}
-            <SettingSection title="图片预览">
+            <SettingSection title={t("settings.imagePreview")}>
                 <div class="banner-preview-wrapper">
-                    <img src={previewSource} alt="横幅图片预览" class="banner-preview-image"
+                    <img src={previewSource} alt={t("settings.bannerImagePreview")} class="banner-preview-image"
                         onerror={(e) => previewErrorSource = e.currentTarget.getAttribute("src") || ""}
                         onload={() => previewErrorSource = ""} />
                 </div>
                 {#if previewErrorSource === previewSource}
-                    <p class="ft__secondary" role="status">图片加载失败，请检查图片地址；思源资源可能不存在或尚未同步完成。</p>
+                    <p class="ft__secondary" role="status">{t("settings.couldNotLoadTheImageCheckThe")}</p>
                 {/if}
             </SettingSection>
         {/if}
     {:else if bannerGlobalType === "bing"}
         {#if advancedEnabled}
-            <SettingSection title="Bing 每日一图" premium>
-                <SettingRow title="远程接口" description="选择 Bing 壁纸接口类型">
+            <SettingSection title={t("settings.bingImageOfTheDay")} premium>
+                <SettingRow settingId="homepage.banner.bing-api" title={t("settings.imageService")} description={t("settings.chooseABingWallpaperService")}>
                     <select
                         class="control-lg"
                         value={bingApiType}
                         onchange={(e) => onBingApiTypeChange((e.currentTarget as HTMLSelectElement).value)}
                     >
-                        <option value="POD_UHD">Bing 每日一图（原图）</option>
-                        <option value="POD_1K">Bing 每日一图（1080P）</option>
-                        <option value="POD_Normal">Bing 每日一图（普通）</option>
-                        <option value="rand_uhd">Bing 历史随机（原图）</option>
-                        <option value="rand_1K">Bing 历史随机（1080P）</option>
-                        <option value="rand_Normal">Bing 历史随机（普通）</option>
-                        <option value="ECY1">二次元壁纸</option>
-                        <option value="RAND1">随机壁纸</option>
+                        <option value="POD_UHD">{t("settings.bingImageOfTheDayOriginal")}</option>
+                        <option value="POD_1K">{t("settings.bingImageOfTheDayP")}</option>
+                        <option value="POD_Normal">{t("settings.bingImageOfTheDayStandard")}</option>
+                        <option value="rand_uhd">{t("settings.randomBingArchiveImageOriginal")}</option>
+                        <option value="rand_1K">{t("settings.randomBingArchiveImageP")}</option>
+                        <option value="rand_Normal">{t("settings.randomBingArchiveImageStandard")}</option>
+                        <option value="ECY1">{t("settings.animeWallpaper")}</option>
+                        <option value="RAND1">{t("settings.randomWallpaper")}</option>
                     </select>
                 </SettingRow>
             </SettingSection>
         {:else}
             <AdvancedFeatureLock
-                title="每日一图"
+                title={t("settings.imageOfTheDay")}
                 subtitle="从 Bing 获取每日横幅图片。"
                 icon="image"
                 features={["Bing 每日图片源", "可选清晰度与历史随机图"]}

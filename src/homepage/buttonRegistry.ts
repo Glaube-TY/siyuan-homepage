@@ -1,3 +1,5 @@
+import type { I18n, StaticMessageKey } from "@/i18n/createI18n";
+
 export interface HomepageButtonItem {
     id: number;
     label: string;
@@ -18,18 +20,19 @@ interface BuiltinButtonDefinition {
     id: number;
     label: string;
     icon: string;
+    labelKey: StaticMessageKey;
     shortcut: string;
     checked: boolean;
 }
 
 const BUILTIN_BUTTONS: Record<CoreAction, BuiltinButtonDefinition> = {
-    search: { id: 1728000000000, label: "搜索笔记", icon: "iconSearch", shortcut: "Ctrl+P", checked: true },
-    diary: { id: 1728000001000, label: "今日日记", icon: "iconCalendar", shortcut: "Alt+5", checked: true },
-    aiKnowledgeBase: { id: 1728000001500, label: "AI 知识库", icon: "iconNotebrain", shortcut: "", checked: true },
-    addWidget: { id: 1728000002000, label: "添加组件", icon: "iconAdd", shortcut: "", checked: true },
-    templateCenter: { id: 1728000002400, label: "布局模板", icon: "iconMarkdown", shortcut: "", checked: false },
-    cleanEmptyDocs: { id: 1728000002500, label: "清理空文档", icon: "iconTrashcan", shortcut: "", checked: false },
-    settings: { id: 1728000003000, label: "主页设置", icon: "iconSettings", shortcut: "", checked: true },
+    search: { id: 1728000000000, label: "搜索笔记", labelKey: "shell.button.search", icon: "iconSearch", shortcut: "Ctrl+P", checked: true },
+    diary: { id: 1728000001000, label: "今日日记", labelKey: "shell.button.diary", icon: "iconCalendar", shortcut: "Alt+5", checked: true },
+    aiKnowledgeBase: { id: 1728000001500, label: "AI 知识库", labelKey: "widget.notebrain.title", icon: "iconNotebrain", shortcut: "", checked: true },
+    addWidget: { id: 1728000002000, label: "添加组件", labelKey: "shell.button.addWidget", icon: "iconAdd", shortcut: "", checked: true },
+    templateCenter: { id: 1728000002400, label: "布局模板", labelKey: "shell.button.templateCenter", icon: "iconMarkdown", shortcut: "", checked: false },
+    cleanEmptyDocs: { id: 1728000002500, label: "清理空文档", labelKey: "shell.button.cleanEmptyDocs", icon: "iconTrashcan", shortcut: "", checked: false },
+    settings: { id: 1728000003000, label: "主页设置", labelKey: "settings.home.title", icon: "iconSettings", shortcut: "", checked: true },
 };
 
 const LABEL_TO_ACTION: Record<string, CoreAction> = {
@@ -125,11 +128,9 @@ export function normalizeButtonsList(rawList: unknown): HomepageButtonItem[] {
         normalized.push(action === "addWidget" ? { ...button, checked: false } : button);
     }
 
-    // 统一内置按钮的显示信息与固定功能，清理旧配置中残留的表情图标和被修改的快捷键。
     for (const item of normalized) {
         if (item.action && CORE_ACTIONS.includes(item.action as CoreAction)) {
             const definition = BUILTIN_BUTTONS[item.action as CoreAction];
-            item.label = definition.label;
             item.shortcut = definition.shortcut;
         }
     }
@@ -252,11 +253,39 @@ const BUTTON_ACTION_META: Record<string, ButtonActionMeta> = {
     },
 };
 
-export function getButtonActionMeta(button: { action?: string }): ButtonActionMeta | null {
-    if (button.action && BUTTON_ACTION_META[button.action]) {
-        return BUTTON_ACTION_META[button.action];
-    }
-    return null;
+const BUTTON_META_KEYS: Record<string, {
+    description: StaticMessageKey;
+    usage: StaticMessageKey[];
+    safety?: StaticMessageKey[];
+}> = {
+    search: { description: "settings.button.metadata.search.description", usage: ["settings.button.metadata.search.detail1", "settings.button.metadata.search.detail2"] },
+    diary: { description: "settings.button.metadata.diary.description", usage: ["settings.button.metadata.diary.detail1", "settings.button.metadata.diary.detail2"] },
+    addWidget: { description: "settings.button.metadata.addWidget.description", usage: ["settings.button.metadata.addWidget.detail1", "settings.button.metadata.addWidget.detail2"] },
+    settings: { description: "settings.button.metadata.settings.description", usage: ["settings.button.metadata.settings.detail1", "settings.button.metadata.settings.detail2"] },
+    aiKnowledgeBase: { description: "settings.button.metadata.aiKnowledgeBase.description", usage: ["settings.button.metadata.aiKnowledgeBase.detail1", "settings.button.metadata.aiKnowledgeBase.detail2"], safety: ["settings.button.metadata.aiKnowledgeBase.detail3"] },
+    cleanEmptyDocs: { description: "settings.button.metadata.cleanEmptyDocs.description", usage: ["settings.button.metadata.cleanEmptyDocs.detail1", "settings.button.metadata.cleanEmptyDocs.detail2", "settings.button.metadata.cleanEmptyDocs.detail3"], safety: ["settings.button.metadata.cleanEmptyDocs.detail4", "settings.button.metadata.cleanEmptyDocs.detail5", "settings.button.metadata.cleanEmptyDocs.detail6"] },
+    templateCenter: { description: "settings.button.metadata.templateCenter.description", usage: ["settings.button.metadata.templateCenter.detail1", "settings.button.metadata.templateCenter.detail2", "settings.button.metadata.templateCenter.detail3"], safety: ["settings.button.metadata.templateCenter.detail4", "settings.button.metadata.templateCenter.detail5", "settings.button.metadata.templateCenter.detail6"] },
+};
+
+export function getButtonActionMeta(button: { action?: string }, t?: I18n["t"]): ButtonActionMeta | null {
+    const action = button.action;
+    if (!action || !Object.prototype.hasOwnProperty.call(BUTTON_ACTION_META, action)) return null;
+    const metadata = BUTTON_ACTION_META[action];
+    if (!t) return metadata;
+    const keys = BUTTON_META_KEYS[action];
+    const builtin = BUILTIN_BUTTONS[action as CoreAction];
+    return {
+        ...metadata,
+        title: t(builtin.labelKey),
+        badge: t(action === "cleanEmptyDocs" ? "settings.button.metadata.adapted" : "settings.button.metadata.builtIn"),
+        description: t(keys.description),
+        usage: keys.usage.map((key) => t(key)),
+        safety: keys.safety?.map((key) => t(key)),
+        ...(action === "cleanEmptyDocs" ? {
+            sourceText: t("settings.button.metadata.cleanEmptyDocs.source"),
+            sourceName: t("settings.button.metadata.cleanEmptyDocs.name"),
+        } : {}),
+    };
 }
 
 export function getButtonIconName(button: { action?: string }): string {
@@ -264,7 +293,8 @@ export function getButtonIconName(button: { action?: string }): string {
     return BUILTIN_BUTTONS[button.action as CoreAction].icon;
 }
 
-export function getButtonDisplayLabel(button: { action?: string; label: string }): string {
+export function getButtonDisplayLabel(button: { action?: string; label: string }, t: I18n["t"]): string {
     if (!button.action || !CORE_ACTIONS.includes(button.action as CoreAction)) return button.label || "";
-    return BUILTIN_BUTTONS[button.action as CoreAction].label;
+    const definition = BUILTIN_BUTTONS[button.action as CoreAction];
+    return !button.label || LABEL_TO_ACTION[button.label] === button.action ? t(definition.labelKey) : button.label;
 }

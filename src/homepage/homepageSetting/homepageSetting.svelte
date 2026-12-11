@@ -70,7 +70,7 @@
     import NotificationCenterSubTabNav from "./layout/NotificationCenterSubTabNav.svelte";
     import RobotAssistantSubTabNav from "./layout/RobotAssistantSubTabNav.svelte";
     import SettingsCommandBar from "./layout/SettingsCommandBar.svelte";
-    import { provideI18n } from "@/i18n/svelteI18n";
+    import { provideI18n, useI18n } from "@/i18n/svelteI18n";
     import type { AiKnowledgeBaseSubTab } from "./aiKnowledgeBaseTabs";
     import type { NotificationCenterSubTab } from "./notificationCenterTabs";
     import type { RobotAssistantSubTab } from "./robotAssistantTabs";
@@ -137,6 +137,7 @@
         initialFocus,
     }: HomepageSettingProps = $props();
     provideI18n(() => plugin);
+    const { language, t } = useI18n();
 
     let settingsRootElement: HTMLDivElement | null = $state(null);
     let initialFocusScheduled = false;
@@ -316,14 +317,14 @@
         const sections = Array.from(
             settingsRootElement?.querySelectorAll<HTMLElement>("[data-homepage-setting-section]") ?? [],
         );
-        const section = result.section
-            ? sections.find((candidate) => candidate.dataset.homepageSettingSection === result.section)
-            : undefined;
+        const sectionTitles = [result.section, result.sourceSection, result.title, result.sourceTitle].filter(Boolean);
+        const section = sections.find((candidate) => sectionTitles.includes(candidate.dataset.homepageSettingSection));
         if (result.target === "section") return section ?? null;
         const rows = Array.from(
             (section ?? settingsRootElement)?.querySelectorAll<HTMLElement>("[data-homepage-setting-title]") ?? [],
         );
-        return rows.find((candidate) => candidate.dataset.homepageSettingTitle === result.title) ?? section ?? null;
+        return rows.find((candidate) => [result.title, result.sourceTitle].includes(candidate.dataset.homepageSettingTitle ?? ""))
+            ?? section ?? null;
     }
 
     async function handleSettingSearchResult(result: SettingSearchResult): Promise<void> {
@@ -390,7 +391,7 @@
 
     function handleComponentSectionsEnabledChange(value: boolean): void {
         if (value && !advancedEnabled) {
-            showMessage("会员专属，过期后按普通组件布局显示，分区数据保留。", 4000);
+            showMessage(t("settings.premiumFeatureIfAccessExpiresWidgetsUse"), 4000);
             componentSectionsEnabled = false;
             return;
         }
@@ -445,11 +446,8 @@
         if (!target) return;
 
         const confirmed = await confirmDialogBoolean({
-            title: "删除分区",
-            content: safeConfirmContent(
-                "确定要删除该组件分区吗？\n\n删除普通分栏后，组件会迁入相邻分栏：\n- 优先迁入前一个分栏；\n- 删除第一个分栏时迁入后一个分栏；\n- 删除最后一个分栏时保留全部组件并关闭分栏模式。\n\n组件内容文件不会删除。\n\n分区：",
-                target.name,
-            ),
+            title: t("settings.deleteSection"),
+            content: safeConfirmContent(t("settings.sections.confirm", { section: target.name })),
         });
         if (!confirmed) return;
 
@@ -711,11 +709,11 @@
         if (activeHomepageThemeTransition) return;
         const theme = homepageThemeRegistry.get(themeId);
         if (!theme) {
-            showMessage("该主页主题当前未安装", 3000, "info");
+            showMessage(t("settings.theHomepageThemeIsUnavailable"), 3000, "info");
             return;
         }
         if (theme.access === "vip" && !advancedEnabled) {
-            showMessage("该主页主题为会员专属，开通或恢复会员后即可使用", 4000, "info");
+            showMessage(t("settings.thisThemeRequiresPremiumAccess"), 4000, "info");
             return;
         }
         appearanceOnlyBaseSignature = captureHomepageNonAppearanceSignature();
@@ -980,7 +978,7 @@
                 } catch (error) {
                     autoSaveStatus = "error";
                     const message = getSafeDeviceViewErrorMessage(error);
-                    showMessage(`设置保存失败：${message}`, 5000, "error");
+                    showMessage(t("settings.couldNotSaveSettings", { reason: message }), 5000, "error");
                 } finally {
                     autoSavePending = false;
                 }
@@ -1414,7 +1412,7 @@
             await refreshVipIdentity();
             const savedActivation = await advanced.readSavedActivationCodeState(plugin);
             if (savedActivation.status === "error") {
-                showMessage("暂时无法读取本地会员授权，请检查思源数据目录后重试。本地会员数据未被修改。", 3000);
+                showMessage(t("settings.couldNotReadTheLocalLicenseCheck"), 3000);
                 return;
             }
             const verifiedSnapshotCode = savedActivation.status === "found"
@@ -1427,7 +1425,7 @@
                     USER_ID,
                 );
             } catch {
-                showMessage("暂时无法读取本地会员授权，请检查思源数据目录后重试。本地会员数据未被修改。", 3000);
+                showMessage(t("settings.couldNotReadTheLocalLicenseCheck"), 3000);
                 return;
             }
             activated = activationResult.valid;
@@ -1447,13 +1445,13 @@
                             if (activated) {
                                 handleVipMembershipActivated(currentResult);
                             } else {
-                                showMessage("本地会员授权已发生变化，请重新打开会员设置确认当前授权。", 3000);
+                                showMessage(t("settings.theLocalLicenseChangedReopenMembershipSettings"), 3000);
                             }
                         } else {
                             ActivationCode = "";
                         }
                     } catch {
-                        showMessage("本地无效会员授权删除失败，请检查思源数据目录写入权限后重试。", 3000);
+                        showMessage(t("settings.couldNotClearTheInvalidLicenseCheck"), 3000);
                     }
                 }
             }
@@ -1477,7 +1475,7 @@
             return;
         }
 
-        showMessage("✅激活成功！");
+        showMessage(t("settings.membershipActivated"));
         activated = true;
         advancedEnabled = true;
         if (activationResult.userInfo) {
@@ -1521,7 +1519,7 @@
                 handleVipMembershipRevoked();
             }
         } catch {
-            showMessage("本地会员授权删除失败，请检查思源数据目录写入权限后重试。", 3000);
+            showMessage(t("settings.couldNotClearTheLocalLicenseCheck"), 3000);
         }
     }
 
@@ -1699,7 +1697,7 @@
                 return true;
             } catch (error) {
                 const message = getSafeDeviceViewErrorMessage(error);
-                showMessage(`主题偏好保存失败：${message}`, 5000, "error");
+                showMessage(t("settings.couldNotSaveTheThemePreference", { reason: message }), 5000, "error");
                 return false;
             }
         }
@@ -1709,16 +1707,16 @@
         for (const section of normalizedComponentSections) {
             const trimmed = (section.name || "").trim();
             if (!trimmed) {
-                showMessage("分栏名称不能为空", 4000, "error");
+                showMessage(t("settings.enterASectionName"), 4000, "error");
                 return false;
             }
             if (trimmed.length > 60) {
-                showMessage("分栏名称长度不能超过 60 个字符", 4000, "error");
+                showMessage(t("settings.sectionNamesCanContainUpToCharacters"), 4000, "error");
                 return false;
             }
             const lower = trimmed.toLowerCase();
             if (seenNames.has(lower)) {
-                showMessage(`分栏名称重复：${trimmed}`, 4000, "error");
+                showMessage(t("settings.sectionNameAlreadyExists", { name: trimmed }), 4000, "error");
                 return false;
             }
             seenNames.add(lower);
@@ -1736,7 +1734,7 @@
             });
         } catch (error) {
             const message = getSafeDeviceViewErrorMessage(error);
-            showMessage(`设置保存失败：${message}`, 5000, "error");
+            showMessage(t("settings.couldNotSaveSettings", { reason: message }), 5000, "error");
             return false;
         }
 
@@ -1758,11 +1756,11 @@
                 appearanceOnlyBaseSignature = null;
                 autoSavePending = false;
                 autoSaveStatus = "synced";
-                showMessage(`${result.warning || "主页设置已部分提交"}，界面已同步真实状态。`, 6000, "info");
+                showMessage(t("settings.theInterfaceNowReflectsTheSavedState", { reason: result.warning || t("settings.someHomepageSettingsWereSaved") }), 6000, "info");
                 return false;
             } catch (error) {
                 const message = getSafeDeviceViewErrorMessage(error);
-                showMessage(`主页设置已部分提交，但真实状态暂无法确认：${message}`, 6000, "error");
+                showMessage(t("settings.someSettingsWereSavedCouldNotConfirm", { reason: message }), 6000, "error");
                 return false;
             }
         }
@@ -1787,13 +1785,13 @@
                         mobileQuickActionItems: normalizeMobileQuickActionItems(mobileQuickActionItems),
                     } as HomepageSettingConfig, "mobile-homepage");
                 } catch {
-                    showMessage("桌面主页设置已保存，但移动端设置保存失败。", 5000, "error");
+                    showMessage(t("settings.desktopSettingsWereSavedCouldNotSave"), 5000, "error");
                 }
             }
 
             window.dispatchEvent(new CustomEvent("homepage-settings-saved"));
         } catch {
-            showMessage("设置已保存，但界面刷新失败", 5000, "error");
+            showMessage(t("settings.settingsSavedCouldNotRefreshTheInterface"), 5000, "error");
             return true;
         }
         return true;
@@ -1801,22 +1799,22 @@
 
     async function resetCurrentInterface() {
         const confirmed = await confirmDialogBoolean({
-            title: "重置当前界面",
-            content: "此操作将清空当前设备桌面主页中的组件布局。不会删除组件配置文件、记账、任务等共享业务数据，之后可以通过模板中心重新应用主页布局。确定继续吗？",
+            title: t("settings.resetCurrentLayout"),
+            content: t("settings.reset.confirm"),
         });
         if (!confirmed) return;
         await resetCurrentDesktopHomepageLayout(plugin);
-        showMessage("当前设备桌面主页布局已重置，重新打开主页后生效");
+        showMessage(t("settings.desktopLayoutResetReopenTheHomepageTo"));
     }
 
     function openMobileHomepagePreviewDialog() {
         if (!advancedEnabled) {
-            showMessage("移动端主页为高级会员专属功能，请在「会员服务」中开通后使用", 3000);
+            showMessage(t("settings.mobileHomepageRequiresPremiumAccessActivateIt"), 3000);
             return;
         }
 
         const dialogRef = svelteDialog({
-            title: "手机端主页",
+            title: t("settings.mobileHomepage"),
             width: "1120px",
             height: "86vh",
             constructor: (containerEl: HTMLElement) => {
@@ -1834,7 +1832,7 @@
 
 </script>
 
-<div class="shp-homepage-settings" bind:this={settingsRootElement}>
+<div class="shp-homepage-settings" lang={language} bind:this={settingsRootElement}>
     <!-- 左侧：一级页签 -->
     <div class="main-nav-column">
         <MainTabNav
@@ -2050,35 +2048,35 @@
 
                     {#if settingsActiveTab === "devices"}
                         <div class="devices-section">
-                            <SettingSection title="当前设备">
-                                <SettingRow title="重置当前界面" description="仅清空当前设备桌面主页中的组件布局，不删除组件配置文件和共享业务数据">
-                                    <button class="device-action-btn" onclick={resetCurrentInterface}>重置</button>
+                            <SettingSection title={t("settings.search.banner.scope")}>
+                                <SettingRow settingId="homepage.devices.reset" title={t("settings.resetCurrentLayout")} description={t("settings.clearTheDesktopHomepageLayoutOnThis")}>
+                                    <button class="device-action-btn" onclick={resetCurrentInterface}>{t("settings.reset")}</button>
                                 </SettingRow>
 
                                 {#if currentDeviceInfo}
                                     <div class="device-info-panel current">
                                         <div class="device-info-item">
-                                            <span class="device-info-label">设备名称</span>
+                                            <span class="device-info-label">{t("settings.deviceName")}</span>
                                             <span class="device-info-value">{currentDeviceInfo.deviceName}</span>
                                         </div>
                                         <div class="device-info-item">
-                                            <span class="device-info-label">系统</span>
+                                            <span class="device-info-label">{t("settings.operatingSystem")}</span>
                                             <span class="device-info-value">{currentDeviceInfo.os} / {currentDeviceInfo.osPlatform}</span>
                                         </div>
                                         <div class="device-info-item">
-                                            <span class="device-info-label">设备 ID</span>
+                                            <span class="device-info-label">{t("settings.deviceId")}</span>
                                             <span class="device-info-value">{currentDeviceInfo.physicalDeviceId}</span>
                                         </div>
                                     </div>
                                 {:else}
-                                    <p class="no-device">无法获取当前设备信息</p>
+                                    <p class="no-device">{t("settings.deviceInformationUnavailable")}</p>
                                 {/if}
                             </SettingSection>
 
                             <WorkspaceStorageSettingsSection />
 
-                            <SettingSection title="设备隔离说明">
-                                <p class="no-devices">这里只管理当前设备的桌面主页视图，不读取或删除其他设备配置。</p>
+                            <SettingSection title={t("settings.deviceIsolation")}>
+                                <p class="no-devices">{t("settings.manageThisDeviceSDesktopHomepageView")}</p>
                             </SettingSection>
                         </div>
                     {/if}
@@ -2107,7 +2105,7 @@
         {:else if activeTab === "aiKnowledgeBase"}
             <div class="content-scroll-area full-content">
                 {#if !settingsLoaded}
-                    <div class="ai-kb-settings-loading">正在加载 AI 中心设置...</div>
+                    <div class="ai-kb-settings-loading">{t("settings.loadingAiCenterSettings")}</div>
                 {:else}
                     <AiKnowledgeBaseSettingsTab
                         plugin={plugin}

@@ -1,5 +1,6 @@
 import { mount } from "svelte";
 import type { Plugin } from "siyuan";
+import { getPluginI18n } from "@/i18n/pluginI18n";
 import { getFileOrNullChecked } from "@/api";
 import { isSiyuanMobileFrontend, svelteDialog } from "@/libs/dialog";
 import { getPluginStorageRoot } from "../deviceView/deviceViewPaths";
@@ -162,13 +163,19 @@ export function createHomepageOperationGuide(plugin: GuidePlugin, canOpen: () =>
         let close = () => {};
         try {
             const opened = svelteDialog({
-                title: "主页操作提示",
+                title: getPluginI18n(plugin).t("shell.guide.title"),
                 width: "420px",
                 constructor: (target) => mount(HomepageOperationGuideDialog, { target, props: {
+                    plugin,
                     onClose: () => close(), readFailed,
                     onSuppress: async () => {
                         if (destroyed || activeOwner !== owner) throw new Error("Operation guide closed");
-                        await suppressHomepageOperationGuide(plugin);
+                        try {
+                            await suppressHomepageOperationGuide(plugin);
+                        } catch (error) {
+                            if (getPluginI18n(plugin).language === "zh-CN") throw error;
+                            throw Object.assign(new Error(getPluginI18n(plugin).t("shell.guide.saveFailed")), { cause: error });
+                        }
                     },
                 } }),
                 callback: () => {

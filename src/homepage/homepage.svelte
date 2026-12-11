@@ -1,4 +1,7 @@
 <script lang="ts">
+    import { provideI18n, useI18n } from "@/i18n/svelteI18n";
+    import { DEFAULT_HOMEPAGE_TITLE } from "./configLoader";
+    import { getThemeDisplayDescription, getThemeDisplayName } from "./theme/api/displayNames";
     import { run } from 'svelte/legacy';
 
     import { onMount, onDestroy, tick } from "svelte";
@@ -190,6 +193,8 @@
     }
 
     let { plugin, showIcon = writable(true) }: Props = $props();
+    provideI18n(() => plugin);
+    const { t, date, number, language } = useI18n();
 
     registerBuiltinHomepageThemes();
 
@@ -227,7 +232,7 @@
     let titleIconType: "emoji" | "image" = $state("emoji");
     let tempTitleIconEmoji = $state("🏠");
     let tempTitleIconImage: string | null = $state(null);
-    let pageTitle = $state("思源笔记首页");
+    let pageTitle = $state(DEFAULT_HOMEPAGE_TITLE);
 
     let tempTitleIconStyle: string = $state("square");
 
@@ -239,7 +244,6 @@
     let statusAiModelId = $state("");
     let statusAiThinkingEnabled = $state(false);
     let statusAiStatKeys = $state<HomepageStatusStatKey[]>([...DEFAULT_STATUS_AI_STAT_KEYS]);
-    const STATUS_AI_LOADING_TEXT = "AI 状态语生成中...";
     type HomepageStatusAiRuntimeState =
         | "idle"
         | "disabled"
@@ -456,7 +460,7 @@
                 }
             } catch (error) {
                 if (!homepageComponentDestroyed && requestId === activeSectionPersistenceRequestId) {
-                    showMessage("当前分栏已显示，但活动分栏状态未保存。", 5000, "info");
+                    showMessage(t("shell.theSectionIsOpenItsActiveState"), 5000, "info");
                 }
                 throw error;
             }
@@ -624,7 +628,7 @@
             const editing = homepageLayoutEdit?.container === node;
             return {
                 icon: "iconMove",
-                label: editing ? "退出编辑布局" : "编辑布局",
+                label: editing ? t("shell.exitLayoutEditing") : t("shell.editLayout"),
                 checked: editing,
                 click: () => toggleHomepageLayoutEdit(sectionId, node),
             };
@@ -797,6 +801,7 @@
         finishHomepageLayoutEdit(false);
         const focusOrigin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         const dispose = startHomepageLayoutEdit(container, {
+            t,
             canReorder: () => !homepageLayoutSaving && !pendingExternalStorageRefresh && !externalStorageRefreshRunning
                 && canEditHomepageSection(sectionId, container),
             onDragChange(dragging) {
@@ -831,7 +836,7 @@
                 saved = await saveSectionLayoutAfterDrag(sectionId, container);
             } catch (error) {
                 if (!homepageComponentDestroyed) {
-                    showMessage("主页布局未保存，已恢复排列。", 5000, "error");
+                    showMessage(t("shell.couldNotSaveTheHomepageLayoutThe"), 5000, "error");
                     console.warn("[Homepage] 布局保存失败", error);
                 }
             } finally {
@@ -873,12 +878,12 @@
             return true;
         } else if (result.code === "revision_conflict") {
             // 用户与 Agent/其他窗口同时编辑：不覆盖，提示并刷新最新 storage。
-            showMessage("主页已被其他操作修改，当前拖动未保存，正在重新加载最新布局。", 5000, "info");
+            showMessage(t("shell.theHomepageChangedDuringTheDragReloading"), 5000, "info");
             updateHomepageVersion += 1;
             externalStorageRefreshGeneration += 1;
             pendingExternalStorageRefresh = true;
         } else if (result.code === "rejected") {
-            showMessage(`主页布局保存被拒绝：${result.reason}`, 5000, "error");
+            showMessage(t("shell.theHomepageLayoutWasRejected", { reason: result.reason }), 5000, "error");
         }
         return false;
     }
@@ -1417,9 +1422,9 @@
         const container = context.containerEl;
         if (!container || !container.isConnected) {
             if (context.targetKind === "active-section") {
-                showMessage("目标分栏容器尚未就绪，无法添加组件", 3000, "info");
+                showMessage(t("shell.theTargetSectionIsStillLoadingTry"), 3000, "info");
             } else {
-                showMessage("目标组件区尚未就绪，请稍后重试", 3000, "info");
+                showMessage(t("shell.theWidgetAreaIsStillLoadingTry"), 3000, "info");
             }
             return null;
         }
@@ -1428,7 +1433,7 @@
         ) {
             const restored = await ensureComponentSectionRestored(targetSectionId, { force: true });
             if (restored.status === "fatal") {
-                showMessage("组件区恢复失败，无法添加组件", 3000, "info");
+                showMessage(t("shell.couldNotRestoreTheWidgetAreaThe"), 3000, "info");
                 return null;
             }
         }
@@ -1524,35 +1529,35 @@
         status: {
             selector: '[data-hp-context-region="status"], .hp-status',
             icon: "iconRefresh",
-            label: "状态语设置",
+            label: t("shell.statusTextSettings"),
             subTab: "title",
             focus: "status",
         },
         actions: {
             selector: '[data-hp-context-region="actions"], .hp-actions',
             icon: "iconSettings",
-            label: "快捷按钮设置",
+            label: t("shell.quickButtonSettings"),
             subTab: "button",
             focus: "buttons",
         },
         title: {
             selector: '[data-hp-context-region="title"], .hp-identity',
             icon: "iconEdit",
-            label: "标题设置",
+            label: t("shell.titleSettings"),
             subTab: "title",
             focus: "title",
         },
         banner: {
             selector: '[data-hp-context-region="banner"], .hp-banner',
             icon: "iconTheme",
-            label: "横幅设置",
+            label: t("shell.bannerSettings"),
             subTab: "banner",
             focus: "banner",
         },
         footer: {
             selector: '[data-hp-context-region="footer"], .hp-core-footer',
             icon: "iconTheme",
-            label: "页脚设置",
+            label: t("shell.footerSettings"),
             subTab: "styles",
             focus: "footer",
         },
@@ -1629,12 +1634,12 @@
         }
         menu.addItem({
             icon: "iconAdd",
-            label: "添加组件",
+            label: t("shell.button.addWidget"),
             click: () => void invokeHomepageButton(HOMEPAGE_CONTEXT_BUTTONS.addWidget),
         });
         menu.addItem({
             icon: "iconSettings",
-            label: "主页设置",
+            label: t("settings.home.title"),
             click: () => void invokeHomepageButton(HOMEPAGE_CONTEXT_BUTTONS.settings),
         });
         menu.open({ x: event.clientX, y: event.clientY, isLeft: false });
@@ -1964,7 +1969,7 @@
         const failedThemeId = themeResolution.effectiveThemeId;
         console.error(`[HomepageTheme] 主题 ${failedThemeId} 渲染失败`, error);
         finishHomepageThemeTransition(failedThemeId, "error");
-        showMessage("主页主题渲染失败，已安全回退到经典主题", 4000, "error");
+        showMessage(t("shell.theHomepageThemeFailedToRenderSwitched"), 4000, "error");
         const classic = homepageThemeRegistry.get(CLASSIC_HOMEPAGE_THEME_ID);
         if (!classic || themeResolution.effectiveThemeId === CLASSIC_HOMEPAGE_THEME_ID) return;
         themeResolution = {
@@ -3959,11 +3964,11 @@
     }
 
     function getHomepageStatusAiFailureText(reason: "not_premium" | "no_model" | "model_error" | "empty_output" | "aborted" | "unknown"): string {
-        if (reason === "not_premium") return "AI 状态语生成失败：未开通会员。";
-        if (reason === "no_model") return "AI 状态语生成失败：未选择可用模型。";
-        if (reason === "aborted") return "AI 状态语生成失败：请求已取消。";
-        if (reason === "empty_output") return "AI 状态语生成失败：模型没有返回可显示内容。";
-        return "AI 状态语生成失败：模型调用失败，请检查大模型配置。";
+        if (reason === "not_premium") return t("shell.status.requiresPremium");
+        if (reason === "no_model") return t("shell.status.noModel");
+        if (reason === "aborted") return t("shell.status.cancelled");
+        if (reason === "empty_output") return t("shell.status.empty");
+        return t("shell.status.modelFailed");
     }
 
     function setVisibleStatusTextError(message: string): void {
@@ -3984,7 +3989,8 @@
     async function formatCustomStatsInfoText(template: string): Promise<string> {
         if (!template) return "";
 
-        let result = template;
+        const localizedDefault = language === "en" && template === DEFAULT_STATS_INFO_TEXT;
+        let result = localizedDefault ? t("shell.status.default") : template;
 
         // 这两种写法仍存在于当前版本已保存的主页配置中，先统一到现行统计键再加载数据。
         result = result
@@ -3994,8 +4000,15 @@
         const requested = HOMEPAGE_STATUS_STAT_DEFINITIONS.filter((item) => result.includes(`{{${item.key}}}`));
         const values = await Promise.all(requested.map(async (item) => [item.key, await loadStatsDataResult(item.key, plugin)] as const));
         for (const [key, value] of values) {
-            const display = value.status === "ok" && value.value !== null ? String(value.value) : "暂无数据";
-            result = result.replace(new RegExp(`\\{\\{${key}\\}\\}`, "g"), display);
+            let display = t("shell.status.noData");
+            if (value.status === "ok" && value.value !== null) {
+                display = localizedDefault && typeof value.value === "number" ? number(value.value) : String(value.value);
+                if (localizedDefault && key === "startDate") {
+                    const parts = /^(\d{4})年(\d{1,2})月(\d{1,2})日$/.exec(display);
+                    if (parts) display = date(new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])), { dateStyle: "medium" });
+                }
+            }
+            result = result.replace(new RegExp(`\\{\\{${key}\\}\\}`, "g"), () => display);
         }
 
         // 处理 $...$ 表达式（异步）
@@ -4060,7 +4073,7 @@
         }
 
         statusAiVisibleErrorMessage = "";
-        formattedStatsInfoText = STATUS_AI_LOADING_TEXT;
+        formattedStatsInfoText = t("shell.status.loading");
         setStatusAiRuntimeState("generating");
 
         if (!advanced) {
@@ -4182,6 +4195,7 @@
     const homepageActionsModel = $derived(createHomepageActionsModel(
         homepageQuickActionButtons,
         (button) => invokeHomepageButton(button),
+        t,
     ));
     const homepageSectionsModel = $derived({
         enabled: effectiveComponentSectionsEnabled,
@@ -4224,15 +4238,15 @@
     const homepageThemeProps = $derived.by((): HomepageThemeProps => ({
         theme: Object.freeze({
             id: themeResolution.definition.id,
-            name: themeResolution.definition.name,
-            description: themeResolution.definition.description,
+            name: getThemeDisplayName(themeResolution.definition, t),
+            description: getThemeDisplayDescription(themeResolution.definition, t),
             version: themeResolution.definition.version,
             author: themeResolution.definition.author,
             access: themeResolution.definition.access,
             preview: themeResolution.definition.preview,
         }),
         identity: Object.freeze({
-            title: pageTitle,
+            title: pageTitle === DEFAULT_HOMEPAGE_TITLE ? t("shell.title.default") : pageTitle,
             showIcon: Boolean($showIcon),
             icon: Object.freeze({
                 type: titleIconType,
@@ -4307,10 +4321,10 @@
         <div class="hp-persistent-workspace" use:registerPersistentHost={"workspace"}>
             <div class="hp-widget-workspace component-section-area" class:initial-widget-grid-preparing={!initialWidgetGridReady}>
                 {#if homepageLayoutEdit}
-                    <div class="hp-layout-edit-bar" aria-label="布局编辑模式" role="group">
-                        <span role="status">布局编辑模式 · 拖动任意组件调整顺序</span>
+                    <div class="hp-layout-edit-bar" aria-label={t("shell.editLayoutMode")} role="group">
+                        <span role="status">{t("shell.editLayoutDragAnyWidgetToReorder")}</span>
                         <button type="button" bind:this={layoutEditDoneButton}
-                            title="完成编辑（Esc）" onclick={() => finishHomepageLayoutEdit()}>完成编辑</button>
+                            title={t("shell.finishEditingEsc")} onclick={() => finishHomepageLayoutEdit()}>{t("shell.finishEditing")}</button>
                     </div>
                 {/if}
                 {#if showRootComponentSection}
@@ -4320,7 +4334,7 @@
                         class:root-empty={rootComponentSectionCollapsed}
                         data-component-section-id={ROOT_COMPONENT_SECTION_ID}
                         role="region"
-                        aria-label="普通组件区"
+                        aria-label={t("shell.widgetArea")}
                         tabindex="-1"
                     ></div>
                 {/if}
@@ -4336,7 +4350,7 @@
                                 class:hidden={!isActive && !isPreparing}
                                 data-component-section-id={section.id}
                                 role="region"
-                                aria-label={`自定义组件区域 - ${section.name}`}
+                                aria-label={t("shell.widgetsIn", { section: section.name })}
                                 aria-hidden={!isActive}
                                 tabindex="-1"
                             ></div>
@@ -4350,16 +4364,16 @@
                     </div>
                 {/if}
                 {#if readyComponentWorkspace}
-                    <section class="homepage-workspace-empty" aria-label="空组件区">
-                        <p>暂无组件</p>
+                    <section class="homepage-workspace-empty" aria-label={t("shell.emptyWidgetArea")}>
+                        <p>{t("shell.noWidgetsYet")}</p>
                         <div class="homepage-workspace-empty__actions">
                             <button type="button" class="homepage-workspace-empty__add"
                                 onclick={() => void invokeHomepageButton(HOMEPAGE_CONTEXT_BUTTONS.addWidget)}>
                                 <SiyuanIcon name="create" size={16} />
-                                添加组件
+                                {t("shell.button.addWidget")}
                             </button>
                             <button type="button" onclick={() => void invokeHomepageButton(HOMEPAGE_TEMPLATE_BUTTON)}>
-                                布局模板
+                                {t("shell.button.templateCenter")}
                                 <PremiumMark />
                             </button>
                         </div>

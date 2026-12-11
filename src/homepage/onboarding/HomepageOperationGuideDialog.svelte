@@ -1,11 +1,14 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
+    import { useI18n } from "@/i18n/svelteI18n";
 
-    let { onClose, onSuppress, readFailed = false }: {
+    let { plugin, onClose, onSuppress, readFailed = false }: {
+        plugin: object;
         onClose: () => void;
         onSuppress: () => Promise<void>;
         readFailed?: boolean;
     } = $props();
+    const { t } = useI18n(() => plugin);
     let errorMessage = $state("");
     let saving = $state(false);
     let closeButton: HTMLButtonElement;
@@ -22,7 +25,7 @@
             await onSuppress();
         } catch (error) {
             if (destroyed) return;
-            errorMessage = error instanceof Error ? error.message : "保存失败，请重试，或点击关闭。";
+            errorMessage = error instanceof Error ? error.message : t("shell.guide.saveFailed");
             saving = false;
             return;
         }
@@ -42,16 +45,16 @@
 </script>
 
 <div class="operation-guide">
-    <p class="instruction">在主页空白处<strong>点击鼠标右键</strong></p>
-    <div class="menu-items" role="group" aria-label="右键菜单中的功能">
-        <span><svg aria-hidden="true"><use href="#iconAdd"></use></svg>添加组件</span>
-        <span><svg aria-hidden="true"><use href="#iconSettings"></use></svg>主页设置</span>
+    <p class="instruction"><strong>{t("shell.guide.instructions")}</strong></p>
+    <div class="menu-items" role="group" aria-label={t("shell.guide.menu")}>
+        <span><svg aria-hidden="true"><use href="#iconAdd"></use></svg>{t("shell.button.addWidget")}</span>
+        <span><svg aria-hidden="true"><use href="#iconSettings"></use></svg>{t("settings.home.title")}</span>
     </div>
-    <p class="description">在标题、横幅等区域右键，还可以直接打开对应设置。</p>
-    {#if errorMessage || readFailed}<p class="error" role="alert">{errorMessage || "提示偏好读取失败，仍可关闭或重试保存。"}</p>{/if}
+    <p class="description">{t("shell.guide.context")}</p>
+    {#if errorMessage || readFailed}<p class="error" role="alert">{errorMessage || t("shell.guide.readFailed")}</p>{/if}
     <div class="actions">
-        <button type="button" class="b3-button b3-button--cancel" disabled={saving} onclick={suppress} onkeydown={handleKeydown}>不再显示</button>
-        <button type="button" class="b3-button" bind:this={closeButton} disabled={saving} onclick={close} onkeydown={handleKeydown}>关闭</button>
+        <button type="button" class="b3-button b3-button--cancel" disabled={saving} onclick={suppress} onkeydown={handleKeydown}>{t("shell.guide.hide")}</button>
+        <button type="button" class="b3-button" bind:this={closeButton} disabled={saving} onclick={close} onkeydown={handleKeydown}>{t("common.close")}</button>
     </div>
 </div>
 

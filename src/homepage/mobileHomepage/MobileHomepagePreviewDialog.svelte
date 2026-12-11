@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { provideI18n, useI18n } from "@/i18n/svelteI18n";
     import MobileHomepage from "./mobileHomepage.svelte";
 
     interface Props {
@@ -7,14 +8,16 @@
     }
 
     let { plugin, close }: Props = $props();
+    provideI18n(() => plugin);
+    const { t } = useI18n();
 
     const presets = [
-        { id: "small", label: "小屏 16:9", width: 360, height: 640 },
-        { id: "android", label: "常规安卓", width: 390, height: 844 },
-        { id: "androidLarge", label: "大屏安卓", width: 412, height: 915 },
-        { id: "iphone", label: "iPhone 类", width: 393, height: 852 },
-        { id: "tablet", label: "平板窄屏", width: 768, height: 1024 },
-        { id: "custom", label: "自定义", width: 390, height: 844 },
+        { id: "small", label: t("mobile.small"), width: 360, height: 640 },
+        { id: "android", label: t("mobile.standardAndroid"), width: 390, height: 844 },
+        { id: "androidLarge", label: t("mobile.largeAndroid"), width: 412, height: 915 },
+        { id: "iphone", label: t("mobile.iphone"), width: 393, height: 852 },
+        { id: "tablet", label: t("mobile.narrowTablet"), width: 768, height: 1024 },
+        { id: "custom", label: t("mobile.custom"), width: 390, height: 844 },
     ];
 
     let selectedPresetId = $state("android");
@@ -30,7 +33,7 @@
 <div class="mobile-homepage-preview">
     <aside class="mobile-homepage-preview-controls">
         <div class="mobile-preview-control-group">
-            <label for="mobile-preview-device">设备尺寸</label>
+            <label for="mobile-preview-device">{t("mobile.deviceSize")}</label>
             <select id="mobile-preview-device" bind:value={selectedPresetId}>
                 {#each presets as preset}
                     <option value={preset.id}>{preset.label}</option>
@@ -41,18 +44,18 @@
         {#if selectedPresetId === "custom"}
             <div class="mobile-preview-custom-size">
                 <label>
-                    <span>宽度</span>
+                    <span>{t("mobile.width")}</span>
                     <input type="number" min="320" max="900" bind:value={customWidth} />
                 </label>
                 <label>
-                    <span>高度</span>
+                    <span>{t("mobile.height")}</span>
                     <input type="number" min="480" max="1200" bind:value={customHeight} />
                 </label>
             </div>
         {/if}
 
         <div class="mobile-preview-control-group">
-            <label for="mobile-preview-scale">缩放</label>
+            <label for="mobile-preview-scale">{t("mobile.zoom")}</label>
             <select id="mobile-preview-scale" bind:value={scale}>
                 <option value={0.75}>75%</option>
                 <option value={0.9}>90%</option>

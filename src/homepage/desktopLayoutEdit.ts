@@ -1,7 +1,9 @@
 import type { IMenu } from "siyuan";
+import type { I18n } from "@/i18n/createI18n";
 import { renderSiyuanIcon } from "@/components/tools/siyuanIcon";
 import { getWidgetDefinition } from "@/components/utils/widgetBlock/widgetDefinitionRegistry";
 import { bindHomepageLayoutDrag, moveHomepageLayoutWidget } from "./desktopLayoutDrag";
+import { getWidgetDisplayName } from "./widgetDisplayNames";
 
 const widgetSelector = '.widget-block[data-widget-placement="homepage"]';
 const menuEntries = new WeakMap<HTMLElement, () => IMenu | undefined>();
@@ -38,12 +40,13 @@ function createLayoutOverlay(): LayoutOverlay {
     return { element, title: element.querySelector<HTMLElement>(".hp-widget-edit-label > span")!, newlyInert: new Set() };
 }
 
-function syncLayoutOverlay(widget: HTMLElement, overlay: LayoutOverlay): void {
-    const title = getWidgetDefinition(widget.dataset.widgetType ?? "")?.semanticLabel
-        ?? (widget.dataset.widgetDraft === "true" ? "新组件" : "组件");
+function syncLayoutOverlay(widget: HTMLElement, overlay: LayoutOverlay, t: I18n["t"]): void {
+    const type = widget.dataset.widgetType ?? "";
+    const title = getWidgetDisplayName(type, t) ?? getWidgetDefinition(type)?.semanticLabel
+        ?? t(widget.dataset.widgetDraft === "true" ? "shell.widget.new" : "shell.widget.generic");
     if (overlay.title.textContent !== title) {
         overlay.title.textContent = title;
-        overlay.element.setAttribute("aria-label", `${title}，用方向键调整顺序`);
+        overlay.element.setAttribute("aria-label", t("shell.layout.reorder", { title }));
     }
     for (const child of overlay.newlyInert) {
         if (child.parentElement === widget) continue;
@@ -64,6 +67,7 @@ function removeLayoutOverlay(overlay: LayoutOverlay): void {
 }
 
 interface LayoutEditOptions {
+    t: I18n["t"];
     canReorder: () => boolean;
     onDragChange: (dragging: boolean) => void;
     onAppearanceChange: () => void;
@@ -82,7 +86,7 @@ export function startHomepageLayoutEdit(container: HTMLElement, options: LayoutE
     function applyOverlay(widget: HTMLElement): void {
         const overlay = overlays.get(widget) ?? createLayoutOverlay();
         overlays.set(widget, overlay);
-        syncLayoutOverlay(widget, overlay);
+        syncLayoutOverlay(widget, overlay, options.t);
     }
 
     function canReorder(): boolean {

@@ -2,11 +2,12 @@ import type english from "../../public/i18n/en_US.json";
 import type { MessageParams } from "./messageParams";
 import { htmlTag, messageParameters, messageToken } from "./messageTemplate.mjs";
 
-type CatalogKey = keyof typeof english;
+type CatalogKey = Extract<keyof typeof english, `${string}.${string}`>;
 type PluralForm = Extract<CatalogKey, `${string}.${"one" | "other"}`>;
 type PluralKey<Key extends string> = Key extends `${infer Base}.${"one" | "other"}` ? Base : never;
 
 export type MessageKey = Exclude<CatalogKey, PluralForm | "meta.locale"> | PluralKey<PluralForm>;
+export type StaticMessageKey = Exclude<MessageKey, keyof MessageParams>;
 type MessageArgs<Key extends MessageKey> = Key extends keyof MessageParams ? [parameters: MessageParams[Key]] : [];
 type MessageValue = string | number;
 type MessageValues = Record<string, MessageValue>;

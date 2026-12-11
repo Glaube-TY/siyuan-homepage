@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { provideI18n, useI18n } from "@/i18n/svelteI18n";
     import { onMount, tick } from "svelte";
     import Sortable from "sortablejs";
     import { saveLayout, restoreLayout } from "./widget_layout";
@@ -13,6 +14,8 @@
     }
 
     let { plugin }: Props = $props();
+    provideI18n(() => plugin);
+    const { t } = useI18n();
 
     let currentBlockForSettings: HTMLElement | null = null;
     const currentBlockForSettingsRef = { value: currentBlockForSettings };
@@ -112,13 +115,13 @@
             <button type="button" class="add-widget-btn"
                 onclick={() => addCustomBlock(plugin, currentBlockForSettingsRef, sidebarWidgetContainer)}>
                 <SiyuanIcon name="create" size={14} />
-                <span>添加组件</span>
+                <span>{t("shell.button.addWidget")}</span>
             </button>
         </div>
     {:else}
         <div class="sidebar-not-advanced">
             <AdvancedFeatureLock
-                title="侧边栏组件库"
+                title={t("shell.sidebarWidgets")}
                 subtitle="自定义侧边栏布局，自由拖拽排序和添加组件。"
                 icon="layout"
                 features={[

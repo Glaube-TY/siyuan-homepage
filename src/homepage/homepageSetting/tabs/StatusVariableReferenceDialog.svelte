@@ -1,10 +1,13 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import {
         HOMEPAGE_STATUS_STAT_DEFINITIONS,
         type HomepageStatusStatGroup,
         type HomepageStatusStatSource,
     } from "@/homepage/status-text-config";
+
+    const { t } = useI18n();
 
     interface Props {
         onClose: () => void;
@@ -15,21 +18,21 @@
     let query = $state("");
 
     const groupLabels: Record<HomepageStatusStatGroup, string> = {
-        time_notes: "时间与笔记",
-        structure: "内容结构",
-        tasks: "任务情况",
+        time_notes: t("settings.timeAndNotes"),
+        structure: t("settings.contentStructure"),
+        tasks: t("settings.tasks"),
     };
     const sourceLabels: Record<HomepageStatusStatSource, string> = {
-        local: "本地时间",
-        start_cache: "一次检索后本地保存",
-        official_api: "思源官方接口",
-        stat_index: "统计索引",
-        task_index: "任务索引",
+        local: t("settings.statusVariable.source.local"),
+        start_cache: t("settings.statusVariable.source.startCache"),
+        official_api: t("settings.statusVariable.source.officialApi"),
+        stat_index: t("settings.statusVariable.source.statIndex"),
+        task_index: t("settings.statusVariable.source.taskIndex"),
     };
     const groups: HomepageStatusStatGroup[] = ["time_notes", "structure", "tasks"];
     const savedTemplateAliases = [
-        { key: "notesCount", target: "blocksCount", description: "当前已保存主页模板仍在使用此变量。" },
-        { key: "DocsCount", target: "docsCount", description: "当前已保存主页模板仍在使用此大小写形式。" },
+        { key: "notesCount", target: "blocksCount", description: t("settings.yourSavedHomepageTemplateUsesThisVariable") },
+        { key: "DocsCount", target: "docsCount", description: t("settings.yourSavedHomepageTemplateUsesThisSpelling") },
     ];
     const normalizedQuery = $derived(query.trim().toLocaleLowerCase());
     const filteredDefinitions = $derived.by(() => {
@@ -40,6 +43,8 @@
             `{{${item.key}}}`,
             item.label,
             item.description,
+            t(item.labelKey),
+            t(item.descriptionKey),
             sourceLabels[item.source],
         ].some((value) => value.toLocaleLowerCase().includes(keyword)));
     });
@@ -78,14 +83,14 @@
         class="shp-status-vars-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label="状态语可用变量"
+        aria-label={t("settings.statusTextVariables")}
     >
         <header class="shp-status-vars-header">
             <div>
-                <h2>状态语可用变量</h2>
-                <p>变量会在主页显示时替换为当前可用的统计数据。</p>
+                <h2>{t("settings.statusTextVariables")}</h2>
+                <p>{t("settings.variablesDisplayCurrentStatisticsOnYourHomepage")}</p>
             </div>
-            <button type="button" class="shp-status-vars-close" onclick={onClose} title="关闭" aria-label="关闭">&times;</button>
+            <button type="button" class="shp-status-vars-close" onclick={onClose} title={t("common.close")} aria-label={t("common.close")}>&times;</button>
         </header>
 
         <div class="shp-status-vars-search">
@@ -93,14 +98,14 @@
                 bind:this={searchInput}
                 bind:value={query}
                 type="search"
-                placeholder="搜索变量或说明"
-                aria-label="搜索变量或说明"
+                placeholder={t("settings.searchVariablesOrDescriptions")}
+                aria-label={t("settings.searchVariablesOrDescriptions")}
             />
         </div>
 
         <div class="shp-status-vars-body">
             {#if !hasSearchResults}
-                <div class="shp-status-vars-empty">未找到匹配变量。</div>
+                <div class="shp-status-vars-empty">{t("settings.noMatchingVariables")}</div>
             {/if}
             {#each groups as group}
                 {@const items = filteredDefinitions.filter((item) => item.group === group)}
@@ -109,12 +114,12 @@
                         <h3>{groupLabels[group]}</h3>
                         <div class="shp-status-vars-table-wrap">
                             <table>
-                                <thead><tr><th>变量</th><th>含义与说明</th><th>示例</th><th>数据来源</th></tr></thead>
+                                <thead><tr><th>{t("settings.variable")}</th><th>{t("settings.description")}</th><th>{t("settings.example")}</th><th>{t("settings.source")}</th></tr></thead>
                                 <tbody>
                                     {#each items as item (item.key)}
                                         <tr>
                                             <td><code>{`{{${item.key}}}`}</code></td>
-                                            <td><strong>{item.label}</strong><span>{item.description}</span></td>
+                                            <td><strong>{t(item.labelKey)}</strong><span>{t(item.descriptionKey)}</span></td>
                                             <td>{item.example}</td>
                                             <td><span class={`shp-status-vars-source ${item.source}`}>{sourceLabels[item.source]}</span></td>
                                         </tr>
@@ -128,10 +133,10 @@
 
             {#if filteredSavedTemplateAliases.length > 0}
                 <section class="shp-status-vars-section">
-                    <h3>已保存模板变量</h3>
+                    <h3>{t("settings.savedTemplateVariable")}</h3>
                     <div class="shp-status-vars-aliases">
                         {#each filteredSavedTemplateAliases as item (item.key)}
-                            <div><code>{`{{${item.key}}}`}</code><span>读取为 <code>{`{{${item.target}}}`}</code>。{item.description}</span></div>
+                            <div><code>{`{{${item.key}}}`}</code><span>{t("settings.resolvesTo")} <code>{`{{${item.target}}}`}</code>。{item.description}</span></div>
                         {/each}
                     </div>
                 </section>
@@ -139,21 +144,21 @@
 
             {#if showDateHelp}
                 <section class="shp-status-vars-section">
-                    <h3>日期计算</h3>
+                    <h3>{t("settings.dateArithmetic")}</h3>
                     <div class="shp-status-vars-date-help">
-                        <code>$$日期1 运算符 日期2 as 格式$$</code>
-                        <p>支持变量：<code>nowDate</code>、<code>startDate</code>。运算符 <code>d</code> 计算两个日期的时间差；<code>p</code> 保留现有兼容行为。</p>
-                        <p>格式：<code>Y</code> 年、<code>M</code> 月、<code>D</code> 日、<code>h</code> 小时、<code>m</code> 分钟、<code>s</code> 秒。</p>
-                        <div><span>已经记录：</span><code>$$nowDate d startDate as D$$ 天</code></div>
-                        <div><span>今年已经过去：</span><code>$$nowDate d 2026/1/1 as D$$ 天</code></div>
+                        <code>{t("settings.date1OperatorDate2AsFormat")}</code>
+                        <p>{t("settings.supportedVariables")}<code>nowDate</code>、<code>startDate</code>{t("settings.operator")} <code>d</code> {t("settings.calculatesTheDifferenceBetweenTwoDates")}<code>p</code> {t("settings.isKeptForCompatibility")}</p>
+                        <p>{t("settings.formats")}<code>Y</code> {t("settings.years")}<code>M</code> {t("settings.months")}<code>D</code> {t("settings.days")}<code>h</code> {t("settings.hours")}<code>m</code> {t("settings.minutes")}<code>s</code> {t("settings.seconds")}</p>
+                        <div><span>{t("settings.daysOfNotes")}</span><code>{t("settings.nowdateDStartdateAsDDays")}</code></div>
+                        <div><span>{t("settings.daysThisYear")}</span><code>{t("settings.nowdateDAsDDays")}</code></div>
                     </div>
                 </section>
             {/if}
         </div>
 
         <footer class="shp-status-vars-footer">
-            <a href="https://glaube-ty.top/tutorials/siyuan-homepage/title-area-settings/" target="_blank" rel="noreferrer">查看完整教程</a>
-            <button type="button" onclick={onClose}>关闭</button>
+            <a href="https://glaube-ty.top/tutorials/siyuan-homepage/title-area-settings/" target="_blank" rel="noreferrer">{t("settings.readTheFullGuide")}</a>
+            <button type="button" onclick={onClose}>{t("common.close")}</button>
         </footer>
     </div>
 </div>

@@ -19,6 +19,7 @@
         MOBILE_WIDGET_CATALOG,
         getMobileWidgetCategory,
         getMobileWidgetLabel,
+        getMobileWidgetDescription,
         type MobileWidgetCategoryId,
     } from "./mobile-widget-categories";
     import { isPremiumWidgetType } from "@/features/entitlement/homepage-premium-features";
@@ -57,14 +58,15 @@
 
     const contentCategories: { id: MobileWidgetCategoryId; label: string; description: string }[] = [
         ...MOBILE_WIDGET_CATEGORIES.map((category) => ({
-            ...category,
+            id: category.id,
+            label: t(category.labelKey),
             description: ({
-                all: "查看全部可添加组件",
-                note: "文档、任务与笔记数据",
-                visualization: "统计、日历与图表",
-                tool: "时间、天气与效率工具",
-                info: "热搜、新闻与每日信息",
-                custom: "文字、网页与文档块入口",
+                all: t("mobile.browseAllAvailableWidgets"),
+                note: t("mobile.documentsTasksAndNotes"),
+                visualization: t("mobile.statisticsCalendarsAndCharts"),
+                tool: t("mobile.timeWeatherAndProductivity"),
+                info: t("mobile.trendingTopicsNewsAndDailyInformation"),
+                custom: t("mobile.textWebsitesAndDocumentBlocks"),
             } as const)[category.id],
         })),
     ];
@@ -75,13 +77,13 @@
     let selectedCategory = $state<MobileWidgetCategoryId>("all");
     let selectedContentType = $state("");
     const title = $derived(({
-        "music-cloud": "NAS 音乐服务",
-        "favorites-manager": "收藏文档管理",
-        "countdown-center": "纪念日中心",
-        "review-notify": "复习通知",
-        "focus-notify": "番茄钟通知",
+        "music-cloud": t("mobile.catalog.musicService"),
+        "favorites-manager": t("mobile.catalog.favoritesManager"),
+        "countdown-center": t("mobile.catalog.anniversaryCenter"),
+        "review-notify": t("mobile.catalog.reviewAlerts"),
+        "focus-notify": t("mobile.catalog.focusAlerts"),
     } as Partial<Record<SheetView, string>>)[view]
-        || (selectedContentType === "latest-docs" ? t("widget.latestDocs.title") : selectedContentType ? getMobileWidgetLabel(selectedContentType) : "选择组件"));
+        || (selectedContentType ? getMobileWidgetLabel(selectedContentType, t) : t("mobile.catalog.choose")));
     const widgetsInCategory = $derived(
         MOBILE_WIDGET_CATALOG.filter((item) => {
             if (selectedCategory === "all") return true;
@@ -133,11 +135,11 @@
     });
 </script>
 
-<button class="mobile-widget-sheet-backdrop" type="button" aria-label="关闭内容设置" disabled={busy} onclick={closeSheet}></button>
-<div class="mobile-widget-sheet mobile-widget-content-sheet" role="dialog" aria-modal="true" aria-label="组件内容设置">
+<button class="mobile-widget-sheet-backdrop" type="button" aria-label={t("mobile.closeContentSettings")} disabled={busy} onclick={closeSheet}></button>
+<div class="mobile-widget-sheet mobile-widget-content-sheet" role="dialog" aria-modal="true" aria-label={t("mobile.widgetContentSettings")}>
     <header class="mobile-widget-sheet-header">
         {#if view !== "categories" && !(view === "settings" && directEdit)}
-            <button class="mobile-widget-sheet-back" type="button" aria-label="返回上一级" disabled={busy} onclick={requestBack}>
+            <button class="mobile-widget-sheet-back" type="button" aria-label={t("mobile.goBackOneLevel")} disabled={busy} onclick={requestBack}>
                 <SiyuanIcon name="previous" size={16} />
             </button>
         {/if}
@@ -145,7 +147,7 @@
             <h3>{title}{#if isPremiumWidgetType(selectedContentType)}<PremiumMark />{/if}</h3>
             <WidgetCatalogScope surface={deviceViewContext.surface} />
         </div>
-        <button class="mobile-widget-sheet-close" type="button" aria-label="关闭" disabled={busy} onclick={closeSheet}>
+        <button class="mobile-widget-sheet-close" type="button" aria-label={t("common.close")} disabled={busy} onclick={closeSheet}>
             <SiyuanIcon name="cancel" size={16} />
         </button>
     </header>
@@ -164,8 +166,8 @@
             <div class="mobile-content-menu">
                 {#each widgetsInCategory as item}
                     <button type="button" class="mobile-content-menu-card" onclick={() => openWidget(item.type)}>
-                        <strong>{item.type === "latest-docs" ? t("widget.latestDocs.title") : item.label}{#if item.requiresAdvanced}<PremiumMark />{/if}</strong>
-                        <span>{item.type === "latest-docs" ? t("widget.latestDocs.summary") : item.description}</span>
+                        <strong>{getMobileWidgetLabel(item.type, t)}{#if item.requiresAdvanced}<PremiumMark />{/if}</strong>
+                        <span>{getMobileWidgetDescription(item, t)}</span>
                     </button>
                 {/each}
             </div>

@@ -1,3 +1,5 @@
+import type { StaticMessageKey } from "@/i18n/createI18n";
+
 export type MobileQuickActionId = "accounting-record" | "mobile-homepage" | "music-player" | "enhanced-diary-workspace" | "ai-knowledge-base" | "quick-notes" | "mobile-settings";
 
 export interface MobileQuickActionSetting {
@@ -8,8 +10,8 @@ export interface MobileQuickActionSetting {
 
 export interface MobileQuickActionDefinition {
     id: MobileQuickActionId;
-    label: string;
-    description: string;
+    labelKey: StaticMessageKey;
+    descriptionKey: StaticMessageKey;
     icon: string;
 }
 
@@ -31,44 +33,44 @@ export const MOBILE_QUICK_ACTION_LIST_GAP = 10;
 export const MOBILE_QUICK_ACTION_DEFINITIONS: MobileQuickActionDefinition[] = [
     {
         id: "accounting-record",
-        label: "记一笔",
-        description: "快速记录收支",
+        labelKey: "mobile.action.accounting.label",
+        descriptionKey: "mobile.action.accounting.description",
         icon: "wallet",
     },
     {
         id: "mobile-homepage",
-        label: "打开主页",
-        description: "打开移动端主页",
+        labelKey: "mobile.action.homepage.label",
+        descriptionKey: "mobile.action.homepage.description",
         icon: "iconhomepage",
     },
     {
         id: "music-player",
-        label: "音乐播放器",
-        description: "直接打开 NAS 音乐播放器",
+        labelKey: "mobile.action.music.label",
+        descriptionKey: "mobile.action.music.description",
         icon: "headphones",
     },
     {
         id: "enhanced-diary-workspace",
-        label: "日记工作台",
-        description: "打开强化日记工作台",
+        labelKey: "mobile.action.diary.label",
+        descriptionKey: "mobile.action.diary.description",
         icon: "tasks",
     },
     {
         id: "ai-knowledge-base",
-        label: "AI 知识库",
-        description: "打开移动端知识库",
+        labelKey: "mobile.action.knowledge.label",
+        descriptionKey: "mobile.action.knowledge.description",
         icon: "iconNotebrain",
     },
     {
         id: "quick-notes",
-        label: "快速笔记",
-        description: "记录到快速笔记",
+        labelKey: "mobile.action.quickNotes.label",
+        descriptionKey: "mobile.action.quickNotes.description",
         icon: "edit",
     },
     {
         id: "mobile-settings",
-        label: "设置",
-        description: "调整移动端入口",
+        labelKey: "mobile.action.settings.label",
+        descriptionKey: "mobile.action.settings.description",
         icon: "settings",
     },
 ];

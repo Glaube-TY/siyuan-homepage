@@ -1,6 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
-    import { MOBILE_ALL_SECTION_ID, type MobileHomepageSection } from "./mobileSectionLayout";
+    import { MOBILE_ALL_SECTION_ID, getMobileSectionDisplayName, type MobileHomepageSection } from "./mobileSectionLayout";
+
+    const { t } = useI18n();
 
     interface Props {
         sections: MobileHomepageSection[];
@@ -13,14 +16,14 @@
     let { sections, activeSectionId, onSelect, onManage, onClose }: Props = $props();
 </script>
 
-<button class="mobile-widget-sheet-backdrop" type="button" aria-label="关闭分区切换" onclick={onClose}></button>
-<div class="mobile-widget-sheet mobile-section-switcher-sheet" role="dialog" aria-modal="true" aria-label="切换主页分区">
+<button class="mobile-widget-sheet-backdrop" type="button" aria-label={t("mobile.closeSectionSwitcher")} onclick={onClose}></button>
+<div class="mobile-widget-sheet mobile-section-switcher-sheet" role="dialog" aria-modal="true" aria-label={t("mobile.switchHomepageSection")}>
     <header class="mobile-widget-sheet-header">
         <div>
-            <div class="mobile-widget-sheet-eyebrow">移动主页</div>
-            <h3>切换分区</h3>
+            <div class="mobile-widget-sheet-eyebrow">{t("mobile.mobileHomepage")}</div>
+            <h3>{t("mobile.switchSection")}</h3>
         </div>
-        <button class="mobile-widget-sheet-close" type="button" aria-label="关闭" onclick={onClose}>
+        <button class="mobile-widget-sheet-close" type="button" aria-label={t("common.close")} onclick={onClose}>
             <SiyuanIcon name="cancel" size={16} />
         </button>
     </header>
@@ -33,7 +36,7 @@
                     aria-current={activeSectionId === section.id ? "page" : undefined}
                     onclick={() => onSelect(section.id)}
                 >
-                    <span><strong>{section.name}</strong><small>{section.widgetIds.length} 个组件</small></span>
+                    <span><strong>{getMobileSectionDisplayName(section, t)}</strong><small>{t("mobile.widgetCount", { count: section.widgetIds.length })}</small></span>
                     {#if activeSectionId === section.id}<SiyuanIcon name="confirm" size={16} />{/if}
                 </button>
             {/each}
@@ -44,13 +47,13 @@
                 aria-current={activeSectionId === MOBILE_ALL_SECTION_ID ? "page" : undefined}
                 onclick={() => onSelect(MOBILE_ALL_SECTION_ID)}
             >
-                <span><strong>全部组件</strong><small>仅用于总览和调整顺序</small></span>
+                <span><strong>{t("mobile.allWidgets")}</strong><small>{t("mobile.viewAndReorderWidgets")}</small></span>
                 {#if activeSectionId === MOBILE_ALL_SECTION_ID}<SiyuanIcon name="confirm" size={16} />{/if}
             </button>
         </div>
         <button class="mobile-section-manage-link" type="button" onclick={onManage}>
             <SiyuanIcon name="settings" size={17} />
-            <span>管理分区</span>
+            <span>{t("mobile.manageSections")}</span>
         </button>
     </div>
 </div>

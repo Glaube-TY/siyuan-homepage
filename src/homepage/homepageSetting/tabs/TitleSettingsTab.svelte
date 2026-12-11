@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { openSiyuanEmojiPicker } from '../emojiPicker';
     import { normalizeSiyuanDocIcon } from '@/components/tools/docIcon';
     import SettingSection from '@/libs/components/SettingSection.svelte';
@@ -20,6 +21,8 @@
     import { DEFAULT_QUICK_BUTTON_STYLE, type BannerGlassColorMode, type QuickButtonStyle } from '../config';
     import { DEFAULT_HOMEPAGE_TOP_LAYOUT, type HomepageTopLayoutModel } from '@/homepage/theme/runtime/topLayout';
     import type { StatusAiModelSummaryState } from '../types';
+
+    const { t } = useI18n();
 
     let iconInputEl: HTMLInputElement | null = $state(null);
     let emojiButtonRef: HTMLButtonElement | null = $state(null);
@@ -133,9 +136,9 @@
     );
 
     const statusStatGroups = [
-        { key: "time_notes", label: "时间与笔记" },
-        { key: "structure", label: "内容结构" },
-        { key: "tasks", label: "任务情况" },
+        { key: "time_notes", label: t("settings.timeAndNotes") },
+        { key: "structure", label: t("settings.contentStructure") },
+        { key: "tasks", label: t("settings.tasks") },
     ] as const;
 
     function updateTopLayout(patch: Partial<HomepageTopLayoutModel>): void {
@@ -181,8 +184,8 @@
     }
 </script>
 
-<SettingSection title="标题图标" focusKey="title">
-    <SettingRow title="显示标题图标" description="在主页标题前显示图标">
+<SettingSection title={t("settings.titleIcon")} focusKey="title">
+    <SettingRow settingId="homepage.title.icon-enabled" title={t("settings.showTitleIcon")} description={t("settings.showAnIconNextToTheHomepage")}>
         <input
             type="checkbox"
             class="b3-switch fn__flex-center"
@@ -192,31 +195,31 @@
     </SettingRow>
 
     {#if tempShowTitleIcon}
-        <SettingRow title="图标类型" description="选择使用表情或自定义图片">
+        <SettingRow settingId="homepage.title.icon-type" title={t("settings.iconType")} description={t("settings.chooseAnEmojiOrCustomImage")}>
             <select
                 class="control-sm"
                 value={tempTitleIconType}
                 onchange={(e) => onTempTitleIconTypeChange((e.currentTarget as HTMLSelectElement).value)}
             >
-                <option value="emoji">表情</option>
-                <option value="image">图片</option>
+                <option value="emoji">{t("settings.emoji")}</option>
+                <option value="image">{t("settings.image")}</option>
             </select>
         </SettingRow>
 
         {#if tempTitleIconType === "emoji"}
-            <SettingRow title="选择表情" description="点击选择标题图标">
+            <SettingRow settingId="homepage.title.emoji" title={t("settings.chooseEmoji")} description={t("settings.chooseAHomepageTitleIcon")}>
                 <button
                     type="button"
                     class="emoji-display-btn"
                     bind:this={emojiButtonRef}
                     onclick={handleEmojiSelect}
-                    aria-label="选择表情"
+                    aria-label={t("settings.chooseEmoji")}
                 >
                     {normalizeSiyuanDocIcon(tempTitleEmoji) || "😊"}
                 </button>
             </SettingRow>
         {:else if tempTitleIconType === "image"}
-            <SettingRow title="选择图片" description="从本地选择图标图片">
+            <SettingRow settingId="homepage.title.image" title={t("settings.chooseImage")} description={t("settings.chooseALocalIconImage")}>
                 <button
                     onclick={() => iconInputEl?.click()}
                     class="file-action-btn"
@@ -233,10 +236,10 @@
             </SettingRow>
 
             {#if tempTitleImage}
-                <SettingRow title="图标样式" description="设置图标形状">
+                <SettingRow settingId="homepage.title.icon-style" title={t("settings.iconShape")} description={t("settings.setTheShapeOfTheIcon")}>
                     <img
                         src={tempTitleImage}
-                        alt="预览"
+                        alt={t("settings.preview")}
                         class="icon-preview-small"
                         style="border-radius: {tempTitleIconStyle === 'square' ? '0%' : tempTitleIconStyle === 'round' ? '20%' : '50%'};"
                     />
@@ -245,9 +248,9 @@
                         value={tempTitleIconStyle}
                         onchange={(e) => onTempTitleIconStyleChange((e.currentTarget as HTMLSelectElement).value)}
                     >
-                        <option value="square">方形</option>
-                        <option value="round">圆角</option>
-                        <option value="circle">圆形</option>
+                        <option value="square">{t("settings.square")}</option>
+                        <option value="round">{t("settings.rounded")}</option>
+                        <option value="circle">{t("settings.circle")}</option>
                     </select>
                 </SettingRow>
             {/if}
@@ -255,77 +258,77 @@
     {/if}
 </SettingSection>
 
-<SettingSection title="标题文字">
-    <SettingRow title="自定义标题" description="设置主页标题文字">
+<SettingSection title={t("settings.titleText")}>
+    <SettingRow settingId="homepage.title.text" title={t("settings.customTitle")} description={t("settings.setTheHomepageTitle")}>
         <input
             type="text"
             class="control-full"
             value={tempCustomTitleText}
             oninput={(e) => onTempCustomTitleTextChange((e.currentTarget as HTMLInputElement).value)}
-            placeholder="例如：我的主页"
+            placeholder={t("settings.eGMyHomepage")}
         />
     </SettingRow>
 </SettingSection>
 
-<SettingSection title="顶部区域布局" premium>
+<SettingSection title={t("settings.headerLayout")} premium>
     {#if !advancedEnabled}
         <div class="title-appearance-vip-note">
-            <span>顶部区域排布、快捷按钮样式和横幅毛玻璃在未授权时按默认行为显示，已保存的设置会保留。</span>
+            <span>{t("settings.defaultLayoutButtonStyleAndGlassApply")}</span>
         </div>
     {/if}
 
-    <SettingRow title="信息区结构" description="控制标题、状态语和快捷按钮如何分布">
+    <SettingRow title={t("settings.headerArrangement")} description={t("settings.chooseHowToArrangeTheTitleStatus")}>
         <select class="control-sm" value={effectiveTopLayoutForSettings.contentLayout} disabled={!advancedEnabled} onchange={(e) => updateTopLayout({ contentLayout: (e.currentTarget as HTMLSelectElement).value as HomepageTopLayoutModel['contentLayout'] })}>
-            <option value="split">左右分区</option>
-            <option value="inline">同排展示</option>
-            <option value="stacked">依次纵排</option>
+            <option value="split">{t("settings.splitColumns")}</option>
+            <option value="inline">{t("settings.singleRow")}</option>
+            <option value="stacked">{t("settings.verticalStack")}</option>
         </select>
     </SettingRow>
 
-    <SettingRow title="横幅位置" description="横幅显示在信息区上方或下方">
+    <SettingRow title={t("settings.bannerPosition")} description={t("settings.placeTheBannerAboveOrBelowThe")}>
         <select class="control-sm" value={effectiveTopLayoutForSettings.bannerPosition} disabled={!advancedEnabled || !tempBannerEnabled || tempHomepageTopLayout.bannerContent === 'all'} onchange={(e) => updateTopLayout({ bannerPosition: (e.currentTarget as HTMLSelectElement).value as HomepageTopLayoutModel['bannerPosition'] })}>
-            <option value="before">信息区上方</option>
-            <option value="after">信息区下方</option>
+            <option value="before">{t("settings.aboveHeader")}</option>
+            <option value="after">{t("settings.belowHeader")}</option>
         </select>
     </SettingRow>
 
-    <SettingRow title="内容顺序" description="交换标题状态区与快捷按钮区的顺序">
+    <SettingRow title={t("settings.contentOrder")} description={t("settings.swapTheTitleAndStatusWithThe")}>
         <select class="control-sm" value={effectiveTopLayoutForSettings.primaryPosition} disabled={!advancedEnabled} onchange={(e) => updateTopLayout({ primaryPosition: (e.currentTarget as HTMLSelectElement).value as HomepageTopLayoutModel['primaryPosition'] })}>
-            <option value="content-first">标题在前</option>
-            <option value="actions-first">按钮在前</option>
+            <option value="content-first">{t("settings.titleFirst")}</option>
+            <option value="actions-first">{t("settings.buttonsFirst")}</option>
         </select>
     </SettingRow>
 
-    <SettingRow title="横幅承载" description={!tempBannerEnabled ? "开启横幅后可用" : "可将整个信息区覆盖到横幅中"}>
+    <SettingRow title={t("settings.bannerContent")} description={!tempBannerEnabled ? t("settings.availableWhenTheBannerIsEnabled") : t("settings.placeTheHeaderOverTheBannerImage")}>
         <select class="control-sm" value={effectiveTopLayoutForSettings.bannerContent} disabled={!advancedEnabled || !tempBannerEnabled} onchange={(e) => updateTopLayout({ bannerContent: (e.currentTarget as HTMLSelectElement).value as HomepageTopLayoutModel['bannerContent'] })}>
-            <option value="none">独立显示</option>
-            <option value="all">整体融入横幅</option>
+            <option value="none">{t("settings.imageOnly")}</option>
+            <option value="all">{t("settings.includeHeader")}</option>
         </select>
     </SettingRow>
 
-    <SettingRow title="内容对齐" description="统一控制标题、状态语和快捷按钮的对齐方向">
+    <SettingRow settingId="homepage.title.align" title={t("settings.contentAlignment")} description={t("settings.alignTheTitleStatusAndQuickButtons")}>
         <select class="control-sm" value={effectiveTopLayoutForSettings.align} disabled={!advancedEnabled} onchange={(e) => updateTopLayout({ align: (e.currentTarget as HTMLSelectElement).value as HomepageTopLayoutModel['align'] })}>
-            <option value="left">左对齐</option>
-            <option value="center">居中</option>
-            <option value="right">右对齐</option>
+            <option value="left">{t("settings.left")}</option>
+            <option value="center">{t("settings.center")}</option>
+            <option value="right">{t("settings.right")}</option>
         </select>
     </SettingRow>
 
-    <SettingRow title="快捷按钮样式" description={!advancedEnabled ? "当前按默认按钮样式显示" : "仅影响主页标题区域的快捷按钮"}>
+    <SettingRow settingId="homepage.title.quick-button-style" title={t("settings.quickButtonStyle")} description={!advancedEnabled ? t("settings.usingTheDefaultButtonStyle") : t("settings.appliesToHomepageHeaderButtons")}>
         <select
             class="control-sm"
             value={effectiveQuickButtonStyleForSettings}
             disabled={!advancedEnabled}
             onchange={(e) => onTempQuickButtonStyleChange((e.currentTarget as HTMLSelectElement).value as QuickButtonStyle)}
         >
-            <option value="default">默认</option>
-            <option value="flat">扁平</option>
-            <option value="glass">毛玻璃</option>
+            <option value="default">{t("settings.default")}</option>
+            <option value="flat">{t("settings.flat")}</option>
+            <option value="glass">{t("settings.glass")}</option>
         </select>
     </SettingRow>
 
     {#if tempBannerEnabled && tempHomepageTopLayout.bannerContent === "all"}
-        <SettingRow title="横幅内标题颜色" description="标题融入横幅时使用">
+        <SettingRow settingId="homepage.title.banner-title-color" title={t("settings.bannerTitleColor")} description={t("settings.usedWhenTheTitleIsOnThe")}>
             <input
                 type="color"
                 class="banner-color-input"
@@ -335,7 +338,7 @@
             />
         </SettingRow>
 
-        <SettingRow title="横幅内状态语颜色" description="状态语融入横幅时使用">
+        <SettingRow settingId="homepage.title.banner-status-color" title={t("settings.bannerStatusColor")} description={t("settings.usedWhenTheStatusIsOnThe")}>
             <input
                 type="color"
                 class="banner-color-input"
@@ -345,7 +348,7 @@
             />
         </SettingRow>
 
-        <SettingRow title="横幅内按钮颜色" description="快捷按钮文字和图标颜色">
+        <SettingRow settingId="homepage.title.banner-button-color" title={t("settings.bannerButtonColor")} description={t("settings.colorOfQuickButtonTextAndIcons")}>
             <input
                 type="color"
                 class="banner-color-input"
@@ -355,7 +358,7 @@
             />
         </SettingRow>
 
-        <SettingRow title="横幅毛玻璃层" description={!advancedEnabled ? "当前不显示毛玻璃层" : "为整张内嵌横幅添加色调和柔焦"}>
+        <SettingRow settingId="homepage.title.glass-enabled" title={t("settings.bannerGlass")} description={!advancedEnabled ? t("settings.theGlassLayerIsOff") : t("settings.tintAndBlurTheFullBannerWhen")}>
             <input
                 type="checkbox"
                 class="b3-switch fn__flex-center"
@@ -366,20 +369,20 @@
         </SettingRow>
 
         {#if tempBannerGlassEnabled}
-            <SettingRow title="毛玻璃颜色来源" description="可随思源主题，也可使用自定义颜色">
+            <SettingRow settingId="homepage.title.glass-color-source" title={t("settings.glassColorSource")} description={t("settings.useAThemeColorOrChooseA")}>
                 <select
                     class="control-sm"
                     value={tempBannerGlassColorMode}
                     disabled={!advancedEnabled}
                     onchange={(e) => onTempBannerGlassColorModeChange((e.currentTarget as HTMLSelectElement).value as BannerGlassColorMode)}
                 >
-                    <option value="theme">随思源主题</option>
-                    <option value="custom">自定义颜色</option>
+                    <option value="theme">{t("settings.useSiyuanTheme")}</option>
+                    <option value="custom">{t("mobile.customColor")}</option>
                 </select>
             </SettingRow>
 
             {#if tempBannerGlassColorMode === "custom"}
-                <SettingRow title="毛玻璃颜色" description="自定义毛玻璃层底色">
+                <SettingRow settingId="homepage.title.glass-color" title={t("settings.glassColor")} description={t("settings.setTheGlassTint")}>
                     <input
                         type="color"
                         class="banner-color-input"
@@ -390,7 +393,7 @@
                 </SettingRow>
             {/if}
 
-            <SettingRow title="毛玻璃浓度" description={`${tempBannerGlassOpacity}%`}>
+            <SettingRow settingId="homepage.title.glass-opacity" title={t("settings.glassOpacity")} description={`${tempBannerGlassOpacity}%`}>
                 <input
                     type="range"
                     class="banner-range-input"
@@ -403,7 +406,7 @@
                 />
             </SettingRow>
 
-            <SettingRow title="模糊强度" description={`${tempBannerGlassBlur}px`}>
+            <SettingRow settingId="homepage.title.glass-blur" title={t("settings.blurStrength")} description={`${tempBannerGlassBlur}px`}>
                 <input
                     type="range"
                     class="banner-range-input"
@@ -419,15 +422,15 @@
     {/if}
 </SettingSection>
 
-<SettingSection title="状态语" focusKey="status">
-    <SettingRow title="状态语来源" description="选择主页标题下方状态语的生成方式">
+<SettingSection title={t("settings.statusText")} focusKey="status">
+    <SettingRow settingId="homepage.status.mode" title={t("settings.statusTextSource")} description={t("settings.chooseHowTheStatusBelowTheHomepage")}>
         <div class="status-mode-switch">
             <button
                 type="button"
                 class:selected={tempStatusTextMode === "custom"}
                 onclick={() => selectStatusTextMode("custom")}
             >
-                自定义
+                {t("mobile.custom")}
             </button>
             <button
                 type="button"
@@ -435,17 +438,17 @@
                 disabled={!advancedEnabled}
                 onclick={() => selectStatusTextMode("ai")}
             >
-                <span>AI 智能生成</span>
+                <span>{t("settings.aiGenerated")}</span>
                 <PremiumMark size={12} />
             </button>
         </div>
     </SettingRow>
 
     {#if tempStatusTextMode === "custom"}
-        <SettingRow title="自定义状态语" description="支持变量，点击查看可用变量">
+        <SettingRow settingId="homepage.status.text" title={t("settings.customStatusText")} description={t("settings.youCanInsertVariables")}>
             <div class="status-secondary-actions">
-                <button type="button" title="查看状态语可用变量" aria-label="查看状态语可用变量" onclick={() => showStatusVariableReference = true}>查看变量</button>
-                <button type="button" title="恢复默认状态语" aria-label="恢复默认状态语" onclick={() => onTempStatsTextChange(DEFAULT_STATS_INFO_TEXT)}>恢复默认</button>
+                <button type="button" title={t("settings.showAvailableStatusVariables")} aria-label={t("settings.showAvailableStatusVariables")} onclick={() => showStatusVariableReference = true}>{t("settings.viewVariables")}</button>
+                <button type="button" title={t("settings.resetStatusText")} aria-label={t("settings.resetStatusText")} onclick={() => onTempStatsTextChange(DEFAULT_STATS_INFO_TEXT)}>{t("settings.resetToDefault")}</button>
             </div>
         </SettingRow>
         <textarea
@@ -453,42 +456,42 @@
             rows="4"
             value={tempStatsText}
             oninput={(e) => onTempStatsTextChange((e.currentTarget as HTMLTextAreaElement).value)}
-            placeholder="输入自定义状态语句"
+            placeholder={t("settings.enterCustomStatusText")}
         ></textarea>
-        <p class="stats-index-hint">文档、内容块、字数和内容结构变量需要先在「检索管理」中建立统计索引；任务变量使用强化日记任务索引。</p>
+        <p class="stats-index-hint">{t("settings.buildTheStatisticsIndexForDocumentBlock")}</p>
     {:else if !advancedEnabled}
         <div class="status-ai-vip-card">
             <div class="status-ai-vip-title">
-                <span>AI 智能生成状态语</span>
+                <span>{t("settings.aiGeneratedStatusText")}</span>
             </div>
             <p class="status-ai-vip-desc">
-                开通后可根据记录天数、笔记数量和任务情况自动生成主页状态语，并支持自定义风格和长度。你已保存的 AI 状态语设置会保留，重新开通会员后可继续使用。
+                {t("settings.generateAStatusFromNoteAndTask")}
             </p>
-            <div class="status-ai-vip-cta">请前往「会员服务」开通后使用</div>
+            <div class="status-ai-vip-cta">{t("settings.activatePremiumUnderMembership")}</div>
         </div>
     {:else}
-        <SettingRow title="生成提示语" description="控制 AI 状态语的风格和格式" premium>
+        <SettingRow settingId="homepage.status.prompt" title={t("settings.generationPrompt")} description={t("settings.setTheToneAndFormatOfThe")} premium>
             <div class="ai-prompt-control">
                 <textarea
                     class="ai-prompt-textarea control-full"
                     rows="4"
                     value={tempStatusAiPrompt}
                     oninput={(e) => onTempStatusAiPromptChange((e.currentTarget as HTMLTextAreaElement).value)}
-                    placeholder="例如：简短、温和，像给自己的提醒"
+                    placeholder={t("settings.eGBriefAndWarmLikeA")}
                 ></textarea>
-                <button type="button" class="status-secondary-button" title="恢复默认 AI 提示语" aria-label="恢复默认 AI 提示语" onclick={() => onTempStatusAiPromptChange(DEFAULT_STATUS_AI_PROMPT)}>恢复默认提示语</button>
+                <button type="button" class="status-secondary-button" title={t("settings.resetAiPrompt")} aria-label={t("settings.resetAiPrompt")} onclick={() => onTempStatusAiPromptChange(DEFAULT_STATUS_AI_PROMPT)}>{t("settings.resetPrompt")}</button>
             </div>
         </SettingRow>
         <div class="status-stat-selector">
             <div class="status-stat-selector-header">
                 <div>
-                    <strong>发送给 AI 的统计数据 <PremiumMark size={12} /></strong>
-                    <span>已选择 {tempStatusAiStatKeys.length} 项</span>
+                    <strong>{t("settings.statisticsSentToAi")} <PremiumMark size={12} /></strong>
+                    <span>{t("settings.selected")} {tempStatusAiStatKeys.length} {t("settings.items")}</span>
                 </div>
                 <div class="status-stat-actions">
-                    <button type="button" onclick={() => onTempStatusAiStatKeysChange(HOMEPAGE_STATUS_STAT_DEFINITIONS.map((item) => item.key))}>全选</button>
-                    <button type="button" onclick={() => onTempStatusAiStatKeysChange([])}>清空</button>
-                    <button type="button" onclick={() => onTempStatusAiStatKeysChange([...DEFAULT_STATUS_AI_STAT_KEYS])}>恢复默认</button>
+                    <button type="button" onclick={() => onTempStatusAiStatKeysChange(HOMEPAGE_STATUS_STAT_DEFINITIONS.map((item) => item.key))}>{t("settings.selectAll")}</button>
+                    <button type="button" onclick={() => onTempStatusAiStatKeysChange([])}>{t("settings.clear")}</button>
+                    <button type="button" onclick={() => onTempStatusAiStatKeysChange([...DEFAULT_STATUS_AI_STAT_KEYS])}>{t("settings.resetToDefault")}</button>
                 </div>
             </div>
             <div class="status-stat-groups">
@@ -503,16 +506,16 @@
                                         checked={tempStatusAiStatKeys.includes(item.key)}
                                         onchange={(event) => setStatusStatSelected(item.key, (event.currentTarget as HTMLInputElement).checked)}
                                     />
-                                    <span>{item.label}</span>
+                                    <span>{t(item.labelKey)}</span>
                                 </label>
                             {/each}
                         </div>
                     </fieldset>
                 {/each}
             </div>
-            <p>只会读取并发送已勾选的统计数字，不读取笔记正文。未勾选的数据不会进入 AI 请求。</p>
+            <p>{t("settings.theRequestOnlyIncludesTheSelectedStatistics")}</p>
         </div>
-        <SettingRow title="返回字符上限" description={`限制最终显示长度，范围 ${MIN_STATUS_AI_MAX_CHARS}-${MAX_STATUS_AI_MAX_CHARS} 个字符`} premium>
+        <SettingRow settingId="homepage.status.max-chars" title={t("settings.characterLimit")} description={t("settings.setTheDisplayedLengthToCharacters", { min: MIN_STATUS_AI_MAX_CHARS, max: MAX_STATUS_AI_MAX_CHARS })} premium>
             <input
                 type="number"
                 class="control-sm"
@@ -528,32 +531,32 @@
             {#if statusAiModelSummaryState === "idle" || statusAiModelSummaryState === "loading"}
                 <div class="status-ai-note">
                     <SiyuanIcon name="refresh" size={14} />
-                    <span>正在读取模型配置…</span>
+                    <span>{t("settings.loadingModelSettings")}</span>
                 </div>
             {:else if statusAiModelSummaryState === "error"}
                 <div class="status-ai-note warning">
                     <SiyuanIcon name="warning" size={14} />
-                    <span>设置读取失败，暂时无法确认可用大模型，请检查设置存储后重试。</span>
+                    <span>{t("settings.couldNotReadAiModelSettingsCheck")}</span>
                 </div>
             {:else if statusAiModelSummaryState === "ready" && statusAiAvailableModelCount <= 0}
                 <div class="status-ai-note warning">
                     <SiyuanIcon name="warning" size={14} />
-                    <span>尚未配置可用大模型。请先到「AI 中心 → 模型与服务」添加模型，再到「状态语 AI」标签选择状态语模型。</span>
+                    <span>{t("settings.addAModelUnderAiCenterModels")}</span>
                 </div>
             {:else if statusAiSelectedModelLabel}
                 <div class="status-ai-note">
                     <SiyuanIcon name="settings" size={14} />
-                    <span>当前状态语模型：{statusAiSelectedModelLabel}</span>
+                    <span>{t("settings.currentModel")}{statusAiSelectedModelLabel}</span>
                 </div>
             {:else}
                 <div class="status-ai-note">
                     <SiyuanIcon name="settings" size={14} />
-                    <span>使用的模型请在「AI 知识库」标签中选择。</span>
+                    <span>{t("settings.chooseAModelInAiCenter")}</span>
                 </div>
             {/if}
             <div class="status-ai-note">
                 <SiyuanIcon name="overview" size={14} />
-                <span>AI 会使用当前统计数据生成状态语，不会读取正文内容。</span>
+                <span>{t("settings.aiGeneratesStatusTextFromStatisticsNote")}</span>
             </div>
         </div>
     {/if}

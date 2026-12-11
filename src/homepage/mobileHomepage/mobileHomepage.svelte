@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { provideI18n, useI18n } from "@/i18n/svelteI18n";
     import { bindMobileThemeTokenGuard } from "@/libs/mobileThemeTokenGuard";
     import { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
     import { mapWithConcurrency } from "@/utils/async/mapWithConcurrency";
@@ -33,6 +34,7 @@
         createMobileSectionId,
         DEFAULT_MOBILE_SECTION_ID,
         DEFAULT_MOBILE_SECTION_NAME,
+        getMobileSectionDisplayName,
         MOBILE_ALL_SECTION_ID,
         type MobileHomepageSection,
         type MobileSectionOperation,
@@ -73,6 +75,8 @@
     };
 
     let { plugin, close, previewMode = false }: Props = $props();
+    provideI18n(() => plugin);
+    const { t } = useI18n();
     const deviceViewContext = $derived(getCurrentDeviceViewContext(plugin, "mobile-homepage"));
 
     const currentBlockForSettingsRef: { value: HTMLElement | null } = { value: null };
@@ -115,8 +119,8 @@
     }]);
     let activeSectionName = $derived(
         activeSectionId === MOBILE_ALL_SECTION_ID
-            ? "全部组件"
-            : sections.find((section) => section.id === activeSectionId)?.name || DEFAULT_MOBILE_SECTION_NAME,
+            ? t("mobile.allWidgets")
+            : getMobileSectionDisplayName(sections.find((section) => section.id === activeSectionId), t),
     );
 
     // ── 外部主页存储（Homepage Agent）刷新调度器 ──
@@ -223,7 +227,7 @@
                     if (error instanceof MobileLayoutRevisionConflictError) {
                         await handleMobileEditConflict();
                     } else {
-                        showMessage("移动主页拖动保存失败，请重试或点击完成重试。", 5000, "error");
+                        showMessage(t("mobile.couldNotSaveTheNewOrderTry"), 5000, "error");
                     }
                 }
             },
@@ -519,7 +523,7 @@
         // DOM 与 storage 不一致：刷新主页，不允许基于未知版本编辑。
         pendingExternalStorageRefresh = true;
         scheduleExternalStorageRefresh();
-        showMessage("主页数据已变化，已重新加载最新布局。", 3000, "info");
+        showMessage(t("mobile.theHomepageDataChangedTheLatestLayout"), 3000, "info");
         return false;
     }
 
@@ -540,7 +544,7 @@
         layoutSaving = false;
         editBaseLayoutRevision = null;
         pendingExternalStorageRefresh = true;
-        showMessage("主页已被其他操作修改，当前编辑无法直接覆盖最新布局，已重新加载最新主页。", 5000, "info");
+        showMessage(t("mobile.theHomepageChangedWhileYouWereEditing"), 5000, "info");
         scheduleExternalStorageRefresh();
     }
 
@@ -623,14 +627,14 @@
                 menuSheetOpen = false;
                 setSelectedBlock(null);
                 editMode = false;
-                showMessage("移动端主页布局已保存");
+                showMessage(t("mobile.mobileLayoutSaved"));
             } catch (error) {
                 if (error instanceof MobileLayoutRevisionConflictError) {
                     await handleMobileEditConflict();
                     return;
                 }
                 // Keep editMode=true, preserve current DOM and selection state
-                showMessage("移动主页布局保存失败，当前编辑尚未提交，请重试。", 5000, "error");
+                showMessage(t("mobile.couldNotSaveTheMobileLayoutTry"), 5000, "error");
             } finally {
                 layoutSaving = false;
             }
@@ -693,7 +697,7 @@
                 await handleMobileEditConflict();
                 return;
             }
-            showMessage("移动主页布局保存失败，当前编辑尚未提交，请重试。", 5000, "error");
+            showMessage(t("mobile.couldNotSaveTheMobileLayoutTry"), 5000, "error");
         } finally {
             layoutSaving = false;
         }
@@ -728,7 +732,7 @@
             await action.execute();
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
-            showMessage(`组件操作失败：${message}`, 5000, "error");
+            showMessage(t("mobile.widgetActionFailed", { reason: message }), 5000, "error");
         }
     }
 
@@ -778,7 +782,7 @@
                 return;
             }
             const message = error instanceof Error ? error.message : "请重试";
-            showMessage(`主页分区保存失败：${message}`, 5000, "error");
+            showMessage(t("mobile.couldNotSaveTheSection", { reason: message }), 5000, "error");
         }
     }
 
@@ -935,7 +939,7 @@
                 return;
             }
             const message = error instanceof Error ? error.message : "请重试";
-            showMessage(`移动组件保存失败：${message}`, 5000, "error");
+            showMessage(t("mobile.couldNotSaveTheWidgetSNew", { reason: message }), 5000, "error");
             return;
         }
 
@@ -978,11 +982,11 @@
 
         await applySectionFilter();
         syncWidgetCount();
-        const widgetLabel = getMobileWidgetLabel(widgetType);
+        const widgetLabel = getMobileWidgetLabel(widgetType, t);
         if (renderError) {
-            showMessage(`${widgetLabel}已保存到主页，但首次显示失败；重新打开主页后会再次加载。`, 5000, "error");
+            showMessage(t("mobile.wasSavedButCouldNotBeDisplayed", { widget: widgetLabel }), 5000, "error");
         } else {
-            showMessage(`${widgetLabel}${sheet.isNew ? "已添加到主页" : "设置已保存"}`, 3000, "success");
+            showMessage(`${widgetLabel}${sheet.isNew ? t("mobile.addedToTheHomepage") : t("mobile.settingsSaved")}`, 3000, "success");
         }
     }
 
@@ -1025,11 +1029,11 @@
             await applySectionFilter();
             syncWidgetCount();
 
-            showMessage(result.status === "success" ? "已删除移动端组件" : "已从移动主页移除组件，配置文件已保留");
+            showMessage(result.status === "success" ? t("mobile.mobileWidgetDeleted") : t("mobile.widgetRemovedFromTheMobileHomepageIts"));
         } else if (result.status === "notCommitted") {
-            showMessage(`组件删除失败：${result.reason}`, 5000, "error");
+            showMessage(t("mobile.couldNotDeleteTheWidget", { reason: result.reason }), 5000, "error");
         } else {
-            showMessage(`组件删除状态无法确认，请人工检查：${result.reason}`, 6000, "error");
+            showMessage(t("mobile.couldNotVerifyWidgetDeletionCheckThe", { reason: result.reason }), 6000, "error");
         }
     }
 
@@ -1127,14 +1131,14 @@
             <button
                 type="button"
                 class="mobile-homepage-icon-button"
-                aria-label="关闭移动主页"
+                aria-label={t("mobile.closeMobileHomepage")}
                 disabled={layoutSaving}
                 onclick={() => void handleClose()}
             ><SiyuanIcon name="close" size={19} /></button>
             <button
                 type="button"
                 class="mobile-homepage-section-trigger"
-                aria-label={`当前分区：${activeSectionName}，点击切换`}
+                aria-label={t("mobile.currentSectionTapToSwitch", { section: activeSectionName })}
                 aria-expanded={sectionSwitcherOpen}
                 onclick={() => (sectionSwitcherOpen = true)}
             >
@@ -1147,19 +1151,19 @@
                     class="mobile-homepage-done-button"
                     disabled={layoutSaving}
                     onclick={() => void toggleEditMode()}
-                >{layoutSaving ? "保存中" : "完成"}</button>
+                >{layoutSaving ? t("settings.save.working") : t("mobile.done")}</button>
             {:else}
                 <button
                     type="button"
                     class="mobile-homepage-icon-button"
-                    aria-label="更多主页操作"
+                    aria-label={t("mobile.moreHomepageActions")}
                     aria-expanded={menuSheetOpen}
                     onclick={() => (menuSheetOpen = true)}
                 ><SiyuanIcon name="more" size={19} /></button>
             {/if}
         </header>
 
-        <nav class="mobile-homepage-section-bar" aria-label="主页分区" bind:this={mobileSectionBar}>
+        <nav class="mobile-homepage-section-bar" aria-label={t("mobile.homepageSections")} bind:this={mobileSectionBar}>
             {#each sections as section (section.id)}
                 <button
                     type="button"
@@ -1176,16 +1180,16 @@
                 aria-current={activeSectionId === MOBILE_ALL_SECTION_ID ? "page" : undefined}
                 disabled={layoutSaving}
                 onclick={() => selectSection(MOBILE_ALL_SECTION_ID)}
-            ><span>全部</span></button>
+            ><span>{t("mobile.all")}</span></button>
         </nav>
 
         {#if editMode}
             <div class="mobile-homepage-edit-banner">
                 {#if activeSectionId === MOBILE_ALL_SECTION_ID}
-                    <span>按住组件右上角手柄拖拽调整顺序</span>
+                    <span>{t("mobile.dragTheHandleAtTheTopRight2")}</span>
                 {:else}
-                    <span>点 ⋯ 编辑组件，切到「全部」排序</span>
-                    <button type="button" disabled={layoutSaving} onclick={() => selectSection(MOBILE_ALL_SECTION_ID)}>去排序</button>
+                    <span>{t("mobile.tapToEditAWidgetSwitchTo")}</span>
+                    <button type="button" disabled={layoutSaving} onclick={() => selectSection(MOBILE_ALL_SECTION_ID)}>{t("mobile.reorder")}</button>
                 {/if}
             </div>
         {/if}
@@ -1194,29 +1198,29 @@
             <div class="mobile-homepage-widget" bind:this={mobileHomepageWidgetContainer}></div>
             {#if layoutRestoreStatus === "loading"}
                 {#if totalWidgetCount === 0}
-                    <div class="mobile-homepage-empty" role="status">正在加载移动主页…</div>
+                    <div class="mobile-homepage-empty" role="status">{t("mobile.loadingTheMobileHomepage")}</div>
                 {/if}
             {:else if layoutRestoreStatus === "incomplete"}
                 <div class="mobile-homepage-empty">
-                    <strong role="status">移动主页未能完整加载</strong>
+                    <strong role="status">{t("mobile.couldNotLoadTheEntireMobileHomepage")}</strong>
                     <button
                         type="button"
                         class="mobile-homepage-done-button"
                         disabled={editMode || layoutSaving}
                         onclick={() => void (lastRestoreConfirmedEmptyLayout ? runExternalStorageRefresh() : initMobileHomepageLayout())}
-                    >重新加载</button>
+                    >{t("mobile.reload")}</button>
                 </div>
             {:else if visibleWidgetCount === 0}
                 <div class="mobile-homepage-empty">
-                    <strong>{totalWidgetCount === 0 ? "还没有移动端组件" : "这个分区还没有组件"}</strong>
-                    <span>添加组件后，即可在此查看。</span>
+                    <strong>{totalWidgetCount === 0 ? t("mobile.noMobileWidgetsYet") : t("mobile.noWidgetsInThisSection")}</strong>
+                    <span>{t("mobile.addWidgetsToSeeThemHere")}</span>
                     <div class="mobile-homepage-empty-actions">
                         <button type="button" class="mobile-homepage-add-button" disabled={layoutSaving} onclick={openAddSheet}>
                             <SiyuanIcon name="create" size={16} />
-                            添加组件
+                            {t("shell.button.addWidget")}
                         </button>
                         {#if totalWidgetCount > 0}
-                            <button type="button" disabled={layoutSaving} onclick={openSectionManager}>管理分区</button>
+                            <button type="button" disabled={layoutSaving} onclick={openSectionManager}>{t("mobile.manageSections")}</button>
                         {/if}
                     </div>
                 </div>
@@ -1225,7 +1229,7 @@
 
         {#if actionSheetOpen && selectedBlock}
             <MobileWidgetActionSheet
-                title={getMobileWidgetLabel(selectedWidgetType)}
+                title={getMobileWidgetLabel(selectedWidgetType, t)}
                 canDrag={activeSectionId === MOBILE_ALL_SECTION_ID}
                 onEditContent={openSelectedContentSheet}
                 onEditStyle={openSelectedStyleSheet}
@@ -1274,7 +1278,7 @@
                         if (error instanceof MobileLayoutRevisionConflictError) {
                             await handleMobileEditConflict();
                         } else {
-                            showMessage("移动主页样式保存失败，请重试。", 5000, "error");
+                            showMessage(t("mobile.widgetStyleFailed"), 5000, "error");
                         }
                         return false;
                     } finally {
@@ -1286,7 +1290,7 @@
 
         {#if deleteSheetBlock}
             <MobileWidgetDeleteSheet
-                title={getMobileWidgetLabel(deleteSheetBlock.dataset.widgetType)}
+                title={getMobileWidgetLabel(deleteSheetBlock.dataset.widgetType, t)}
                 onConfirm={confirmDeleteWidget}
                 onClose={() => (deleteSheetBlock = null)}
             />
@@ -1330,7 +1334,7 @@
     {:else}
         <div class="mobile-homepage-not-advanced">
             <AdvancedFeatureLock
-                title="移动端主页"
+                title={t("mobile.mobileHomepage2")}
                 subtitle="移动端自定义主页布局，拖拽排序和组件管理。"
                 icon="mobile"
                 features={[

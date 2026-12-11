@@ -1,4 +1,7 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+
+    const { t } = useI18n();
     import type { HomepageSettingMainTab } from '../types';
     import { mainTabs } from '../tabDefs';
     import PremiumMark from "@/components/utils/shared/PremiumMark.svelte";
@@ -22,7 +25,7 @@
                 class:active={activeTab === tab.key}
                 class:locked={tab.requiresAdvanced && !advancedEnabled}
             >
-                <span class="tab-label">{tab.label}</span>
+                <span class="tab-label">{t(tab.labelKey)}</span>
                 {#if tab.requiresAdvanced}<PremiumMark />{/if}
             </button>
         {/if}

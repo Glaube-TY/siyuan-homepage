@@ -1,7 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { WidgetsSettingsState, WidgetsSettingsActions, DocPreviewMode, ComponentSectionsNavAlign } from '../types';
     import SettingSection from '@/libs/components/SettingSection.svelte';
     import SettingRow from '@/libs/components/SettingRow.svelte';
+
+    const { t } = useI18n();
 
     interface Props {
         state: WidgetsSettingsState;
@@ -11,14 +14,14 @@
     let { state, actions }: Props = $props();
 
     const navAlignOptions: { value: ComponentSectionsNavAlign; label: string }[] = [
-        { value: "left", label: "左对齐" },
-        { value: "center", label: "居中" },
-        { value: "right", label: "右对齐" },
+        { value: "left", label: t("settings.left") },
+        { value: "center", label: t("settings.center") },
+        { value: "right", label: t("settings.right") },
     ];
 </script>
 
-<SettingSection title="组件布局">
-    <SettingRow title="每行组件数量" description="设置主页每行显示的组件个数">
+<SettingSection title={t("settings.widgetLayout")}>
+    <SettingRow settingId="homepage.widgets.columns" title={t("settings.widgetsPerRow")} description={t("settings.setTheNumberOfWidgetsPerRow")}>
         <input
             type="number"
             class="control-sm"
@@ -26,7 +29,7 @@
             oninput={(e) => actions.onWidgetLayoutNumberChange(Number((e.currentTarget as HTMLInputElement).value))}
         />
     </SettingRow>
-    <SettingRow title="组件间距" description="设置组件之间的间距（单位：rem）">
+    <SettingRow settingId="homepage.widgets.gap" title={t("settings.widgetSpacing")} description={t("settings.setTheSpaceBetweenWidgetsInRem")}>
         <input
             type="number"
             class="control-sm"
@@ -37,12 +40,12 @@
     </SettingRow>
 </SettingSection>
 
-<SettingSection title="组件分区导航" premium>
+<SettingSection title={t("shell.widgetSections")} premium>
     <SettingRow
-        title="启用分区导航"
+        title={t("settings.showSectionNavigation")}
         description={state.advancedEnabled
-            ? "开启后，桌面主页组件区顶部显示自定义分区导航。"
-            : "过期后按普通组件布局显示，分区数据保留。"}
+            ? t("settings.showACustomizableSectionBarAboveDesktop")
+            : t("settings.ifAccessExpiresTheStandardLayoutIs")}
     >
         <input
             type="checkbox"
@@ -54,7 +57,7 @@
     </SettingRow>
 
     {#if state.componentSectionsEnabled}
-        <SettingRow title="导航对齐" description="设置桌面主页组件分区导航按钮的水平位置">
+        <SettingRow settingId="homepage.widgets.section-align" title={t("settings.sectionAlignment")} description={t("settings.alignTheDesktopSectionNavigation")}>
             <div class="component-section-align-control">
                 {#each navAlignOptions as option}
                     <button
@@ -86,7 +89,7 @@
                             disabled={index === 0}
                             onclick={() => actions.onMoveComponentSectionUp(section.id)}
                         >
-                            上移
+                            {t("settings.moveUp")}
                         </button>
                         <button
                             type="button"
@@ -94,7 +97,7 @@
                             disabled={index === state.componentSections.length - 1}
                             onclick={() => actions.onMoveComponentSectionDown(section.id)}
                         >
-                            下移
+                            {t("settings.moveDown")}
                         </button>
                         <button
                             type="button"
@@ -102,27 +105,27 @@
                             disabled={state.componentSections.length === 0}
                             onclick={() => actions.onDeleteComponentSection(section.id)}
                         >
-                            删除
+                            {t("common.delete")}
                         </button>
                     </div>
                 </div>
             {/each}
             {#if state.componentSections.length === 0}
-                <p class="component-sections-empty-hint">尚未添加分栏，主页继续使用普通组件布局。</p>
+                <p class="component-sections-empty-hint">{t("settings.addASectionToShowSectionNavigation")}</p>
             {/if}
             <button
                 type="button"
                 class="component-section-add"
                 onclick={actions.onAddComponentSection}
             >
-                新增分区
+                {t("settings.addSection")}
             </button>
         </div>
     {/if}
 </SettingSection>
 
-<SettingSection title="快速笔记">
-    <SettingRow title="开启快速笔记">
+<SettingSection title={t("command.quickNotes")}>
+    <SettingRow settingId="homepage.widgets.quick-notes" title={t("settings.enableQuickNotes")}>
         <input
             type="checkbox"
             class="b3-switch fn__flex-center"
@@ -132,26 +135,26 @@
     </SettingRow>
 
     {#if state.quickNotesEnabled}
-        <SettingRow title="笔记存放位置" description="输入用于存放快速笔记的文档 ID">
+        <SettingRow settingId="homepage.widgets.quick-notes-doc" title={t("settings.notesDestination")} description={t("settings.enterTheIdOfTheDocumentWhere")}>
             <input
                 type="text"
                 class="control-full"
-                placeholder="输入文档 ID"
+                placeholder={t("settings.enterADocumentId")}
                 value={state.quickNotesPosition}
                 oninput={(e) => actions.onQuickNotesPositionChange((e.currentTarget as HTMLInputElement).value)}
             />
         </SettingRow>
-        <SettingRow title="添加位置" description="新笔记添加到文档的顶部还是底部">
+        <SettingRow settingId="homepage.widgets.quick-notes-position" title={t("settings.insertPosition")} description={t("settings.chooseWhereNewNotesAreInsertedIn")}>
             <select
                 class="control-md"
                 value={state.quickNotesAddPosition}
                 onchange={(e) => actions.onQuickNotesAddPositionChange((e.currentTarget as HTMLSelectElement).value)}
             >
-                <option value="bottom">文档最后</option>
-                <option value="top">文档最前</option>
+                <option value="bottom">{t("settings.endOfDocument")}</option>
+                <option value="top">{t("settings.startOfDocument")}</option>
             </select>
         </SettingRow>
-        <SettingRow title="启用时间戳" description="在笔记内容前添加创建时间">
+        <SettingRow settingId="homepage.widgets.quick-notes-time" title={t("settings.addATimestamp")} description={t("settings.prefixEachNoteWithItsCreationTime")}>
             <input
                 type="checkbox"
                 class="b3-switch fn__flex-center"
@@ -247,8 +250,8 @@
     }
 </style>
 
-<SettingSection title="任务管理 Plus">
-    <SettingRow title="开启任务编辑器" description="启用任务管理 Plus 功能">
+<SettingSection title={t("widget.taskManPlus.title")}>
+    <SettingRow settingId="homepage.widgets.task-editor" title={t("settings.enableTaskEditor")} description={t("settings.enableTaskManagerPlusFeatures")}>
         <input
             type="checkbox"
             class="b3-switch fn__flex-center"
@@ -258,15 +261,15 @@
     </SettingRow>
 </SettingSection>
 
-<SettingSection title="文档预览">
-    <SettingRow title="默认预览模式" description="控制支持文档悬浮预览的组件默认打开模式">
+<SettingSection title={t("settings.documentPreview")}>
+    <SettingRow settingId="homepage.widgets.preview-mode" title={t("settings.defaultPreviewMode")} description={t("settings.setTheDefaultModeForWidgetsThat")}>
         <select
             class="control-md"
             value={state.defaultDocPreviewMode}
             onchange={(e) => actions.onDefaultDocPreviewModeChange((e.currentTarget as HTMLSelectElement).value as DocPreviewMode)}
         >
-            <option value="preview">预览模式</option>
-            <option value="wysiwyg">所见即所得</option>
+            <option value="preview">{t("settings.previewMode")}</option>
+            <option value="wysiwyg">{t("settings.wysiwyg")}</option>
         </select>
     </SettingRow>
 </SettingSection>
