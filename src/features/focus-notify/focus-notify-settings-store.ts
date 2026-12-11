@@ -1,9 +1,10 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { z } from "zod";
 import { assertNotificationCenterFeatureAvailable } from "@/features/notification-center/notification-center-plugin";
 import { readJSON, writeJSON } from "@/features/notification-center/notification-center-storage";
 import type { NotificationDeliveryTarget } from "@/features/notification-center/types";
 import {
-  DEFAULT_FOCUS_NOTIFY_SETTINGS,
+  createDefaultFocusNotifySettings,
   FOCUS_NOTIFY_SETTINGS_CHANGED_EVENT,
   FOCUS_NOTIFY_SETTINGS_KEY,
 } from "./constants";
@@ -42,7 +43,7 @@ const focusNotifySettingsSchema = z.object({
   enabled: z.boolean(),
   rules: z.array(focusNotifyRuleSchema).length(2).superRefine((rules, context) => {
     if (rules[0]?.type !== "focus_completed" || rules[1]?.type !== "break_completed") {
-      context.addIssue({ code: "custom", message: "番茄钟通知规则顺序或类型无效。" });
+      context.addIssue({ code: "custom", message: getHostI18n().t("notifications.business.invalidFocusTimerRuleOrderOrType") });
     }
   }),
 });
@@ -50,9 +51,9 @@ const focusNotifySettingsSchema = z.object({
 export async function loadFocusNotifySettings(): Promise<FocusNotifySettings> {
   try {
     const stored = await readJSON(FOCUS_NOTIFY_SETTINGS_KEY, focusNotifySettingsSchema);
-    return stored === null ? structuredClone(DEFAULT_FOCUS_NOTIFY_SETTINGS) : stored;
+    return stored === null ? createDefaultFocusNotifySettings() : stored;
   } catch (error) {
-    throw new Error(`番茄钟通知设置读取失败：${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(getHostI18n().t("notifications.business.couldNotReadFocusTimerNotifications", { value1: String(error instanceof Error ? error.message : String(error)) }));
   }
 }
 
@@ -62,12 +63,12 @@ export async function saveFocusNotifySettings(settings: FocusNotifySettings): Pr
   try {
     validated = focusNotifySettingsSchema.parse(settings);
   } catch (error) {
-    throw new Error(`番茄钟通知设置保存前校验失败：${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(getHostI18n().t("notifications.business.focusTimerSettingsFailedValidation", { value1: String(error instanceof Error ? error.message : String(error)) }));
   }
   await writeJSON(FOCUS_NOTIFY_SETTINGS_KEY, validated, focusNotifySettingsSchema);
   const saved = await readJSON(FOCUS_NOTIFY_SETTINGS_KEY, focusNotifySettingsSchema);
-  if (saved === null) throw new Error("番茄钟通知设置保存后读取为空。");
-  if (JSON.stringify(saved) !== JSON.stringify(validated)) throw new Error("番茄钟通知设置保存后完整校验失败。");
+  if (saved === null) throw new Error(getHostI18n().t("notifications.business.savedFocusTimerNotificationSettingsAreEmpty"));
+  if (JSON.stringify(saved) !== JSON.stringify(validated)) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyTheSavedFocusTimerSettings"));
   window.dispatchEvent(new CustomEvent(FOCUS_NOTIFY_SETTINGS_CHANGED_EVENT, {
     detail: { version: 1, enabled: saved.enabled },
   }));

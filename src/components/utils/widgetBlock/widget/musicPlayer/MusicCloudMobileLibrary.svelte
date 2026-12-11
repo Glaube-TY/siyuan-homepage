@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy } from "svelte";
     import ArrowLeft from "@lucide/svelte/icons/arrow-left";
     import ChevronRight from "@lucide/svelte/icons/chevron-right";
@@ -16,9 +17,10 @@
     import type { SubsonicMusicProvider } from "./subsonic/subsonicProvider";
     import { mapSubsonicSongToTrack } from "./subsonic/subsonicTrack";
     import type { SubsonicAlbum, SubsonicArtist, SubsonicPlaylist } from "./subsonic/subsonicTypes";
+    const { t: uiText } = useI18n();
 
     type LibraryScreen =
-        | { kind: "root"; title: "音乐库" }
+        | { kind: "root"; title: string }
         | { kind: "songs"; title: string }
         | { kind: "favorites"; title: string }
         | { kind: "albums"; title: string; artistId?: string }
@@ -47,7 +49,7 @@
         onBack,
     }: Props = $props();
 
-    let screen = $state<LibraryScreen>({ kind: "root", title: "音乐库" });
+    let screen = $state<LibraryScreen>({ kind: "root", title: uiText("widget.media.musicLibrary") });
     let history = $state<LibraryScreen[]>([]);
     let tracks = $state<MusicTrack[]>([]);
     let albums = $state<SubsonicAlbum[]>([]);
@@ -66,12 +68,12 @@
     let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
     const categories = [
-        { kind: "songs" as const, label: "全部歌曲", description: "分页浏览服务器曲库", icon: Music },
-        { kind: "albums" as const, label: "专辑", description: "按专辑查找音乐", icon: Disc3 },
-        { kind: "artists" as const, label: "艺术家", description: "按艺术家逐级浏览", icon: Users },
-        { kind: "favorites" as const, label: "收藏", description: "服务器收藏的歌曲", icon: Heart },
-        { kind: "playlists" as const, label: "播放列表", description: "管理服务器播放列表", icon: ListMusic },
-        { kind: "search" as const, label: "搜索", description: "搜索歌曲、专辑或艺术家", icon: Search },
+        { kind: "songs" as const, label: uiText("widget.media.allSongs"), description: uiText("mobile.music.browseTheServerLibrary"), icon: Music },
+        { kind: "albums" as const, label: uiText("widget.media.albums"), description: uiText("mobile.music.browseMusicByAlbum"), icon: Disc3 },
+        { kind: "artists" as const, label: uiText("widget.media.artists"), description: uiText("mobile.music.browseMusicByArtist"), icon: Users },
+        { kind: "favorites" as const, label: uiText("widget.media.favorites"), description: uiText("mobile.music.songsMarkedAsFavoritesOnTheServer"), icon: Heart },
+        { kind: "playlists" as const, label: uiText("widget.media.playlists"), description: uiText("mobile.music.manageServerPlaylists"), icon: ListMusic },
+        { kind: "search" as const, label: uiText("workspaces.favorites.search"), description: uiText("mobile.music.searchSongsAlbumsOrArtists"), icon: Search },
     ];
 
     onDestroy(() => {
@@ -105,7 +107,7 @@
             return;
         }
         const nextHistory = [...history];
-        const previous = nextHistory.pop() || { kind: "root", title: "音乐库" };
+        const previous = nextHistory.pop() || { kind: "root", title: uiText("widget.media.musicLibrary") };
         history = nextHistory;
         screen = previous;
         await loadScreen(previous);
@@ -160,7 +162,7 @@
                 onRegisterTracks(tracks);
             }
         } catch (reason) {
-            if (epoch === requestEpoch) error = reason instanceof Error ? reason.message : "音乐库加载失败";
+            if (epoch === requestEpoch) error = reason instanceof Error ? reason.message : uiText("widget.media.couldNotLoadTheMusicLibrary");
         } finally {
             if (epoch === requestEpoch) loading = false;
         }
@@ -188,7 +190,7 @@
                 hasMore = result.length === 50;
             }
         } catch (reason) {
-            if (epoch === requestEpoch) error = reason instanceof Error ? reason.message : "加载失败";
+            if (epoch === requestEpoch) error = reason instanceof Error ? reason.message : uiText("mobile.music.couldNotLoadContent");
         } finally {
             if (epoch === requestEpoch) loading = false;
         }
@@ -216,7 +218,7 @@
                 artists = result.artists;
                 onRegisterTracks(tracks);
             } catch (reason) {
-                if (epoch === requestEpoch) error = reason instanceof Error ? reason.message : "搜索失败";
+                if (epoch === requestEpoch) error = reason instanceof Error ? reason.message : uiText("widget.media.searchFailed");
             } finally {
                 if (epoch === requestEpoch) loading = false;
             }
@@ -247,7 +249,7 @@
             playlistName = "";
             playlists = await provider.library.getPlaylists();
         } catch (reason) {
-            error = reason instanceof Error ? reason.message : "播放列表保存失败";
+            error = reason instanceof Error ? reason.message : uiText("mobile.music.couldNotSaveThePlaylist");
         } finally {
             loading = false;
         }
@@ -266,7 +268,7 @@
             playlists = await provider.library.getPlaylists();
             deleteConfirmId = null;
         } catch (reason) {
-            error = reason instanceof Error ? reason.message : "播放列表删除失败";
+            error = reason instanceof Error ? reason.message : uiText("mobile.music.couldNotDeleteThePlaylist");
         } finally {
             loading = false;
         }
@@ -279,7 +281,7 @@
         try {
             await provider.library.updatePlaylist(item.id, { songIdsToAdd: [currentTrack.sourceTrackId] });
         } catch (reason) {
-            error = reason instanceof Error ? reason.message : "添加歌曲失败";
+            error = reason instanceof Error ? reason.message : uiText("mobile.music.couldNotAddTheSong");
         } finally {
             loading = false;
         }
@@ -294,19 +296,19 @@
             tracks = currentPlaylist.entry.map((song) => mapSubsonicSongToTrack(song, provider.profile.id));
             onRegisterTracks(tracks);
         } catch (reason) {
-            error = reason instanceof Error ? reason.message : "移除歌曲失败";
+            error = reason instanceof Error ? reason.message : uiText("mobile.music.couldNotRemoveTheSong");
         } finally {
             loading = false;
         }
     }
 </script>
 
-<section class="mobile-library" aria-label="NAS 音乐库">
+<section class="mobile-library" aria-label={uiText("mobile.music.nasMusicLibrary")}>
     <header class="mobile-library-header">
-        <button type="button" class="icon-button" aria-label="返回" onclick={goBack}><ArrowLeft size={22} /></button>
+        <button type="button" class="icon-button" aria-label={uiText("mobile.back")} onclick={goBack}><ArrowLeft size={22} /></button>
         <div>
             <h2>{screen.title}</h2>
-            {#if screen.kind !== "root"}<p>{tracks.length || albums.length || artists.length || playlists.length} 项</p>{/if}
+            {#if screen.kind !== "root"}<p>{uiText("mobile.music.items", { count: tracks.length || albums.length || artists.length || playlists.length })}</p>{/if}
         </div>
     </header>
 
@@ -325,39 +327,39 @@
             {#if screen.kind === "search"}
                 <label class="search-box">
                     <Search size={19} />
-                    <input bind:value={query} oninput={scheduleSearch} placeholder="搜索歌曲、专辑或艺术家" aria-label="搜索音乐" />
+                    <input bind:value={query} oninput={scheduleSearch} placeholder={uiText("mobile.music.searchSongsAlbumsOrArtists")} aria-label={uiText("mobile.music.searchMusic")} />
                 </label>
             {/if}
 
             {#if screen.kind === "playlists"}
-                <button type="button" class="primary-row-button" onclick={beginCreatePlaylist}><Plus size={18} />新建播放列表</button>
+                <button type="button" class="primary-row-button" onclick={beginCreatePlaylist}><Plus size={18} />{uiText("widget.media.newPlaylist")}</button>
             {/if}
 
             {#if playlistEditorId}
                 <form class="playlist-editor" onsubmit={(event) => { event.preventDefault(); void savePlaylistName(); }}>
-                    <input bind:value={playlistName} placeholder="播放列表名称" aria-label="播放列表名称" />
-                    <button type="submit" disabled={!playlistName.trim() || loading}>保存</button>
-                    <button type="button" onclick={() => playlistEditorId = null}>取消</button>
+                    <input bind:value={playlistName} placeholder={uiText("widget.media.playlistName")} aria-label={uiText("widget.media.playlistName")} />
+                    <button type="submit" disabled={!playlistName.trim() || loading}>{uiText("common.save")}</button>
+                    <button type="button" onclick={() => playlistEditorId = null}>{uiText("common.cancel")}</button>
                 </form>
             {/if}
 
             {#if tracks.length}
                 <div class="bulk-actions">
-                    <button type="button" onclick={() => onReplaceQueue(tracks)}><Play size={17} fill="currentColor" />播放全部</button>
-                    <button type="button" onclick={() => onAppendQueue(tracks)}><ListPlus size={17} />加入队列</button>
+                    <button type="button" onclick={() => onReplaceQueue(tracks)}><Play size={17} fill="currentColor" />{uiText("widget.media.playAll")}</button>
+                    <button type="button" onclick={() => onAppendQueue(tracks)}><ListPlus size={17} />{uiText("mobile.music.addToQueue")}</button>
                 </div>
                 <div class="track-list">
                     {#each tracks as track, index}
                         <article class="track-row">
                             <button type="button" class="track-main" onclick={() => onPlayTrack(track)}>
                                 <span class="track-index">{index + 1}</span>
-                                <span class="track-copy"><strong>{track.title}</strong><small>{track.artist || "未知艺术家"}{track.album ? ` · ${track.album}` : ""}</small></span>
+                                <span class="track-copy"><strong>{track.title}</strong><small>{track.artist || uiText("widget.media.unknownArtist")}{track.album ? ` · ${track.album}` : ""}</small></span>
                                 <span class="track-duration">{formatPlaybackTime(track.duration, true)}</span>
                             </button>
                             {#if currentPlaylist}
-                                <button type="button" class="track-action danger" aria-label="从播放列表移除" onclick={() => removeFromCurrentPlaylist(index)}>×</button>
+                                <button type="button" class="track-action danger" aria-label={uiText("widget.media.removeFromPlaylist")} onclick={() => removeFromCurrentPlaylist(index)}>×</button>
                             {:else}
-                                <button type="button" class="track-action" aria-label="添加到播放队列" onclick={() => onAppendQueue([track])}><Plus size={18} /></button>
+                                <button type="button" class="track-action" aria-label={uiText("mobile.music.addToPlaybackQueue")} onclick={() => onAppendQueue([track])}><Plus size={18} /></button>
                             {/if}
                         </article>
                     {/each}
@@ -369,7 +371,7 @@
                     {#each albums as album}
                         <button type="button" class="entity-row" onclick={() => navigate({ kind: "tracks", title: album.name, albumId: album.id })}>
                             <span class="entity-icon"><Disc3 size={21} /></span>
-                            <span><strong>{album.name}</strong><small>{album.artist || "未知艺术家"}</small></span>
+                            <span><strong>{album.name}</strong><small>{album.artist || uiText("widget.media.unknownArtist")}</small></span>
                             <ChevronRight size={19} />
                         </button>
                     {/each}
@@ -381,7 +383,7 @@
                     {#each artists as artist}
                         <button type="button" class="entity-row" onclick={() => navigate({ kind: "albums", title: artist.name, artistId: artist.id })}>
                             <span class="entity-icon"><Users size={21} /></span>
-                            <span><strong>{artist.name}</strong><small>{artist.albumCount || artist.album.length} 张专辑</small></span>
+                            <span><strong>{artist.name}</strong><small>{uiText("mobile.music.albumCount", { count: artist.albumCount || artist.album.length })}</small></span>
                             <ChevronRight size={19} />
                         </button>
                     {/each}
@@ -394,13 +396,13 @@
                         <article class="playlist-row">
                             <button type="button" class="playlist-main" onclick={() => navigate({ kind: "tracks", title: item.name, playlistId: item.id })}>
                                 <span class="entity-icon"><ListMusic size={21} /></span>
-                                <span><strong>{item.name}</strong><small>{item.songCount || 0} 首歌曲</small></span>
+                                <span><strong>{item.name}</strong><small>{uiText("mobile.music.trackCount", { count: item.songCount || 0 })}</small></span>
                                 <ChevronRight size={19} />
                             </button>
                             <div class="playlist-actions">
-                                <button type="button" disabled={!currentTrack?.sourceTrackId || loading} onclick={() => addCurrentToPlaylist(item)}>加入当前歌曲</button>
-                                <button type="button" onclick={() => beginRenamePlaylist(item)}>重命名</button>
-                                <button type="button" class:danger={deleteConfirmId === item.id} onclick={() => deletePlaylist(item)}>{deleteConfirmId === item.id ? "确认删除" : "删除"}</button>
+                                <button type="button" disabled={!currentTrack?.sourceTrackId || loading} onclick={() => addCurrentToPlaylist(item)}>{uiText("mobile.music.addCurrentSong")}</button>
+                                <button type="button" onclick={() => beginRenamePlaylist(item)}>{uiText("widget.media.rename")}</button>
+                                <button type="button" class:danger={deleteConfirmId === item.id} onclick={() => deletePlaylist(item)}>{deleteConfirmId === item.id ? uiText("mobile.confirmDeletion") : uiText("common.delete")}</button>
                             </div>
                         </article>
                     {/each}
@@ -408,12 +410,12 @@
             {/if}
 
             {#if hasMore}
-                <button type="button" class="load-more" disabled={loading} onclick={loadMore}>{loading ? "正在加载…" : "加载更多"}</button>
+                <button type="button" class="load-more" disabled={loading} onclick={loadMore}>{loading ? uiText("common.loading") : uiText("widget.media.loadMore")}</button>
             {/if}
-            {#if loading && !tracks.length && !albums.length && !artists.length && !playlists.length}<p class="state-message">正在加载…</p>{/if}
+            {#if loading && !tracks.length && !albums.length && !artists.length && !playlists.length}<p class="state-message">{uiText("common.loading")}</p>{/if}
             {#if error}<p class="state-message error">{error}</p>{/if}
-            {#if !loading && !error && screen.kind !== "search" && !tracks.length && !albums.length && !artists.length && !playlists.length}<p class="state-message">这里还没有内容</p>{/if}
-            {#if screen.kind === "search" && query.trim() && !loading && !error && !tracks.length && !albums.length && !artists.length}<p class="state-message">没有找到匹配内容</p>{/if}
+            {#if !loading && !error && screen.kind !== "search" && !tracks.length && !albums.length && !artists.length && !playlists.length}<p class="state-message">{uiText("mobile.music.noItemsYet")}</p>{/if}
+            {#if screen.kind === "search" && query.trim() && !loading && !error && !tracks.length && !albums.length && !artists.length}<p class="state-message">{uiText("mobile.music.noMatchingItems")}</p>{/if}
         </div>
     {/if}
 </section>

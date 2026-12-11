@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { cancelScheduledMobileNotification, scheduleMobileNotification } from "./channels/mobile-local-channel";
 import { NOTIFICATION_CENTER_MOBILE_PLANS_CHANGED_EVENT } from "./constants";
 import { getNotificationDeviceId, isMobileNotificationRuntime } from "./notification-center-device";
@@ -74,7 +75,7 @@ function tryCancelNotification(notificationId: number, warnings: string[]): bool
     cancelScheduledMobileNotification(notificationId);
     return true;
   } catch (error) {
-    warnPlanFailure(warnings, `移动通知 ${notificationId} 取消失败，下轮重试`, error);
+    warnPlanFailure(warnings, getHostI18n().t("notifications.center.couldNotCancelMobileNotificationRetryingAtTheNextRefresh", { value1: String(notificationId) }), error);
     return false;
   }
 }
@@ -95,7 +96,7 @@ async function retryPendingCancellations(
   try {
     return await saveCurrentDeviceMobilePlans({ ...file, pendingCancellationIds: remaining });
   } catch (error) {
-    warnPlanFailure(warnings, "待取消通知记录保存结果待确认", error);
+    warnPlanFailure(warnings, getHostI18n().t("notifications.center.couldNotVerifyThePendingCancellations"), error);
     return loadCurrentDeviceMobilePlans();
   }
 }
@@ -111,7 +112,7 @@ async function scheduleAndPersist(
   try {
     notificationId = await scheduleMobileNotification(plan.event, plan.scheduledAt, timeoutType);
   } catch (error) {
-    warnPlanFailure(warnings, `移动计划 ${plan.planKey} 注册失败`, error);
+    warnPlanFailure(warnings, getHostI18n().t("notifications.center.couldNotRegisterMobilePlan", { value1: String(plan.planKey) }), error);
     return file;
   }
 
@@ -138,7 +139,7 @@ async function scheduleAndPersist(
       pendingCancellationIds: [...pendingCancellationIds],
     });
   } catch (error) {
-    warnPlanFailure(warnings, `移动计划 ${plan.planKey} 保存结果待确认`, error);
+    warnPlanFailure(warnings, getHostI18n().t("notifications.center.couldNotVerifySavedMobilePlan", { value1: String(plan.planKey) }), error);
     const current = await loadCurrentDeviceMobilePlans();
     const isTracked = current.pendingCancellationIds?.includes(notificationId)
       || Object.values(current.plans).some((item) => item.notificationId === notificationId);
@@ -156,14 +157,14 @@ async function scheduleAndPersist(
     const delivery: NotificationDeliveryResult = {
       targetKey: `mobile:${getNotificationDeviceId()}`,
       targetKind: "mobile",
-      targetTitle: "移动端系统通知",
+      targetTitle: getHostI18n().t("notifications.center.mobileNotifications"),
       deviceId: getNotificationDeviceId(),
       notificationId,
       status: "scheduled",
     };
     await recordNotificationDelivery({ ...plan.event, scheduledAt: plan.scheduledAt }, plan.event.id ?? `mobile-plan:${plan.planKey}`, delivery, undefined, record.payloadHash);
   } catch (error) {
-    warnPlanFailure(warnings, `移动计划 ${plan.planKey} 历史保存失败`, error);
+    warnPlanFailure(warnings, getHostI18n().t("notifications.center.couldNotSaveHistoryForMobilePlan", { value1: String(plan.planKey) }), error);
   }
   return saved;
 }
@@ -194,7 +195,7 @@ async function buildDesiredPlans(planningHorizonDays: number): Promise<DesiredPl
       }
     } catch (error) {
       failedSources.add(provider.source);
-      const warning = `移动计划 Provider ${provider.id}（${provider.source}）读取失败，已保留该来源现有计划：${readableError(error)}`;
+      const warning = getHostI18n().t("notifications.center.mobilePlanProviderFailedItsExistingPlansWereKept", { value1: String(provider.id), value2: String(provider.source), value3: String(readableError(error)) });
       warnings.push(warning);
       console.warn(`[notification-center] ${warning}`, error);
     }
@@ -246,7 +247,7 @@ async function reconcileInternal(forceRebuild = false): Promise<MobilePlanRuntim
           try {
             file = await saveCurrentDeviceMobilePlans({ ...file, plans });
           } catch (error) {
-            warnPlanFailure(warnings, `移动计划 ${planKey} 移除结果待确认`, error);
+            warnPlanFailure(warnings, getHostI18n().t("notifications.center.couldNotVerifyRemovalOfMobilePlan", { value1: String(planKey) }), error);
             file = await loadCurrentDeviceMobilePlans();
             if (file.plans[planKey]) desired.delete(planKey);
           }

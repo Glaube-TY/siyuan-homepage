@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { notificationCenter } from "@/features/notification-center";
 import { loadFocusNotifySettings } from "./focus-notify-settings-store";
 import type {
@@ -10,8 +11,8 @@ function formatDuration(seconds: number): string {
   const safeSeconds = Math.max(0, Math.round(seconds));
   const minutes = Math.floor(safeSeconds / 60);
   const remainder = safeSeconds % 60;
-  if (minutes === 0) return `${remainder} 秒`;
-  return remainder === 0 ? `${minutes} 分钟` : `${minutes} 分钟 ${remainder} 秒`;
+  if (minutes === 0) return getHostI18n().t("notifications.business.s", { value1: String(remainder) });
+  return remainder === 0 ? getHostI18n().t("widget.time.min3", { value1: String(minutes) }) : getHostI18n().t("notifications.business.minS", { value1: String(minutes), value2: String(remainder) });
 }
 
 async function loadEnabledRule(type: FocusNotifyRuleType) {
@@ -28,8 +29,8 @@ export async function sendFocusCompletedNotification(input: FocusCompletedNotifi
     source: "focus",
     sourceId: input.sessionId,
     type: "focus_completed",
-    title: rule.title || "专注时间结束",
-    content: `本次计划专注时长：${formatDuration(input.plannedSeconds)}；实际专注时长：${formatDuration(input.actualFocusSeconds)}。`,
+    title: rule.title || getHostI18n().t("notifications.business.focusFinished"),
+    content: getHostI18n().t("notifications.business.plannedFocusTimeActualFocusTime", { value1: String(formatDuration(input.plannedSeconds)), value2: String(formatDuration(input.actualFocusSeconds)) }),
     level: "success",
     occurrenceKey: `focus:completed:${input.sessionId}`,
     extra: {
@@ -48,8 +49,8 @@ export async function sendBreakCompletedNotification(input: BreakCompletedNotifi
     source: "focus",
     sourceId: input.cycleId,
     type: "break_completed",
-    title: rule.title || "休息时间结束",
-    content: `本次休息时长：${formatDuration(input.breakSeconds)}。`,
+    title: rule.title || getHostI18n().t("notifications.business.breakFinished"),
+    content: getHostI18n().t("notifications.business.breakDuration", { value1: String(formatDuration(input.breakSeconds)) }),
     level: "info",
     occurrenceKey: `focus:break-completed:${input.cycleId}`,
     extra: { type: "break_completed", breakSeconds: input.breakSeconds },

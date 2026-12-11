@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { z } from "zod";
 import { getNotificationDeviceId, getSafeNotificationDeviceFileName } from "./notification-center-device";
 import { readPluginJsonFileChecked, writePluginJsonFileChecked } from "@/components/utils/widgetBlock/widget/sharedLocalStorage/sharedLocalStorage";
@@ -43,7 +44,7 @@ const mobilePlanFileSchema: z.ZodSchema<MobileNotificationPlanFile> = z.object({
 
 function assertCurrentDevice(file: MobileNotificationPlanFile): void {
   if (file.deviceId !== getNotificationDeviceId()) {
-    throw new Error("移动计划文件设备 ID 与当前设备不一致，未执行覆盖；请先备份插件数据。");
+    throw new Error(getHostI18n().t("notifications.center.fileBelongsToAnotherDeviceAndWasKeptBackUp"));
   }
 }
 
@@ -51,7 +52,7 @@ export async function loadCurrentDeviceMobilePlans(): Promise<MobileNotification
   const raw = await readPluginJsonFileChecked(getNotificationCenterPlugin(), getCurrentDeviceMobilePlanKey());
   if (raw === null) return emptyFile();
   const parsed = mobilePlanFileSchema.safeParse(raw);
-  if (!parsed.success) throw new Error("移动计划文件结构无效，请备份插件数据后处理。");
+  if (!parsed.success) throw new Error(getHostI18n().t("notifications.center.invalidMobilePlanFileBackUpPluginDataBeforeRepairing"));
   assertCurrentDevice(parsed.data);
   return parsed.data;
 }

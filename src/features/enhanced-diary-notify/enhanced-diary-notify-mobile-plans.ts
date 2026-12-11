@@ -1,4 +1,5 @@
-import { getWeekId, loadDiaryConfig } from "./enhanced-diary-notify-rules";
+import { getHostI18n } from "@/i18n/pluginI18n";
+import { enhancedDiaryReviewOccurrenceKey, getWeekId, loadDiaryConfig } from "./enhanced-diary-notify-rules";
 import { renderReviewDueContent, renderWeeklyReviewReminderContent } from "./enhanced-diary-notify-render";
 import { loadEnhancedDiaryNotifySettings } from "./enhanced-diary-notify-settings-store";
 import type { MobileNotificationPlanProvider, MobileNotificationPlanRequest } from "@/features/notification-center/types";
@@ -39,7 +40,7 @@ export async function buildEnhancedDiaryMobileNotificationPlans(context: Paramet
       if (scheduledAt <= context.now || scheduledAt > context.horizonEnd) continue;
       const weekId = getWeekId(date);
       const occurrenceKey = period
-        ? `enhanced-diary:${period}-review-due:${rule.id}:${periodContext!.range.start} 至 ${periodContext!.range.end}`
+        ? enhancedDiaryReviewOccurrenceKey(period, rule.id, periodContext!.range)
         : `enhanced-diary:weekly-review:${rule.id}:${weekId}`;
       const planKey = `mobile:${occurrenceKey}`;
       if (planKeys.has(planKey)) {
@@ -57,8 +58,8 @@ export async function buildEnhancedDiaryMobileNotificationPlans(context: Paramet
         scheduledAt: scheduledAt.toISOString(),
         event: {
           type: rule.type, source: "diary", sourceId: rule.id,
-          title: rule.title || (period ? `${period === "month" ? "月度" : "年度"}复盘提醒` : "每周复盘提醒"),
-          content: period ? renderReviewDueContent(period === "month" ? "本月总结" : "年度总结", `${periodContext!.range.start} 至 ${periodContext!.range.end}`) : renderWeeklyReviewReminderContent(), level: "info",
+          title: rule.title || (period ? getHostI18n().t(period === "month" ? "notifications.business.monthlyReviewReminder" : "notifications.business.yearlyReviewReminder") : getHostI18n().t("notifications.business.weeklyReviewReminderDetail")),
+          content: period ? renderReviewDueContent(period === "month" ? getHostI18n().t("notifications.business.thisMonthSReview") : getHostI18n().t("notifications.business.yearlyReview"), getHostI18n().t("workspaces.diary.dateRange", { value1: String(periodContext!.range.start), value2: String(periodContext!.range.end) })) : renderWeeklyReviewReminderContent(), level: "info",
           scheduledAt: scheduledAt.toISOString(), occurrenceKey,
           extra: period
             ? { type: rule.type, period, rangeStart: periodContext!.range.start, rangeEnd: periodContext!.range.end, targetDate: formatDiaryDate(periodContext!.targetDate) }

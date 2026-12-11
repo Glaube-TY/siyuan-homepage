@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { notificationCenter } from "@/features/notification-center";
 import { formatLocalDate, formatLocalDateTime, getDigestTasks, isDueWithinCatchUp, loadOpenTasks, resolveReminderScheduledAt, shouldRunDailyRuleAt } from "./task-notify-rules";
 import { renderTaskDigestContent, renderTaskReminderContent } from "./task-notify-render";
@@ -19,7 +20,7 @@ export async function runTaskNotifyScan(settings: TaskNotifySettings, now = new 
         const dedupeKey = `task-reminder:${task.id}:${scheduledAtLocal}`;
         await notificationCenter.notify({
           type: "task_reminder",
-          title: rule.title || "任务提醒",
+          title: rule.title || getHostI18n().t("notifications.business.taskReminder"),
           content: renderTaskReminderContent(task, scheduledAtLocal, settings),
           level: "warning",
           source: "task",

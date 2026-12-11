@@ -19,6 +19,15 @@ import {
     readMobileCardSize,
 } from "../src/homepage/mobileHomepage/mobileWidgetAppearance.ts";
 
+const englishMessages = JSON.parse(readFileSync(new URL("../public/i18n/en_US.json", import.meta.url), "utf8"));
+const chineseMessages = JSON.parse(readFileSync(new URL("../public/i18n/zh_CN.json", import.meta.url), "utf8"));
+const englishI18n = createI18n("en", englishMessages, englishMessages);
+const chineseI18n = createI18n("zh-CN", chineseMessages, englishMessages);
+
+function i18nModule(messages) {
+    return { getHostI18n: () => messages };
+}
+
 test("rotation fits the shortcut launcher and menu without changing the saved portrait position", () => {
     const preferredPosition = Object.freeze({ side: "right", y: 729 });
     const options = { buttonSize: 52, topGap: 14, bottomGap: 18 };
@@ -39,7 +48,7 @@ test("mobile notification status ignores WebView notification permission", () =>
     const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
     const exports = {};
     for (const permission of ["granted", "denied"]) {
-        runInNewContext(compiled, { exports, require: () => ({}), Notification: { permission } });
+        runInNewContext(compiled, { exports, require: (id) => id === "@/i18n/pluginI18n" ? i18nModule(chineseI18n) : {}, Notification: { permission } });
         assert.equal(exports.getMobileNotificationPermissionStatus(true).state, "unknown");
         assert.equal(exports.getMobileNotificationPermissionStatus(true).label, "无法直接检测（未知）");
         assert.equal(exports.getMobileNotificationPermissionStatus(false).state, "unavailable");
@@ -596,6 +605,7 @@ test("a deferred mobile card starts work only in its active section and disposes
     const exported = {};
     const operations = [];
     const options = {
+        "@/i18n/pluginI18n": i18nModule(englishI18n),
         svelte: { unmount: (widget) => operations.push([widget.type, "dispose"]) },
         "@/components/tools/siyuanIcon": { renderSiyuanIcon: () => "" },
         "../../components/utils/widgetBlock/widgetMountRegistry": {

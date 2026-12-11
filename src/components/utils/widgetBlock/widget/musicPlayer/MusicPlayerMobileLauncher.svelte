@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount } from "svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import MusicPlayerIcon from "./MusicPlayerIcon.svelte";
@@ -7,6 +8,7 @@
         subscribeHomepageEntitlement,
     } from "@/features/entitlement/homepage-entitlement";
     import { requestOpenMobileMusicPlayer } from "./musicMobilePlayerBridge";
+    const { t: uiText } = useI18n();
 
     let advancedEnabled = $state(getHomepageEntitlementSnapshot().advanced);
     let opening = $state(false);
@@ -28,7 +30,7 @@
                 await new Promise<void>((resolve) => window.setTimeout(resolve, 125));
                 if (version !== openRequestVersion) return;
             }
-            errorMessage = "NAS 音乐播放器仍在初始化，请稍后重试。";
+            errorMessage = uiText("mobile.music.nasPlayerIsStartingTryAgainShortly");
         } finally {
             if (version === openRequestVersion) opening = false;
         }
@@ -53,18 +55,18 @@
         <button type="button" disabled={opening} onclick={() => void openPlayer()}>
             <span class="music-mobile-launcher__icon"><MusicPlayerIcon name="headphones" size={32} /></span>
             <span class="music-mobile-launcher__copy">
-                <strong>{opening ? "正在打开播放器…" : "打开 NAS 音乐播放器"}</strong>
-                <small>关闭主页后仍可继续播放</small>
+                <strong>{opening ? uiText("mobile.music.openingPlayer") : uiText("mobile.music.openNasPlayer")}</strong>
+                <small>{uiText("mobile.music.playbackContinuesAfterYouCloseTheHomepage")}</small>
             </span>
         </button>
         {#if errorMessage}<p role="status">{errorMessage}</p>{/if}
     {:else}
         <AdvancedFeatureLock
-            title="音乐播放器"
-            subtitle="播放 NAS 音乐，桌面端与移动端均可使用。"
+            title={uiText("widget.musicPlayer.title")}
+            subtitle={uiText("mobile.music.playNasMusicOnDesktopAndMobile")}
             icon="music"
-            features={["NAS 音乐双地址自动切换", "封面、歌词、歌单与播放队列"]}
-            highlights={["NAS 音乐", "跨设备队列"]}
+            features={[uiText("mobile.music.switchesBetweenLocalAndRemoteNasAddresses"), uiText("mobile.music.artworkLyricsPlaylistsAndQueue")]}
+            highlights={[uiText("mobile.music.nasMusic"), uiText("mobile.music.crossDeviceQueue")]}
             compact
         />
     {/if}

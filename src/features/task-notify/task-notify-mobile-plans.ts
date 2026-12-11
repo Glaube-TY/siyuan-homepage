@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { renderTaskReminderContent } from "./task-notify-render";
 import { formatLocalDateTime, loadOpenTasks, resolveReminderScheduledAt } from "./task-notify-rules";
 import { loadTaskNotifySettings } from "./task-notify-settings-store";
@@ -25,7 +26,7 @@ export async function buildTaskMobileNotificationPlans(context: Parameters<Mobil
           type: "task_reminder",
           source: "task",
           sourceId: task.id,
-          title: rule.title || "任务提醒",
+          title: rule.title || getHostI18n().t("notifications.business.taskReminder"),
           content: renderTaskReminderContent(task, localScheduledAt, settings),
           level: "warning",
           scheduledAt: scheduledAt.toISOString(),

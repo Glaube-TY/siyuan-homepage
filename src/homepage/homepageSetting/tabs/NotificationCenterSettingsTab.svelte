@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
   import { onMount, untrack } from "svelte";
   import { showMessage } from "siyuan";
   import SettingRow from "@/libs/components/SettingRow.svelte";
@@ -24,6 +25,7 @@
   } from "@/features/notification-center";
   import type { MobilePlanRuntimeStatus, NotificationCenterSettings, NotificationDeliveryHistoryRecord, NotificationRule } from "@/features/notification-center/types";
   import type { NotificationCenterSubTab } from "../notificationCenterTabs";
+    const { t: uiText } = useI18n();
   interface Props { plugin: any; advancedEnabled: boolean; activeSubTab: NotificationCenterSubTab; }
   let { advancedEnabled, activeSubTab }: Props = $props();
   let settings = $state<NotificationCenterSettings>(structuredClone(DEFAULT_NOTIFICATION_CENTER_SETTINGS));
@@ -50,7 +52,7 @@
         historyLoadError = null;
       }
     } catch (error) {
-      if (advancedEnabled && generation === accessGeneration) historyLoadError = errorMessage(error, "通知历史加载失败，请检查历史数据文件。");
+      if (advancedEnabled && generation === accessGeneration) historyLoadError = errorMessage(error, uiText("notifications.center.couldNotLoadNotificationHistoryCheckTheHistoryFile"));
     }
   }
   async function refreshRules(): Promise<void> {
@@ -58,7 +60,7 @@
   }
   async function removeRule(rule: NotificationRule): Promise<void> {
     try { await deleteNotificationRule(rule.ruleId, rule.revision); await refreshRules(); }
-    catch (error) { showMessage(errorMessage(error, "通知规则删除失败。"), 5000, "error"); }
+    catch (error) { showMessage(errorMessage(error, uiText("notifications.center.couldNotDeleteTheNotificationRule")), 5000, "error"); }
   }
   async function loadMobilePlans(): Promise<void> {
     if (!advancedEnabled) return;
@@ -81,7 +83,7 @@
     } catch (error) {
       if (advancedEnabled && generation === accessGeneration) {
         mobileStatus = { planCount: 0 };
-        mobilePlanLoadError = errorMessage(error, "移动计划加载失败，请检查当前设备计划文件。");
+        mobilePlanLoadError = errorMessage(error, uiText("notifications.center.couldNotLoadMobilePlansCheckThePlanFileFor"));
       }
     }
   }
@@ -106,7 +108,7 @@
       const loaded = await loadNotificationCenterSettings();
       if (advancedEnabled && generation === accessGeneration) settings = loaded;
     } catch (error) {
-      if (advancedEnabled && generation === accessGeneration) settingsLoadError = errorMessage(error, "通知中心设置加载失败，请检查设置数据文件。");
+      if (advancedEnabled && generation === accessGeneration) settingsLoadError = errorMessage(error, uiText("notifications.center.couldNotLoadNotificationCenterSettingsCheckTheSettingsFile"));
     } finally {
       if (generation === accessGeneration) loadingSettings = false;
     }
@@ -116,10 +118,10 @@
     if (!advancedEnabled || generation !== accessGeneration) return;
     await loadMobilePlans();
   }
-  async function save(): Promise<boolean> { saving = true; try { const saved = await saveNotificationCenterSettings(settings); if (advancedEnabled) settings = saved; showMessage("通知中心设置已保存。"); return true; } catch (error) { showMessage(error instanceof Error ? error.message : "通知中心设置保存失败。", 5000, "error"); return false; } finally { saving = false; } }
-  async function test(kind: "desktop" | "mobile" | "external", channelId?: string): Promise<void> { if (!await save()) return; const result = kind === "desktop" ? await notificationCenter.testDesktop() : kind === "mobile" ? await notificationCenter.testMobile() : await notificationCenter.testExternalChannel(channelId ?? ""); showMessage(result.ok ? "测试通知已发送。" : (result.errors[0]?.message ?? "测试通知失败。"), 5000, result.ok ? "info" : "error"); }
-  async function reconcile(): Promise<void> { try { mobileStatus = await notificationCenter.reconcileMobilePlans(); mobilePlanLoadError = null; showMessage(mobileStatus.lastError ?? "移动通知计划已完成对账。", 5000, mobileStatus.lastError ? "error" : "info"); } catch (error) { mobileStatus = getMobilePlanRuntimeStatus(); mobilePlanLoadError = errorMessage(error, "计划对账失败。"); showMessage(mobilePlanLoadError, 5000, "error"); } }
-  async function clearPlans(): Promise<void> { try { mobileStatus = await notificationCenter.clearCurrentDeviceMobilePlans(); mobilePlanLoadError = null; showMessage(mobileStatus.lastError ?? "当前设备移动通知计划已清理。", 5000, mobileStatus.lastError ? "error" : "info"); } catch (error) { mobilePlanLoadError = errorMessage(error, "计划清理失败。"); showMessage(mobilePlanLoadError, 5000, "error"); } }
+  async function save(): Promise<boolean> { saving = true; try { const saved = await saveNotificationCenterSettings(settings); if (advancedEnabled) settings = saved; showMessage(uiText("notifications.center.notificationCenterSettingsSaved")); return true; } catch (error) { showMessage(error instanceof Error ? error.message : uiText("notifications.center.couldNotSaveNotificationCenterSettings"), 5000, "error"); return false; } finally { saving = false; } }
+  async function test(kind: "desktop" | "mobile" | "external", channelId?: string): Promise<void> { if (!await save()) return; const result = kind === "desktop" ? await notificationCenter.testDesktop() : kind === "mobile" ? await notificationCenter.testMobile() : await notificationCenter.testExternalChannel(channelId ?? ""); showMessage(result.ok ? uiText("notifications.center.testNotificationSent") : (result.errors[0]?.message ?? uiText("notifications.center.testNotificationFailed")), 5000, result.ok ? "info" : "error"); }
+  async function reconcile(): Promise<void> { try { mobileStatus = await notificationCenter.reconcileMobilePlans(); mobilePlanLoadError = null; showMessage(mobileStatus.lastError ?? uiText("notifications.center.mobileNotificationPlansRefreshed"), 5000, mobileStatus.lastError ? "error" : "info"); } catch (error) { mobileStatus = getMobilePlanRuntimeStatus(); mobilePlanLoadError = errorMessage(error, uiText("notifications.center.couldNotRefreshPlans")); showMessage(mobilePlanLoadError, 5000, "error"); } }
+  async function clearPlans(): Promise<void> { try { mobileStatus = await notificationCenter.clearCurrentDeviceMobilePlans(); mobilePlanLoadError = null; showMessage(mobileStatus.lastError ?? uiText("notifications.center.clearedMobileNotificationPlansOnThisDevice"), 5000, mobileStatus.lastError ? "error" : "info"); } catch (error) { mobilePlanLoadError = errorMessage(error, uiText("notifications.center.couldNotClearPlans")); showMessage(mobilePlanLoadError, 5000, "error"); } }
   onMount(() => {
     const handleHistoryChanged = () => { if (advancedEnabled) void refreshHistory(); };
     const handleRulesChanged = () => { if (advancedEnabled) void refreshRules(); };
@@ -141,28 +143,28 @@
 
 <div class="shp-notification-page">
   {#if !advancedEnabled}
-    <SettingSection title="通知中心状态">
-      <SettingRow title="通知中心" premium description="通知设置、规则、历史和移动计划数据均会原样保留">
-        <span class="shp-notification-status">当前不可用，请在「会员服务」中开通后使用。</span>
+    <SettingSection title={uiText("notifications.center.notificationCenterStatus")}>
+      <SettingRow title={uiText("settings.nav.notifyBridge")} premium description={uiText("notifications.center.settingsRulesDeliveryHistoryAndMobilePlansAreKept")}>
+        <span class="shp-notification-status">{uiText("notifications.center.enableThisFeatureInVipMembershipToContinue")}</span>
       </SettingRow>
     </SettingSection>
   {:else}
   <div class="shp-notification-page-header">
-    <h2>通知中心</h2>
+    <h2>{uiText("settings.nav.notifyBridge")}</h2>
     <button type="button" class="b3-button shp-notification-action shp-notification-action--primary" {disabled} aria-busy={saving} onclick={save}>
-      {saving ? "保存中…" : "保存设置"}
+      {saving ? uiText("settings.save.working") : uiText("workspaces.diary.saveSettings")}
     </button>
   </div>
   {#if settingsLoadError}
-    <SettingSection title="通知中心状态">
-      {#if settingsLoadError}<SettingRow title="设置加载失败" description="通知中心设置未被覆盖"><span class="shp-notification-error">{settingsLoadError}</span></SettingRow>{/if}
+    <SettingSection title={uiText("notifications.center.notificationCenterStatus")}>
+      {#if settingsLoadError}<SettingRow title={uiText("notifications.center.couldNotLoadSettings")} description={uiText("notifications.center.yourNotificationSettingsWereKept")}><span class="shp-notification-error">{settingsLoadError}</span></SettingRow>{/if}
     </SettingSection>
   {/if}
   {#if activeSubTab === "rules"}
     <div class="shp-rule-list">
-      {#if rules.length === 0}<div class="shp-rule-empty">暂无通知规则</div>{/if}
+      {#if rules.length === 0}<div class="shp-rule-empty">{uiText("notifications.center.noNotificationRulesYet")}</div>{/if}
       {#each rules as rule (rule.ruleId)}
-        <article class="shp-rule-row"><div><strong>{rule.name}</strong><span>{rule.title}</span></div><time>{rule.enabled ? "已启用" : "已停用"}</time><button type="button" class="b3-button b3-button--text" onclick={() => void removeRule(rule)}>删除</button></article>
+        <article class="shp-rule-row"><div><strong>{rule.name}</strong><span>{rule.title}</span></div><time>{rule.enabled ? uiText("notifications.center.enabled") : uiText("notifications.center.disabled")}</time><button type="button" class="b3-button b3-button--text" onclick={() => void removeRule(rule)}>{uiText("common.delete")}</button></article>
       {/each}
     </div>
   {:else if activeSubTab === "desktop"}

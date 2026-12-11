@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { sendDesktopNotification, sendDesktopTestNotification } from "./channels/desktop-channel";
 import { createRuntimeId } from "@/libs/runtime-id";
 import { sendFeishuChannel } from "./channels/feishu-channel";
@@ -30,8 +31,8 @@ function createId(prefix = "notification"): string {
 
 function normalizeEvent(event: NotificationEvent): NotificationEvent {
   const occurrenceKey = typeof event.occurrenceKey === "string" ? event.occurrenceKey.trim() : "";
-  if (!occurrenceKey) throw new Error("通知事件 occurrenceKey 不能为空。");
-  if (!event.type?.trim() || !event.title?.trim()) throw new Error("通知事件 type 和 title 不能为空。");
+  if (!occurrenceKey) throw new Error(getHostI18n().t("notifications.center.notificationEventRequiresAnOccurrencekey"));
+  if (!event.type?.trim() || !event.title?.trim()) throw new Error(getHostI18n().t("notifications.center.notificationEventRequiresATypeAndTitle"));
   return {
     ...event,
     id: event.id || createId(),
@@ -67,12 +68,12 @@ async function sendExternal(
   const now = Date.now();
   const key = `${channel.id}:${event.occurrenceKey}`;
   if (!force && rateLimit.enabled && now - (lastExternalSendAt.get(channel.id) ?? 0) < rateLimit.minIntervalMs) {
-    return { ok: false, durationMs: 0, code: "rate_limited", message: "该外联渠道发送过于频繁，稍后重试。" };
+    return { ok: false, durationMs: 0, code: "rate_limited", message: getHostI18n().t("notifications.center.thisChannelIsRateLimitedTryAgainLater") };
   }
   if (!force && dedupe.enabled) {
     pruneExternalDedupe(dedupe.windowMs);
     const previous = externalDedupe.get(key);
-    if (previous && now - previous <= dedupe.windowMs) return { ok: false, durationMs: 0, code: "deduped", message: "相同通知已在外联去重窗口内发送。" };
+    if (previous && now - previous <= dedupe.windowMs) return { ok: false, durationMs: 0, code: "deduped", message: getHostI18n().t("notifications.center.thisNotificationWasAlreadySentWithinTheDeduplicationWindow") };
   }
   const runtimeChannel = await decryptNotificationExternalChannel(channel);
   const result = runtimeChannel.type === "feishu"
@@ -92,7 +93,7 @@ async function notifyInternal(eventInput: NotificationEvent, options: Notificati
   const skipped: NotificationDeliveryResult[] = [];
   const errors: NotificationDeliveryError[] = [];
   if (!isNotificationCenterFeatureAvailable()) {
-    return { ok: false, fullyDelivered: false, eventId, occurrenceKey: event.occurrenceKey, delivered, skipped, errors: [{ targetKey: "notification-center", targetKind: "external", targetTitle: "通知中心", status: "skipped", code: "premium_required", message: "通知中心为高级会员功能。" }] };
+    return { ok: false, fullyDelivered: false, eventId, occurrenceKey: event.occurrenceKey, delivered, skipped, errors: [{ targetKey: "notification-center", targetKind: "external", targetTitle: getHostI18n().t("settings.nav.notifyBridge"), status: "skipped", code: "premium_required", message: getHostI18n().t("notifications.center.notificationCenterRequiresAVipMembership") }] };
   }
   const settings = await loadNotificationCenterSettings();
   const { resolved, unresolved } = resolveNotificationTargets(options.targets, settings);
@@ -103,7 +104,7 @@ async function notifyInternal(eventInput: NotificationEvent, options: Notificati
   if (event.expiresAt) {
     const expiresAt = new Date(event.expiresAt);
     if (!Number.isNaN(expiresAt.getTime()) && expiresAt.getTime() < Date.now()) {
-      const expired = resolved.map((target) => ({ ...safeTarget(target), status: "skipped" as const, code: "expired", message: "通知已超过补发有效期。" }));
+      const expired = resolved.map((target) => ({ ...safeTarget(target), status: "skipped" as const, code: "expired", message: getHostI18n().t("notifications.center.deliveryRetryWindowHasExpired") }));
       skipped.push(...expired);
       errors.push(...expired);
       return { ok: false, fullyDelivered: false, eventId, occurrenceKey: event.occurrenceKey, delivered, skipped, errors };
@@ -115,7 +116,7 @@ async function notifyInternal(eventInput: NotificationEvent, options: Notificati
       if (!options.force) {
         const history = await findNotificationDeliveryHistory(event, target.targetKey);
         if (history?.status === "delivered" || history?.status === "scheduled") {
-          skipped.push({ ...safeTarget(target), status: "skipped", message: "该目标已完成投递。" });
+          skipped.push({ ...safeTarget(target), status: "skipped", message: getHostI18n().t("notifications.center.thisTargetAlreadyReceivedTheNotification") });
           return;
         }
       }
@@ -133,7 +134,7 @@ async function notifyInternal(eventInput: NotificationEvent, options: Notificati
           result = { ...safeTarget(target), status: "delivered", notificationId, durationMs: Date.now() - startedAt };
         } else {
           const externalResult = await sendExternal(target.channel as NotificationExternalChannel, event, Boolean(options.force), settings.external.rateLimit, settings.external.dedupe);
-          if (!externalResult.ok) throw Object.assign(new Error(externalResult.message ?? "外联渠道发送失败。"), { code: externalResult.code, status: externalResult.status, durationMs: externalResult.durationMs });
+          if (!externalResult.ok) throw Object.assign(new Error(externalResult.message ?? getHostI18n().t("notifications.center.externalNotificationFailed")), { code: externalResult.code, status: externalResult.status, durationMs: externalResult.durationMs });
           result = { ...safeTarget(target), status: "delivered", statusCode: externalResult.status, durationMs: externalResult.durationMs, message: externalResult.message };
         }
       } catch (error) {
@@ -154,7 +155,7 @@ async function notifyInternal(eventInput: NotificationEvent, options: Notificati
           recordTransientHistoryFailure(event, eventId, result, historyError);
           if (result.status === "delivered" || result.status === "scheduled") {
             rememberSuccessfulDelivery(event.occurrenceKey, result.targetKey);
-            errors.push({ ...safeTarget(target), status: "failed", code: "history_write_failed", message: "投递成功但历史写入失败；本会话已临时去重。" });
+            errors.push({ ...safeTarget(target), status: "failed", code: "history_write_failed", message: getHostI18n().t("notifications.center.deliveredButHistoryCouldNotBeSavedDeduplicationIsActive") });
           }
         }
       }
@@ -190,8 +191,8 @@ function testEvent(type: string): NotificationEvent {
   return {
     type,
     source: "manual",
-    title: "思源通知中心测试",
-    content: "如果你看到这条消息，说明该通知目标配置成功。",
+    title: getHostI18n().t("notifications.center.testTitle"),
+    content: getHostI18n().t("notifications.center.testContent"),
     occurrenceKey: `notification-center:test:${type}:${createId("test")}`,
   };
 }
@@ -211,7 +212,7 @@ export async function testDesktop(): Promise<NotificationSendResult> {
         occurrenceKey: event.occurrenceKey,
         delivered: [],
         skipped: [],
-        errors: [{ targetKey, targetKind: "desktop", targetTitle: "桌面系统通知", status: "skipped", code: "desktop_disabled", message: "通知中心的桌面系统通知未开启。" }],
+        errors: [{ targetKey, targetKind: "desktop", targetTitle: getHostI18n().t("notifications.center.desktopNotifications"), status: "skipped", code: "desktop_disabled", message: getHostI18n().t("notifications.center.desktopNotificationsAreOff") }],
       };
     }
     const startedAt = Date.now();
@@ -221,7 +222,7 @@ export async function testDesktop(): Promise<NotificationSendResult> {
       fullyDelivered: true,
       eventId: event.id as string,
       occurrenceKey: event.occurrenceKey,
-      delivered: [{ targetKey, targetKind: "desktop", targetTitle: "桌面系统通知", deviceId, status: "delivered", durationMs: Date.now() - startedAt }],
+      delivered: [{ targetKey, targetKind: "desktop", targetTitle: getHostI18n().t("notifications.center.desktopNotifications"), deviceId, status: "delivered", durationMs: Date.now() - startedAt }],
       skipped: [],
       errors: [],
     };
@@ -236,7 +237,7 @@ export async function testDesktop(): Promise<NotificationSendResult> {
       errors: [{
         targetKey,
         targetKind: "desktop",
-        targetTitle: "桌面系统通知",
+        targetTitle: getHostI18n().t("notifications.center.desktopNotifications"),
         deviceId,
         status: "failed",
         code: (error as { code?: string }).code ?? "desktop_test_failed",

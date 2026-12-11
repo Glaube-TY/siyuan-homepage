@@ -1,16 +1,18 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
   import { onMount } from "svelte";
   import { showMessage } from "siyuan";
   import SettingRow from "@/libs/components/SettingRow.svelte";
   import SettingSection from "@/libs/components/SettingSection.svelte";
   import NotificationTargetSelector from "@/features/notification-center/components/NotificationTargetSelector.svelte";
-  import { DEFAULT_FOCUS_NOTIFY_SETTINGS } from "../constants";
+  import { createDefaultFocusNotifySettings } from "../constants";
   import { loadFocusNotifySettings, saveFocusNotifySettings } from "../focus-notify-settings-store";
   import type { FocusNotifySettings } from "../types";
+    const { t: uiText } = useI18n();
 
   interface Props { advancedEnabled: boolean; onClose?: () => void; }
   let { advancedEnabled, onClose }: Props = $props();
-  let settings = $state<FocusNotifySettings>(structuredClone(DEFAULT_FOCUS_NOTIFY_SETTINGS));
+  let settings = $state<FocusNotifySettings>(createDefaultFocusNotifySettings());
   let loading = $state(true);
   let saving = $state(false);
   let loadError = $state<string | null>(null);
@@ -22,7 +24,7 @@
     try {
       settings = await loadFocusNotifySettings();
     } catch (error) {
-      loadError = error instanceof Error ? error.message : "番茄钟通知设置读取失败，请检查设置文件。";
+      loadError = error instanceof Error ? error.message : uiText("notifications.business.couldNotLoadFocusTimerNotificationsCheckTheSettingsFile");
     } finally {
       loading = false;
     }
@@ -31,16 +33,16 @@
   async function save(): Promise<void> {
     if (loading || loadError) return;
     if (settings.rules.some((rule) => rule.enabled && rule.deliveryTargets.length === 0)) {
-      showMessage("启用的番茄钟通知规则必须至少选择一种通知方式。", 5000, "error");
+      showMessage(uiText("notifications.business.selectAtLeastOneChannelForEachEnabledFocusRule"), 5000, "error");
       return;
     }
     saving = true;
     try {
       settings = await saveFocusNotifySettings(settings);
-      showMessage("番茄钟通知设置已保存。");
+      showMessage(uiText("notifications.business.focusTimerNotificationSettingsSaved"));
       onClose?.();
     } catch (error) {
-      showMessage(error instanceof Error ? error.message : "番茄钟通知设置保存失败。", 5000, "error");
+      showMessage(error instanceof Error ? error.message : uiText("notifications.business.couldNotSaveFocusTimerNotifications"), 5000, "error");
     } finally {
       saving = false;
     }
@@ -50,25 +52,25 @@
 </script>
 
 <div class="shp-focus-notification-settings-dialog">
-  <div class="shp-focus-notification-dialog-header"><h3>番茄钟通知</h3><p>所有番茄钟组件共享同一套完成通知规则；计时、会话和统计仍使用原有本地数据。</p></div>
+  <div class="shp-focus-notification-dialog-header"><h3>{uiText("notifications.business.focusTimerNotifications")}</h3><p>{uiText("notifications.business.focusTimerWidgetsShareCompletionNotificationsSessionsAndStatisticsUse")}</p></div>
   <div class="shp-focus-notification-dialog-body">
-    {#if loadError}<div class="shp-focus-notification-load-error"><span>番茄钟通知设置读取失败，未允许覆盖原设置。<br />{loadError}</span><button type="button" class="b3-button b3-button--text" disabled={loading} onclick={() => void reload()}>重新加载</button></div>{:else if loading}<div class="shp-focus-notification-loading">番茄钟通知设置加载中…</div>{/if}
-    <SettingSection title="基础设置">
-      <SettingRow title="启用番茄钟通知" description="控制专注结束和休息结束通知是否运行"><input type="checkbox" class="b3-switch fn__flex-center" bind:checked={settings.enabled} {disabled} /></SettingRow>
+    {#if loadError}<div class="shp-focus-notification-load-error"><span>{uiText("notifications.business.couldNotLoadFocusTimerNotificationsSavedSettingsWereKept")}<br />{loadError}</span><button type="button" class="b3-button b3-button--text" disabled={loading} onclick={() => void reload()}>{uiText("mobile.reload")}</button></div>{:else if loading}<div class="shp-focus-notification-loading">{uiText("notifications.business.loadingFocusTimerNotificationSettings")}</div>{/if}
+    <SettingSection title={uiText("notifications.business.general")}>
+      <SettingRow title={uiText("notifications.business.enableFocusTimerNotifications")} description={uiText("notifications.business.sendNotificationsWhenFocusSessionsOrBreaksEnd")}><input type="checkbox" class="b3-switch fn__flex-center" bind:checked={settings.enabled} {disabled} /></SettingRow>
     </SettingSection>
-    <SettingSection title="专注结束">
-      <SettingRow title="启用" description="专注会话成功保存后发送通知"><input type="checkbox" class="b3-switch fn__flex-center" bind:checked={settings.rules[0].enabled} {disabled} /></SettingRow>
-      <SettingRow title="通知标题" description="专注完成通知中显示的标题"><input class="b3-text-field control-lg" bind:value={settings.rules[0].title} {disabled} /></SettingRow>
+    <SettingSection title={uiText("notifications.business.focusSessions")}>
+      <SettingRow title={uiText("notifications.center.enable")} description={uiText("notifications.business.sendAfterSavingACompletedFocusSession")}><input type="checkbox" class="b3-switch fn__flex-center" bind:checked={settings.rules[0].enabled} {disabled} /></SettingRow>
+      <SettingRow title={uiText("notifications.business.notificationTitle")} description={uiText("notifications.business.titleShownWhenAFocusSessionEnds")}><input class="b3-text-field control-lg" bind:value={settings.rules[0].title} {disabled} /></SettingRow>
       <NotificationTargetSelector bind:value={settings.rules[0].deliveryTargets} {disabled} />
     </SettingSection>
-    <SettingSection title="休息结束">
-      <SettingRow title="启用" description="自动休息完整结束后发送通知"><input type="checkbox" class="b3-switch fn__flex-center" bind:checked={settings.rules[1].enabled} {disabled} /></SettingRow>
-      <SettingRow title="通知标题" description="休息完成通知中显示的标题"><input class="b3-text-field control-lg" bind:value={settings.rules[1].title} {disabled} /></SettingRow>
+    <SettingSection title={uiText("notifications.business.breaks")}>
+      <SettingRow title={uiText("notifications.center.enable")} description={uiText("notifications.business.sendWhenAnAutomaticBreakEnds")}><input type="checkbox" class="b3-switch fn__flex-center" bind:checked={settings.rules[1].enabled} {disabled} /></SettingRow>
+      <SettingRow title={uiText("notifications.business.notificationTitle")} description={uiText("notifications.business.titleShownWhenABreakEnds")}><input class="b3-text-field control-lg" bind:value={settings.rules[1].title} {disabled} /></SettingRow>
       <NotificationTargetSelector bind:value={settings.rules[1].deliveryTargets} {disabled} />
     </SettingSection>
-    {#if !advancedEnabled}<p class="shp-focus-notification-locked">当前会员状态不可用；已有设置会保留。</p>{/if}
+    {#if !advancedEnabled}<p class="shp-focus-notification-locked">{uiText("notifications.business.vipMembershipIsRequiredYourSettingsAreKeptDetail")}</p>{/if}
   </div>
-  <div class="shp-focus-notification-dialog-footer"><button type="button" class="b3-button b3-button--cancel" onclick={onClose}>取消</button><button type="button" class="b3-button b3-button--text" {disabled} onclick={save}>{saving ? "保存中…" : "保存番茄钟通知设置"}</button></div>
+  <div class="shp-focus-notification-dialog-footer"><button type="button" class="b3-button b3-button--cancel" onclick={onClose}>{uiText("common.cancel")}</button><button type="button" class="b3-button b3-button--text" {disabled} onclick={save}>{saving ? uiText("settings.save.working") : uiText("notifications.business.saveFocusTimerNotifications")}</button></div>
 </div>
 
 <style>

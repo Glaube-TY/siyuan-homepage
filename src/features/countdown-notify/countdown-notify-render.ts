@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import {
   formatCountdownOccurrenceDate,
   formatCountdownOriginalDate,
@@ -14,11 +15,13 @@ import type {
 } from "./countdown-notify-rules";
 
 function suffix(event: CountdownEventRecord): string {
-  return event.kind === "birthday"
-    ? "（生日）"
+  const { t, language } = getHostI18n();
+  const marker = event.kind === "birthday"
+    ? t("notifications.business.birthday")
     : event.kind === "anniversary"
-      ? "（周年纪念）"
+      ? t("notifications.business.anniversary")
       : "";
+  return marker && (language === "en" ? " " : "") + marker;
 }
 export function renderTodayEventContent(
   event: CountdownEventRecord,
@@ -37,7 +40,7 @@ export function renderAdvanceEventContent(
   preferences: CountdownDisplayPreferences =
     DEFAULT_COUNTDOWN_DISPLAY_PREFERENCES,
 ): string {
-  return `${match.event.name} — 还有 ${match.daysLeft} 天，日期 ${formatCountdownOccurrenceDate(match.occurrence, preferences)}${suffix(match.event)}`;
+  return getHostI18n().t("notifications.business.daysToGoOn", { value1: String(match.event.name), value2: getHostI18n().t("notifications.business.daysRemaining", { count: match.daysLeft }), value3: String(formatCountdownOccurrenceDate(match.occurrence, preferences)), value4: String(suffix(match.event)) });
 }
 export function renderUpcomingDigestContent(
   matches: UpcomingEventMatch[],
@@ -48,10 +51,10 @@ export function renderUpcomingDigestContent(
   const shown = matches.slice(0, maxEvents);
   const lines = shown.map(
     (match) =>
-      `• ${match.event.name}：${match.daysLeft === 0 ? "今天" : `还有 ${match.daysLeft} 天`}，日期 ${formatCountdownOccurrenceDate(match.occurrence, preferences)}${suffix(match.event)}`,
+      getHostI18n().t("notifications.business.on", { value1: String(match.event.name), value2: String(match.daysLeft === 0 ? getHostI18n().t("workspaces.calendar.today") : getHostI18n().t("notifications.business.daysRemaining", { count: match.daysLeft })), value3: String(formatCountdownOccurrenceDate(match.occurrence, preferences)), value4: String(suffix(match.event)) }),
   );
   const remaining = matches.length - shown.length;
   if (remaining > 0)
-    lines.push(`还有 ${remaining} 个事件未展示，请回到思源查看。`);
-  return `共 ${matches.length} 个事件：\n${lines.join("\n")}`;
+    lines.push(getHostI18n().t("notifications.business.moreEventsOpenSiyuanToSeeAll", { value1: String(remaining) }));
+  return getHostI18n().t("notifications.business.anniversaryDigest", { value1: String(matches.length), value2: String(lines.join("\n")) });
 }

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { Plugin } from "siyuan";
 import { getCurrentDeviceViewContext } from "@/homepage/deviceView/deviceViewContext";
 import { ensureCurrentDeviceViewReady } from "@/homepage/deviceView/deviceViewReadiness";
@@ -24,7 +25,7 @@ export async function getWidgetReferenceLabels(
     const context = fixedContext ?? getCurrentDeviceViewContext(plugin, "mobile-homepage");
     await ensureCurrentDeviceViewReady(context);
     const layout = await readDeviceViewLayout(context);
-    return layout?.order.some((item) => item.id === widgetId) ? ["当前移动主页"] : [];
+    return layout?.order.some((item) => item.id === widgetId) ? [getHostI18n().t("mobile.home.mobileHomepage")] : [];
 }
 
 export async function removeWidgetConfigIfUnreferenced(

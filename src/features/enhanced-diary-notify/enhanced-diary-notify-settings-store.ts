@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { z } from "zod";
 import { normalizeNotificationDeliveryTargets } from "@/features/notification-center/notification-center-target-resolver";
 import type { NotificationDeliveryTarget } from "@/features/notification-center/types";
@@ -14,7 +15,7 @@ export function setEnhancedDiaryNotifyPlugin(plugin: any): void {
 }
 function getPlugin(): any {
   if (!pluginInstance) {
-    throw new Error("Enhanced Diary Notify 尚未初始化。");
+    throw new Error(getHostI18n().t("notifications.business.enhancedDiaryNotificationsAreNotInitialized"));
   }
   return pluginInstance;
 }
@@ -158,13 +159,13 @@ async function safeReadEnhancedDiaryNotifySettings(): Promise<EnhancedDiaryNotif
   try {
     raw = await readJSON(ENHANCED_DIARY_NOTIFY_SETTINGS_KEY, storedSettingsObjectSchema);
   } catch (error) {
-    throw new Error(`强化日记通知设置读取失败：${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(getHostI18n().t("notifications.business.couldNotReadEnhancedDiaryNotificationSettings", { value1: String(error instanceof Error ? error.message : String(error)) }));
   }
   if (raw === null) return null;
   try {
     return enhancedDiaryNotifySettingsSchema.parse(normalizeEnhancedDiaryNotifySettings(raw));
   } catch (error) {
-    throw new Error(`强化日记通知设置格式校验失败：${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(getHostI18n().t("notifications.business.invalidEnhancedDiaryNotificationSettings", { value1: String(error instanceof Error ? error.message : String(error)) }));
   }
 }
 
@@ -175,23 +176,23 @@ export async function loadEnhancedDiaryNotifySettings(): Promise<EnhancedDiaryNo
 }
 
 function validateSavedEnhancedDiaryNotifySettings(settings: EnhancedDiaryNotifySettings, original: EnhancedDiaryNotifySettings): void {
-  if (settings.version !== 3) throw new Error("强化日记通知设置保存后版本校验失败。");
-  if (settings.enabled !== original.enabled) throw new Error("强化日记通知总开关保存后校验失败。");
-  if (settings.scanIntervalMs !== original.scanIntervalMs) throw new Error("强化日记通知扫描间隔保存后校验失败。");
-  if (settings.catchUpWindowMinutes !== original.catchUpWindowMinutes) throw new Error("强化日记通知补发窗口保存后校验失败。");
-  if (settings.maxItemsPerMessage !== original.maxItemsPerMessage) throw new Error("强化日记通知消息数量上限保存后校验失败。");
-  if (settings.includeSiyuanLink !== original.includeSiyuanLink) throw new Error("强化日记通知链接选项保存后校验失败。");
-  if (settings.includeProjectPath !== original.includeProjectPath) throw new Error("强化日记通知项目路径选项保存后校验失败。");
-  if (settings.rules.length !== original.rules.length) throw new Error("强化日记通知规则数量保存后校验失败。");
+  if (settings.version !== 3) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyTheDiaryNotificationSettingsVersion"));
+  if (settings.enabled !== original.enabled) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyTheDiaryNotificationToggle"));
+  if (settings.scanIntervalMs !== original.scanIntervalMs) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyTheDiaryNotificationCheckInterval"));
+  if (settings.catchUpWindowMinutes !== original.catchUpWindowMinutes) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyTheDiaryNotificationRetryWindow"));
+  if (settings.maxItemsPerMessage !== original.maxItemsPerMessage) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyTheDiaryDigestSize"));
+  if (settings.includeSiyuanLink !== original.includeSiyuanLink) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyTheDiaryNotificationLinkSetting"));
+  if (settings.includeProjectPath !== original.includeProjectPath) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyTheDiaryNotificationProjectPathSetting"));
+  if (settings.rules.length !== original.rules.length) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyTheSavedDiaryNotificationRuleCount"));
   for (let index = 0; index < original.rules.length; index += 1) {
     const expected = original.rules[index];
     const actual = settings.rules[index];
     if (!actual || actual.id !== expected.id || actual.type !== expected.type || actual.enabled !== expected.enabled || actual.title !== expected.title || actual.time !== expected.time) {
-      throw new Error(`强化日记通知规则 ${expected.id} 基础字段保存后校验失败。`);
+      throw new Error(getHostI18n().t("notifications.business.couldNotVerifyTheFieldsForDiaryRule", { value1: String(expected.id) }));
     }
-    if (JSON.stringify(actual.deliveryTargets) !== JSON.stringify(expected.deliveryTargets)) throw new Error(`强化日记通知规则 ${expected.id} 投递目标保存后校验失败。`);
-    if (actual.weekday !== expected.weekday) throw new Error(`强化日记通知规则 ${expected.id} 专属字段保存后校验失败。`);
-    if (actual.inactiveDaysThreshold !== expected.inactiveDaysThreshold) throw new Error(`强化日记通知规则 ${expected.id} 阈值字段保存后校验失败。`);
+    if (JSON.stringify(actual.deliveryTargets) !== JSON.stringify(expected.deliveryTargets)) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyDeliveryTargetsForDiaryRule", { value1: String(expected.id) }));
+    if (actual.weekday !== expected.weekday) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyDiarySpecificFieldsForRule", { value1: String(expected.id) }));
+    if (actual.inactiveDaysThreshold !== expected.inactiveDaysThreshold) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyThresholdsForDiaryRule", { value1: String(expected.id) }));
   }
 }
 
@@ -201,12 +202,12 @@ async function saveEnhancedDiaryNotifySettingsChecked(settings: EnhancedDiaryNot
   try {
     validated = enhancedDiaryNotifySettingsSchema.parse(normalized);
   } catch (error) {
-    throw new Error(`强化日记通知设置保存前校验失败：${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(getHostI18n().t("notifications.business.diaryNotificationSettingsWereRejectedBeforeSaving", { value1: String(error instanceof Error ? error.message : String(error)) }));
   }
   getPlugin();
   await writeJSON(ENHANCED_DIARY_NOTIFY_SETTINGS_KEY, validated, enhancedDiaryNotifySettingsSchema);
   const saved = await safeReadEnhancedDiaryNotifySettings();
-  if (saved === null) throw new Error("强化日记通知设置保存后读取为空。");
+  if (saved === null) throw new Error(getHostI18n().t("notifications.business.savedEnhancedDiaryNotificationSettingsAreEmpty"));
   const verified = normalizeEnhancedDiaryNotifySettings(saved);
   validateSavedEnhancedDiaryNotifySettings(verified, normalized);
   window.dispatchEvent(new CustomEvent(ENHANCED_DIARY_NOTIFY_SETTINGS_CHANGED_EVENT, {

@@ -1,3 +1,5 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
+import type { EnhancedDiaryPeriodRange } from "@/components/utils/widgetBlock/widget/enhancedDiary/enhancedDiaryTypes";
 import { queryWorkspaceTasks } from "@/components/utils/widgetBlock/widget/enhancedDiary/workspace/enhancedDiaryWorkspaceTaskService";
 import { findDiaryDocumentByDate, getDiaryDocumentForDate, setEnhancedDiaryIndexNotebook, inspectEnhancedDiaryDocumentTarget, formatDiaryAttrDate, readDiaryMarkdownResult } from "@/components/utils/widgetBlock/widget/enhancedDiary/enhancedDiaryDoc";
 import { scanDiaryContentForPeriod } from "@/components/utils/widgetBlock/widget/enhancedDiary/enhancedDiaryUtils";
@@ -12,12 +14,17 @@ export { formatLocalDate, formatLocalDateTime };
 
 let pluginInstance: any = null;
 
+export function enhancedDiaryReviewOccurrenceKey(period: "day" | "month" | "year", ruleId: string, range: EnhancedDiaryPeriodRange): string {
+  const legacyRange = period === "day" ? range.start : `${range.start} 至 ${range.end}`;
+  return `enhanced-diary:${period}-review-due:${ruleId}:${legacyRange}`;
+}
+
 export function setEnhancedDiaryNotifyRulesPlugin(plugin: any): void {
   pluginInstance = plugin;
 }
 
 export function getEnhancedDiaryNotifyRulesPlugin(): any {
-  if (!pluginInstance) throw new Error("强化日记通知规则尚未初始化。");
+  if (!pluginInstance) throw new Error(getHostI18n().t("notifications.business.enhancedDiaryNotificationRulesAreNotInitialized"));
   return pluginInstance;
 }
 
@@ -77,7 +84,7 @@ export async function prepareDiaryNotifyIndex(): Promise<DiaryNotifyIndexPrepara
     await getEnhancedDiaryIndexEntriesStrict(config.dailyNotebookId);
     return { config, ready: true };
   } catch (error) {
-    throw new Error(`强化日记通知索引读取失败：${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(getHostI18n().t("notifications.business.couldNotLoadTheDiaryNotificationIndex", { value1: String(error instanceof Error ? error.message : String(error)) }));
   }
 }
 

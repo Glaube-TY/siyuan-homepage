@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { ENHANCED_DIARY_NOTIFY_HISTORY_KEY } from "./constants";
 import type { EnhancedDiaryNotifyHistory } from "./types";
 
@@ -9,7 +10,7 @@ export function setEnhancedDiaryNotifyHistoryPlugin(plugin: any): void {
 
 function getPlugin(): any {
   if (!pluginInstance) {
-    throw new Error("Enhanced Diary Notify History 尚未初始化。");
+    throw new Error(getHostI18n().t("notifications.business.enhancedDiaryNotificationHistoryIsNotInitialized"));
   }
   return pluginInstance;
 }

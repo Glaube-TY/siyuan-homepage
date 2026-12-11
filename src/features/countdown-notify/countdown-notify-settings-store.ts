@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { z } from "zod";
 import { COUNTDOWN_EVENT_KINDS } from "@/components/utils/widgetBlock/widget/countdown/countdownTypes";
 import { normalizeNotificationDeliveryTargets } from "@/features/notification-center/notification-center-target-resolver";
@@ -35,7 +36,7 @@ export function setCountdownNotifyPlugin(plugin: any): void {
   pluginInstance = plugin;
 }
 function getPlugin(): any {
-  if (!pluginInstance) throw new Error("Countdown Notify 尚未初始化。");
+  if (!pluginInstance) throw new Error(getHostI18n().t("notifications.business.anniversaryNotificationsAreNotInitialized"));
   return pluginInstance;
 }
 function clamp(
@@ -261,11 +262,11 @@ function assertRuleIntegrity(settings: CountdownNotifySettings): void {
   const ids = new Set<string>();
   let todayCount = 0;
   for (const rule of settings.rules) {
-    if (ids.has(rule.id)) throw new Error(`通知规则 ID 重复：${rule.id}`);
+    if (ids.has(rule.id)) throw new Error(getHostI18n().t("notifications.business.duplicateNotificationRuleId", { value1: String(rule.id) }));
     ids.add(rule.id);
     if (rule.type === "today_events") todayCount += 1;
   }
-  if (todayCount > 1) throw new Error("今日事件规则只能存在一条");
+  if (todayCount > 1) throw new Error(getHostI18n().t("notifications.business.onlyOneRuleForTodaySEventsIsAllowed"));
 }
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -279,7 +280,7 @@ function assertCompatibleNumber(
 ): void {
   const candidate = value[key];
   if (candidate === undefined) {
-    if (required) throw new Error(`通知备份缺少字段 ${key}`);
+    if (required) throw new Error(getHostI18n().t("notifications.business.notificationBackupIsMissing", { value1: String(key) }));
     return;
   }
   const number = candidate;
@@ -289,7 +290,7 @@ function assertCompatibleNumber(
     number < min ||
     number > max
   )
-    throw new Error(`通知备份字段 ${key} 超出有效范围`);
+    throw new Error(getHostI18n().t("notifications.business.notificationBackupFieldIsOutOfRange", { value1: String(key) }));
 }
 function isCompatibleTime(value: unknown): boolean {
   return (
@@ -299,7 +300,7 @@ function isCompatibleTime(value: unknown): boolean {
 }
 function assertStringArray(value: unknown, label: string): asserts value is string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string"))
-    throw new Error(`${label} 必须是字符串数组`);
+    throw new Error(getHostI18n().t("notifications.business.mustBeAListOfStrings", { value1: String(label) }));
 }
 function assertAdvanceDays(value: unknown, label: string): void {
   if (
@@ -312,7 +313,7 @@ function assertAdvanceDays(value: unknown, label: string): void {
         item > 365,
     )
   )
-    throw new Error(`${label} 必须是 0 至 365 的整数数组`);
+    throw new Error(getHostI18n().t("notifications.business.mustBeAListOfIntegersFrom0To365", { value1: String(label) }));
 }
 function assertDeliveryTargets(value: unknown, label: string): void {
   const parsed = z.array(targetSchema).safeParse(value);
@@ -322,48 +323,48 @@ function assertDeliveryTargets(value: unknown, label: string): void {
       (target) => target.kind === "external" && !target.channelId.trim(),
     )
   )
-    throw new Error(`${label} 内容无效`);
+    throw new Error(getHostI18n().t("notifications.business.invalidValueFor", { value1: String(label) }));
 }
 export function parseCountdownNotifySettingsBackup(
   raw: unknown,
 ): CountdownNotifySettings {
-  if (!isRecord(raw)) throw new Error("通知备份根结构无效");
+  if (!isRecord(raw)) throw new Error(getHostI18n().t("notifications.business.invalidNotificationBackupFormat"));
   if (raw.version !== 4)
-    throw new Error("通知备份 version 不受支持");
+    throw new Error(getHostI18n().t("notifications.business.unsupportedNotificationBackupVersion"));
   if (typeof raw.enabled !== "boolean")
-    throw new Error("通知备份字段 enabled 必须是布尔值");
+    throw new Error(getHostI18n().t("notifications.business.notificationBackupEnabledFieldMustBeTrueOrFalse"));
   assertCompatibleNumber(raw, "scanIntervalMs", 10000, 3600000, true);
   assertCompatibleNumber(raw, "catchUpWindowMinutes", 1, 1440, true);
   assertCompatibleNumber(raw, "maxEventsPerMessage", 1, 100, true);
-  if (!Array.isArray(raw.rules)) throw new Error("通知备份 rules 必须是数组");
+  if (!Array.isArray(raw.rules)) throw new Error(getHostI18n().t("notifications.business.notificationBackupRulesFieldMustBeAnArray"));
   if (!Array.isArray(raw.eventOverrides))
-    throw new Error("通知备份 eventOverrides 必须是数组");
+    throw new Error(getHostI18n().t("notifications.business.notificationBackupEventoverridesFieldMustBeAnArray"));
   const ruleIds = new Set<string>();
   let todayRuleCount = 0;
   raw.rules.forEach((item, index) => {
-    if (!isRecord(item)) throw new Error(`通知备份第 ${index + 1} 条规则不是对象`);
+    if (!isRecord(item)) throw new Error(getHostI18n().t("notifications.business.ruleInTheBackupIsNotAnObject", { value1: String(index + 1) }));
     if (typeof item.id !== "string" || !item.id.trim())
-      throw new Error(`通知备份第 ${index + 1} 条规则缺少有效 id`);
+      throw new Error(getHostI18n().t("notifications.business.ruleInTheBackupHasNoValidId", { value1: String(index + 1) }));
     const ruleId = item.id.trim();
-    if (ruleIds.has(ruleId)) throw new Error(`通知规则 ID 重复：${ruleId}`);
+    if (ruleIds.has(ruleId)) throw new Error(getHostI18n().t("notifications.business.duplicateNotificationRuleId", { value1: String(ruleId) }));
     ruleIds.add(ruleId);
     if (
       item.type !== "today_events" &&
       item.type !== "advance_events" &&
       item.type !== "upcoming_digest"
     )
-      throw new Error(`通知备份第 ${index + 1} 条规则 type 无效`);
+      throw new Error(getHostI18n().t("notifications.business.ruleInTheBackupHasAnInvalidType", { value1: String(index + 1) }));
     if (item.type === "today_events") todayRuleCount += 1;
     if (typeof item.enabled !== "boolean")
-      throw new Error(`通知备份第 ${index + 1} 条规则 enabled 无效`);
+      throw new Error(getHostI18n().t("notifications.business.ruleInTheBackupHasAnInvalidEnabledField", { value1: String(index + 1) }));
     if (typeof item.title !== "string")
-      throw new Error(`通知备份第 ${index + 1} 条规则 title 无效`);
+      throw new Error(getHostI18n().t("notifications.business.ruleInTheBackupHasAnInvalidTitle", { value1: String(index + 1) }));
     assertDeliveryTargets(
       item.deliveryTargets,
-      `通知备份第 ${index + 1} 条规则 deliveryTargets`,
+      getHostI18n().t("notifications.business.backupRuleDeliverytargets", { value1: String(index + 1) }),
     );
     if (!isRecord(item.scope))
-      throw new Error(`通知备份第 ${index + 1} 条规则 scope 无效`);
+      throw new Error(getHostI18n().t("notifications.business.ruleInTheBackupHasAnInvalidScope", { value1: String(index + 1) }));
     if (isRecord(item.scope))
       for (const key of [
         "categoryIds",
@@ -374,7 +375,7 @@ export function parseCountdownNotifySettingsBackup(
       ])
         assertStringArray(
           item.scope[key],
-          `通知备份第 ${index + 1} 条规则 scope.${key}`,
+          getHostI18n().t("notifications.business.backupRuleScope", { value1: String(index + 1), value2: String(key) }),
         );
     if (
       isRecord(item.scope) &&
@@ -383,7 +384,7 @@ export function parseCountdownNotifySettingsBackup(
         (kind) => !COUNTDOWN_EVENT_KINDS.includes(kind as never),
       )
     )
-      throw new Error(`通知备份第 ${index + 1} 条规则 scope.kinds 内容无效`);
+      throw new Error(getHostI18n().t("notifications.business.ruleInTheBackupHasInvalidScopeKinds", { value1: String(index + 1) }));
     if (
       isRecord(item.scope) &&
       Array.isArray(item.scope.priorities) &&
@@ -392,14 +393,14 @@ export function parseCountdownNotifySettingsBackup(
           priority !== "high" && priority !== "normal" && priority !== "low",
       )
     )
-      throw new Error(`通知备份第 ${index + 1} 条规则 scope.priorities 内容无效`);
+      throw new Error(getHostI18n().t("notifications.business.ruleInTheBackupHasInvalidScopePriorities", { value1: String(index + 1) }));
     if (item.advanceDays !== undefined)
       assertAdvanceDays(
         item.advanceDays,
-        `通知备份第 ${index + 1} 条规则 advanceDays`,
+        getHostI18n().t("notifications.business.backupRuleAdvancedays", { value1: String(index + 1) }),
       );
     if (item.time !== undefined && !isCompatibleTime(item.time))
-      throw new Error(`通知备份第 ${index + 1} 条规则 time 无效`);
+      throw new Error(getHostI18n().t("notifications.business.ruleInTheBackupHasAnInvalidTime", { value1: String(index + 1) }));
     if (
       item.upcomingDays !== undefined &&
       (typeof item.upcomingDays !== "number" ||
@@ -407,36 +408,36 @@ export function parseCountdownNotifySettingsBackup(
         item.upcomingDays < 1 ||
         item.upcomingDays > 365)
     )
-      throw new Error(`通知备份第 ${index + 1} 条规则 upcomingDays 无效`);
+      throw new Error(getHostI18n().t("notifications.business.ruleInTheBackupHasInvalidUpcomingdays", { value1: String(index + 1) }));
   });
-  if (todayRuleCount > 1) throw new Error("今日事件规则只能存在一条");
+  if (todayRuleCount > 1) throw new Error(getHostI18n().t("notifications.business.onlyOneRuleForTodaySEventsIsAllowed"));
   const rawOverrides = raw.eventOverrides;
   const overrideIds = new Set<string>();
   rawOverrides.forEach((item, index) => {
     if (!isRecord(item))
-      throw new Error(`通知备份第 ${index + 1} 条事件覆盖不是对象`);
+      throw new Error(getHostI18n().t("notifications.business.eventOverrideInTheBackupIsNotAnObject", { value1: String(index + 1) }));
     if (typeof item.eventId !== "string" || !item.eventId.trim())
-      throw new Error(`通知备份第 ${index + 1} 条事件覆盖缺少 eventId`);
+      throw new Error(getHostI18n().t("notifications.business.eventOverrideInTheBackupIsMissingAnEventid", { value1: String(index + 1) }));
     const eventId = item.eventId.trim();
     if (overrideIds.has(eventId))
-      throw new Error(`通知备份事件覆盖 eventId 重复：${eventId}`);
+      throw new Error(getHostI18n().t("notifications.business.duplicateEventidInTheBackup", { value1: String(eventId) }));
     overrideIds.add(eventId);
     if (item.mode !== "inherit" && item.mode !== "mute" && item.mode !== "custom")
-      throw new Error(`通知备份第 ${index + 1} 条事件覆盖 mode 无效`);
+      throw new Error(getHostI18n().t("notifications.business.eventOverrideInTheBackupHasAnInvalidMode", { value1: String(index + 1) }));
     if (typeof item.remindOnDay !== "boolean")
-      throw new Error(`通知备份第 ${index + 1} 条事件覆盖 remindOnDay 无效`);
+      throw new Error(getHostI18n().t("notifications.business.eventOverrideInTheBackupHasAnInvalidRemindondayField", { value1: String(index + 1) }));
     if (typeof item.includeInDigest !== "boolean")
-      throw new Error(`通知备份第 ${index + 1} 条事件覆盖 includeInDigest 无效`);
+      throw new Error(getHostI18n().t("notifications.business.eventOverrideInTheBackupHasAnInvalidIncludeindigestField", { value1: String(index + 1) }));
     assertAdvanceDays(
       item.advanceDays,
-      `通知备份第 ${index + 1} 条事件覆盖 advanceDays`,
+      getHostI18n().t("notifications.business.backupEventOverrideAdvancedays", { value1: String(index + 1) }),
     );
     assertDeliveryTargets(
       item.deliveryTargets,
-      `通知备份第 ${index + 1} 条事件覆盖 deliveryTargets`,
+      getHostI18n().t("notifications.business.backupEventOverrideDeliverytargets", { value1: String(index + 1) }),
     );
     if (!isCompatibleTime(item.time))
-      throw new Error(`通知备份第 ${index + 1} 条事件覆盖 time 无效`);
+      throw new Error(getHostI18n().t("notifications.business.eventOverrideInTheBackupHasAnInvalidTime", { value1: String(index + 1) }));
   });
   const normalized = settingsSchema.parse(
     normalizeCountdownNotifySettings(raw),
@@ -445,7 +446,7 @@ export function parseCountdownNotifySettingsBackup(
     normalized.rules.length !== raw.rules.length ||
     normalized.eventOverrides.length !== rawOverrides.length
   )
-    throw new Error("通知备份包含重复或无法兼容的规则记录");
+    throw new Error(getHostI18n().t("notifications.business.backupContainsDuplicateOrIncompatibleRules"));
   assertRuleIntegrity(normalized);
   return normalized;
 }
@@ -456,7 +457,7 @@ async function safeRead(): Promise<CountdownNotifySettings | null> {
     raw = await readJSON(COUNTDOWN_NOTIFY_SETTINGS_KEY, objectSchema);
   } catch (error) {
     throw new Error(
-      `纪念日通知设置读取失败：${error instanceof Error ? error.message : String(error)}`,
+      getHostI18n().t("notifications.business.couldNotReadAnniversaryNotificationSettings", { value1: String(error instanceof Error ? error.message : String(error)) }),
     );
   }
   if (raw === null) return null;
@@ -466,7 +467,7 @@ async function safeRead(): Promise<CountdownNotifySettings | null> {
     return normalized;
   } catch (error) {
     throw new Error(
-      `纪念日通知设置格式校验失败：${error instanceof Error ? error.message : String(error)}`,
+      getHostI18n().t("notifications.business.invalidAnniversaryNotificationSettings", { value1: String(error instanceof Error ? error.message : String(error)) }),
     );
   }
 }
@@ -487,7 +488,7 @@ async function saveCheckedUnlocked(
   await writeJSON(COUNTDOWN_NOTIFY_SETTINGS_KEY, normalized, settingsSchema);
   const saved = await safeRead();
   if (!saved || JSON.stringify(saved) !== JSON.stringify(normalized))
-    throw new Error("纪念日通知设置保存后业务校验失败。");
+    throw new Error(getHostI18n().t("notifications.business.couldNotVerifyTheSavedAnniversaryNotificationSettings"));
   window.dispatchEvent(
     new CustomEvent(COUNTDOWN_NOTIFY_SETTINGS_CHANGED_EVENT, {
       detail: {

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { notificationCenter } from "@/features/notification-center";
 import { loadCountdownEvents } from "@/components/utils/widgetBlock/widget/countdown/countdownData";
 import { loadCountdownCenterSettings } from "@/components/utils/widgetBlock/widget/countdown/countdownCenterSettings";
@@ -55,7 +56,7 @@ export async function runCountdownNotifyScan(
         await notificationCenter.notify(
           {
             type: "today_events",
-            title: rule.title || "纪念日提醒",
+            title: rule.title || getHostI18n().t("notifications.business.anniversaryReminder"),
             content: renderTodayEventContent(event, now, displayDefaults),
             level: "info",
             source: "countdown",
@@ -77,7 +78,7 @@ export async function runCountdownNotifyScan(
         await notificationCenter.notify(
           {
             type: "advance_events",
-            title: rule.title || "提前提醒",
+            title: rule.title || getHostI18n().t("notifications.business.advanceReminderDetail"),
             content: renderAdvanceEventContent(match, displayDefaults),
             level: "info",
             source: "countdown",
@@ -103,7 +104,7 @@ export async function runCountdownNotifyScan(
         await notificationCenter.notify(
           {
             type: "upcoming_digest",
-            title: rule.title || `未来 ${upcomingDays} 天纪念日摘要`,
+            title: rule.title || getHostI18n().t("notifications.business.anniversaryDigestForTheNextDays", { value1: String(upcomingDays) }),
             content: renderUpcomingDigestContent(
               matches,
               settings.maxEventsPerMessage,
@@ -144,7 +145,7 @@ export async function runCountdownNotifyScan(
       await notificationCenter.notify(
         {
           type: "today_events",
-          title: "纪念日提醒",
+          title: getHostI18n().t("notifications.business.anniversaryReminder"),
           content: renderTodayEventContent(event, now, displayDefaults),
           level: "info",
           source: "countdown",
@@ -166,7 +167,7 @@ export async function runCountdownNotifyScan(
       await notificationCenter.notify(
         {
           type: "advance_events",
-          title: "纪念日提前提醒",
+          title: getHostI18n().t("notifications.business.advanceAnniversaryReminder"),
           content: renderAdvanceEventContent(match, displayDefaults),
           level: "info",
           source: "countdown",

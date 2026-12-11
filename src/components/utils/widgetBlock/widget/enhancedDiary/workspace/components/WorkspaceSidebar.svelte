@@ -23,13 +23,13 @@
     }: Props = $props();
     let moreSheetOpen = $state(false);
 
-    const mainTabs: Array<{ key: WorkspaceTab; label: string; icon: WorkspaceIconName; requiresTasks?: boolean }> = [
-        { key: "overview", label: workspaceMessage("workspaces.diary.overview"), icon: "overview" },
-        { key: "tasks",    label: workspaceMessage("widget.time.task"), icon: "tasks", requiresTasks: true },
-        { key: "projects", label: workspaceMessage("widget.time.project"), icon: "projects" },
-        { key: "records",  label: workspaceMessage("workspaces.diary.entries"), icon: "records" },
+    const mainTabs: Array<{ key: WorkspaceTab; label: string; shortLabel?: string; icon: WorkspaceIconName; requiresTasks?: boolean }> = [
+        { key: "overview", label: workspaceMessage("workspaces.diary.overview"), shortLabel: workspaceMessage("mobile.diary.nav.overview"), icon: "overview" },
+        { key: "tasks",    label: workspaceMessage("widget.time.task"), shortLabel: workspaceMessage("mobile.diary.nav.tasks"), icon: "tasks", requiresTasks: true },
+        { key: "projects", label: workspaceMessage("widget.time.project"), shortLabel: workspaceMessage("mobile.diary.nav.projects"), icon: "projects" },
+        { key: "records",  label: workspaceMessage("workspaces.diary.entries"), shortLabel: workspaceMessage("mobile.diary.nav.records"), icon: "records" },
         { key: "plans",    label: workspaceMessage("workspaces.diary.plan"), icon: "plans" },
-        { key: "review",   label: workspaceMessage("workspaces.diary.review"), icon: "review" },
+        { key: "review",   label: workspaceMessage("workspaces.diary.review"), shortLabel: workspaceMessage("mobile.diary.nav.review"), icon: "review" },
     ];
 
     const auxTabs: Array<{ key: WorkspaceTab; label: string; icon: WorkspaceIconName }> = [
@@ -60,6 +60,7 @@
         type="button"
         class:active={activeTab === tab.key}
         aria-current={activeTab === tab.key ? "page" : undefined}
+        aria-label={tab.label}
         title={tab.label}
         onclick={() => {
             moreSheetOpen = false;
@@ -67,7 +68,7 @@
         }}
     >
         <span class="tab-icon" aria-hidden="true"><WorkspaceIcon name={tab.icon} size={16} /></span>
-        <span class="tab-label">{tab.label}</span>
+        <span class="tab-label">{mobile && !sheet ? tab.shortLabel ?? tab.label : tab.label}</span>
         {#if tab.key === "notifications" && notificationCount > 0}
             <span class="notification-badge" aria-label={workspaceMessage("workspaces.diary.unreadNotifications", { value1: String(notificationCount) })}>{badge}</span>
         {/if}
@@ -77,13 +78,13 @@
     </button>
 {/snippet}
 
-<nav class="workspace-sidebar" aria-label={workspaceMessage("workspaces.diary.enhancedDiaryNavigation")}>
+<nav class="workspace-sidebar" class:workspace-sidebar--mobile={mobile} aria-label={workspaceMessage("workspaces.diary.enhancedDiaryNavigation")}>
     {#if mobile}
         {#each mobileTabs as tab (tab.key)}
             {@render tabButton(tab)}
         {/each}
         <button type="button" class:active={moreTabs.some((tab) => tab.key === activeTab)}
-            aria-haspopup="dialog" aria-expanded={moreSheetOpen} onclick={() => {
+            aria-label={workspaceMessage("workspaces.diary.moreFeatures")} aria-haspopup="dialog" aria-expanded={moreSheetOpen} onclick={() => {
                 onOpenMore?.();
                 moreSheetOpen = true;
             }}>
@@ -327,6 +328,13 @@
             font-size: var(--wk-text-xs);
             text-align: center;
             border-radius: 13px;
+        }
+
+        .workspace-sidebar--mobile button {
+            flex: 1 1 0;
+            min-width: 0;
+            min-height: 44px;
+            padding-inline: 2px;
         }
 
         button.active::before {

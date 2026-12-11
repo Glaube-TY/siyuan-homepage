@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { NotificationEvent, NotificationWebhookChannel } from "../types";
 import { postExternalJson } from "./external-http";
 import { renderExternalJsonTemplate } from "./external-template";
@@ -35,7 +36,7 @@ export async function sendWebhookChannel(channel: NotificationWebhookChannel, ev
       ? renderExternalJsonTemplate(channel.customJsonTemplate, event)
       : buildDefaultWebhookPayload(event);
     const response = await postExternalJson(channel.url, payload, channel.headers ?? {}, channel.timeoutMs ?? 10000);
-    return { ok: true, status: response.status, durationMs: response.durationMs, message: `发送成功，用时 ${response.durationMs}ms` };
+    return { ok: true, status: response.status, durationMs: response.durationMs, message: getHostI18n().t("notifications.center.sentInMs", { value1: String(response.durationMs) }) };
   } catch (error) {
     return {
       ok: false,

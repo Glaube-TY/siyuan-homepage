@@ -3,6 +3,7 @@ import {
     type EnhancedDiaryConfig,
     type EnhancedDiaryPeriod,
     type EnhancedDiaryPeriodContext,
+    type EnhancedDiaryPeriodRange,
     type EnhancedDiaryStatus,
     type EnhancedDiaryTemplateContext,
 } from "../enhancedDiaryTypes";
@@ -22,6 +23,7 @@ export interface EnhancedDiaryWorkspaceReviewCard {
     status: EnhancedDiaryStatus;
     statusLabel: string;
     dateOrRange: string;
+    range: EnhancedDiaryPeriodRange;
     docId?: string;
     targetDate: Date;
     templateContext: EnhancedDiaryTemplateContext;
@@ -75,6 +77,7 @@ export async function buildReviewCardForContext(
                 : `${ctx.range.start} 至 ${ctx.range.end}`,
         docId: doc?.id,
         targetDate: ctx.targetDate,
+        range: ctx.range,
         templateContext: ctx.templateContext,
     };
 }

@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
   import type { MobilePlanRuntimeStatus, NotificationCenterSettings } from "../types";
   import { getMobileNotificationPermissionStatus, getNotificationDeviceId, getNotificationDevicePlatform, isMobileNotificationRuntime } from "../notification-center-device";
+    const { t: uiText, date } = useI18n();
 
   interface Props {
     value: NotificationCenterSettings["mobile"];
@@ -52,7 +54,7 @@
       case "android": return "Android";
       case "ios": return "iOS";
       case "harmony": return "Harmony";
-      default: return "Desktop";
+      default: return uiText("notifications.center.platform.desktop");
     }
   }
 
@@ -75,27 +77,27 @@
 
 <div class="shp-mobile-notify-settings">
   <section class="shp-mobile-notify-card">
-    <h2>移动端系统通知</h2>
+    <h2>{uiText("notifications.center.mobileNotifications")}</h2>
 
     <label class="shp-mobile-notify-row shp-mobile-notify-switch-row">
       <span class="shp-mobile-notify-copy">
-        <strong>开启移动通知</strong>
-        <small>在原生手机端注册本地通知计划</small>
+        <strong>{uiText("notifications.center.enableMobileNotifications")}</strong>
+        <small>{uiText("notifications.center.registerLocalNotificationsOnThisPhone")}</small>
       </span>
       <input type="checkbox" class="b3-switch fn__flex-center" checked={value.enabled} {disabled} onchange={(event) => patch({ enabled: event.currentTarget.checked }, true)} />
     </label>
 
     <div class="shp-mobile-notify-row">
       <span class="shp-mobile-notify-copy">
-        <strong>当前平台</strong>
-        <small>显示当前通知运行环境</small>
+        <strong>{uiText("notifications.center.currentPlatform")}</strong>
+        <small>{uiText("notifications.center.notificationRuntimeOnThisDevice")}</small>
       </span>
       <span class="shp-mobile-notify-platform">{platformLabel(platform)}</span>
     </div>
 
     <div class="shp-mobile-notify-permission">
       <div class="shp-mobile-notify-row">
-        <span class="shp-mobile-notify-copy"><strong>系统通知权限</strong></span>
+        <span class="shp-mobile-notify-copy"><strong>{uiText("notifications.center.systemNotificationPermission")}</strong></span>
         <span class="shp-mobile-notify-permission-label" data-state={permissionStatus.state}>{permissionStatus.label}</span>
       </div>
       <p class="shp-mobile-notify-hint">{permissionStatus.guidance}</p>
@@ -103,19 +105,19 @@
 
     <label class="shp-mobile-notify-field-row">
       <span class="shp-mobile-notify-copy">
-        <strong>通知持续方式</strong>
-        <small>控制移动系统通知是否持续显示</small>
+        <strong>{uiText("notifications.center.displayDurationDetail")}</strong>
+        <small>{uiText("notifications.center.keepSystemNotificationsVisible")}</small>
       </span>
       <select class="shp-mobile-notify-field" value={value.timeoutType} {disabled} onchange={(event) => patch({ timeoutType: event.currentTarget.value as "default" | "never" }, true)}>
-        <option value="default">默认</option>
-        <option value="never">持续</option>
+        <option value="default">{uiText("settings.default")}</option>
+        <option value="never">{uiText("notifications.center.persistent")}</option>
       </select>
     </label>
 
     <label class="shp-mobile-notify-field-row">
       <span class="shp-mobile-notify-copy">
-        <strong>未来计划天数</strong>
-        <small>只生成未来指定天数的固定通知</small>
+        <strong>{uiText("notifications.center.daysToPlanAhead")}</strong>
+        <small>{uiText("notifications.center.scheduleFixedRemindersWithinThisTimeRange")}</small>
       </span>
       <input
         type="number"
@@ -134,42 +136,42 @@
   </section>
 
   <section class="shp-mobile-notify-card">
-    <h2>当前设备通知计划</h2>
+    <h2>{uiText("notifications.center.plansOnThisDeviceDetail")}</h2>
 
     <dl class="shp-mobile-notify-summary">
-      <div><dt>已注册</dt><dd>{status.planCount}</dd></div>
-      <div><dt>下一条</dt><dd>{status.nextScheduledAt ? new Date(status.nextScheduledAt).toLocaleString() : "无"}</dd></div>
-      <div><dt>最近对账</dt><dd>{status.lastReconciledAt ? new Date(status.lastReconciledAt).toLocaleString() : "尚未"}</dd></div>
+      <div><dt>{uiText("notifications.center.registeredDetail")}</dt><dd>{status.planCount}</dd></div>
+      <div><dt>{uiText("notifications.center.nextDetail")}</dt><dd>{status.nextScheduledAt ? date(new Date(status.nextScheduledAt), { dateStyle: "medium", timeStyle: "short" }) : uiText("widget.tasks.none")}</dd></div>
+      <div><dt>{uiText("notifications.center.lastRefreshedDetail")}</dt><dd>{status.lastReconciledAt ? date(new Date(status.lastReconciledAt), { dateStyle: "medium", timeStyle: "short" }) : uiText("notifications.center.notYet")}</dd></div>
       {#if status.lastClearResult}
-        <div><dt>最近清理</dt><dd>成功 {status.lastClearResult.clearedCount}，失败保留 {status.lastClearResult.retainedFailureCount}</dd></div>
+        <div><dt>{uiText("notifications.center.lastCleanup")}</dt><dd>{uiText("notifications.center.cleared")} {status.lastClearResult.clearedCount}{uiText("notifications.center.keptAfterFailure")} {status.lastClearResult.retainedFailureCount}</dd></div>
       {/if}
     </dl>
 
     {#if !mobileRuntime}
-      <div class="shp-mobile-notify-warning">当前设备不是移动端，计划将在手机端打开思源后生成。</div>
+      <div class="shp-mobile-notify-warning">{uiText("notifications.center.openSiyuanOnYourPhoneToRegisterPlans")}</div>
     {/if}
     {#if error}
-      <div class="shp-mobile-notify-error">当前设备计划文件异常，未执行覆盖；请先备份插件数据。<br />{error}</div>
+      <div class="shp-mobile-notify-error">{uiText("notifications.center.planFileIsInvalidAndWasKeptBackUpPlugin")}<br />{error}</div>
     {:else if reconcileError || status.lastError}
       <div class="shp-mobile-notify-warning">{reconcileError ?? status.lastError}</div>
     {/if}
 
-    <p class="shp-mobile-notify-hint">移动通知需要在手机端至少打开一次思源。固定通知可在思源关闭后触发；动态摘要需要思源在通知时间附近运行。</p>
+    <p class="shp-mobile-notify-hint">{uiText("notifications.center.openSiyuanOnYourPhoneOnceFixedRemindersCanFire")}</p>
 
     <div class="shp-mobile-notify-actions">
-      <button type="button" class="shp-mobile-notify-action shp-mobile-notify-action--test" disabled={disabled || !value.enabled || !mobileRuntime} onclick={onTest}>测试通知</button>
+      <button type="button" class="shp-mobile-notify-action shp-mobile-notify-action--test" disabled={disabled || !value.enabled || !mobileRuntime} onclick={onTest}>{uiText("notifications.center.sendTest")}</button>
       <div class="shp-mobile-notify-action-pair">
-        <button type="button" class="shp-mobile-notify-action shp-mobile-notify-action--secondary" disabled={disabled || planActionsDisabled || !mobileRuntime} onclick={onReconcile}>重新生成计划</button>
-        <button type="button" class="shp-mobile-notify-action shp-mobile-notify-action--danger" disabled={disabled || planActionsDisabled || !mobileRuntime} onclick={onClear}>清理计划</button>
+        <button type="button" class="shp-mobile-notify-action shp-mobile-notify-action--secondary" disabled={disabled || planActionsDisabled || !mobileRuntime} onclick={onReconcile}>{uiText("notifications.center.rebuildPlans")}</button>
+        <button type="button" class="shp-mobile-notify-action shp-mobile-notify-action--danger" disabled={disabled || planActionsDisabled || !mobileRuntime} onclick={onClear}>{uiText("notifications.center.clearPlans")}</button>
       </div>
     </div>
   </section>
 
   <section class="shp-mobile-notify-card">
-    <h2>当前设备</h2>
+    <h2>{uiText("notifications.center.currentDevice")}</h2>
     <div class="shp-mobile-notify-device">
-      <div><span>平台</span><strong>{platformLabel(platform)}</strong></div>
-      <div><span>设备 ID</span><strong>{getNotificationDeviceId()}</strong></div>
+      <div><span>{uiText("notifications.center.platform")}</span><strong>{platformLabel(platform)}</strong></div>
+      <div><span>{uiText("settings.deviceId")}</span><strong>{getNotificationDeviceId()}</strong></div>
     </div>
   </section>
 </div>

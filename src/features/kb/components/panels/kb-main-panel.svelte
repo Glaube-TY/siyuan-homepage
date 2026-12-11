@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { onMount, onDestroy } from "svelte";
   import { kbSessionStore, getNewAbortController } from "../../stores/kb-session-store";
   import ChatMessageList from "../common/chat-message-list.svelte";
@@ -57,6 +58,8 @@
   import { isCurrentConversationRecord } from "../../types/conversation-record";
   import { detachTemporaryWorkbenchUsages } from "../../services/agent-workbench/tools/homepage/temporary-workbench-store";
   import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+
+  const { t: entryMessage } = useI18n();
 
   export let placement: "dock" | "tab" | "mobile" = "dock";
   export let onOpenSettings: (() => void) | undefined = undefined;
@@ -192,6 +195,7 @@
   });
 
   // 从 store 获取会话列表和当前活跃会话 ID（使用 ExtendedKbSessionState 类型）
+  $: conversationListLabel = entryMessage(conversationPanelView.toolbarActive ? "mobile.ai.closeConversationList" : "mobile.ai.openConversationList");
   $: conversations = ($kbSessionStore as ExtendedKbSessionState).conversations ?? [];
   $: activeConversationId = ($kbSessionStore as ExtendedKbSessionState).activeConversationId ?? "";
   $: activeConversation = conversations.find((conversation) => conversation.id === activeConversationId);
@@ -199,14 +203,14 @@
   $: legacyReadOnly = !isCurrentConversationRecord(activeConversation);
   $: needsChatModel = compactDesktop && sessionHydrationReady && !legacyReadOnly && kbSettingsLoadState === "ready" && chatModelOptions.length === 0;
   $: composerPlaceholder = sessionHydrationReady && legacyReadOnly
-    ? "旧版会话为只读归档"
+    ? entryMessage("mobile.ai.legacyReadOnly")
     : sessionHydrationFailed
-      ? "会话读取失败，暂不可用"
+      ? entryMessage("mobile.ai.couldNotReadConversation")
       : !sessionHydrationReady || kbSettingsLoadState === "loading"
-        ? "正在加载会话与设置…"
+        ? entryMessage("mobile.ai.loadingConversation")
         : kbSettingsLoadState === "error"
-          ? "设置读取失败，暂不可用"
-          : needsChatModel ? "请先配置聊天模型" : placement === "mobile" ? "输入问题…" : "输入问题，按 Enter 发送";
+          ? entryMessage("mobile.ai.couldNotReadSettings")
+          : needsChatModel ? entryMessage("mobile.ai.configureChatModel") : placement === "mobile" ? entryMessage("mobile.ai.ask") : entryMessage("mobile.ai.askOnDesktop");
 
   $: availableModes = placement === "tab" ? TAB_CHAT_MODES : undefined;
 
@@ -231,7 +235,9 @@
   $: selectedMode = resolveEffectiveSelectedMode(storedSelectedMode, availableModes);
 
   // 空状态快捷建议问题
-  $: suggestedQuestions = placement === "tab"
+  $: suggestedQuestions = placement === "mobile"
+    ? [entryMessage("mobile.ai.summarizeDocument"), entryMessage("mobile.ai.extractMainPoints"), entryMessage("mobile.ai.findReferences"), entryMessage("mobile.ai.outlineFromSources")]
+    : placement === "tab"
     ? ["查找相关资料", "梳理相关概念", "总结知识库主题", "基于资料生成大纲"]
     : ["总结当前文档", "提炼核心观点", "查找相关资料", "基于资料生成大纲"];
 
@@ -1613,8 +1619,8 @@
           class="toolbar-btn"
           on:click={toggleConversationSidebar}
           class:active={conversationPanelView.toolbarActive}
-          title={conversationPanelView.buttonTitle}
-          aria-label={conversationPanelView.buttonTitle}
+          title={conversationListLabel}
+          aria-label={conversationListLabel}
         >
           <span class="btn-icon"><SiyuanIcon name="iconMenu" size={15} /></span>
         </button>
@@ -1623,8 +1629,8 @@
           class="toolbar-btn"
           on:click={handleCreateConversation}
           disabled={asking || !sessionHydrationReady}
-          title="新对话"
-          aria-label="新对话"
+          title={entryMessage("mobile.ai.newConversation")}
+          aria-label={entryMessage("mobile.ai.newConversation")}
         >
           <span class="btn-icon"><SiyuanIcon name="iconAdd" size={15} /></span>
         </button>
@@ -1632,33 +1638,33 @@
           type="button"
           class="toolbar-btn"
           on:click={handleOpenSettings}
-          title="打开 AI 知识库设置"
-          aria-label="打开 AI 知识库设置"
+          title={entryMessage("mobile.ai.openSettings")}
+          aria-label={entryMessage("mobile.ai.openSettings")}
         >
           <span class="btn-icon"><SiyuanIcon name="iconSettings" size={15} /></span>
         </button>
       </div>
-      {#if compactDesktop}<span class="classic-kb-title">AI 知识库</span>{/if}
+      {#if compactDesktop}<span class="classic-kb-title">{entryMessage("widget.notebrain.title")}</span>{/if}
       <div class="toolbar-right">
         <button
           type="button"
           class="toolbar-btn"
           on:click={handleCopyConversation}
           disabled={!hasMessagesToCopy || asking}
-          title={asking ? "回答生成中，完成后可复制对话" : isCopiedAll ? "已复制" : "复制整段对话"}
+          title={asking ? entryMessage("mobile.ai.copyAfterReply") : isCopiedAll ? entryMessage("mobile.ai.copied") : entryMessage("mobile.ai.copyEntireConversation")}
         >
           <span class="btn-icon">
             <SiyuanIcon name={isCopiedAll ? "iconCheck" : "iconCopy"} size={15} />
           </span>
-          <span class="btn-label">{isCopiedAll ? "已复制" : "复制对话"}</span>
+          <span class="btn-label">{isCopiedAll ? entryMessage("mobile.ai.copied") : entryMessage("mobile.ai.copyConversation")}</span>
         </button>
         {#if placement === "mobile" && onClose}
           <button
             type="button"
             class="toolbar-btn mobile-close-btn"
             on:click={onClose}
-            title="关闭 AI 知识库"
-            aria-label="关闭 AI 知识库"
+            title={entryMessage("mobile.ai.closeKnowledgeBase")}
+            aria-label={entryMessage("mobile.ai.closeKnowledgeBase")}
           >
             <span class="btn-icon"><SiyuanIcon name="iconClose" size={15} /></span>
           </button>
@@ -1689,8 +1695,8 @@
           {workbenchDisplayMode}
           {reasoningDisplayMode}
           preferEmptyCopy={needsChatModel}
-          emptyTitle={needsChatModel ? "未配置聊天模型" : "开始提问"}
-          emptyDescription={needsChatModel ? "打开 AI 知识库设置，添加聊天模型。" : placement === "tab"
+          emptyTitle={placement === "mobile" ? entryMessage("mobile.ai.startChat") : needsChatModel ? "未配置聊天模型" : "开始提问"}
+          emptyDescription={placement === "mobile" ? entryMessage("mobile.ai.chooseScopeAndAsk") : needsChatModel ? "打开 AI 知识库设置，添加聊天模型。" : placement === "tab"
             ? "标签页聊天不绑定当前文档，可使用全库问答检索知识库内容"
             : "选择提问范围，在下方输入框输入问题开始对话"}
         />

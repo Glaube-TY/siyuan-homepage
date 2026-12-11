@@ -1,15 +1,16 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { mount } from "svelte";
 import { showMessage } from "siyuan";
 import { svelteDialog } from "@/libs/dialog";
 import {
   isNotificationCenterFeatureAvailable,
-  NOTIFICATION_CENTER_PREMIUM_REQUIRED_MESSAGE,
+  getNotificationCenterPremiumRequiredMessage,
 } from "@/features/notification-center/notification-center-plugin";
 import FocusNotifySettingsDialog from "./components/FocusNotifySettingsDialog.svelte";
 
 export function openFocusNotifySettingsDialog(advancedEnabled: boolean): void {
   if (!advancedEnabled || !isNotificationCenterFeatureAvailable()) {
-    showMessage(NOTIFICATION_CENTER_PREMIUM_REQUIRED_MESSAGE, 4000, "error");
+    showMessage(getNotificationCenterPremiumRequiredMessage(), 4000, "error");
     return;
   }
   let close = () => undefined;
@@ -21,7 +22,7 @@ export function openFocusNotifySettingsDialog(advancedEnabled: boolean): void {
   let ref: ReturnType<typeof svelteDialog>;
   try {
     ref = svelteDialog({
-      title: "番茄钟通知",
+      title: getHostI18n().t("notifications.business.focusTimerNotifications"),
       width,
       height: "min(86vh, 900px)",
       callback: () => window.removeEventListener("homepage-advanced-unavailable", closeOnEntitlementUnavailable),

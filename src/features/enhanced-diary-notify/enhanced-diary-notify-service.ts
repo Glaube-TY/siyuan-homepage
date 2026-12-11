@@ -1,7 +1,8 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { notificationCenter } from "@/features/notification-center";
 import { daysBetweenLocalDates } from "@/components/utils/widgetBlock/widget/enhancedDiary/workspace/enhancedDiaryWorkspaceDate";
 import {
-  formatLocalDate, getWeekId, getDiaryDocForNotify, getYesterdayReviewDoc,
+  enhancedDiaryReviewOccurrenceKey, formatLocalDate, getWeekId, getDiaryDocForNotify, getYesterdayReviewDoc,
   shouldRunDailyRuleAt, shouldRunWeeklyRuleAt,
 } from "./enhanced-diary-notify-rules";
 import {
@@ -28,7 +29,7 @@ async function send(
   extra: Record<string, unknown> = {}, url?: string,
 ): Promise<void> {
   await notificationCenter.notify({
-    type: rule.type, title: rule.title || "强化日记通知", content, level, source: "diary", sourceId: rule.id,
+    type: rule.type, title: rule.title || getHostI18n().t("notifications.business.enhancedDiaryNotification"), content, level, source: "diary", sourceId: rule.id,
     occurrenceKey, scheduledAt: scheduledAt.toISOString(),
     expiresAt: new Date(scheduledAt.getTime() + settings.catchUpWindowMinutes * 60000).toISOString(),
     extra: { type: rule.type, ...extra }, url,
@@ -75,7 +76,11 @@ export async function runEnhancedDiaryNotifyScan(settings: EnhancedDiaryNotifySe
       case "yearly_review_due": {
         const period = rule.type === "daily_review_due" ? "day" : rule.type === "monthly_review_due" ? "month" : "year";
         const card = reviewByPeriod.get(period);
-        if (card && reviewPending(card.status)) await send(rule, settings, scheduledAt, `enhanced-diary:${period}-review-due:${rule.id}:${card.dateOrRange}`, renderReviewDueContent(card.title, card.dateOrRange), "warning", { period, status: card.status }, buildSiyuanLink(card.docId, settings.includeSiyuanLink));
+        if (card && reviewPending(card.status)) {
+          const label = getHostI18n().t(period === "day" ? "workspaces.diary.dailyReview" : period === "month" ? "workspaces.diary.monthlyReview" : "notifications.business.yearlyReview");
+          const range = period === "day" ? card.range.start : getHostI18n().t("workspaces.diary.dateRange", { value1: card.range.start, value2: card.range.end });
+          await send(rule, settings, scheduledAt, enhancedDiaryReviewOccurrenceKey(period, rule.id, card.range), renderReviewDueContent(label, range), "warning", { period, status: card.status }, buildSiyuanLink(card.docId, settings.includeSiyuanLink));
+        }
         break;
       }
       case "unmigrated_tasks_digest": {

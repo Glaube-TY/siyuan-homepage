@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { DeviceLayoutSection, DeviceViewLayout } from "@/homepage/deviceView/deviceViewTypes";
 import type { I18n } from "@/i18n/createI18n";
 
@@ -35,8 +36,8 @@ export type MobileSectionOperation =
 
 function normalizeSectionName(value: string): string {
     const name = value.trim();
-    if (!name) throw new Error("分区名称不能为空");
-    if (name.length > 30) throw new Error("分区名称不能超过 30 个字符");
+    if (!name) throw new Error(getHostI18n().t("mobile.home.enterASectionName"));
+    if (name.length > 30) throw new Error(getHostI18n().t("mobile.home.use30CharactersOrFewerForTheSectionName"));
     return name;
 }
 
@@ -113,21 +114,21 @@ export function applyMobileSectionOperation(
 
     if (operation.type === "assign") {
         if (!layout.order.some((item) => item.id === operation.widgetId)) {
-            throw new Error(`移动主页分区设置引用了不存在的组件 ${operation.widgetId}`);
+            throw new Error(getHostI18n().t("mobile.home.mobileSectionRefersToAMissingWidget", { value1: String(operation.widgetId) }));
         }
         const target = sections.find((section) => section.id === operation.sectionId);
-        if (!target) throw new Error("目标分区不存在");
+        if (!target) throw new Error(getHostI18n().t("mobile.home.destinationSectionNotFound"));
         for (const section of sections) {
             section.widgetIds = section.widgetIds.filter((id) => id !== operation.widgetId);
         }
         target.widgetIds.push(operation.widgetId);
     } else if (operation.type === "create") {
         if (sections.some((section) => section.id === operation.sectionId)) {
-            throw new Error("分区 ID 已存在");
+            throw new Error(getHostI18n().t("mobile.home.sectionIdIsAlreadyInUse"));
         }
         const name = normalizeSectionName(operation.name);
         if (sections.some((section) => section.name === name)) {
-            throw new Error(`分区“${name}”已存在`);
+            throw new Error(getHostI18n().t("mobile.home.sectionNamedAlreadyExists", { value1: String(name) }));
         }
         sections.push({
             id: operation.sectionId,
@@ -137,22 +138,22 @@ export function applyMobileSectionOperation(
         });
     } else if (operation.type === "rename") {
         const target = sections.find((section) => section.id === operation.sectionId);
-        if (!target) throw new Error("要重命名的分区不存在");
+        if (!target) throw new Error(getHostI18n().t("mobile.home.sectionToRenameWasNotFound"));
         const name = normalizeSectionName(operation.name);
         if (sections.some((section) => section.id !== target.id && section.name === name)) {
-            throw new Error(`分区“${name}”已存在`);
+            throw new Error(getHostI18n().t("mobile.home.sectionNamedAlreadyExists", { value1: String(name) }));
         }
         target.name = name;
     } else if (operation.type === "delete") {
-        if (sections.length <= 1) throw new Error("移动主页至少需要保留一个分区");
+        if (sections.length <= 1) throw new Error(getHostI18n().t("mobile.home.mobileHomepageNeedsAtLeastOneSection"));
         const targetIndex = sections.findIndex((section) => section.id === operation.sectionId);
-        if (targetIndex < 0) throw new Error("要删除的分区不存在");
+        if (targetIndex < 0) throw new Error(getHostI18n().t("mobile.home.sectionToDeleteWasNotFound"));
         const [removed] = sections.splice(targetIndex, 1);
         const fallback = sections[Math.min(targetIndex, sections.length - 1)];
         fallback.widgetIds.push(...removed.widgetIds);
     } else {
         const currentIndex = sections.findIndex((section) => section.id === operation.sectionId);
-        if (currentIndex < 0) throw new Error("要移动的分区不存在");
+        if (currentIndex < 0) throw new Error(getHostI18n().t("mobile.home.sectionToMoveWasNotFound"));
         const nextIndex = currentIndex + operation.direction;
         if (nextIndex >= 0 && nextIndex < sections.length) {
             [sections[currentIndex], sections[nextIndex]] = [sections[nextIndex], sections[currentIndex]];

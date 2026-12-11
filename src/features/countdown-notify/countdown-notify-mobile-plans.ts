@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { loadCountdownEvents } from "@/components/utils/widgetBlock/widget/countdown/countdownData";
 import { loadCountdownCenterSettings } from "@/components/utils/widgetBlock/widget/countdown/countdownCenterSettings";
 import { getCountdownOccurrencesInRange } from "@/components/utils/widgetBlock/widget/countdown/countdownDateEngine";
@@ -133,7 +134,7 @@ export async function buildCountdownMobileNotificationPlans(
             type: "today_events",
             source: "countdown",
             sourceId: event.id,
-            title: rule.title || "纪念日提醒",
+            title: rule.title || getHostI18n().t("notifications.business.anniversaryReminder"),
             content: renderTodayEventContent(event, date, displayDefaults),
             level: "info",
             scheduledAt: scheduledAt.toISOString(),
@@ -156,7 +157,7 @@ export async function buildCountdownMobileNotificationPlans(
             type: "advance_events",
             source: "countdown",
             sourceId: match.event.id,
-            title: rule.title || "提前提醒",
+            title: rule.title || getHostI18n().t("notifications.business.advanceReminderDetail"),
             content: renderAdvanceEventContent(match, displayDefaults),
             level: "info",
             scheduledAt: scheduledAt.toISOString(),
@@ -179,7 +180,7 @@ export async function buildCountdownMobileNotificationPlans(
             type: "upcoming_digest",
             source: "countdown",
             sourceId: rule.id,
-            title: rule.title || `未来 ${days} 天纪念日摘要`,
+            title: rule.title || getHostI18n().t("notifications.business.anniversaryDigestForTheNextDays", { value1: String(days) }),
             content: renderUpcomingDigestContent(
               matches,
               settings.maxEventsPerMessage,
@@ -206,7 +207,7 @@ export async function buildCountdownMobileNotificationPlans(
           type: "today_events",
           source: "countdown",
           sourceId: event.id,
-          title: "纪念日提醒",
+          title: getHostI18n().t("notifications.business.anniversaryReminder"),
           content: renderTodayEventContent(event, date, displayDefaults),
           level: "info",
           scheduledAt: scheduledAt.toISOString(),
@@ -235,7 +236,7 @@ export async function buildCountdownMobileNotificationPlans(
           type: "advance_events",
           source: "countdown",
           sourceId: event.id,
-          title: "纪念日提前提醒",
+          title: getHostI18n().t("notifications.business.advanceAnniversaryReminder"),
           content: renderAdvanceEventContent(match, displayDefaults),
           level: "info",
           scheduledAt: scheduledAt.toISOString(),

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { z } from "zod";
 import { broadcastNotificationCenterEvent } from "@/features/notification-center/notification-center-events";
 import { requestMobilePlanRefresh } from "@/features/notification-center/notification-center-mobile-plan-manager";
@@ -14,7 +15,7 @@ export function setReviewNotifyPlugin(plugin: any): void {
 }
 
 function ensurePlugin(): void {
-  if (!pluginInstance) throw new Error("Review Notify 尚未初始化。");
+  if (!pluginInstance) throw new Error(getHostI18n().t("notifications.business.reviewNotificationsAreNotInitialized"));
 }
 
 const deliveryTargetSchema: z.ZodSchema<NotificationDeliveryTarget> = z.union([
@@ -71,7 +72,7 @@ export async function loadReviewNotifySettings(): Promise<ReviewNotifySettings> 
       ? structuredClone(DEFAULT_REVIEW_NOTIFY_SETTINGS)
       : normalizeSettings(stored);
   } catch (error) {
-    throw new Error(`复习通知设置读取失败：${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(getHostI18n().t("notifications.business.couldNotReadReviewNotifications", { value1: String(error instanceof Error ? error.message : String(error)) }));
   }
 }
 
@@ -82,13 +83,13 @@ export async function saveReviewNotifySettings(settings: ReviewNotifySettings): 
   try {
     normalized = reviewNotifySettingsSchema.parse(normalizeSettings(settings));
   } catch (error) {
-    throw new Error(`复习通知设置保存前校验失败：${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(getHostI18n().t("notifications.business.reviewNotificationSettingsFailedValidation", { value1: String(error instanceof Error ? error.message : String(error)) }));
   }
   await writeJSON(REVIEW_NOTIFY_SETTINGS_KEY, normalized, reviewNotifySettingsSchema);
   const saved = await readJSON(REVIEW_NOTIFY_SETTINGS_KEY, reviewNotifySettingsSchema);
-  if (saved === null) throw new Error("复习通知设置保存后读取为空。");
+  if (saved === null) throw new Error(getHostI18n().t("notifications.business.savedReviewNotificationSettingsAreEmpty"));
   const verified = normalizeSettings(saved);
-  if (JSON.stringify(verified) !== JSON.stringify(normalized)) throw new Error("复习通知设置保存后完整校验失败。");
+  if (JSON.stringify(verified) !== JSON.stringify(normalized)) throw new Error(getHostI18n().t("notifications.business.couldNotVerifyTheSavedReviewNotificationSettings"));
   window.dispatchEvent(new CustomEvent(REVIEW_NOTIFY_SETTINGS_CHANGED_EVENT, { detail: { version: 1, enabled: verified.enabled, ruleCount: verified.rules.length } }));
   broadcastNotificationCenterEvent(REVIEW_NOTIFY_SETTINGS_CHANGED_EVENT, { version: 1 });
   requestMobilePlanRefresh("review-notify-settings-changed");

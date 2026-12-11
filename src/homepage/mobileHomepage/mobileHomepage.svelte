@@ -59,6 +59,7 @@
         HOMEPAGE_AGENT_STORAGE_CHANGED_EVENT,
         type HomepageAgentStorageChangedDetail,
     } from "@/homepage/deviceView/deviceViewEvents";
+    const { t: uiText } = useI18n();
 
     export const app = undefined;
 
@@ -781,7 +782,7 @@
                 await handleMobileEditConflict();
                 return;
             }
-            const message = error instanceof Error ? error.message : "请重试";
+            const message = error instanceof Error ? error.message : uiText("common.retry");
             showMessage(t("mobile.couldNotSaveTheSection", { reason: message }), 5000, "error");
         }
     }
@@ -795,7 +796,7 @@
         await runSectionOperation({
             type: "create",
             sectionId: createMobileSectionId(),
-            name: `分区 ${sectionNumber}`,
+            name: uiText("mobile.home.sectionDefaultName", { index: sectionNumber }),
         });
     }
 
@@ -876,7 +877,7 @@
         try {
             const parsed = JSON.parse(contentTypeJson) as Record<string, unknown> & { type?: unknown };
             if (typeof parsed.type !== "string" || !getWidgetDefinition(parsed.type)) {
-                throw new Error("组件类型无效，无法保存");
+                throw new Error(uiText("mobile.home.cannotSaveAnInvalidWidgetType"));
             }
             widgetType = parsed.type;
 
@@ -904,10 +905,10 @@
                     );
                     block = created?.element || null;
                 }
-                if (!block) throw new Error("无法创建移动端组件区块");
+                if (!block) throw new Error(uiText("mobile.home.couldNotCreateTheMobileWidget"));
                 await setBlockSize(block, defaultSize, 2);
             } else {
-                if (!block) throw new Error("当前组件已不存在，请返回主页后重试");
+                if (!block) throw new Error(uiText("mobile.home.thisWidgetNoLongerExistsReturnToTheHomepageAnd"));
                 await saveWidgetContentPreservingSize(
                     plugin,
                     sheet.blockId,
@@ -938,7 +939,7 @@
                 await handleMobileEditConflict();
                 return;
             }
-            const message = error instanceof Error ? error.message : "请重试";
+            const message = error instanceof Error ? error.message : uiText("common.retry");
             showMessage(t("mobile.couldNotSaveTheWidgetSNew", { reason: message }), 5000, "error");
             return;
         }
@@ -968,11 +969,11 @@
         try {
             const instance = (block as any)?.__widgetBlockInstance;
             if (!instance || typeof instance.updateContent !== "function") {
-                throw new Error("组件运行实例不可用");
+                throw new Error(uiText("mobile.home.widgetRuntimeIsUnavailable"));
             }
             instance.updateContent(contentTypeJson);
             if (block?.dataset.widgetMountState === "failed") {
-                throw new Error("组件首次挂载失败");
+                throw new Error(uiText("mobile.home.couldNotDisplayTheWidget"));
             }
         } catch (error) {
             renderError = error;
@@ -1167,12 +1168,12 @@
             {#each sections as section (section.id)}
                 <button
                     type="button"
-                    title={section.name}
+                    title={getMobileSectionDisplayName(section, t)}
                     data-section-id={section.id}
                     aria-current={activeSectionId === section.id ? "page" : undefined}
                     disabled={layoutSaving}
                     onclick={() => selectSection(section.id)}
-                ><span>{section.name}</span></button>
+                ><span>{getMobileSectionDisplayName(section, t)}</span></button>
             {/each}
             <button
                 type="button"
@@ -1335,14 +1336,14 @@
         <div class="mobile-homepage-not-advanced">
             <AdvancedFeatureLock
                 title={t("mobile.mobileHomepage2")}
-                subtitle="移动端自定义主页布局，拖拽排序和组件管理。"
+                subtitle={uiText("mobile.home.customizeAndArrangeWidgetsOnTheMobileHomepage")}
                 icon="mobile"
                 features={[
-                    "移动端自定义主页布局",
-                    "拖拽排序和组件管理",
-                    "适合移动端个性化展示"
+                    uiText("mobile.home.customizeTheMobileHomepage"),
+                    uiText("mobile.home.reorderAndManageWidgets"),
+                    uiText("mobile.home.chooseTheWidgetsYouWantToSee")
                 ]}
-                highlights={["移动端", "拖拽布局", "组件管理"]}
+                highlights={[uiText("settings.nav.mobile"), uiText("mobile.home.dragToArrange"), uiText("mobile.home.manageWidgets")]}
                 compact
             />
         </div>

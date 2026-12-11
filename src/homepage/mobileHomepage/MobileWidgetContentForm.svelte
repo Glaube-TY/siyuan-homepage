@@ -27,7 +27,7 @@
     normalizeFavoritesSortOrder,
     loadGroupListForSettings,
   } from "../../components/utils/widgetBlock/widget/favorites/favorites";
-  import { VIRTUAL_UNGROUPED_ID, VIRTUAL_UNGROUPED_NAME } from "@/features/favorites-manager/types";
+  import { VIRTUAL_UNGROUPED_ID } from "@/features/favorites-manager/types";
   import {
     clampRecentDocsLimit,
     normalizeRecentDocsSortBy,
@@ -39,7 +39,7 @@
   import PremiumSelect, { type PremiumSelectOption } from "@/components/utils/shared/PremiumSelect.svelte";
   import {
     isNotificationCenterFeatureAvailable,
-    NOTIFICATION_CENTER_PREMIUM_REQUIRED_MESSAGE,
+    getNotificationCenterPremiumRequiredMessage,
   } from "@/features/notification-center/notification-center-plugin";
   import {
     getHomepageEntitlementSnapshot,
@@ -610,7 +610,7 @@
 
   function openNotificationSettings(subpage: "review-notify" | "focus-notify"): void {
     if (!mobileAdvancedEnabled || !isNotificationCenterFeatureAvailable()) {
-      showMessage(NOTIFICATION_CENTER_PREMIUM_REQUIRED_MESSAGE, 4000, "error");
+      showMessage(getNotificationCenterPremiumRequiredMessage(), 4000, "error");
       return;
     }
     onOpenSubpage(subpage);
@@ -618,7 +618,7 @@
 
   function openCountdownCenter(): void {
     if (!mobileAdvancedEnabled) {
-      showMessage("纪念日中心为 VIP 专属功能。会员状态恢复后可继续使用，现有数据不会丢失。", 5000, "info");
+      showMessage(t("mobile.form.anniversariesRequireAVipMembershipYourDataStaysAvailableWhen"), 5000, "info");
       return;
     }
     onOpenSubpage("countdown-center");
@@ -1344,7 +1344,7 @@
     if (isSaving) return;
     if (["countdown", "visualChart"].includes(widgetType) && !plugin?.ADVANCED) {
       showMessage(
-        `${widgetType === "countdown" ? "纪念日" : "可视化图表"}组件为高级会员专属功能，请开通会员后使用。已有本地数据不会被删除。`,
+        t("mobile.form.widgetRequiresAVipMembershipYourExistingDataIsKept", { value1: title }),
         4000,
       );
       return;
@@ -1387,13 +1387,13 @@
     const titleField = (key: string, placeholder: string): MobileField => ({
       key,
       type: "text",
-      label: "组件标题",
+      label: t("widget.latestDocs.settings.title"),
       placeholder,
     });
 
     const limitField = (
       key = "limit",
-      label = "显示条数",
+      label = t("mobile.form.itemsToShow"),
       max = 50,
     ): MobileField => ({
       key,
@@ -1407,8 +1407,8 @@
     const notebookField = (key: string): MobileField => ({
       key,
       type: "notebooks",
-      label: "笔记本范围",
-      description: "不选择时默认包含全部笔记本",
+      label: t("widget.latestDocs.settings.notebooks"),
+      description: t("mobile.form.leaveEmptyToIncludeAllNotebooks"),
     });
 
     switch (type) {
@@ -1443,27 +1443,27 @@
         ];
       case "favorites":
         return [
-          titleField("favoritiesTitle", "💖收藏文档"),
-          { key: "favoritiesDocPrefix", type: "text", label: "文档前缀" },
+          titleField("favoritiesTitle", t("widget.favorites.title")),
+          { key: "favoritiesDocPrefix", type: "text", label: t("widget.latestDocs.settings.icon") },
           notebookField("favoritesNotebookId"),
           {
             key: "favoritiesSortOrder",
             type: "select",
-            label: "排序方式",
+            label: t("widget.docs.sortBy"),
             options: FAVORITES_SORT_OPTIONS.map((item) =>
               option(item.value, item.label),
             ),
           },
-          { key: "showNoteMeta", type: "switch", label: "显示文档信息" },
+          { key: "showNoteMeta", type: "switch", label: t("widget.latestDocs.settings.details") },
           {
             key: "useBuiltinDocIcon",
             type: "switch",
-            label: "优先使用文档图标",
+            label: t("mobile.form.preferDocumentIcons"),
           },
           {
             key: "favoritesGroupingEnabled",
             type: "switch",
-            label: "按分组显示",
+            label: t("mobile.form.groupDocuments"),
             vipOnly: true,
           },
         ];
@@ -1473,187 +1473,187 @@
           {
             key: "recentJournalsShowType",
             type: "select",
-            label: "显示方式",
-            options: [option("list", "列表"), option("calendar", "日历")],
+            label: t("mobile.form.view"),
+            options: [option("list", t("widget.docs.list")), option("calendar", t("workspaces.diary.calendar"))],
           },
           {
             key: "recentJournalsCalendarIcon",
             type: "text",
-            label: "日记图标",
+            label: t("mobile.form.diaryIcon"),
           },
           {
             key: "recentJournalsCalendarIconSize",
             type: "number",
-            label: "图标大小",
+            label: t("widget.docs.iconSize"),
             min: 10,
             max: 40,
           },
           {
             key: "useBuiltinDocIcon",
             type: "switch",
-            label: "优先使用文档图标",
+            label: t("mobile.form.preferDocumentIcons"),
           },
         ];
       case "childDocs":
         return [
-          titleField("childDocsTitle", "📄子文档"),
-          { key: "childDocsPrefix", type: "text", label: "文档前缀" },
+          titleField("childDocsTitle", t("widget.childDocs.title")),
+          { key: "childDocsPrefix", type: "text", label: t("widget.latestDocs.settings.icon") },
           {
             key: "childDocsParentId",
             type: "text",
-            label: "父文档 ID",
-            placeholder: "留空时使用当前文档",
+            label: t("workspaces.diary.parentDocumentId"),
+            placeholder: t("mobile.form.leaveEmptyToUseTheCurrentDocument"),
           },
           {
             key: "childDocsSortOrder",
             type: "select",
-            label: "排序方式",
+            label: t("widget.docs.sortBy"),
             options: [
-              option("updated", "按更新时间"),
-              option("created", "按创建时间"),
-              option("name", "按名称"),
+              option("updated", t("mobile.form.lastUpdated")),
+              option("created", t("mobile.form.dateCreated")),
+              option("name", t("mobile.form.name")),
             ],
           },
           {
             key: "showChildDocsDetails",
             type: "switch",
-            label: "显示文档信息",
+            label: t("widget.latestDocs.settings.details"),
           },
           {
             key: "useBuiltinDocIcon",
             type: "switch",
-            label: "优先使用文档图标",
+            label: t("mobile.form.preferDocumentIcons"),
           },
         ];
       case "conditionDocs":
         return [
-          titleField("conditionDocsTitle", "📄条件文档"),
+          titleField("conditionDocsTitle", t("widget.conditionDocs.title")),
           {
             key: "conditionDocsCondition",
             type: "select",
-            label: "筛选方式",
-            options: [option("keyword", "关键词"), option("tag", "标签")],
+            label: t("mobile.form.filterBy"),
+            options: [option("keyword", t("widget.docs.keyword")), option("tag", t("widget.tasks.tags"))],
           },
           {
             key: "conditionDocsKeyPosition",
             type: "select",
-            label: "关键词位置",
+            label: t("widget.docs.matchKeywordIn"),
             options: [
-              option("anywhere", "任意位置"),
-              option("title", "标题"),
-              option("path", "路径"),
+              option("anywhere", t("widget.docs.anywhere")),
+              option("title", t("widget.media.title")),
+              option("path", t("mobile.form.path")),
             ],
           },
           {
             key: "conditionDocsKeyWord",
             type: "text",
-            label: "关键词",
+            label: t("widget.docs.keyword"),
           },
-          { key: "conditionDocsTag", type: "text", label: "标签" },
+          { key: "conditionDocsTag", type: "text", label: t("widget.tasks.tags") },
           {
             key: "conditionDocsSortOrder",
             type: "select",
-            label: "排序方式",
+            label: t("widget.docs.sortBy"),
             options: [
-              option("updated", "按更新时间"),
-              option("created", "按创建时间"),
-              option("name", "按名称"),
+              option("updated", t("mobile.form.lastUpdated")),
+              option("created", t("mobile.form.dateCreated")),
+              option("name", t("mobile.form.name")),
             ],
           },
           {
             key: "useBuiltinDocIcon",
             type: "switch",
-            label: "优先使用文档图标",
+            label: t("mobile.form.preferDocumentIcons"),
           },
         ];
       case "reviewDocs":
         return [
-          titleField("reviewDocsTitle", "📚复习文档"),
+          titleField("reviewDocsTitle", t("widget.reviewDocs.title")),
           {
             key: "reviewDocsStorageInfo",
             type: "info",
             label:
-              "复习计划使用本地索引，操作日志保存在插件本地并由所有复习组件共享。",
+              t("mobile.form.reviewPlansUseALocalIndexAllReviewWidgetsShare"),
           },
           limitField("reviewDocsLimit"),
           {
             key: "reviewDocsDefaultView",
             type: "select",
-            label: "默认视图",
-            options: [option("due", "到期"), option("all", "全部")],
+            label: t("workspaces.review.defaultView"),
+            options: [option("due", t("mobile.form.due")), option("all", t("mobile.all"))],
           },
           {
             key: "reviewDocsSortBy",
             type: "select",
-            label: "排序方式",
+            label: t("widget.docs.sortBy"),
             options: [
-              option("dueAsc", "到期时间升序"),
-              option("dueDesc", "到期时间降序"),
-              option("updated", "更新时间"),
+              option("dueAsc", t("mobile.form.earliestDueFirst")),
+              option("dueDesc", t("mobile.form.latestDueFirst")),
+              option("updated", t("widget.docs.lastUpdated")),
             ],
           },
           {
             key: "reviewDocsShowFuture",
             type: "switch",
-            label: "显示未来复习",
+            label: t("mobile.form.showUpcomingReviews"),
           },
           {
             key: "reviewDocsFutureDays",
             type: "number",
-            label: "未来天数",
+            label: t("mobile.form.daysAhead"),
             min: 1,
             max: 365,
           },
           {
             key: "reviewDocsShowDocs",
             type: "switch",
-            label: "显示文档",
+            label: t("workspaces.review.showDocuments"),
           },
           {
             key: "reviewDocsShowBlocks",
             type: "switch",
-            label: "显示块",
+            label: t("workspaces.review.showBlocks"),
           },
           {
             key: "reviewDocsShowPath",
             type: "switch",
-            label: "显示路径",
+            label: t("mobile.form.showPaths"),
           },
           {
             key: "reviewDocsShowStats",
             type: "switch",
-            label: "显示统计",
+            label: t("mobile.form.showStatistics"),
           },
         ];
       case "TaskMan":
         return [
-          titleField("TaskManTitle", "📋任务管理"),
+          titleField("TaskManTitle", t("widget.taskMan.title")),
           notebookField("tasksNotebookId"),
           {
             key: "showCompletedTasks",
             type: "switch",
-            label: "显示已完成任务",
+            label: t("mobile.form.showCompletedTasks"),
           },
           {
             key: "showTasksDetails",
             type: "switch",
-            label: "显示任务详情",
+            label: t("widget.tasks.showTaskDetails"),
           },
         ];
       case "TaskManPlus":
         return [
-          titleField("TaskManPlusTitle", "📋任务管理Plus"),
+          titleField("TaskManPlusTitle", t("widget.taskManPlus.title")),
           {
             key: "isCustomFilter",
             type: "switch",
-            label: "使用自定义筛选",
+            label: t("mobile.form.useACustomFilter"),
           },
           ...(state.isCustomFilter
             ? [
                 {
                   key: "customFilter",
                   type: "textarea",
-                  label: "筛选语法",
+                  label: t("widget.tasks.filterSyntax"),
                   rows: 5,
                 } as MobileField,
               ]
@@ -1661,40 +1661,40 @@
                 {
                   key: "internalFilter",
                   type: "select",
-                  label: "筛选条件",
+                  label: t("mobile.form.filter"),
                   options: [
-                    option("all", "所有任务"),
-                    option("uncompleted", "未完成任务"),
-                    option("completed", "已完成任务"),
-                    option("today", "今天任务"),
-                    option("tomorrow", "明天任务"),
-                    option("mostImportant", "重要任务"),
+                    option("all", t("widget.tasks.allTasks")),
+                    option("uncompleted", t("mobile.form.openTasks")),
+                    option("completed", t("widget.tasks.completedTasks")),
+                    option("today", t("widget.tasks.todaySTasks")),
+                    option("tomorrow", t("widget.tasks.tomorrowSTasks")),
+                    option("mostImportant", t("mobile.form.importantTasks")),
                   ],
                 } as MobileField,
               ]),
           {
             key: "tasksSort",
             type: "select",
-            label: "排序方式",
+            label: t("widget.docs.sortBy"),
             options: [
-              option("startdate", "开始日期"),
-              option("deadline", "截止日期"),
-              option("priority", "优先级"),
+              option("startdate", t("widget.tasks.startDate")),
+              option("deadline", t("widget.tasks.dueDate")),
+              option("priority", t("widget.tasks.priority")),
             ],
           },
         ];
       case "quick-notes":
         return [
-          titleField("quickNotesTitle", "快速笔记"),
+          titleField("quickNotesTitle", t("widget.quickNotes.title")),
           {
             key: "quickNotesSort",
             type: "select",
-            label: "排序方式",
+            label: t("widget.docs.sortBy"),
             options: [
-              option("DOC_ASC", "文档正序"),
-              option("DOC_INV", "文档逆序"),
-              option("UPD", "更新时间"),
-              option("CRE", "创建时间"),
+              option("DOC_ASC", t("widget.tasks.documentOrder")),
+              option("DOC_INV", t("widget.tasks.reverseDocumentOrder")),
+              option("UPD", t("widget.docs.lastUpdated")),
+              option("CRE", t("mobile.form.dateCreatedDetail")),
             ],
           },
         ];
@@ -1704,7 +1704,7 @@
             key: "countdownStorageInfo",
             type: "info",
             label:
-              "纪念日数据保存在插件本地，并与所有纪念日组件和通知自动同步。",
+              t("mobile.form.pluginStoresAnniversariesLocallyAndSharesThemAcrossAnniversaryWidgets"),
           },
         ];
       case "countdownTimer":
@@ -1712,34 +1712,34 @@
           {
             key: "countdownTimerStyle",
             type: "select",
-            label: "计时器样式",
-            options: [option("default", "默认"), option("ring1", "圆环 1")],
+            label: t("mobile.form.timerStyle"),
+            options: [option("default", t("settings.default")), option("ring1", t("mobile.form.ring1"))],
           },
           {
             key: "advancedEnabled",
             type: "switch",
-            label: "启用高级能力",
+            label: t("mobile.form.enableAdvancedFeatures"),
           },
         ];
       case "heatmap":
         return [
-          titleField("heatmapTitle", "创作热力图"),
+          titleField("heatmapTitle", t("widget.heatmap.title")),
           {
             key: "pastMonthCount",
             type: "number",
-            label: "显示月份",
+            label: t("mobile.form.showMonths"),
             min: 1,
             max: 12,
           },
-          { key: "showLabel", type: "switch", label: "显示标签" },
+          { key: "showLabel", type: "switch", label: t("workspaces.countdown.option.showtags") },
           {
             key: "selectedColorPreset",
             type: "select",
-            label: "颜色方案",
+            label: t("mobile.form.colorScheme"),
             options: [
-              option("github", "GitHub 绿色"),
-              option("blue", "蓝色"),
-              option("custom", "自定义"),
+              option("github", t("widget.viz.githubGreen")),
+              option("blue", t("widget.viz.blue")),
+              option("custom", t("mobile.custom")),
             ],
           },
           ...(state.selectedColorPreset === "custom"
@@ -1747,19 +1747,19 @@
                 {
                   key: "customColor",
                   type: "color",
-                  label: "自定义颜色",
+                  label: t("mobile.customColor"),
                 } as MobileField,
               ]
             : []),
           {
             key: "heatmapCountType",
             type: "select",
-            label: "计数类型",
+            label: t("mobile.form.count"),
             options: [
-                option("block", "内容块"),
-                premiumOption("words", "字数", isPremiumHeatmapCountType("words")),
-                premiumOption("documentCreated", "创建文档数", isPremiumHeatmapCountType("documentCreated")),
-                premiumOption("documentUpdated", "更新文档数", isPremiumHeatmapCountType("documentUpdated")),
+                option("block", t("mobile.form.blocks")),
+                premiumOption("words", t("mobile.form.words"), isPremiumHeatmapCountType("words")),
+                premiumOption("documentCreated", t("widget.viz.documentsCreated2"), isPremiumHeatmapCountType("documentCreated")),
+                premiumOption("documentUpdated", t("widget.viz.documentsUpdated2"), isPremiumHeatmapCountType("documentUpdated")),
             ],
           },
         ];
@@ -1768,81 +1768,81 @@
           {
             key: "visualChartConsoleInfo",
             type: "info",
-            label: "使用独立图表工作台",
-            description: "添加后在主页点击图表右上角的设置按钮，统一配置数据源、字段映射、样式与动态刷新。",
+            label: t("mobile.form.openTheChartWorkspace"),
+            description: t("mobile.form.afterAddingTheChartUseItsSettingsButtonToConfigure"),
           },
         ];
       case "globalCalendar":
         return [
-          { key: "title", type: "text", label: "组件标题" },
+          { key: "title", type: "text", label: t("widget.latestDocs.settings.title") },
           {
             key: "weekStartsOn",
             type: "select",
-            label: "每周起始日",
-            options: [option(1, "星期一"), option(0, "星期日")],
+            label: t("mobile.form.firstDayOfTheWeek"),
+            options: [option(1, t("workspaces.calendar.monday")), option(0, t("workspaces.calendar.sunday"))],
           },
-          { key: "showAdjacentDays", type: "switch", label: "显示相邻月份日期" },
-          { key: "showEventCount", type: "switch", label: "显示每日事项数量" },
-          { key: "maxPreviewEvents", type: "number", label: "首页每日预览数", min: 1, max: 8 },
+          { key: "showAdjacentDays", type: "switch", label: t("mobile.form.showDatesFromAdjacentMonths") },
+          { key: "showEventCount", type: "switch", label: t("mobile.form.showDailyEventCounts") },
+          { key: "maxPreviewEvents", type: "number", label: t("mobile.form.eventsToPreviewPerDay"), min: 1, max: 8 },
           {
             key: "defaultDetailView",
             type: "select",
-            label: "详细页默认视图",
-            options: [option("month", "月历"), option("agenda", "日程")],
+            label: t("mobile.form.defaultCalendarView"),
+            options: [option("month", t("workspaces.calendar.month")), option("agenda", t("mobile.form.agenda"))],
           },
-          { key: "calendarSourceTasks", type: "switch", label: "显示任务" },
-          { key: "calendarSourceDiary", type: "switch", label: "显示强化日记" },
-          { key: "calendarSourceCountdown", type: "switch", label: "显示纪念日与倒数日" },
+          { key: "calendarSourceTasks", type: "switch", label: t("mobile.form.showTasks") },
+          { key: "calendarSourceDiary", type: "switch", label: t("mobile.form.showEnhancedDiaryEntries") },
+          { key: "calendarSourceCountdown", type: "switch", label: t("mobile.form.showAnniversariesAndCountdowns") },
         ];
       case "sql":
         return [
-          titleField("sqlTitle", "SQL 查询结果"),
+          titleField("sqlTitle", t("widget.sql.title")),
           {
             key: "sqlInput",
             type: "textarea",
-            label: "SQL 语句",
+            label: t("mobile.form.sqlQuery"),
             rows: 6,
           },
           {
             key: "columnOrder",
             type: "text",
-            label: "列顺序",
-            description: "多个字段用英文逗号分隔",
+            label: t("mobile.form.columnOrder"),
+            description: t("mobile.form.separateFieldsWithCommas"),
           },
           {
             key: "hiddenFields",
             type: "text",
-            label: "隐藏字段",
-            description: "多个字段用英文逗号分隔",
+            label: t("widget.viz.hiddenFields"),
+            description: t("mobile.form.separateFieldsWithCommas"),
           },
         ];
       case "statisticalCard":
         return [
-          titleField("statisticalCardTitle", "统计卡片"),
+          titleField("statisticalCardTitle", t("widget.statisticalCard.title")),
           {
             key: "statisticalCardContent",
             type: "select",
-            label: "统计类型",
+            label: t("widget.viz.metric2"),
             options: [
-              option("notebooksCount", "笔记本数"),
-              option("docsCount", "文档数"),
-              option("blocksCount", "块数"),
-              option("wordsCount", "字数"),
-              option("tasksCount", "任务数"),
-              option("doneTasksCount", "已完成任务"),
-              option("undoneTasksCount", "未完成任务"),
-              option("dailyNotesCount", "日记数"),
-              option("tagsCount", "标签数"),
-              option("citationCount", "引用块数量"),
-              option("codeBlocksCount", "代码数"),
-              option("mathBlocksCount", "公式数"),
-              option("headingBlocksCount", "标题块数量"),
-              option("paragraphBlocksCount", "段落块数量"),
-              option("dueTodayTasksCount", "今日截止任务"),
-              option("overdueTasksCount", "已逾期任务"),
-              option("highPriorityTasksCount", "高优先级任务"),
-              option("unscheduledTasksCount", "未排期任务"),
-              option("customSQLCount", "SQL 查询结果数"),
+              option("notebooksCount", t("widget.viz.notebooks")),
+              option("docsCount", t("widget.viz.documents")),
+              option("blocksCount", t("widget.viz.blocks2")),
+              option("wordsCount", t("mobile.form.words")),
+              option("tasksCount", t("widget.viz.tasks")),
+              option("doneTasksCount", t("widget.tasks.completedTasks")),
+              option("undoneTasksCount", t("mobile.form.openTasks")),
+              option("dailyNotesCount", t("mobile.form.diaryEntries")),
+              option("tagsCount", t("widget.viz.tags")),
+              option("citationCount", t("mobile.form.blockReferences")),
+              option("codeBlocksCount", t("widget.viz.codeBlocks")),
+              option("mathBlocksCount", t("mobile.form.mathBlocks")),
+              option("headingBlocksCount", t("mobile.form.headingBlocks")),
+              option("paragraphBlocksCount", t("mobile.form.paragraphBlocks")),
+              option("dueTodayTasksCount", t("widget.viz.tasksDueToday")),
+              option("overdueTasksCount", t("widget.viz.overdueTasks")),
+              option("highPriorityTasksCount", t("widget.viz.highPriorityTasks")),
+              option("unscheduledTasksCount", t("widget.viz.unscheduledTasks")),
+              option("customSQLCount", t("mobile.form.sqlResultCount")),
             ],
           },
           ...(state.statisticalCardContent === "customSQLCount"
@@ -1850,7 +1850,7 @@
                 {
                   key: "customSQLCount",
                   type: "textarea",
-                  label: "自定义 SQL",
+                  label: t("widget.viz.customSql"),
                   rows: 5,
                 } as MobileField,
               ]
@@ -1858,26 +1858,26 @@
           {
             key: "statisticalCardTitleSize",
             type: "number",
-            label: "标题大小",
+            label: t("widget.viz.titleSize"),
             min: 1,
             max: 6,
           },
           {
             key: "statisticalCardCountSize",
             type: "number",
-            label: "数字大小",
+            label: t("widget.viz.numberSize"),
             min: 1,
             max: 8,
           },
           {
             key: "statisticalCardTitleColor",
             type: "color",
-            label: "标题颜色",
+            label: t("widget.viz.titleColor"),
           },
           {
             key: "statisticalCardCountColor",
             type: "color",
-            label: "数字颜色",
+            label: t("widget.viz.numberColor"),
           },
         ];
       case "timedate":
@@ -1885,41 +1885,41 @@
           {
             key: "timeType",
             type: "select",
-            label: "显示样式",
+            label: t("mobile.form.style"),
             options: [
-              option("classic", "经典"),
-              option("simple1", "简洁 1"),
-              option("simple2", "简洁 2"),
-              option("dial1", "表盘 1"),
-              option("dial2", "表盘 2"),
-              premiumOption("dial3", "表盘 3", isPremiumTimedateMode("dial3")),
-              premiumOption("dial4", "表盘 4", isPremiumTimedateMode("dial4")),
-              premiumOption("dial5", "表盘 5", isPremiumTimedateMode("dial5")),
-              premiumOption("dial6", "表盘 6", isPremiumTimedateMode("dial6")),
-              premiumOption("dial7", "表盘 7", isPremiumTimedateMode("dial7")),
-              premiumOption("dial8", "表盘 8", isPremiumTimedateMode("dial8")),
-              premiumOption("dial9", "表盘 9", isPremiumTimedateMode("dial9")),
+              option("classic", t("theme.classic.name")),
+              option("simple1", t("mobile.form.minimal1")),
+              option("simple2", t("mobile.form.minimal2")),
+              option("dial1", t("mobile.form.clockFace1")),
+              option("dial2", t("mobile.form.clockFace2")),
+              premiumOption("dial3", t("mobile.form.clockFace3"), isPremiumTimedateMode("dial3")),
+              premiumOption("dial4", t("mobile.form.clockFace4"), isPremiumTimedateMode("dial4")),
+              premiumOption("dial5", t("mobile.form.clockFace5"), isPremiumTimedateMode("dial5")),
+              premiumOption("dial6", t("mobile.form.clockFace6"), isPremiumTimedateMode("dial6")),
+              premiumOption("dial7", t("mobile.form.clockFace7"), isPremiumTimedateMode("dial7")),
+              premiumOption("dial8", t("mobile.form.clockFace8"), isPremiumTimedateMode("dial8")),
+              premiumOption("dial9", t("mobile.form.clockFace9"), isPremiumTimedateMode("dial9")),
             ],
           },
-          { key: "showSeconds", type: "switch", label: "显示秒" },
-          { key: "showDate", type: "switch", label: "显示日期" },
-          { key: "showWeek", type: "switch", label: "显示星期" },
-          { key: "showLunar", type: "switch", label: "显示农历" },
-          { key: "showZodiac", type: "switch", label: "显示生肖" },
+          { key: "showSeconds", type: "switch", label: t("widget.time.showSeconds2") },
+          { key: "showDate", type: "switch", label: t("widget.time.showDate") },
+          { key: "showWeek", type: "switch", label: t("mobile.form.showDayOfWeek") },
+          { key: "showLunar", type: "switch", label: t("widget.time.showLunarDate") },
+          { key: "showZodiac", type: "switch", label: t("mobile.form.showChineseZodiac") },
           {
             key: "showSolarTerm",
             type: "switch",
-            label: "显示节气",
+            label: t("mobile.form.showSolarTerms"),
           },
           {
             key: "dateFormat",
             type: "text",
-            label: "日期格式",
+            label: t("widget.time.dateFormat"),
           },
           {
             key: "timedateFontSize",
             type: "number",
-            label: "字号",
+            label: t("widget.time.fontSize"),
             min: 1,
             max: 8,
           },
@@ -1929,11 +1929,11 @@
           {
             key: "dailyQuoteMode",
             type: "select",
-            label: "语录来源",
+            label: t("mobile.form.quoteSource"),
             options: [
-              option("custom", "自定义"),
-              premiumOption("ai", "AI 生成", isPremiumDailyQuoteMode("ai")),
-              premiumOption("remote", "远程语录", isPremiumDailyQuoteMode("remote")),
+              option("custom", t("mobile.custom")),
+              premiumOption("ai", t("mobile.form.aiGenerated"), isPremiumDailyQuoteMode("ai")),
+              premiumOption("remote", t("mobile.form.onlineQuotes"), isPremiumDailyQuoteMode("remote")),
             ],
           },
           ...(state.dailyQuoteMode === "custom"
@@ -1941,7 +1941,7 @@
                 {
                   key: "customDailyQuoteContent",
                   type: "textarea",
-                  label: "自定义内容",
+                  label: t("mobile.form.customContent"),
                   rows: 4,
                 } as MobileField,
               ]
@@ -1950,8 +1950,8 @@
                   {
                     key: "dailyQuoteAiPrompt",
                     type: "textarea",
-                    label: "AI 生成要求",
-                    description: "描述每日一句的语气和风格。",
+                    label: t("mobile.form.aiInstructions"),
+                    description: t("mobile.form.describeTheToneAndStyleOfTheQuote"),
                     rows: 4,
                     maxLength: DAILY_QUOTE_AI_PROMPT_MAX_LENGTH,
                     vipOnly: true,
@@ -1959,65 +1959,65 @@
                   {
                     key: "dailyQuoteAiUseMemory",
                     type: "switch",
-                    label: "结合全局记忆",
-                    description: "结合 AI 中心的全局记忆进行个性化。",
+                    label: t("widget.news.useGlobalMemory"),
+                    description: t("mobile.form.personalizeQuotesUsingGlobalMemoryInTheAiCenter"),
                     vipOnly: true,
                   } as MobileField,
                   {
                     key: "dailyQuoteAiInfo",
                     type: "info",
-                    label: "模型与缓存",
-                    description: "模型跟随 AI 中心默认模型；每日自动生成一次，可在组件内手动刷新。",
+                    label: t("widget.news.modelAndCache"),
+                    description: t("mobile.form.usesTheDefaultAiCenterModelGeneratesAQuoteDaily"),
                   } as MobileField,
                 ]
               : [
                 {
                   key: "dailyQuoteSource",
                   type: "select",
-                  label: "远程来源",
+                  label: t("mobile.form.onlineSource"),
                   options: [
-                    option("classic", "经典"),
-                    option("celebrity", "名人名言"),
-                    option("emotion", "情感语录"),
-                    option("gaoxiao", "搞笑语录"),
-                    option("pyq", "朋友圈语录"),
-                    option("straybirdsZH", "飞鸟集（中文版）"),
-                    option("straybirdsEN", "飞鸟集（英文版）"),
-                    option("lovegarden", "爱情公寓语录"),
+                    option("classic", t("theme.classic.name")),
+                    option("celebrity", t("widget.news.famousQuotes")),
+                    option("emotion", t("mobile.form.quotesAboutFeelings")),
+                    option("gaoxiao", t("mobile.form.funnyQuotes")),
+                    option("pyq", t("mobile.form.wechatMomentsQuotes")),
+                    option("straybirdsZH", t("widget.news.strayBirdsChinese")),
+                    option("straybirdsEN", t("widget.news.strayBirdsEnglish")),
+                    option("lovegarden", t("widget.news.ipartmentQuotes")),
                   ],
                 } as MobileField,
               ]),
           {
             key: "dailyQuoteFontSize",
             type: "number",
-            label: "字号",
+            label: t("widget.time.fontSize"),
             min: 1,
             max: 5,
           },
           {
             key: "dailyQuoteBgSelect",
             type: "select",
-            label: "背景",
-            options: [option("remote", "远程图片"), option("none", "无背景")],
+            label: t("mobile.background"),
+            options: [option("remote", t("widget.common.remoteImage")), option("none", t("mobile.form.noBackground"))],
           },
           {
             key: "dailyQuoteRemoteBg",
             type: "text",
-            label: "背景地址",
+            label: t("mobile.form.backgroundUrl"),
           },
         ];
       case "weather":
         return [
-          { key: "cityName", type: "text", label: "城市名称" },
-          { key: "cityCode", type: "text", label: "城市代码" },
+          { key: "cityName", type: "text", label: t("widget.media.cityName") },
+          { key: "cityCode", type: "text", label: t("mobile.form.cityCode") },
           {
             key: "weatherStyle",
             type: "select",
-            label: "显示样式",
+            label: t("mobile.form.style"),
             options: [
-              option("default", "默认"),
-              premiumOption("simple1", "简约 1", isPremiumWeatherStyle("simple1")),
-              premiumOption("simple2", "简约 2", isPremiumWeatherStyle("simple2")),
+              option("default", t("settings.default")),
+              premiumOption("simple1", t("mobile.form.minimal1Item1"), isPremiumWeatherStyle("simple1")),
+              premiumOption("simple2", t("mobile.form.minimal2Item2"), isPremiumWeatherStyle("simple2")),
             ],
           },
         ];
@@ -2026,18 +2026,18 @@
           {
             key: "source",
             type: "select",
-            label: "热搜来源",
+            label: t("mobile.form.trendingSource"),
             options: [
-              option("bilibili", "哔哩哔哩"),
-              option("acfun", "A站"),
-              option("weibo", "微博"),
-              option("zhihu", "知乎"),
-              option("douyin", "抖音"),
-              option("kuaishou", "快手"),
-              option("baidu", "百度热搜"),
-              option("toutiao", "今日头条"),
-              option("ithome", "IT之家"),
-              option("sspai", "少数派"),
+              option("bilibili", t("widget.news.bilibili")),
+              option("acfun", t("widget.news.acfun")),
+              option("weibo", t("mobile.form.weibo")),
+              option("zhihu", t("widget.news.zhihu")),
+              option("douyin", t("widget.news.douyin")),
+              option("kuaishou", t("widget.news.kuaishou")),
+              option("baidu", t("mobile.form.baiduTrending")),
+              option("toutiao", t("widget.news.toutiao")),
+              option("ithome", t("widget.news.itHome")),
+              option("sspai", t("widget.news.sspai")),
             ],
           },
         ];
@@ -2046,7 +2046,7 @@
           {
             key: "customText",
             type: "textarea",
-            label: "文字内容",
+            label: t("mobile.form.textContent"),
             rows: 8,
           },
         ];
@@ -2055,7 +2055,7 @@
           {
             key: "url",
             type: "text",
-            label: "网页地址",
+            label: t("widget.custom.webAddress"),
             placeholder: "https://example.com",
           },
         ];
@@ -2064,57 +2064,57 @@
           {
             key: "isRandomDoc",
             type: "switch",
-            label: "随机文档",
+            label: t("mobile.form.randomDocument"),
           },
           {
             key: "customBlockId",
             type: "text",
-            label: "文档或块 ID",
+            label: t("mobile.form.documentOrBlockId"),
           },
           {
             key: "displayPreset",
             type: "select",
-            label: "布局预设",
-            description: "沉浸模式会隐藏顶部导航与文档标题。",
+            label: t("widget.custom.layoutPreset"),
+            description: t("mobile.form.immersiveModeHidesNavigationAndTheDocumentTitle"),
             options: [
-              option("standard", "标准"),
-              option("compact", "紧凑"),
-              option("immersive", "沉浸"),
-              option("custom", "自定义"),
+              option("standard", t("widget.custom.standard")),
+              option("compact", t("widget.custom.compact")),
+              option("immersive", t("widget.custom.immersive")),
+              option("custom", t("mobile.custom")),
             ],
           },
           {
             key: "showBreadcrumb",
             type: "switch",
-            label: "显示顶部导航栏",
+            label: t("mobile.form.showTopNavigation"),
           },
           {
             key: "showDocumentTitle",
             type: "switch",
-            label: "显示文档标题",
+            label: t("widget.custom.showDocumentTitle"),
           },
           {
             key: "contentWidthMode",
             type: "select",
-            label: "内容宽度",
-            options: [option("system", "跟随思源"), option("full", "充满组件")],
+            label: t("widget.custom.contentWidth"),
+            options: [option("system", t("widget.custom.followSiyuan")), option("full", t("widget.custom.fillWidget"))],
           },
           {
             key: "outerPadding",
             type: "select",
-            label: "组件外边距",
+            label: t("mobile.form.outerMargin"),
             options: PROTYLE_OUTER_PADDING_OPTIONS.map((value) => option(value, `${value}px`)),
           },
           {
             key: "contentPadding",
             type: "select",
-            label: "正文内边距",
-            options: PROTYLE_CONTENT_PADDING_OPTIONS.map((value) => option(value, value === "system" ? "跟随思源" : `${value}px`)),
+            label: t("widget.custom.contentPadding"),
+            options: PROTYLE_CONTENT_PADDING_OPTIONS.map((value) => option(value, value === "system" ? t("widget.custom.followSiyuan") : `${value}px`)),
           },
           {
             key: "innerCard",
             type: "switch",
-            label: "内层卡片效果",
+            label: t("widget.custom.innerCard"),
           },
         ];
       case "focus":
@@ -2122,29 +2122,29 @@
           {
             key: "focusStorageInfo",
             type: "info",
-            label: "番茄钟统计保存在插件本地，并由所有番茄钟组件自动共享。",
+            label: t("mobile.form.allFocusTimerWidgetsShareLocallyStoredStatistics"),
           },
           {
             key: "focusImageType",
             type: "select",
-            label: "专注背景",
-            options: [option("remote", "远程图片"), option("none", "无背景")],
+            label: t("widget.time.focusBackground"),
+            options: [option("remote", t("widget.common.remoteImage")), option("none", t("mobile.form.noBackground"))],
           },
           {
             key: "focusBgImage",
             type: "text",
-            label: "专注背景地址",
+            label: t("mobile.form.focusBackgroundUrl"),
           },
           {
             key: "breakImageType",
             type: "select",
-            label: "休息背景",
-            options: [option("remote", "远程图片"), option("none", "无背景")],
+            label: t("widget.time.breakBackground"),
+            options: [option("remote", t("widget.common.remoteImage")), option("none", t("mobile.form.noBackground"))],
           },
           {
             key: "breakBgImage",
             type: "text",
-            label: "休息背景地址",
+            label: t("mobile.form.breakBackgroundUrl"),
           },
         ];
       case "musicPlayer":
@@ -2152,24 +2152,24 @@
           {
             key: "mobileMusicSourceInfo",
             type: "info",
-            label: "音乐来源：NAS 音乐",
-            description: "移动端无法读取桌面本地音乐文件夹；请使用 Subsonic / OpenSubsonic 服务。",
+            label: t("mobile.form.musicSourceNas"),
+            description: t("mobile.form.useASubsonicOrOpensubsonicServerToPlayYourLibrary"),
           },
           {
             key: "cloudStreamQuality",
             type: "select",
-            label: "移动流媒体质量",
-            options: [option("original", "原始质量"), option("320", "320 kbps"), option("192", "192 kbps（推荐）"), option("128", "128 kbps")],
+            label: t("mobile.form.mobileStreamingQuality"),
+            options: [option("original", t("widget.media.originalQuality")), option("320", "320 kbps"), option("192", t("mobile.form.item192KbpsRecommended")), option("128", "128 kbps")],
           },
-          { key: "autoPlay", type: "switch", label: "自动播放", description: "移动系统可能要求首次点击后才能开始音频播放。" },
+          { key: "autoPlay", type: "switch", label: t("widget.media.autoplay"), description: t("mobile.form.yourDeviceMayRequireATapBeforeItCanPlay") },
         ];
       case "almanac":
         return [
           {
             key: "almanacStyle",
             type: "select",
-            label: "黄历样式",
-            options: [option("classic", "经典"), option("simple", "简洁")],
+            label: t("widget.media.almanacStyle"),
+            options: [option("classic", t("theme.classic.name")), option("simple", t("theme.simple.name"))],
           },
         ];
       case "stikynot":
@@ -2177,7 +2177,7 @@
           {
             key: "stikynotStyle",
             type: "select",
-            label: "便签样式",
+            label: t("widget.tasks.stickyNoteStyle"),
             options: STIKYNOT_STYLE_PRESETS.map((preset) => option(preset.value, preset.label)),
           },
         ];
@@ -2186,13 +2186,13 @@
           {
             key: "NewsType",
             type: "select",
-            label: "资讯类型",
+            label: t("mobile.form.newsSource"),
             options: [
-              option("daily-news-bulletin", "每日早报"),
-              option("daily-news-bulletin-v2", "每日早报 v2"),
-              option("daily-news-bulletin-v3", "国内要闻"),
-              option("daily-news-bulletin-weather", "每日早报 + 天气"),
-              option("daily-news-zhihu", "知乎日报"),
+              option("daily-news-bulletin", t("mobile.form.dailyBriefing")),
+              option("daily-news-bulletin-v2", t("mobile.form.dailyBriefingV2")),
+              option("daily-news-bulletin-v3", t("mobile.form.nationalHeadlines")),
+              option("daily-news-bulletin-weather", t("mobile.form.dailyBriefingAndWeather")),
+              option("daily-news-zhihu", t("widget.news.zhihuDaily")),
             ],
           },
         ];
@@ -2201,13 +2201,13 @@
           {
             key: "selectedConstellation",
             type: "select",
-            label: "星座",
+            label: t("widget.media.zodiacSign"),
             options: CONSTELLATION_OPTIONS.map((item) => option(item.value, t(item.labelKey))),
           },
           {
             key: "constellationStyle",
             type: "select",
-            label: "展示样式",
+            label: t("mobile.form.styleDetail"),
             options: CONSTELLATION_STYLE_OPTIONS.map((item) => option(item.value, t(item.labelKey))),
           },
         ];
@@ -2216,37 +2216,37 @@
           {
             key: "historyDaysType",
             type: "select",
-            label: "显示方式",
-            options: [option("list", "列表"), option("img", "图片")],
+            label: t("mobile.form.view"),
+            options: [option("list", t("widget.docs.list")), option("img", t("mobile.form.images"))],
           },
         ];
       case "PicCaro":
         return [
-          { key: "PicFolderPath", type: "text", label: "图片文件夹路径" },
-          { key: "PicAutoPlay", type: "switch", label: "自动播放" },
+          { key: "PicFolderPath", type: "text", label: t("mobile.form.imageFolderPath") },
+          { key: "PicAutoPlay", type: "switch", label: t("widget.media.autoplay") },
           {
             key: "PicInterval",
             type: "number",
-            label: "切换间隔（秒）",
+            label: t("mobile.form.slideIntervalSeconds"),
             min: 1,
             max: 60,
           },
-          { key: "PicNavigation", type: "switch", label: "显示导航" },
-          { key: "PicPagination", type: "switch", label: "显示分页" },
+          { key: "PicNavigation", type: "switch", label: t("mobile.form.showNavigation") },
+          { key: "PicPagination", type: "switch", label: t("mobile.form.showPagination") },
           {
             key: "PicEffect",
             type: "select",
-            label: "切换效果",
+            label: t("mobile.form.transition"),
             options: [
-              option("slide", "滑动"),
-              option("fade", "淡入淡出"),
-              option("cube", "立方体"),
+              option("slide", t("widget.media.slide")),
+              option("fade", t("mobile.form.fade")),
+              option("cube", t("widget.media.cube")),
             ],
           },
           {
             key: "PicRandomSwitch",
             type: "switch",
-            label: "随机切换",
+            label: t("mobile.form.shuffle"),
           },
         ];
       case "CYBMOK":
@@ -2254,79 +2254,79 @@
           {
             key: "cybmokStorageInfo",
             type: "info",
-            label: "功德数据保存在插件本地，并由所有木鱼组件自动共享。",
+            label: t("mobile.form.allCyberWoodblockWidgetsShareTheLocallyStoredMeritCount"),
           },
           {
             key: "CMKnockSound",
             type: "select",
-            label: "敲击音效",
+            label: t("widget.media.tapSound"),
             options: [
-              option("普通", "普通"),
-              option("清脆", "清脆"),
-              option("低沉", "低沉"),
+              option("普通", t("widget.media.standard")),
+              option("清脆", t("mobile.form.bright")),
+              option("低沉", t("mobile.form.deep")),
             ],
           },
         ];
       case "fixedAssets":
         return [
-          titleField("fixedAssetsTitle", "固定资产"),
+          titleField("fixedAssetsTitle", t("widget.fixedAssets.title")),
           {
             key: "fixedAssetsStorageInfo",
             type: "info",
-            label: "固定资产数据保存在插件本地，并由所有固定资产组件自动共享。",
+            label: t("mobile.form.allAssetWidgetsShareLocallyStoredAssetRecords"),
           },
           limitField("fixedAssetsListLimit"),
           {
             key: "fixedAssetsSortBy",
             type: "select",
-            label: "排序方式",
+            label: t("widget.docs.sortBy"),
             options: [
-              option("updated", "按更新时间"),
-              option("created", "按创建时间"),
-              option("name", "按名称"),
+              option("updated", t("mobile.form.lastUpdated")),
+              option("created", t("mobile.form.dateCreated")),
+              option("name", t("mobile.form.name")),
             ],
           },
           {
             key: "fixedAssetsItemCostPeriod",
             type: "select",
-            label: "费用周期",
+            label: t("mobile.form.costPeriod"),
             options: [
-              option("day", "日"),
-              option("week", "周"),
-              option("month", "月"),
-              option("quarter", "季度"),
-              option("year", "年"),
+              option("day", t("widget.media.day")),
+              option("week", t("workspaces.habits.week")),
+              option("month", t("widget.media.month")),
+              option("quarter", t("mobile.form.quarter")),
+              option("year", t("widget.media.year")),
             ],
           },
           {
             key: "fixedAssetsShowHourly",
             type: "switch",
-            label: "显示小时费用",
+            label: t("mobile.form.showHourlyCost"),
           },
           {
             key: "fixedAssetsShowMonthly",
             type: "switch",
-            label: "显示月费用",
+            label: t("mobile.form.showMonthlyCost"),
           },
           {
             key: "fixedAssetsShowYearly",
             type: "switch",
-            label: "显示年费用",
+            label: t("mobile.form.showYearlyCost"),
           },
         ];
       case "accounting":
         return [
-          titleField("accountingTitle", "记账"),
+          titleField("accountingTitle", t("widget.accounting.title")),
           limitField("accountingHomeRecentLimit"),
           {
             key: "accountingShowBudget",
             type: "switch",
-            label: "显示预算",
+            label: t("workspaces.money.showBudget"),
           },
           {
             key: "accountingShowRecentRecords",
             type: "switch",
-            label: "显示最近流水",
+            label: t("workspaces.money.showRecentTransactions"),
           },
         ];
       case "enhancedDiary":
@@ -2334,9 +2334,9 @@
           {
             key: "enhancedDiaryInfo",
             type: "info",
-            label: "增强日记使用独立工作区",
+            label: t("mobile.form.enhancedDiaryHasItsOwnWorkspace"),
             description:
-              "移动端主页只负责放置入口，详细配置请在组件内部工作区完成。",
+              t("mobile.form.useTheWidgetToOpenTheWorkspaceAndConfigureEnhanced"),
           },
         ];
       default:
@@ -2344,8 +2344,8 @@
           {
             key: "fallback",
             type: "info",
-            label: "该组件暂未提供移动端精简设置",
-            description: "保存会保留当前配置，不会改动底层数据结构。",
+            label: t("mobile.form.thisWidgetHasNoMobileSpecificSettings"),
+            description: t("mobile.form.savingKeepsTheExistingConfiguration"),
           },
         ];
     }
@@ -2377,15 +2377,15 @@
         const selectedIds = (form.favoritesGroupIds || "").split(",").filter(Boolean);
         const staleIds = selectedIds.filter((id: string) => id !== VIRTUAL_UNGROUPED_ID && !validIds.has(id));
         mobileFavGroupOptions = [
-          { label: "全部分组", value: "__all__" },
-          { label: VIRTUAL_UNGROUPED_NAME, value: VIRTUAL_UNGROUPED_ID },
+          { label: t("mobile.form.allGroups"), value: "__all__" },
+          { label: t("workspaces.favorites.defaultUngrouped"), value: VIRTUAL_UNGROUPED_ID },
           ...result.groups.map((g) => ({ label: g.name, value: g.id })),
-          ...staleIds.map((id: string) => ({ label: `已失效 (${id.slice(0, 8)}...)`, value: id })),
+          ...staleIds.map((id: string) => ({ label: t("mobile.form.unavailable", { value1: String(id.slice(0, 8)) }), value: id })),
         ];
       }
     } catch (error) {
       if (version !== mobileFavGroupVersion) return;
-      mobileFavGroupError = error instanceof Error ? error.message : "分组列表暂不可用";
+      mobileFavGroupError = error instanceof Error ? error.message : t("mobile.form.groupsAreTemporarilyUnavailable");
     } finally {
       if (version === mobileFavGroupVersion) {
         mobileFavGroupLoading = false;
@@ -2450,14 +2450,14 @@
 >
   {#if !isReady}
     <div class="mobile-form-loading">
-      {#if isLatestDocs}{t("widget.latestDocs.settings.loading", { title })}{:else}正在读取 {title} 设置...{/if}
+      {t(isLatestDocs ? "widget.latestDocs.settings.loading" : "mobile.form.loadingWidget", { title })}
     </div>
   {:else}
     <div class="mobile-content-form-body">
       <section class="mobile-form-section">
         <div class="mobile-form-section-title">
           <strong>{title}</strong>
-          <span>{isLatestDocs ? t("widget.latestDocs.settings.mobile") : "移动端精简设置"}</span>
+          <span>{isLatestDocs ? t("widget.latestDocs.settings.mobile") : t("mobile.form.mobileSettings")}</span>
         </div>
 
         {#each fields as field}
@@ -2509,7 +2509,7 @@
                     <span>{notebook.name}</span>
                   </label>
                 {:else}
-                  <div class="mobile-notebook-empty">{isLatestDocs ? t("widget.latestDocs.settings.notebooksEmpty") : "没有读取到笔记本"}</div>
+                  <div class="mobile-notebook-empty">{isLatestDocs ? t("widget.latestDocs.settings.notebooksEmpty") : t("widget.latestDocs.settings.notebooksEmpty")}</div>
                 {/each}
               </div>
             </div>
@@ -2580,11 +2580,11 @@
 
         {#if widgetType === "musicPlayer"}
           <button type="button" class="mobile-form-notify-entry" onclick={() => onOpenSubpage("music-cloud")}>
-            {musicCloudConfigured ? "修改 NAS 音乐服务" : "配置 NAS 音乐服务"}
+            {musicCloudConfigured ? t("mobile.form.editNasConnection") : t("mobile.form.setUpNasConnection")}
           </button>
           <div class="mobile-form-info">
-            <strong>{musicCloudConfigured ? "NAS 音乐服务已配置" : "NAS 音乐服务尚未配置"}</strong>
-            <span>电脑与手机共用同一份服务器账号和双地址配置。</span>
+            <strong>{musicCloudConfigured ? t("mobile.form.nasConnectionConfigured") : t("mobile.form.nasConnectionRequired")}</strong>
+            <span>{t("mobile.form.desktopAndMobileShareTheServerAccountAndBothConnection")}</span>
           </div>
         {/if}
 
@@ -2593,30 +2593,30 @@
             <button type="button" class="mobile-form-notify-entry fm-mobile-manager-btn" class:fm-mobile-locked={!mobileAdvancedEnabled}
               onclick={() => {
                 if (!mobileAdvancedEnabled) {
-                  showMessage("收藏文档管理与分组为 VIP 专属功能。已有分组和组件设置会完整保留，开通或续费后可继续使用。", 5000, "info");
+                  showMessage(t("mobile.form.managingFavoritesAndGroupsRequiresVipYourGroupsAndWidget"), 5000, "info");
                   return;
                 }
                 onOpenSubpage("favorites-manager");
               }}>
               <PremiumMark size={14} />
-              打开收藏文档管理
+              {t("mobile.form.manageFavoriteDocuments")}
             </button>
           </section>
         {/if}
 
         {#if widgetType === "favorites" && form.favoritesGroupingEnabled && !mobileAdvancedEnabled}
-          <div class="fm-loading-hint" style="padding:8px 0;font-size:12px;color:var(--b3-theme-secondary)">已有分组设置已保留，当前按免费版平铺方式展示，开通后自动恢复。</div>
+          <div class="fm-loading-hint" style="padding:8px 0;font-size:12px;color:var(--b3-theme-secondary)">{t("mobile.form.groupsAreSavedFavoritesAppearInOneListWhileVip")}</div>
         {:else if widgetType === "favorites" && form.favoritesGroupingEnabled && mobileAdvancedEnabled}
           <section class="mobile-form-section">
             <div class="mobile-form-section-title">
-              <strong>选择显示的分组</strong>
-              <span>选中"全部分组"或留空表示显示全部分组。</span>
+              <strong>{t("mobile.form.chooseGroupsToShow")}</strong>
+              <span>{t("mobile.form.selectAllGroupsOrLeaveTheSelectionEmptyToShow")}</span>
             </div>
             <div class="mobile-favorites-group-selector">
               {#if mobileFavGroupLoading}
-                <div class="fm-loading-hint">分组列表加载中...</div>
+                <div class="fm-loading-hint">{t("widget.docs.loadingGroups")}</div>
               {:else if mobileFavGroupError}
-                <div class="fm-loading-hint">分组列表暂不可用（{mobileFavGroupError}），已保留原选择</div>
+                <div class="fm-loading-hint">{t("mobile.form.groupsUnavailable", { reason: mobileFavGroupError })}</div>
               {:else}
                 {#each mobileFavGroupOptions as option (option.value)}
                   <label class="mobile-form-checkbox-row">
@@ -2635,77 +2635,77 @@
       {#if widgetType === "countdown"}
         <section class="mobile-form-section">
           <div class="mobile-form-section-title">
-            <strong>纪念日中心</strong>
-            <span>统一管理日期、分类、提醒和全局显示。</span>
+            <strong>{t("mobile.catalog.anniversaryCenter")}</strong>
+            <span>{t("mobile.form.manageDatesCategoriesRemindersAndDisplayOptions")}</span>
           </div>
           <button
             type="button"
             class="mobile-form-notify-entry"
-            onclick={openCountdownCenter}>打开纪念日中心</button
+            onclick={openCountdownCenter}>{t("workspaces.countdown.openAnniversaryCenter")}</button
           >
           <label class="mobile-form-field"
-            ><span>组件样式</span><select
+            ><span>{t("shell.widget.styleTitle")}</span><select
               value={countdownStyleChoice}
               onchange={(event) =>
                 selectCountdownStyle(event.currentTarget.value)}
-              ><option value="list1">列表 1</option><option value="list2"
-                >列表 2</option
-              ><option value="card1">卡片 1</option><option value="card2"
-                >卡片 2</option
-              ><option value="center">纪念日中心</option
+              ><option value="list1">{t("workspaces.countdown.list1")}</option><option value="list2"
+                >{t("workspaces.countdown.list2")}</option
+              ><option value="card1">{t("workspaces.countdown.card1")}</option><option value="card2"
+                >{t("workspaces.countdown.card2")}</option
+              ><option value="center">{t("mobile.catalog.anniversaryCenter")}</option
               ></select
             ></label
           >
           {#if form.countdownDisplaySystem === "classic"}
             {#if form.countdownStyle === "card1"}<label
                 class="mobile-form-field"
-                ><span>卡片背景</span><select
+                ><span>{t("mobile.cardBackground")}</span><select
                   bind:value={form.countdownCard1BgSelect}
-                  ><option value="remote">远程图片</option><option value="local"
-                    >本地图片</option
+                  ><option value="remote">{t("widget.common.remoteImage")}</option><option value="local"
+                    >{t("settings.localImage")}</option
                   ></select
                 ></label
               ><label class="mobile-form-field"
-                ><span>远程背景地址</span><input
+                ><span>{t("mobile.form.remoteBackgroundUrl")}</span><input
                   type="text"
                   bind:value={form.countdownCard1RemoteBg}
                 /></label
               >{:else if form.countdownStyle === "card2"}<label
                 class="mobile-form-field"
-                ><span>卡片颜色</span><input
+                ><span>{t("mobile.form.cardColor")}</span><input
                   type="color"
                   bind:value={form.countdownCard2BgColor}
                 /></label
               >{:else if form.countdownStyle === "list2"}<label
                 class="mobile-form-field"
-                ><span>列表颜色</span><input
+                ><span>{t("mobile.form.listColor")}</span><input
                   type="color"
                   bind:value={form.countdownList2BgColor}
                 /></label
               >{/if}
           {:else}<label
               class="mobile-form-field"
-              ><span>纪念日中心布局</span><select
+              ><span>{t("workspaces.countdown.anniversaryCenterLayout")}</span><select
                 bind:value={form.countdownView.viewMode}
-                ><option value="list">列表</option><option value="compact"
-                  >紧凑</option
-                ><option value="cards">卡片</option><option value="timeline"
-                  >时间线</option
+                ><option value="list">{t("widget.docs.list")}</option><option value="compact"
+                  >{t("widget.custom.compact")}</option
+                ><option value="cards">{t("theme.card.name")}</option><option value="timeline"
+                  >{t("workspaces.countdown.timeline")}</option
                 ></select
               ></label
             >{/if}
           <label class="mobile-form-field"
-            ><span>数据范围</span><select
+            ><span>{t("mobile.form.eventsToShow")}</span><select
               bind:value={form.countdownView.scopeMode}
-              ><option value="all">全部事件</option><option value="filter"
-                >按筛选</option
-              ><option value="selected">指定事件</option></select
+              ><option value="all">{t("workspaces.countdown.allEvents")}</option><option value="filter"
+                >{t("workspaces.countdown.filterEvents")}</option
+              ><option value="selected">{t("workspaces.countdown.selectedEvents")}</option></select
             ></label
           >
           {#if form.countdownView.scopeMode === "filter"}<div
               class="mobile-countdown-filter-chips"
             >
-              <strong>分类</strong>
+              <strong>{t("workspaces.review.category2")}</strong>
               <div>
                 {#each countdownCategories as category}<button
                     type="button"
@@ -2720,7 +2720,7 @@
                     >{category.name}</button
                   >{/each}
               </div>
-              <strong>标签</strong>
+              <strong>{t("widget.tasks.tags")}</strong>
               <div>
                 {#each countdownTags as tag}<button
                     type="button"
@@ -2733,7 +2733,7 @@
             </div>{:else if form.countdownView.scopeMode === "selected"}<div
               class="mobile-countdown-filter-chips"
             >
-              <strong>指定事件</strong>
+              <strong>{t("workspaces.countdown.selectedEvents")}</strong>
               <div>
                 {#each countdownCenterEvents as event}<button
                     type="button"
@@ -2750,28 +2750,28 @@
               </div>
             </div>{/if}
           <label class="mobile-form-field"
-            ><span>时间范围</span><select
+            ><span>{t("workspaces.countdown.dateRange")}</span><select
               bind:value={form.countdownView.dateRange}
-              ><option value="all">全部</option><option value="today"
-                >今天</option
-              ><option value="next7">未来 7 天</option><option value="next30"
-                >未来 30 天</option
-              ><option value="next90">未来 90 天</option><option
-                value="thisMonth">本月</option
-              ><option value="thisYear">本年</option></select
+              ><option value="all">{t("mobile.all")}</option><option value="today"
+                >{t("workspaces.calendar.today")}</option
+              ><option value="next7">{t("workspaces.countdown.next7Days")}</option><option value="next30"
+                >{t("workspaces.countdown.next30Days")}</option
+              ><option value="next90">{t("workspaces.countdown.next90Days")}</option><option
+                value="thisMonth">{t("workspaces.countdown.thisMonth")}</option
+              ><option value="thisYear">{t("workspaces.countdown.thisYear")}</option></select
             ></label
           >
           <label class="mobile-form-field"
-            ><span>排序</span><select bind:value={form.countdownView.sortBy}
-              ><option value="nearest">最近</option><option value="priority"
-                >优先级</option
-              ><option value="manual">手动</option><option value="name"
-                >名称</option
+            ><span>{t("mobile.form.sortBy")}</span><select bind:value={form.countdownView.sortBy}
+              ><option value="nearest">{t("mobile.form.soonestFirst")}</option><option value="priority"
+                >{t("widget.tasks.priority")}</option
+              ><option value="manual">{t("workspaces.countdown.manual")}</option><option value="name"
+                >{t("workspaces.habits.name")}</option
               ></select
             ></label
           >
           <label class="mobile-form-field"
-            ><span>最大数量</span><input
+            ><span>{t("mobile.form.maxItems")}</span><input
               type="number"
               min="1"
               max="100"
@@ -2779,7 +2779,7 @@
             /></label
           >
           {#if form.countdownDisplaySystem === "center"}<label class="mobile-form-field"
-            ><span>跟随全局显示</span><span class="mobile-switch"
+            ><span>{t("mobile.form.useGlobalDisplaySettings")}</span><span class="mobile-switch"
               ><input
                 type="checkbox"
                 checked={form.countdownView.displayMode !== "custom"}
@@ -2798,7 +2798,7 @@
             ></label
           >
           {#if form.countdownView.displayMode === "custom"}
-            {#each [["showWeekday", "显示星期"], ["showOriginalDate", "显示原始日期"], ["showOccurrenceDate", "显示发生日期"], ["showLunarDate", "显示农历"], ["showCategory", "显示分类"], ["showTags", "显示标签"], ["showPriority", "显示优先级"], ["showCountLabel", "显示周年/年龄"], ["showNotePreview", "显示备注"], ["showLinkedNoteAction", "显示关联笔记按钮"]] as item}
+            {#each [["showWeekday", t("mobile.form.showDayOfWeek")], ["showOriginalDate", t("workspaces.countdown.option.showoriginaldate")], ["showOccurrenceDate", t("mobile.form.showOccurrenceDate")], ["showLunarDate", t("widget.time.showLunarDate")], ["showCategory", t("workspaces.countdown.option.showcategory")], ["showTags", t("workspaces.countdown.option.showtags")], ["showPriority", t("workspaces.countdown.option.showpriority")], ["showCountLabel", t("mobile.form.showAnniversaryOrAge")], ["showNotePreview", t("workspaces.review.showNotes")], ["showLinkedNoteAction", t("mobile.form.showLinkedNoteAction")]] as item}
               <label class="mobile-form-field"
                 ><span>{item[1]}</span><span class="mobile-switch"
                   ><input
@@ -2812,9 +2812,9 @@
               >
             {/each}
             <label class="mobile-form-field"
-              ><span>日期格式</span><select
+              ><span>{t("widget.time.dateFormat")}</span><select
                 bind:value={form.countdownView.displayOverrides.dateFormat}
-                ><option value="localized">中文年月日</option><option
+                ><option value="localized">{t("mobile.form.localizedDate")}</option><option
                   value="ymd">YYYY-MM-DD</option
                 ><option value="md">MM-DD</option></select
               ></label
@@ -2827,9 +2827,9 @@
         <section class="mobile-form-section">
           <div class="mobile-form-section-title">
             <strong
-              >{widgetType === "reviewDocs" ? "复习通知" : "番茄钟通知"}</strong
+              >{widgetType === "reviewDocs" ? t("mobile.catalog.reviewAlerts") : t("mobile.form.focusNotifications")}</strong
             >
-            <span>通知规则全局共享，不随当前组件重复保存。</span>
+            <span>{t("mobile.form.notificationRulesAreSharedAcrossWidgets")}</span>
           </div>
           <button
             type="button"
@@ -2839,7 +2839,7 @@
               widgetType === "reviewDocs" ? "review-notify" : "focus-notify",
             )}
           >
-            打开{widgetType === "reviewDocs" ? "复习" : "番茄钟"}通知设置
+            {t(widgetType === "reviewDocs" ? "mobile.form.openReviewNotifications" : "mobile.form.openFocusNotifications")}
           </button>
         </section>
       {/if}
@@ -2847,14 +2847,10 @@
 
     <div class="mobile-form-actions">
       <button type="button" class="mobile-form-cancel" onclick={onClose}>
-        {isLatestDocs ? t("common.cancel") : "取消"}
+        {t("common.cancel")}
       </button>
       <button type="submit" class="mobile-form-confirm" disabled={isSaving}>
-        {#if isLatestDocs}
-          {isSaving ? t("settings.save.working") : t("common.save")}
-        {:else}
-          {isSaving ? "保存中..." : "保存"}
-        {/if}
+        {isSaving ? t("settings.save.working") : t("common.save")}
       </button>
     </div>
   {/if}

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { loadReviewIndexItemsChecked } from "@/components/tools/siyuanComponentDataApi";
 import { notificationCenter } from "@/features/notification-center";
 import { getDueReviewRuleSchedule, getReviewItemsForRule, toLocalDateString } from "./review-notify-rules";
@@ -28,7 +29,7 @@ export async function runReviewNotifyScan(settings: ReviewNotifySettings, now = 
           type: "item_due_reminder",
           source: "review",
           sourceId: item.id,
-          title: rule.title || "复习到期提醒",
+          title: rule.title || getHostI18n().t("notifications.business.reviewReminder"),
           content: renderReviewItemContent(item, settings),
           level: "warning",
           scheduledAt: scheduledAt.toISOString(),

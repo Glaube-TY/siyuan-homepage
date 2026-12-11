@@ -1,13 +1,14 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { EnhancedDiaryNotifySettings } from "./types";
 import type { EnhancedDiaryWorkspaceProject } from "@/components/utils/widgetBlock/widget/enhancedDiary/workspace/enhancedDiaryWorkspaceData";
 import type { EnhancedDiaryWorkspaceTask } from "@/components/utils/widgetBlock/widget/enhancedDiary/workspace/enhancedDiaryWorkspaceTaskService";
 
 export function renderTodayDiaryMissingContent(): string {
-  return "今天还没有写强化日记，建议花 5 分钟记录今日重点。";
+  return getHostI18n().t("notifications.business.takeFiveMinutesToRecordTodaySHighlightsInEnhanced");
 }
 
 export function renderYesterdayReviewMissingContent(): string {
-  return "昨天还没有完成复盘，建议回顾昨天的重点和待办。";
+  return getHostI18n().t("notifications.business.yesterdaySReviewIsIncompleteReviewTheHighlightsAndRemaining");
 }
 
 export function renderUnmigratedTasksDigestContent(
@@ -16,40 +17,40 @@ export function renderUnmigratedTasksDigestContent(
 ): string {
   const max = settings.maxItemsPerMessage;
   const visible = tasks.slice(0, max);
-  const lines = [`检测到 ${tasks.length} 个可能需要迁移的任务：`, ""];
+  const lines = [getHostI18n().t("notifications.business.tasksYouMayWantToMove", { value1: String(tasks.length) }), ""];
   visible.forEach((task, index) => {
     lines.push(`${index + 1}. ${task.taskname}`);
   });
   const hidden = tasks.length - visible.length;
   if (hidden > 0) {
-    lines.push("", `还有 ${hidden} 个未展示，请回到思源查看。`);
+    lines.push("", getHostI18n().t("notifications.business.moreItemsOpenSiyuanToSeeAll", { value1: String(hidden) }));
   }
   return lines.join("\n");
 }
 
 export function renderWeeklyReviewReminderContent(): string {
-  return "本周复盘时间到了，建议花 10 分钟回顾本周重点和进展。";
+  return getHostI18n().t("notifications.business.itSTimeForYourWeeklyReviewTake10Minutes");
 }
 
 export function renderReviewDueContent(label: string, dateOrRange: string): string {
-  return `${label}尚未完成（${dateOrRange}），建议打开强化日记工作台继续复盘。`;
+  return getHostI18n().t("notifications.business.isIncompleteOpenEnhancedDiaryToContinue", { value1: String(label), value2: String(dateOrRange) });
 }
 
 export function renderWorkspaceTasksContent(tasks: EnhancedDiaryWorkspaceTask[], settings: EnhancedDiaryNotifySettings): string {
   const visible = tasks.slice(0, settings.maxItemsPerMessage);
-  const lines = [`检测到 ${tasks.length} 个需要整理的工作台任务：`, ""];
+  const lines = [getHostI18n().t("notifications.business.workspaceTasksToReview", { value1: String(tasks.length) }), ""];
   visible.forEach((task, index) => lines.push(`${index + 1}. ${task.taskname}${task.sourceDate ? `（来源 ${task.sourceDate}）` : ""}`));
-  if (tasks.length > visible.length) lines.push("", `还有 ${tasks.length - visible.length} 个未展示。`);
+  if (tasks.length > visible.length) lines.push("", getHostI18n().t("notifications.business.moreItems", { value1: String(tasks.length - visible.length) }));
   return lines.join("\n");
 }
 
 function projectLine(project: EnhancedDiaryWorkspaceProject, settings: EnhancedDiaryNotifySettings): string {
   const pathText = project.documentPath || project.path.join(" / ");
-  const path = settings.includeProjectPath && pathText ? `｜路径：${pathText}` : "";
-  const activity = project.lastActivityDate || "暂无";
-  const inactive = project.inactiveDays == null ? "暂无活动" : `${project.inactiveDays} 天`;
+  const path = settings.includeProjectPath && pathText ? getHostI18n().t("notifications.business.path", { value1: String(pathText) }) : "";
+  const activity = project.lastActivityDate || getHostI18n().t("notifications.business.none");
+  const inactive = project.inactiveDays == null ? getHostI18n().t("workspaces.diary.noActivity") : getHostI18n().t("workspaces.countdown.days", { value1: String(project.inactiveDays) });
   const link = settings.includeSiyuanLink ? `｜siyuan://blocks/${project.rootProjectId}` : "";
-  return `${project.name}｜待办 ${project.openTaskCount}｜逾期 ${project.overdueTaskCount}｜最近活动 ${activity}｜停滞 ${inactive}${path}${link}`;
+  return getHostI18n().t("notifications.business.openOverdueLastActivityInactive", { value1: String(project.name), value2: String(project.openTaskCount), value3: String(project.overdueTaskCount), value4: String(activity), value5: String(inactive), value6: String(path), value7: String(link) });
 }
 
 export function renderProjectDigestContent(
@@ -58,15 +59,15 @@ export function renderProjectDigestContent(
   completed = false,
 ): string {
   const visible = projects.slice(0, settings.maxItemsPerMessage);
-  const lines = visible.map((project, index) => `${index + 1}. ${projectLine(project, settings)}${completed ? "｜任务已全部完成，可检查是否归档。" : ""}`);
-  if (projects.length > visible.length) lines.push(`还有 ${projects.length - visible.length} 个项目未展示。`);
+  const lines = visible.map((project, index) => `${index + 1}. ${projectLine(project, settings)}${completed ? getHostI18n().t("notifications.business.projectCompleted") : ""}`);
+  if (projects.length > visible.length) lines.push(getHostI18n().t("notifications.business.moreProjects", { value1: String(projects.length - visible.length) }));
   return lines.join("\n");
 }
 
 export function renderProjectWeeklyContent(stats: {
   activeProjects: number; activeThisWeek: number; overdueProjects: number; staleProjects: number; openTasks: number;
 }): string {
-  return [`活动项目：${stats.activeProjects}`, `本周有活动：${stats.activeThisWeek}`, `存在逾期：${stats.overdueProjects}`, `停滞项目：${stats.staleProjects}`, `待完成任务：${stats.openTasks}`].join("\n");
+  return [getHostI18n().t("notifications.business.activeProjects", { value1: String(stats.activeProjects) }), getHostI18n().t("notifications.business.activeThisWeek", { value1: String(stats.activeThisWeek) }), getHostI18n().t("notifications.business.projectsWithOverdueTasks", { value1: String(stats.overdueProjects) }), getHostI18n().t("notifications.business.inactiveProjectsDetail2", { value1: String(stats.staleProjects) }), getHostI18n().t("notifications.business.openTasks", { value1: String(stats.openTasks) })].join("\n");
 }
 
 export function buildSiyuanLink(docId: string | undefined, include: boolean): string | undefined {

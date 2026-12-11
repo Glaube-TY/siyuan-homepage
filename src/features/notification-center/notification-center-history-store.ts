@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { z } from "zod";
 import {
   NOTIFICATION_CENTER_HISTORY_CHANGED_EVENT,
@@ -109,7 +110,7 @@ function normalizeYear(raw: unknown, year: number): NotificationHistoryYearFile 
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return emptyYear(year);
   const value = raw as Partial<NotificationHistoryYearFile>;
   if (value.schema !== "siyuan-homepage-notification-history" || value.year !== year) {
-    throw new Error(`通知历史年度文件与请求年份不一致：${year}`);
+    throw new Error(getHostI18n().t("notifications.center.notificationHistoryYearDoesNotMatchTheRequestedYear", { value1: String(year) }));
   }
   return {
     ...emptyYear(year),
@@ -151,7 +152,7 @@ export function recordTransientHistoryFailure(
     targetKey: result.targetKey,
     targetKind: result.targetKind,
     targetTitle: result.status === "delivered" || result.status === "scheduled"
-      ? `${result.targetTitle}（投递成功但历史写入失败）`
+      ? getHostI18n().t("notifications.center.deliveredButHistoryCouldNotBeSaved", { value1: String(result.targetTitle) })
       : result.targetTitle,
     deviceId: result.deviceId,
     channelId: result.channelId,
@@ -199,7 +200,7 @@ export async function findNotificationDeliveryHistory(
   try {
     current = await loadNotificationHistoryYear(year);
   } catch (error) {
-    throw Object.assign(new Error("通知投递历史读取失败。"), { code: "history_read_failed", cause: error });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.couldNotReadNotificationHistory")), { code: "history_read_failed", cause: error });
   }
   const find = (records: NotificationDeliveryHistoryRecord[]) => records.find((record) =>
     record.occurrenceKey === event.occurrenceKey
@@ -212,25 +213,25 @@ export async function findNotificationDeliveryHistory(
       const previous = await loadNotificationHistoryYear(year - 1);
       return find(previous.records);
     } catch (error) {
-      throw Object.assign(new Error("通知投递历史读取失败。"), { code: "history_read_failed", cause: error });
+      throw Object.assign(new Error(getHostI18n().t("notifications.center.couldNotReadNotificationHistory")), { code: "history_read_failed", cause: error });
     }
   }
   return undefined;
 }
 
 function validateSavedRecord(saved: NotificationHistoryYearFile, record: NotificationDeliveryHistoryRecord): void {
-  if (saved.schema !== "siyuan-homepage-notification-history") throw new Error("年度历史文件 schema 保存后校验失败。");
-  if (saved.version !== 1) throw new Error("年度历史文件版本保存后校验失败。");
+  if (saved.schema !== "siyuan-homepage-notification-history") throw new Error(getHostI18n().t("notifications.center.savedAnnualHistoryHasAnInvalidSchema"));
+  if (saved.version !== 1) throw new Error(getHostI18n().t("notifications.center.savedAnnualHistoryHasAnInvalidVersion"));
   if (!saved.records.some((item) => item.occurrenceKey === record.occurrenceKey && item.targetKey === record.targetKey && item.status === record.status && item.id === record.id && item.eventId === record.eventId)) {
-    throw new Error("通知投递历史记录保存后校验失败。");
+    throw new Error(getHostI18n().t("notifications.center.couldNotVerifyTheSavedDeliveryRecord"));
   }
 }
 
 function validateSavedIndex(index: NotificationHistoryIndex, year: number, expectedRecords: number): void {
-  if (index.schema !== "siyuan-homepage-notification-history-index") throw new Error("历史索引 schema 保存后校验失败。");
-  if (index.version !== 1) throw new Error("历史索引版本保存后校验失败。");
-  if (!index.years.includes(year)) throw new Error("历史索引年份保存后校验失败。");
-  if (index.yearCounts[String(year)] !== expectedRecords) throw new Error("历史索引年度记录数保存后校验失败。");
+  if (index.schema !== "siyuan-homepage-notification-history-index") throw new Error(getHostI18n().t("notifications.center.savedHistoryIndexHasAnInvalidSchema"));
+  if (index.version !== 1) throw new Error(getHostI18n().t("notifications.center.savedHistoryIndexHasAnInvalidVersion"));
+  if (!index.years.includes(year)) throw new Error(getHostI18n().t("notifications.center.savedHistoryIndexIsMissingTheYear"));
+  if (index.yearCounts[String(year)] !== expectedRecords) throw new Error(getHostI18n().t("notifications.center.savedHistoryIndexHasADifferentRecordCount"));
 }
 
 export async function recordNotificationDelivery(
@@ -254,11 +255,11 @@ export async function recordNotificationDelivery(
       source: event.source,
       type: event.type,
       sourceId: event.sourceId,
-      title: event.title.slice(0, 300),
+      title: previous?.title ?? event.title.slice(0, 300),
       scheduledAt: event.scheduledAt,
       targetKey: result.targetKey,
       targetKind: result.targetKind,
-      targetTitle: result.targetTitle,
+      targetTitle: previous?.targetTitle ?? result.targetTitle,
       deviceId: result.deviceId,
       channelId: result.channelId,
       status: result.status,

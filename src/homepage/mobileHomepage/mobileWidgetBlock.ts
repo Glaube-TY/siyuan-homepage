@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import { unmount } from "svelte";
 import { renderSiyuanIcon } from "@/components/tools/siyuanIcon";
@@ -103,12 +104,12 @@ export class WidgetBlock {
     private renderControls(): string {
         return `
             <div class="mobile-widget-chrome" aria-hidden="false">
-                <button class="mobile-widget-action-button" type="button" title="组件操作" aria-label="组件操作">⋯</button>
-                <button class="mobile-widget-drag-handle drag-handle" type="button" title="拖拽排序" aria-label="拖拽排序">${renderSiyuanIcon("drag", 16)}</button>
+                <button class="mobile-widget-action-button" type="button" title="${getHostI18n().t("mobile.home.widgetActions")}" aria-label="${getHostI18n().t("mobile.home.widgetActions")}">⋯</button>
+                <button class="mobile-widget-drag-handle drag-handle" type="button" title="${getHostI18n().t("mobile.home.dragToReorder")}" aria-label="${getHostI18n().t("mobile.home.dragToReorder")}">${renderSiyuanIcon("drag", 16)}</button>
             </div>
             <div class="mobile-widget-size-fallback" role="status">
-                <strong>请放大组件</strong>
-                <span>放大后显示完整内容</span>
+                <strong>${getHostI18n().t("mobile.home.enlargeWidget")}</strong>
+                <span>${getHostI18n().t("mobile.home.enlargeWidgetHint")}</span>
             </div>
         `;
     }
@@ -209,10 +210,10 @@ export class WidgetBlock {
                     await loadWidgetInstanceConfig(this.deviceViewContext, this.id, readScope),
                 );
                 if (!isActive() || this.hasMountedContent()) return;
-                if (!content) throw new Error("组件配置缺失或无效");
+                if (!content) throw new Error(getHostI18n().t("mobile.home.widgetConfigurationIsMissingOrInvalid"));
                 this.loadcontent = content;
                 this.updateContent(content);
-                if (!this.hasMountedContent()) throw new Error("组件挂载失败");
+                if (!this.hasMountedContent()) throw new Error(getHostI18n().t("mobile.home.couldNotDisplayTheWidgetDetail"));
             } catch (error) {
                 if (!isActive()) return;
                 this.cleanupMountedWidget();
@@ -221,7 +222,7 @@ export class WidgetBlock {
                 const retry = document.createElement("button");
                 retry.type = "button";
                 retry.className = "mobile-homepage-done-button mobile-widget-retry";
-                retry.textContent = "重新加载组件";
+                retry.textContent = getHostI18n().t("mobile.home.reloadWidget");
                 retry.onclick = () => void this.ensureContent(isCurrent);
                 this.element.appendChild(retry);
                 console.warn(`[MobileLayout] 组件 ${this.id} 暂时无法加载:`, error);

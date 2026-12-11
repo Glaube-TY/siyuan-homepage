@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { z } from "zod";
 import { createRuntimeId } from "@/libs/runtime-id";
 import { scheduledTriggerSchema } from "@/features/background-runtime/schedule-contract";
@@ -41,8 +42,8 @@ export async function saveNotificationRule(rule: NotificationRule, expectedRevis
     const parsed = notificationRuleSchema.parse(rule) as NotificationRule;
     const file = await loadFile();
     const current = file.items.find((item) => item.ruleId === parsed.ruleId);
-    if (!current && parsed.revision !== 1) throw new Error("新通知规则 revision 必须为 1。");
-    if (current && (expectedRevision !== current.revision || parsed.revision !== current.revision + 1)) throw new Error("通知规则已变化，请刷新后重试。");
+    if (!current && parsed.revision !== 1) throw new Error(getHostI18n().t("notifications.center.newNotificationRuleRevisionMustBe1"));
+    if (current && (expectedRevision !== current.revision || parsed.revision !== current.revision + 1)) throw new Error(getHostI18n().t("notifications.center.notificationRuleChangedRefreshAndTryAgain"));
     file.items = [...file.items.filter((item) => item.ruleId !== parsed.ruleId), parsed]; file.revision += 1; file.updatedAt = Date.now();
     const saved = await saveFile(file);
     return saved.items.find((item) => item.ruleId === parsed.ruleId) as NotificationRule;
@@ -53,9 +54,9 @@ export async function deleteNotificationRule(ruleId: string, expectedRevision: n
     const file = await loadFile();
     const current = file.items.find((item) => item.ruleId === ruleId);
     if (!current) return;
-    if (current.revision !== expectedRevision) throw new Error("通知规则已变化，请刷新后重试。");
+    if (current.revision !== expectedRevision) throw new Error(getHostI18n().t("notifications.center.notificationRuleChangedRefreshAndTryAgain"));
     file.items = file.items.filter((item) => item.ruleId !== ruleId); file.revision += 1; file.updatedAt = Date.now();
     await saveFile(file);
-    if ((await loadFile()).items.some((item) => item.ruleId === ruleId)) throw new Error("通知规则删除后校验失败。");
+    if ((await loadFile()).items.some((item) => item.ruleId === ruleId)) throw new Error(getHostI18n().t("notifications.center.couldNotVerifyDeletionOfTheNotificationRule"));
   });
 }

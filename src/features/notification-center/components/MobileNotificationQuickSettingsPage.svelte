@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
   import { onMount } from "svelte";
   import { showMessage } from "siyuan";
   import { confirmDialogBoolean, safeConfirmContent } from "@/libs/dialog";
@@ -14,6 +15,7 @@
   } from "@/features/notification-center";
   import type { MobilePlanRuntimeStatus, NotificationCenterSettings } from "../types";
   import MobileNotificationSettingsMobile from "./MobileNotificationSettingsMobile.svelte";
+    const { t: uiText, date } = useI18n();
 
   let mobile = $state<NotificationCenterSettings["mobile"]>(structuredClone(DEFAULT_NOTIFICATION_CENTER_SETTINGS.mobile));
   let lastSavedMobile = $state<NotificationCenterSettings["mobile"] | null>(null);
@@ -58,7 +60,7 @@
       notificationLoadError = null;
       return true;
     } catch (error) {
-      notificationLoadError = errorMessage(error, "移动通知设置加载失败，请检查通知中心设置文件。");
+      notificationLoadError = errorMessage(error, uiText("notifications.center.couldNotLoadMobileNotificationSettingsCheckTheNotificationSettings"));
       return false;
     }
   }
@@ -70,7 +72,7 @@
       mobileReconcileError = mobileStatus.lastError ?? null;
     } catch (error) {
       mobileStatus = { planCount: 0 };
-      mobilePlanFileError = errorMessage(error, "当前设备移动计划加载失败。");
+      mobilePlanFileError = errorMessage(error, uiText("notifications.center.couldNotLoadPlansForThisDevice"));
     }
   }
 
@@ -102,7 +104,7 @@
         } catch (error) {
           pendingMobileSettings = null;
           if (lastSavedMobile) mobile = structuredClone(lastSavedMobile);
-          notificationSaveError = errorMessage(error, "移动通知设置保存失败，已恢复上次成功保存的设置。");
+          notificationSaveError = errorMessage(error, uiText("notifications.center.couldNotSaveMobileNotificationSettingsLastSavedSettingsAre"));
           showMessage(notificationSaveError, 5000, "error");
           return;
         }
@@ -112,7 +114,7 @@
         mobileStatus = await notificationCenter.reconcileMobilePlans();
         mobileReconcileError = mobileStatus.lastError ?? null;
       } catch (error) {
-        showMessage(await handleMobileRuntimeFailure(error, "移动通知计划对账失败。"), 5000, "error");
+        showMessage(await handleMobileRuntimeFailure(error, uiText("notifications.center.couldNotRefreshMobileNotificationPlans")), 5000, "error");
       }
       if (!pendingMobileSettings) return;
     }
@@ -142,15 +144,15 @@
 
   async function testMobile(): Promise<void> {
     if (!lastSavedMobile?.enabled) {
-      showMessage("请先开启并保存移动通知。", 3000, "error");
+      showMessage(uiText("notifications.center.enableAndSaveMobileNotificationsFirst"), 3000, "error");
       return;
     }
     const result = await notificationCenter.testMobile();
     if (result.ok) {
-      showMessage("测试移动通知已发送。");
+      showMessage(uiText("notifications.center.mobileTestSent"));
       return;
     }
-    showMessage(result.errors[0]?.message ?? "测试移动通知失败。", 5000, "error");
+    showMessage(result.errors[0]?.message ?? uiText("notifications.center.mobileTestFailed"), 5000, "error");
   }
 
   async function rebuildPlans(): Promise<void> {
@@ -158,18 +160,18 @@
       mobileStatus = await notificationCenter.rebuildCurrentDeviceMobilePlans();
       mobileReconcileError = mobileStatus.lastError ?? null;
       const nextText = mobileStatus.nextScheduledAt
-        ? new Date(mobileStatus.nextScheduledAt).toLocaleString()
-        : "无";
-      showMessage(mobileReconcileError ?? `已重新生成 ${mobileStatus.planCount} 条计划，下一条：${nextText}`, 5000, mobileReconcileError ? "error" : "info");
+        ? date(new Date(mobileStatus.nextScheduledAt), { dateStyle: "medium", timeStyle: "short" })
+        : uiText("widget.tasks.none");
+      showMessage(mobileReconcileError ?? uiText("notifications.center.rebuiltPlansNext", { value1: String(mobileStatus.planCount), value2: String(nextText) }), 5000, mobileReconcileError ? "error" : "info");
     } catch (error) {
-      showMessage(await handleMobileRuntimeFailure(error, "移动通知计划重新生成失败。"), 5000, "error");
+      showMessage(await handleMobileRuntimeFailure(error, uiText("notifications.center.couldNotRebuildMobileNotificationPlans")), 5000, "error");
     }
   }
 
   async function clearPlans(): Promise<void> {
     const confirmed = await confirmDialogBoolean({
-      title: "清理移动通知计划",
-      content: safeConfirmContent("清理当前设备已登记的通知计划；移动通知保持开启时，后续自动对账可能重新生成。"),
+      title: uiText("notifications.center.clearMobileNotificationPlans"),
+      content: safeConfirmContent(uiText("notifications.center.clearThePlansRegisteredOnThisDeviceIfMobileNotifications")),
       width: "min(420px, calc(100vw - 32px))",
     });
     if (!confirmed) return;
@@ -179,10 +181,10 @@
       mobileReconcileError = mobileStatus.lastError ?? null;
       const result = mobileStatus.lastClearResult;
       showMessage(result
-        ? `已清理 ${result.clearedCount} 条计划，失败保留 ${result.retainedFailureCount} 条。`
-        : "当前设备移动通知计划已清理。");
+        ? uiText("notifications.center.clearedPlansKeptPlansThatCouldNotBeCleared", { value1: String(result.clearedCount), value2: String(result.retainedFailureCount) })
+        : uiText("notifications.center.clearedMobileNotificationPlansOnThisDevice"));
     } catch (error) {
-      showMessage(await handleMobileRuntimeFailure(error, "当前设备移动通知计划清理失败。"), 5000, "error");
+      showMessage(await handleMobileRuntimeFailure(error, uiText("notifications.center.couldNotClearMobileNotificationPlansOnThisDevice")), 5000, "error");
     }
   }
 
@@ -200,11 +202,11 @@
 
 <div class="shp-mobile-notification-page">
   {#if notificationLoading}
-    <div class="shp-mobile-notification-state">通知设置加载中...</div>
+    <div class="shp-mobile-notification-state">{uiText("notifications.center.loadingNotificationSettings")}</div>
   {:else if notificationLoadError}
     <div class="shp-mobile-notification-state shp-mobile-notification-state--error">
       <p>{notificationLoadError}</p>
-      <button type="button" class="b3-button b3-button--text" onclick={() => void loadNotificationPage()}>重新加载</button>
+      <button type="button" class="b3-button b3-button--text" onclick={() => void loadNotificationPage()}>{uiText("mobile.reload")}</button>
     </div>
   {:else}
     {#if notificationSaveError}

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import {
   getDesktopNotificationPermission,
   isDesktopNotificationRuntime,
@@ -32,21 +33,21 @@ function getNotificationIcon(): string {
 
 export async function sendDesktopNotification(event: NotificationEvent, settings: NotificationCenterSettings["desktop"]): Promise<void> {
   if (!isDesktopNotificationRuntime()) {
-    throw Object.assign(new Error("当前设备不支持桌面系统通知。"), { code: "desktop_unavailable" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.thisDeviceDoesNotSupportDesktopNotifications")), { code: "desktop_unavailable" });
   }
   if (typeof window === "undefined" || !("Notification" in window)) {
-    throw Object.assign(new Error("当前浏览器不支持系统通知 API。"), { code: "desktop_unsupported" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.thisBrowserDoesNotSupportTheNotificationApi")), { code: "desktop_unsupported" });
   }
 
   const permission = getDesktopNotificationPermission();
   if (permission === "unsupported") {
-    throw Object.assign(new Error("当前浏览器不支持系统通知 API。"), { code: "desktop_unsupported" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.thisBrowserDoesNotSupportTheNotificationApi")), { code: "desktop_unsupported" });
   }
   if (permission === "denied") {
-    throw Object.assign(new Error("桌面系统通知权限已被拒绝。"), { code: "desktop_permission_denied" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.desktopNotificationPermissionWasDenied")), { code: "desktop_permission_denied" });
   }
   if (permission === "default") {
-    throw Object.assign(new Error("桌面系统通知需要用户授权。"), { code: "desktop_permission_required" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.allowDesktopNotificationsFirst")), { code: "desktop_permission_required" });
   }
 
   const titlePrefix = settings.errorStyleForErrorLevel && (event.level === "error" || event.level === "urgent") ? "⚠️ " : "";
@@ -62,15 +63,15 @@ export async function sendDesktopNotification(event: NotificationEvent, settings
 
 export async function sendDesktopTestNotification(event: NotificationEvent, settings: NotificationCenterSettings["desktop"]): Promise<void> {
   if (!isDesktopNotificationRuntime()) {
-    throw Object.assign(new Error("当前设备不支持桌面系统通知。"), { code: "desktop_unavailable" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.thisDeviceDoesNotSupportDesktopNotifications")), { code: "desktop_unavailable" });
   }
   if (typeof window === "undefined" || !("Notification" in window)) {
-    throw Object.assign(new Error("当前浏览器不支持系统通知 API。"), { code: "desktop_unsupported" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.thisBrowserDoesNotSupportTheNotificationApi")), { code: "desktop_unsupported" });
   }
 
   const permission = getDesktopNotificationPermission();
   if (permission === "unsupported") {
-    throw Object.assign(new Error("当前浏览器不支持系统通知 API。"), { code: "desktop_unsupported" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.thisBrowserDoesNotSupportTheNotificationApi")), { code: "desktop_unsupported" });
   }
 
   let finalPermission: DesktopNotificationPermission = permission;
@@ -79,10 +80,10 @@ export async function sendDesktopTestNotification(event: NotificationEvent, sett
   }
 
   if (finalPermission === "denied") {
-    throw Object.assign(new Error("桌面系统通知权限已被拒绝。"), { code: "desktop_permission_denied" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.desktopNotificationPermissionWasDenied")), { code: "desktop_permission_denied" });
   }
   if (finalPermission !== "granted") {
-    throw Object.assign(new Error("桌面系统通知需要用户授权。"), { code: "desktop_permission_required" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.allowDesktopNotificationsFirst")), { code: "desktop_permission_required" });
   }
 
   await sendDesktopNotification(event, settings);

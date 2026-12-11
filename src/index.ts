@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { getHomepageReadScope, invalidateHomepageReads } from "@/utils/runtime/homepageReadScope";
 import { ACCOUNTING_MUTATION_RPC, setAccountingMutationDispatcher } from "@/components/utils/widgetBlock/widget/accounting/accountingLocalStore";
 import { FIXED_ASSETS_MUTATION_RPC, setFixedAssetMutationDispatcher } from "@/components/utils/widgetBlock/widget/fixedAssets/fixedAssetsData";
@@ -2339,7 +2340,7 @@ export default class PluginHomepage extends Plugin {
     }
 
     private async openMobileMusicPlayer(): Promise<void> {
-        if (!await this.ensureHomepageAdvanced("音乐播放器")) return;
+        if (!await this.ensureHomepageAdvanced(getPluginI18n(this).t("widget.musicPlayer.title"))) return;
         this.ensureMobileMusicRuntime();
         if (!this.mobileMusicRuntimeInstance) {
             showMessage(getPluginI18n(this).t("shell.host.mobileMusicUnavailable"), 5000, "error");
@@ -2533,7 +2534,7 @@ export default class PluginHomepage extends Plugin {
         const context = getCurrentDeviceViewContext(this, "mobile-homepage");
         await loadHomepageConfigDataStrict(this, "mobile-homepage");
         const current = await readDeviceViewSettings(context);
-        if (!current) throw new Error("当前设备 mobile-homepage 的 view.json 缺失");
+        if (!current) throw new Error(getHostI18n().t("mobile.entry.currentDeviceHasNoMobileHomepageViewFile"));
         await updateDeviceViewSettings(context, (config) => ({
             ...config,
             mobileQuickActionsPosition: normalizeMobileQuickActionsPosition(position),
@@ -2682,7 +2683,7 @@ export default class PluginHomepage extends Plugin {
             custom: {
                 icon: "iconhomepage",
                 title: getPluginI18n(this).t("shell.host.home"),
-                data: { text: "思源笔记首页" },
+                data: { text: getPluginI18n(this).t("shell.host.home") },
                 id: TAB_ID,
             },
         });
@@ -2939,7 +2940,7 @@ export default class PluginHomepage extends Plugin {
             pushAgentDebugEvent("SELECTION_AI_DOCK_BUTTON_MISSING", {
                 hasButton: false,
             }, "warn");
-            showMessage("未能自动打开 AI 知识库侧边栏，请确认已开启侧边栏对话后重试。", 4000);
+            showMessage(getHostI18n().t("mobile.entry.couldNotOpenTheAiKnowledgeBaseSidebarEnableSidebar"), 4000);
             return false;
         }
 
@@ -2983,7 +2984,7 @@ export default class PluginHomepage extends Plugin {
         }, "info");
 
         if (!containerMounted) {
-            showMessage("未能自动打开 AI 知识库侧边栏，请确认已开启侧边栏对话后重试。", 4000);
+            showMessage(getHostI18n().t("mobile.entry.couldNotOpenTheAiKnowledgeBaseSidebarEnableSidebar"), 4000);
             return false;
         }
 
@@ -3012,7 +3013,7 @@ export default class PluginHomepage extends Plugin {
             }
             return;
         }
-        if (!await this.ensureHomepageAdvanced("移动端主页")) return;
+        if (!await this.ensureHomepageAdvanced(getPluginI18n(this).t("mobile.mobileHomepage"))) return;
 
         // 如果已存在对话框，先关闭
         if (this.currentMobileDialog) {
@@ -3077,7 +3078,7 @@ export default class PluginHomepage extends Plugin {
     }
 
     private async openMobileSettingsDialog(): Promise<void> {
-        if (!await this.ensureHomepageAdvanced("移动端设置")) return;
+        if (!await this.ensureHomepageAdvanced(getPluginI18n(this).t("mobile.settings.title"))) return;
 
         if (this.currentMobileSettingsDialog) {
             this.currentMobileSettingsDialog.close();

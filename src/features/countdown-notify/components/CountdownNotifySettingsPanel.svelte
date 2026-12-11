@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
   import { onMount } from "svelte";
   import { showMessage } from "siyuan";
   import SettingRow from "@/libs/components/SettingRow.svelte";
@@ -23,6 +24,7 @@
     type CountdownNotifyRuleType,
     type CountdownNotifySettings,
   } from "../types";
+    const { t: uiText } = useI18n();
   interface Props {
     events: CountdownEventRecord[];
     categories: CountdownCategoryRecord[];
@@ -42,7 +44,7 @@
   );
   function addRule(): void {
     if (selectedType === "today_events" && todayRuleExists) {
-      showMessage("今日事件规则已经存在，请编辑现有规则。", 5000, "error");
+      showMessage(uiText("notifications.business.ruleForTodaySEventsExistsEditTheExistingRule"), 5000, "error");
       return;
     }
     let rule = createCountdownNotifyRule(selectedType);
@@ -57,7 +59,7 @@
       settings = await loadCountdownNotifySettings();
       onLoaded?.(settings);
     } catch (value) {
-      error = value instanceof Error ? value.message : "纪念日通知设置读取失败";
+      error = value instanceof Error ? value.message : uiText("notifications.business.couldNotLoadAnniversaryNotifications");
     } finally {
       loading = false;
     }
@@ -69,17 +71,17 @@
         (rule) => rule.enabled && !rule.deliveryTargets.length,
       )
     ) {
-      showMessage("启用的规则必须至少选择一种通知方式", 5000, "error");
+      showMessage(uiText("notifications.business.selectAtLeastOneChannelForEachEnabledRule"), 5000, "error");
       return;
     }
     saving = true;
     try {
       settings = await saveCountdownNotifySettings(settings);
       onLoaded?.(settings);
-      showMessage("纪念日通知设置已保存");
+      showMessage(uiText("notifications.business.anniversaryNotificationSettingsSaved"));
     } catch (value) {
       showMessage(
-        value instanceof Error ? value.message : "保存失败",
+        value instanceof Error ? value.message : uiText("notifications.business.couldNotSaveSettings"),
         5000,
         "error",
       );
@@ -106,21 +108,21 @@
 
 <div class="shp-countdown-notify-panel">
   {#if error}<div class="shp-countdown-notify-error">
-      <span>通知设置读取失败，未允许覆盖原设置。<br />{error}</span
+      <span>{uiText("notifications.business.couldNotLoadNotificationsSavedSettingsWereKept")}<br />{error}</span
       ><CountdownIconButton
         name="refresh"
-        label="重新加载通知设置"
+        label={uiText("notifications.business.reloadNotificationSettings")}
         onclick={() => void reload()}
       />
-    </div>{:else if loading}<p>纪念日通知设置加载中…</p>{:else}<SettingSection
-      title="基础设置"
-      ><SettingRow title="启用纪念日通知" description="控制全部纪念日规则"
+    </div>{:else if loading}<p>{uiText("notifications.business.loadingAnniversaryNotificationSettings")}</p>{:else}<SettingSection
+      title={uiText("notifications.business.general")}
+      ><SettingRow title={uiText("notifications.business.enableAnniversaryNotifications")} description={uiText("notifications.business.applyToAllAnniversaryRules")}
         ><input
           type="checkbox"
           class="b3-switch fn__flex-center"
           bind:checked={settings.enabled}
         /></SettingRow
-      ><SettingRow title="扫描间隔" description="毫秒，范围 10000～3600000"
+      ><SettingRow title={uiText("notifications.business.checkInterval")} description={uiText("notifications.business.inMilliseconds100003600000")}
         ><input
           type="number"
           class="b3-text-field"
@@ -128,7 +130,7 @@
           max="3600000"
           bind:value={settings.scanIntervalMs}
         /></SettingRow
-      ><SettingRow title="补发窗口" description="错过计划后的允许补发分钟数"
+      ><SettingRow title={uiText("notifications.business.retryWindow")} description={uiText("notifications.business.minutesAllowedToSendAMissedNotification")}
         ><input
           type="number"
           class="b3-text-field"
@@ -136,7 +138,7 @@
           max="1440"
           bind:value={settings.catchUpWindowMinutes}
         /></SettingRow
-      ><SettingRow title="摘要事件上限" description="单次摘要最多显示数量"
+      ><SettingRow title={uiText("notifications.business.maximumItemsInDigest")} description={uiText("notifications.business.maximumNumberOfItemsInEachDigest")}
         ><input
           type="number"
           class="b3-text-field"
@@ -145,18 +147,18 @@
           bind:value={settings.maxEventsPerMessage}
         /></SettingRow
       ></SettingSection
-    ><SettingSection title="通知规则"
-      ><SettingRow title="新增规则" description="选择类型后添加"
+    ><SettingSection title={uiText("settings.nav.notificationCenter.rules")}
+      ><SettingRow title={uiText("notifications.business.newRule")} description={uiText("notifications.business.chooseATypeToAdd")}
         ><div class="shp-countdown-notify-add">
           <select class="b3-text-field" bind:value={selectedType}
             ><option value="today_events" disabled={todayRuleExists}
-              >今日事件</option
+              >{uiText("notifications.business.todaySEvents")}</option
             ><option
-              value="advance_events">提前 N 天</option
-            ><option value="upcoming_digest">未来 N 天摘要</option></select
+              value="advance_events">{uiText("notifications.business.advanceReminderN")}</option
+            ><option value="upcoming_digest">{uiText("notifications.business.upcomingEventsDigest")}</option></select
           ><CountdownIconButton
             name="add"
-            label="添加通知规则"
+            label={uiText("notifications.business.addNotificationRule")}
             disabled={saving ||
               (selectedType === "today_events" && todayRuleExists)}
             onclick={addRule}
@@ -164,7 +166,7 @@
         </div></SettingRow
       >
       {#if todayRuleExists}<p class="shp-countdown-notify-singleton-hint">
-          今日事件规则已经存在，请编辑现有规则。
+          {uiText("notifications.business.ruleForTodaySEventsExistsEditTheExistingRule")}
         </p>{/if}
       <div class="shp-countdown-notify-rules">
         {#each settings.rules as rule, index (rule.id)}<CountdownNotifyRuleEditor
@@ -179,18 +181,18 @@
               ))}
           />{/each}
       </div></SettingSection
-    ><SettingSection title="单事件提醒"
+    ><SettingSection title={uiText("notifications.business.eventOverrides")}
       ><p class="shp-countdown-notify-overrides">
-        静音 {settings.eventOverrides.filter((item) => item.mode === "mute")
-          .length} 项，自定义 {settings.eventOverrides.filter(
-          (item) => item.mode === "custom",
-        ).length} 项。请在事件编辑器中调整。
+        {uiText("notifications.business.eventOverridesSummary", {
+          muted: settings.eventOverrides.filter((item) => item.mode === "mute").length,
+          custom: settings.eventOverrides.filter((item) => item.mode === "custom").length,
+        })}
       </p></SettingSection
     >
     <div class="shp-countdown-notify-save">
       <CountdownIconButton
         name="save"
-        label={saving ? "通知设置保存中" : "保存通知设置"}
+        label={saving ? uiText("settings.save.working") : uiText("notifications.business.saveNotificationSettings")}
         disabled={saving}
         onclick={() => void save()}
       />

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount } from "svelte";
     import ArrowLeft from "@lucide/svelte/icons/arrow-left";
     import Globe2 from "@lucide/svelte/icons/globe-2";
@@ -13,6 +14,7 @@
     import { getTrackKey } from "./musicPlaybackStatsStore";
     import type { SubsonicMusicProvider } from "./subsonic/subsonicProvider";
     import type { SubsonicEndpointState } from "./subsonic/subsonicEndpointManager";
+    const { t: uiText } = useI18n();
 
     type MobilePlayerPage = "now" | "lyrics" | "library" | "queue";
 
@@ -50,7 +52,7 @@
     let unsubscribeEndpoint: (() => void) | null = null;
 
     const activeHealth = $derived(endpointState?.activeKind ? endpointState[endpointState.activeKind] : null);
-    const pageTitle = $derived(page === "lyrics" ? "歌词" : page === "library" ? "音乐库" : page === "queue" ? "播放队列" : "正在播放");
+    const pageTitle = $derived(page === "lyrics" ? uiText("mobile.music.lyrics") : page === "library" ? uiText("widget.media.musicLibrary") : page === "queue" ? uiText("mobile.music.playQueue") : uiText("widget.media.nowPlaying"));
 
     onMount(() => {
         unsubscribeEndpoint = provider.endpointManager.subscribe((state) => {
@@ -83,9 +85,9 @@
     }
 
     function playModeTitle(): string {
-        if (vm.playMode === "repeat") return "单曲循环";
-        if (vm.playMode === "shuffle") return "随机播放";
-        return "顺序播放";
+        if (vm.playMode === "repeat") return uiText("widget.media.repeatOne");
+        if (vm.playMode === "shuffle") return uiText("widget.media.shuffle");
+        return uiText("widget.media.playInOrder");
     }
 </script>
 
@@ -100,23 +102,23 @@
     {#if page === "now"}
         <header class="mobile-now-header">
             <div class="mobile-title-copy">
-                <span>正在播放</span>
-                <strong>{currentTrack?.title || "NAS 音乐"}</strong>
+                <span>{uiText("widget.media.nowPlaying")}</span>
+                <strong>{currentTrack?.title || uiText("mobile.music.nasMusic")}</strong>
             </div>
-            <div class="mobile-connection" aria-label="NAS 连接状态">
+            <div class="mobile-connection" aria-label={uiText("mobile.music.nasConnectionStatus")}>
                 {#if endpointState?.activeKind === "local"}
-                    <span class="active local"><Laptop size={13} />本地</span>
+                    <span class="active local"><Laptop size={13} />{uiText("widget.media.local")}</span>
                 {:else if endpointState?.activeKind === "remote"}
-                    <span class="active remote"><Globe2 size={13} />远程</span>
+                    <span class="active remote"><Globe2 size={13} />{uiText("widget.media.remote")}</span>
                 {:else}
-                    <span class="offline">离线</span>
+                    <span class="offline">{uiText("widget.media.offline")}</span>
                 {/if}
                 {#if activeHealth?.serverType}<span><Server size={13} />{formatServerName(activeHealth.serverType)}</span>{/if}
             </div>
-            <button type="button" class="header-icon" aria-label="关闭播放器" onclick={onClose}><X size={23} /></button>
+            <button type="button" class="header-icon" aria-label={uiText("mobile.music.closePlayer")} onclick={onClose}><X size={23} /></button>
         </header>
     {:else}
-        <button type="button" class="floating-close" aria-label="关闭播放器" onclick={onClose}><X size={22} /></button>
+        <button type="button" class="floating-close" aria-label={uiText("mobile.music.closePlayer")} onclick={onClose}><X size={22} /></button>
     {/if}
 
     <main class="mobile-player-main" class:subpage={page !== "now"}>
@@ -124,32 +126,32 @@
             <section class="now-playing-view">
                 <div class="mobile-cover">
                     {#if currentTrack?.coverObjectUrl}
-                        <img src={currentTrack.coverObjectUrl} alt="专辑封面" />
+                        <img src={currentTrack.coverObjectUrl} alt={uiText("mobile.music.albumArt")} />
                     {:else}
                         <MusicPlayerIcon name="musicNote" size={88} />
                     {/if}
                 </div>
                 <div class="mobile-track-meta">
-                    <h1>{currentTrack?.title || "暂无歌曲"}</h1>
-                    <p>{currentTrack?.artist || "未知艺术家"}</p>
-                    <small>{currentTrack?.album || "未知专辑"}</small>
+                    <h1>{currentTrack?.title || uiText("mobile.music.noSongSelected")}</h1>
+                    <p>{currentTrack?.artist || uiText("widget.media.unknownArtist")}</p>
+                    <small>{currentTrack?.album || uiText("widget.media.unknownAlbum")}</small>
                 </div>
                 <div class="mobile-primary-actions">
                     <button type="button" class:active={currentFavorite} onclick={actions.toggleFavorite}>
                         <MusicPlayerIcon name={currentFavorite ? "heartFilled" : "heart"} size={21} />
-                        {currentFavorite ? "已收藏" : "收藏"}
+                        {currentFavorite ? uiText("mobile.music.removeFavorite") : uiText("mobile.music.addFavorite")}
                     </button>
-                    <button type="button" onclick={() => goTo("lyrics")}><MusicPlayerIcon name="lyrics" size={21} />歌词</button>
-                    <button type="button" onclick={() => goTo("library")}><MusicPlayerIcon name="listMusic" size={21} />音乐库</button>
-                    <button type="button" onclick={() => goTo("queue")}><MusicPlayerIcon name="queue" size={21} />队列 {vm.activeQueueCount}</button>
+                    <button type="button" onclick={() => goTo("lyrics")}><MusicPlayerIcon name="lyrics" size={21} />{uiText("mobile.music.lyrics")}</button>
+                    <button type="button" onclick={() => goTo("library")}><MusicPlayerIcon name="listMusic" size={21} />{uiText("widget.media.musicLibrary")}</button>
+                    <button type="button" onclick={() => goTo("queue")}><MusicPlayerIcon name="queue" size={21} />{uiText("mobile.music.queue")} {vm.activeQueueCount}</button>
                 </div>
                 {#if vm.errorMessage}<p class="mobile-player-error">{vm.errorMessage}</p>{/if}
             </section>
         {:else if page === "lyrics"}
             <section class="simple-subpage">
                 <header class="subpage-header">
-                    <button type="button" class="header-icon" aria-label="返回正在播放" onclick={goBackToNow}><ArrowLeft size={23} /></button>
-                    <div><h2>{pageTitle}</h2><p>{currentTrack?.title || "暂无歌曲"}</p></div>
+                    <button type="button" class="header-icon" aria-label={uiText("mobile.music.backToNowPlaying")} onclick={goBackToNow}><ArrowLeft size={23} /></button>
+                    <div><h2>{pageTitle}</h2><p>{currentTrack?.title || uiText("mobile.music.noSongSelected")}</p></div>
                 </header>
                 <div class="mobile-lyrics">
                     <MusicPlayerLyricsPanel
@@ -173,21 +175,21 @@
         {:else}
             <section class="simple-subpage">
                 <header class="subpage-header">
-                    <button type="button" class="header-icon" aria-label="返回正在播放" onclick={goBackToNow}><ArrowLeft size={23} /></button>
-                    <div><h2>{pageTitle}</h2><p>{queueTracks.length} 首歌曲</p></div>
-                    {#if queueTracks.length}<button type="button" class="clear-queue" onclick={actions.clearActiveQueue}>清空</button>{/if}
+                    <button type="button" class="header-icon" aria-label={uiText("mobile.music.backToNowPlaying")} onclick={goBackToNow}><ArrowLeft size={23} /></button>
+                    <div><h2>{pageTitle}</h2><p>{uiText("mobile.music.trackCount", { count: queueTracks.length })}</p></div>
+                    {#if queueTracks.length}<button type="button" class="clear-queue" onclick={actions.clearActiveQueue}>{uiText("settings.clear")}</button>{/if}
                 </header>
                 <div class="mobile-queue-list">
                     {#each queueTracks as track, index}
                         <article class:current={currentTrack && getTrackKey(currentTrack) === getTrackKey(track)}>
                             <button type="button" class="queue-main" onclick={() => actions.playTrackByKey(getTrackKey(track))}>
                                 <span>{index + 1}</span>
-                                <span><strong>{track.title}</strong><small>{track.artist || "未知艺术家"}</small></span>
+                                <span><strong>{track.title}</strong><small>{track.artist || uiText("widget.media.unknownArtist")}</small></span>
                             </button>
-                            <button type="button" class="queue-remove" aria-label="从队列移除" onclick={() => actions.removeTrackFromActiveQueue(getTrackKey(track))}>×</button>
+                            <button type="button" class="queue-remove" aria-label={uiText("mobile.music.removeFromQueue")} onclick={() => actions.removeTrackFromActiveQueue(getTrackKey(track))}>×</button>
                         </article>
                     {:else}
-                        <p class="empty-queue">播放队列为空，可以从音乐库添加歌曲。</p>
+                        <p class="empty-queue">{uiText("mobile.music.queueIsEmptyAddSongsFromTheLibrary")}</p>
                     {/each}
                 </div>
             </section>
@@ -199,8 +201,8 @@
             <span class="mini-cover">
                 {#if currentTrack?.coverObjectUrl}<img src={currentTrack.coverObjectUrl} alt="" />{:else}<MusicPlayerIcon name="musicNote" size={23} />{/if}
             </span>
-            <span class="mini-copy"><strong>{currentTrack?.title || "暂无歌曲"}</strong><small>{currentTrack?.artist || "未知艺术家"}</small></span>
-            <span class="mini-state">{vm.isPlaying ? "正在播放" : "已暂停"}</span>
+            <span class="mini-copy"><strong>{currentTrack?.title || uiText("mobile.music.noSongSelected")}</strong><small>{currentTrack?.artist || uiText("widget.media.unknownArtist")}</small></span>
+            <span class="mini-state">{vm.isPlaying ? uiText("widget.media.nowPlaying") : uiText("mobile.music.paused")}</span>
         </button>
     {/if}
 
@@ -212,7 +214,7 @@
             max="100"
             step="0.1"
             value={progressPercent}
-            aria-label="播放进度"
+            aria-label={uiText("widget.media.playbackProgress")}
             oninput={handleSeek}
             style={`--mobile-progress: ${progressPercent}%`}
         />
@@ -221,12 +223,12 @@
             <button type="button" title={playModeTitle()} aria-label={playModeTitle()} onclick={actions.togglePlayMode}>
                 <MusicPlayerIcon name={vm.playMode === "shuffle" ? "shuffle" : vm.playMode === "repeat" ? "repeatOne" : "repeat"} size={22} />
             </button>
-            <button type="button" aria-label="上一首" onclick={actions.prevTrack}><MusicPlayerIcon name="previous" size={28} /></button>
-            <button type="button" class="play-toggle" aria-label={vm.isPlaying ? "暂停" : "播放"} onclick={actions.togglePlay}>
+            <button type="button" aria-label={uiText("mobile.music.previousTrack")} onclick={actions.prevTrack}><MusicPlayerIcon name="previous" size={28} /></button>
+            <button type="button" class="play-toggle" aria-label={vm.isPlaying ? uiText("widget.time.pause") : uiText("widget.media.play")} onclick={actions.togglePlay}>
                 <MusicPlayerIcon name={vm.isPlaying ? "pause" : "play"} size={31} />
             </button>
-            <button type="button" aria-label="下一首" onclick={actions.nextTrack}><MusicPlayerIcon name="next" size={28} /></button>
-            <button type="button" aria-label="播放队列" onclick={() => goTo("queue")}>
+            <button type="button" aria-label={uiText("mobile.music.nextTrack")} onclick={actions.nextTrack}><MusicPlayerIcon name="next" size={28} /></button>
+            <button type="button" aria-label={uiText("mobile.music.playQueue")} onclick={() => goTo("queue")}>
                 <MusicPlayerIcon name="queue" size={23} />
                 {#if vm.activeQueueCount}<span class="queue-badge">{vm.activeQueueCount}</span>{/if}
             </button>

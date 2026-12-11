@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
   import { onMount } from "svelte";
   import SettingRow from "@/libs/components/SettingRow.svelte";
   import { getTargetOptions, NOTIFICATION_CENTER_SETTINGS_CHANGED_EVENT } from "@/features/notification-center";
   import type { NotificationDeliveryTarget, NotificationTargetOption } from "@/features/notification-center/types";
+    const { t: uiText } = useI18n();
 
   interface Props {
     value?: NotificationDeliveryTarget[];
@@ -40,7 +42,7 @@
       const loadedOptions = await getTargetOptions(value);
       options = loadedOptions;
     } catch (error) {
-      optionsError = error instanceof Error ? error.message : "通知方式读取失败。";
+      optionsError = error instanceof Error ? error.message : uiText("notifications.center.couldNotLoadNotificationChannels");
     } finally {
       optionsLoading = false;
     }
@@ -55,21 +57,21 @@
 </script>
 
 <div class="shp-notification-target-selector">
-  <strong>通知方式</strong>
+  <strong>{uiText("notifications.center.notificationChannels")}</strong>
   {#if optionsError}
-    <div class="shp-notification-target-error"><span>通知方式暂时无法读取。<br />{optionsError}</span><button type="button" class="b3-button b3-button--text" disabled={optionsLoading} onclick={() => void reload()}>重试</button></div>
+    <div class="shp-notification-target-error"><span>{uiText("notifications.center.notificationChannelsAreTemporarilyUnavailable")}<br />{optionsError}</span><button type="button" class="b3-button b3-button--text" disabled={optionsLoading} onclick={() => void reload()}>{uiText("common.retry")}</button></div>
   {:else if optionsLoading && options.length === 0}
-    <p class="shp-notification-target-loading">通知方式正在读取…</p>
+    <p class="shp-notification-target-loading">{uiText("notifications.center.loadingNotificationChannels")}</p>
   {/if}
   <div class="shp-notification-target-list">
     {#each options as option (option.key)}
-      <SettingRow title={option.title} description={option.reason ?? "选择此方式接收该规则的通知"}>
+      <SettingRow title={option.title} description={option.reason ?? uiText("notifications.center.sendThisRuleToThisChannel")}>
         <input type="checkbox" class="b3-switch fn__flex-center" checked={isSelected(option)} disabled={disabled || optionsLoading || optionsError !== null || !option.enabled} onchange={(event) => toggle(option, event.currentTarget.checked)} />
       </SettingRow>
     {/each}
   </div>
   {#if showMobileRuntimeHint && value.some((target) => target.kind === "mobile")}
-    <p class="shp-notification-hint">动态摘要需要思源在通知时间附近运行；固定提醒会提前注册到当前移动设备。</p>
+    <p class="shp-notification-hint">{uiText("notifications.center.liveDigestsNeedSiyuanRunningNearTheScheduledTimeFixed")}</p>
   {/if}
 </div>
 

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { ZodError, type ZodSchema } from "zod";
 import { readDirChecked, SiyuanApiError } from "@/api";
 import { getNotificationCenterPlugin } from "./notification-center-plugin";
@@ -12,7 +13,7 @@ export class NotificationCenterStorageError extends Error {
 function splitStorageKey(key: string): string[] {
   const segments = key.replace(/\\/g, "/").split("/").filter(Boolean);
   if (segments.length === 0 || segments.some((segment) => segment === "." || segment === "..")) {
-    throw new NotificationCenterStorageError(`通知数据路径无效：${key}`);
+    throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.invalidNotificationDataPath", { value1: String(key) }));
   }
   return segments;
 }
@@ -31,11 +32,11 @@ export async function notificationCenterDataFileExists(key: string): Promise<boo
       entries = await readDirChecked(parentPath);
     } catch (error) {
       const detail = error instanceof SiyuanApiError ? `（SiyuanApiError，code=${error.siyuanCode}）` : "";
-      throw new NotificationCenterStorageError(`读取通知数据目录失败：${parentPath}${detail}`, error);
+      throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.couldNotReadNotificationDataFolder", { value1: String(parentPath), value2: String(detail) }), error);
     }
     if (!Array.isArray(entries) || entries.some((entry) => !entry || typeof entry.name !== "string"
       || entry.name.length === 0 || typeof entry.isDir !== "boolean")) {
-      throw new NotificationCenterStorageError(`通知数据目录读取结果异常：${parentPath}`);
+      throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.unexpectedResultReadingTheNotificationDataFolder", { value1: String(parentPath) }));
     }
     const entry = entries.find((item) => item.name === segments[index]);
     if (!entry) return false;
@@ -43,12 +44,12 @@ export async function notificationCenterDataFileExists(key: string): Promise<boo
     const isLast = index === segments.length - 1;
     if (isLast) {
       if (entry.isDir === true) {
-        throw new NotificationCenterStorageError(`通知数据目录结构异常，目标文件是目录：${key}`);
+        throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.expectedAFileAtThisNotificationDataPath", { value1: String(key) }));
       }
       return true;
     }
     if (entry.isDir !== true) {
-      throw new NotificationCenterStorageError(`通知数据目录结构异常，中间路径不是目录：${key}`);
+      throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.expectedAFolderInThisNotificationDataPath", { value1: String(key) }));
     }
     parentPath = `${parentPath}/${segments[index]}`;
   }
@@ -61,23 +62,23 @@ export async function readJSON<T>(key: string, schema: ZodSchema<T>): Promise<T 
     raw = await getNotificationCenterPlugin().loadData(key);
   } catch (error) {
     if (!(await notificationCenterDataFileExists(key))) return null;
-    throw new NotificationCenterStorageError(`读取通知数据失败：${key}`, error);
+    throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.couldNotReadNotificationData", { value1: String(key) }), error);
   }
 
   if (raw === null || raw === undefined) {
     if (!(await notificationCenterDataFileExists(key))) return null;
-    throw new NotificationCenterStorageError(`通知数据读取结果为空，但文件仍存在：${key}`);
+    throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.notificationFileExistsButCouldNotBeRead", { value1: String(key) }));
   }
 
   if (typeof raw === "string") {
     if (raw.trim() === "") {
       if (!(await notificationCenterDataFileExists(key))) return null;
-      throw new NotificationCenterStorageError(`通知数据文件为空或损坏：${key}`);
+      throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.notificationFileIsEmptyOrDamaged", { value1: String(key) }));
     }
     try {
       raw = JSON.parse(raw);
     } catch (error) {
-      throw new NotificationCenterStorageError(`通知数据格式验证失败：${key}，内容不是有效的 JSON。`, error);
+      throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.invalidJsonInNotificationData", { value1: String(key) }), error);
     }
   }
 
@@ -87,11 +88,11 @@ export async function readJSON<T>(key: string, schema: ZodSchema<T>): Promise<T 
     if (error instanceof ZodError) {
       if (!(await notificationCenterDataFileExists(key))) return null;
       throw new NotificationCenterStorageError(
-        `通知数据格式验证失败：${key}，${error.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join("; ")}`,
+        getHostI18n().t("notifications.center.invalidNotificationDataAt", { value1: String(key), value2: String(error.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join("; ")) }),
         error,
       );
     }
-    throw new NotificationCenterStorageError(`通知数据解析失败：${key}`, error);
+    throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.couldNotParseNotificationData", { value1: String(key) }), error);
   }
 }
 
@@ -102,22 +103,22 @@ export async function writeJSON<T>(key: string, data: T, schema: ZodSchema<T>): 
   } catch (error) {
     if (error instanceof ZodError) {
       throw new NotificationCenterStorageError(
-        `通知数据保存前验证失败：${key}，${error.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join("; ")}`,
+        getHostI18n().t("notifications.center.notificationDataFailedValidationBeforeSavingAt", { value1: String(key), value2: String(error.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join("; ")) }),
         error,
       );
     }
-    throw new NotificationCenterStorageError(`通知数据保存前验证失败：${key}`, error);
+    throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.notificationDataFailedValidationBeforeSaving", { value1: String(key) }), error);
   }
 
   try {
     await getNotificationCenterPlugin().saveData(key, validated);
   } catch (error) {
-    throw new NotificationCenterStorageError(`通知数据保存失败：${key}`, error);
+    throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.couldNotSaveNotificationData", { value1: String(key) }), error);
   }
 
   const saved = await readJSON(key, schema);
   if (saved === null) {
-    throw new NotificationCenterStorageError(`通知数据保存后验证失败：${key} 读取为空。`);
+    throw new NotificationCenterStorageError(getHostI18n().t("notifications.center.savedNotificationDataCouldNotBeRead", { value1: String(key) }));
   }
 
   return saved;

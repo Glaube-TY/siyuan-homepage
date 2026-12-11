@@ -1,5 +1,6 @@
 <script lang="ts">
     import { useI18n } from "@/i18n/svelteI18n";
+    import { projectWidgetTitle } from "@/homepage/theme/widgetPresentation/titleCompatibility";
     import { onDestroy, onMount } from "svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import {
@@ -23,7 +24,11 @@
 
     let parsedContent = $derived(JSON.parse(contentTypeJson));
     const isMobilePlacement = $derived(placement === "mobile");
-    let statisticalCardTitle = $derived(parsedContent.data?.statisticalCardTitle || widgetMessage("widget.statisticalCard.title"));
+    const defaultTitle = widgetMessage("widget.statisticalCard.title");
+    const configuredTitle = $derived(parsedContent.data?.statisticalCardTitle || defaultTitle);
+    const statisticalCardTitle = $derived(isMobilePlacement
+        ? projectWidgetTitle("statisticalCard", configuredTitle, defaultTitle)
+        : configuredTitle);
     let statisticalCardTitleSize = $derived(parsedContent.data?.statisticalCardTitleSize || 1);
     let statisticalCardTitleColor = $derived(parsedContent.data?.statisticalCardTitleColor || "#000000");
     let statisticalCardContent = $derived(parsedContent.data?.statisticalCardContent || "notebooksCount");

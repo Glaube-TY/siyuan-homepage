@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 export type TaskNotifyRuleType =
   | "task_reminder"
   | "today_digest"
@@ -61,12 +62,12 @@ export function createTaskNotifyRule(type: TaskNotifyRuleType): TaskNotifyRule {
   };
   const id = singletonIds[type] ?? `custom-filter-digest-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const defaults: Record<TaskNotifyRuleType, { title: string; time?: string; priorityMin?: number; customFilter?: string }> = {
-    task_reminder: { title: "任务提醒" },
-    today_digest: { title: "今日任务摘要", time: "08:30" },
-    tomorrow_digest: { title: "明日任务摘要", time: "21:00" },
-    overdue_digest: { title: "逾期任务提醒", time: "09:00" },
-    priority_digest: { title: "高优先级任务摘要", time: "09:00", priorityMin: 4 },
-    custom_filter_digest: { title: "自定义任务摘要", time: "09:00", customFilter: "not done" },
+    task_reminder: { title: getHostI18n().t("notifications.business.taskReminder") },
+    today_digest: { title: getHostI18n().t("notifications.business.todaySTaskDigest"), time: "08:30" },
+    tomorrow_digest: { title: getHostI18n().t("notifications.business.tomorrowSTaskDigest"), time: "21:00" },
+    overdue_digest: { title: getHostI18n().t("notifications.business.overdueTaskReminder"), time: "09:00" },
+    priority_digest: { title: getHostI18n().t("notifications.business.highPriorityTaskDigestDetail"), time: "09:00", priorityMin: 4 },
+    custom_filter_digest: { title: getHostI18n().t("notifications.business.filteredTaskDigestDetail"), time: "09:00", customFilter: "not done" },
   };
   const d = defaults[type];
   return {

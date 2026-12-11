@@ -1,10 +1,11 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { MobileNotificationPlanProvider } from "./types";
 
 const providers = new Map<string, MobileNotificationPlanProvider>();
 
 export function registerMobileNotificationPlanProvider(provider: MobileNotificationPlanProvider): () => void {
-  if (!provider.id.trim()) throw new Error("移动通知计划 provider id 不能为空。");
-  if (!provider.source.trim()) throw new Error("移动通知计划 provider source 不能为空。");
+  if (!provider.id.trim()) throw new Error(getHostI18n().t("notifications.center.mobilePlanProviderNeedsAnId"));
+  if (!provider.source.trim()) throw new Error(getHostI18n().t("notifications.center.mobilePlanProviderNeedsASource"));
   providers.set(provider.id, provider);
   return () => {
     if (providers.get(provider.id) === provider) providers.delete(provider.id);

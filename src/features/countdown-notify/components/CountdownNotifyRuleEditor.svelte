@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
   import SettingRow from "@/libs/components/SettingRow.svelte";
   import NotificationTargetSelector from "@/features/notification-center/components/NotificationTargetSelector.svelte";
   import CountdownIconButton from "@/features/countdown-center/components/CountdownIconButton.svelte";
@@ -10,6 +11,7 @@
     type CountdownPriority,
   } from "@/components/utils/widgetBlock/widget/countdown/countdownTypes";
   import type { CountdownNotifyRule } from "../types";
+    const { t: uiText } = useI18n();
   interface Props {
     rule: CountdownNotifyRule;
     categories?: CountdownCategoryRecord[];
@@ -30,9 +32,9 @@
     rule = { ...rule, ...next };
   };
   const labels = {
-    today_events: "今日事件提醒",
-    advance_events: "提前 N 天提醒",
-    upcoming_digest: "未来 N 天摘要",
+    today_events: uiText("notifications.business.todaySEventReminder"),
+    advance_events: uiText("notifications.business.advanceReminder"),
+    upcoming_digest: uiText("notifications.business.upcomingEventsDigest"),
   } as const;
   function setAdvanceDays(value: string): void {
     patch({
@@ -65,7 +67,7 @@
 <div class="shp-notification-rule-card">
   <div class="shp-notification-rule-header">
     <strong>{labels[rule.type]}</strong><label
-      ><span>启用</span><input
+      ><span>{uiText("notifications.center.enable")}</span><input
         type="checkbox"
         class="b3-switch fn__flex-center"
         checked={rule.enabled}
@@ -74,7 +76,7 @@
       /></label
     >
   </div>
-  <SettingRow title="标题" description="通知中显示的规则标题"
+  <SettingRow title={uiText("widget.media.title")} description={uiText("notifications.business.titleShownInTheNotification")}
     ><input
       class="b3-text-field control-lg"
       value={rule.title}
@@ -82,7 +84,7 @@
       onchange={(e) => patch({ title: e.currentTarget.value })}
     /></SettingRow
   >
-  <SettingRow title="通知时间" description="每天检查并发送该规则的时间"
+  <SettingRow title={uiText("notifications.business.sendTime")} description={uiText("notifications.business.timeToCheckAndSendThisRuleEachDay")}
     ><input
       type="time"
       class="b3-text-field control-sm"
@@ -92,8 +94,8 @@
     /></SettingRow
   >
   {#if rule.type === "advance_events"}<SettingRow
-      title="提前天数"
-      description="使用逗号或空格分隔多个提前天数"
+      title={uiText("notifications.business.daysInAdvance")}
+      description={uiText("notifications.business.separateDaysWithCommasOrSpaces")}
       ><input
         class="b3-text-field control-md"
         value={(rule.advanceDays ?? []).join(", ")}
@@ -102,8 +104,8 @@
       /></SettingRow
     >{/if}
   {#if rule.type === "upcoming_digest"}<SettingRow
-      title="摘要范围"
-      description="汇总未来指定天数内的纪念日"
+      title={uiText("notifications.business.digestRange")}
+      description={uiText("notifications.business.includeAnniversariesWithinThisManyDays")}
       ><input
         type="number"
         class="b3-text-field control-sm"
@@ -115,8 +117,8 @@
       /></SettingRow
     >{/if}
   <div class="shp-countdown-rule-scope">
-    <strong>提醒范围</strong><small
-      >同一维度为“或”，不同维度为“且”；不选择表示全部。</small
+    <strong>{uiText("notifications.business.remindFor")}</strong><small
+      >{uiText("notifications.business.matchAnySelectionWithinAGroupAndAllSelectedGroups")}</small
     >
     <div>
       {#each COUNTDOWN_EVENT_KINDS as kind}<button
@@ -141,7 +143,7 @@
           >{/each}
       </div>{/if}
     {#if invalidCategoryIds.length}<p class="shp-countdown-rule-invalid">
-        已失效分类：{invalidCategoryIds.join("、")}，请修复提醒范围。
+        {uiText("notifications.business.unavailableCategory")}{invalidCategoryIds.join("、")}{uiText("notifications.business.updateThisRuleSFilters")}
       </p>{/if}
     {#if tags.length}<div>
         {#each tags as tag}<button
@@ -154,7 +156,7 @@
           >{/each}
       </div>{/if}
     <div>
-      {#each [["high", "高"], ["normal", "普通"], ["low", "低"]] as priority}<button
+      {#each [["high", uiText("settings.high")], ["normal", uiText("workspaces.countdown.countdownPriorityKeys.normal")], ["low", uiText("settings.low")]] as priority}<button
           type="button"
           class:active={rule.scope.priorities.includes(
             priority[0] as CountdownPriority,
@@ -193,12 +195,12 @@
   {#if rule.deliveryTargets.some((target) => target.kind === "mobile")}<p
       class="shp-notification-rule-hint"
     >
-      纪念日时间可提前计算，会注册为当前手机的本地计划；修改事件或规则后自动对账。
+      {uiText("notifications.business.anniversaryRemindersAreScheduledOnThisPhoneInAdvancePlans")}
     </p>{/if}
   <div class="shp-notification-rule-footer">
     <CountdownIconButton
       name="delete"
-      label="删除通知规则"
+      label={uiText("notifications.business.deleteNotificationRule")}
       danger
       {disabled}
       onclick={onDelete}

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { loadReviewIndexItemsChecked } from "@/components/tools/siyuanComponentDataApi";
 import type { MobileNotificationPlanProvider, MobileNotificationPlanRequest, NotificationEvent } from "@/features/notification-center/types";
 import { getReviewItemsForRule, scheduledAtForReviewRule, toLocalDateString } from "./review-notify-rules";
@@ -37,7 +38,7 @@ export async function buildReviewMobileNotificationPlans(context: Parameters<Mob
             type: rule.type,
             source: "review",
             sourceId: item.id,
-            title: rule.title || "复习到期提醒",
+            title: rule.title || getHostI18n().t("notifications.business.reviewReminder"),
             content: renderReviewItemContent(item, settings),
             level: "warning",
             scheduledAt: scheduledAt.toISOString(),

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type {
   CountdownEventKind,
   CountdownPriority,
@@ -62,13 +63,13 @@ export function createCountdownNotifyRule(
     today_events: "countdown-today-events",
   };
   const defaults = {
-    today_events: { title: "今日事件提醒", time: "08:00" },
+    today_events: { title: getHostI18n().t("notifications.business.todaySEventReminder"), time: "08:00" },
     advance_events: {
-      title: "提前 N 天提醒",
+      title: getHostI18n().t("notifications.business.advanceReminder"),
       time: "08:00",
       advanceDays: [1, 3, 7],
     },
-    upcoming_digest: { title: "未来 N 天摘要", time: "08:00", upcomingDays: 7 },
+    upcoming_digest: { title: getHostI18n().t("notifications.business.upcomingEventsDigest"), time: "08:00", upcomingDays: 7 },
   } as const;
   const value = defaults[type];
   return {

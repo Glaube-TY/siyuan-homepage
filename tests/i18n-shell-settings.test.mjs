@@ -7,13 +7,24 @@ import { readCatalog, readProjectCatalogs, checkCatalogs } from "../scripts/i18n
 import { createI18n } from "../src/i18n/createI18n.ts";
 import { createBuiltinButton, getButtonDisplayLabel, normalizeButtonsList } from "../src/homepage/buttonRegistry.ts";
 import { getThemeDisplayName } from "../src/homepage/theme/api/displayNames.ts";
-import { getMobileSectionDisplayName } from "../src/homepage/mobileHomepage/mobileSectionLayout.ts";
 import { getWidgetDisplayName } from "../src/homepage/widgetDisplayNames.ts";
 
 const { chinese, english } = readProjectCatalogs();
 const zh = createI18n("zh-CN", chinese, english);
 const en = createI18n("en", english, english);
 const source = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
+
+async function loadBundledFrontendModule(path) {
+    const { outputFiles: [bundle] } = await build({
+        entryPoints: [fileURLToPath(new URL(path, import.meta.url))],
+        bundle: true,
+        format: "esm",
+        platform: "node",
+        define: { "import.meta.env.DEV": "false" },
+        write: false,
+    });
+    return import("data:text/javascript;base64," + Buffer.from(bundle.contents).toString("base64"));
+}
 
 test("host shortcut IDs and default keys stay stable while both label paths localize", () => {
     const commands = [...source.matchAll(/langKey: "([^"]+)",\s*langText: t\("([^"]+)"\),\s*hotkey: "([^"]*)"/g)]
@@ -60,7 +71,8 @@ test("AI Dock lookup accepts registered and legacy types without reading display
     assert.doesNotMatch(implementation, /data-title|aria-label/);
 });
 
-test("display names localize defaults and preserve persisted user labels and IDs", () => {
+test("display names localize defaults and preserve persisted user labels and IDs", async () => {
+    const { getMobileSectionDisplayName } = await loadBundledFrontendModule("../src/homepage/mobileHomepage/mobileSectionLayout.ts");
     const builtin = createBuiltinButton("search");
     const custom = { ...builtin, label: "专属检索 · My search" };
     const legacy = { ...builtin, action: undefined, label: "🔍 搜索笔记" };
@@ -80,16 +92,7 @@ test("display names localize defaults and preserve persisted user labels and IDs
 });
 
 test("settings search accepts either language and keeps the target ID", async () => {
-    const { outputFiles: [bundle] } = await build({
-        entryPoints: [fileURLToPath(new URL("../src/homepage/homepageSetting/settingsExperience.ts", import.meta.url))],
-        bundle: true,
-        format: "esm",
-        platform: "node",
-        write: false,
-    });
-    const { searchHomepageSettings, getHomepageSettingSearchRegistry } = await import(
-        `data:text/javascript;base64,${Buffer.from(bundle.contents).toString("base64")}`
-    );
+    const { searchHomepageSettings, getHomepageSettingSearchRegistry } = await loadBundledFrontendModule("../src/homepage/homepageSetting/settingsExperience.ts");
     const homepageEntries = getHomepageSettingSearchRegistry().filter((entry) => entry.mainTab === "homepage");
     assert.ok(homepageEntries.every((entry) => entry.titleKey && entry.descriptionKey));
     for (const [englishQuery, chineseQuery, target] of [

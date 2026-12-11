@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { TASK_NOTIFY_HISTORY_KEY } from "./constants";
 import type { TaskNotifyHistory } from "./types";
 
@@ -9,7 +10,7 @@ export function setTaskNotifyHistoryPlugin(plugin: any): void {
 
 function getPlugin(): any {
   if (!pluginInstance) {
-    throw new Error("Task Notify History 尚未初始化。");
+    throw new Error(getHostI18n().t("notifications.business.taskNotificationHistoryIsNotInitialized"));
   }
   return pluginInstance;
 }

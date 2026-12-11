@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import {
   deleteNotificationRule,
   getNotificationRule,
@@ -30,7 +31,7 @@ export async function syncHabitReminder(habit: HabitDefinition): Promise<void> {
     return;
   }
   const targets = await configuredTargets();
-  if (!targets.length) throw new Error("请先在通知中心启用至少一个通知渠道");
+  if (!targets.length) throw new Error(getHostI18n().t("notifications.business.enableAtLeastOneChannelInNotificationCenter"));
   const now = Date.now();
   const timeZone =
     Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Shanghai";
@@ -47,10 +48,10 @@ export async function syncHabitReminder(habit: HabitDefinition): Promise<void> {
     schemaVersion: 1,
     ruleId: id,
     revision: current ? current.revision + 1 : 1,
-    name: `习惯提醒 · ${habit.name}`,
+    name: getHostI18n().t("notifications.business.habitReminder", { value1: String(habit.name) }),
     enabled: true,
     title: habit.name,
-    content: `今日目标：${habitGoalLabel(habit)}`,
+    content: getHostI18n().t("notifications.business.todaySGoal", { value1: String(habitGoalLabel(habit)) }),
     trigger,
     targets,
     createdAt: current?.createdAt || now,

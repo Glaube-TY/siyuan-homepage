@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import {
   getNotificationDeviceId,
   isDesktopNotificationRuntime,
@@ -52,11 +53,11 @@ export function resolveNotificationTargets(
     const channel = settings.external.channels.find((item) => item.id === channelId);
     const key = `external:${channelId}`;
     if (!channel) {
-      unresolved.push(unavailable(key, "external", `已失效外联渠道：${channelId}`, "channel_not_found", "通知渠道不存在。", channelId));
+      unresolved.push(unavailable(key, "external", getHostI18n().t("notifications.center.unavailableExternalChannel", { value1: String(channelId) }), "channel_not_found", getHostI18n().t("notifications.center.notificationChannelNotFound"), channelId));
     } else if (!settings.external.enabled) {
-      unresolved.push(unavailable(key, "external", channel.title, "external_disabled", "通知中心的外联通知未开启。", channelId));
+      unresolved.push(unavailable(key, "external", channel.title, "external_disabled", getHostI18n().t("notifications.center.externalNotificationsAreOff"), channelId));
     } else if (!channel.enabled) {
-      unresolved.push(unavailable(key, "external", channel.title, "channel_disabled", "通知渠道已禁用。", channelId));
+      unresolved.push(unavailable(key, "external", channel.title, "channel_disabled", getHostI18n().t("notifications.center.thisNotificationChannelIsDisabled"), channelId));
     } else if (!resolved.some((item) => item.targetKey === key)) {
       resolved.push({ targetKey: key, targetKind: "external", targetTitle: channel.title, channelId, channel });
     }
@@ -65,21 +66,21 @@ export function resolveNotificationTargets(
   for (const target of normalized) {
     if (target.kind === "desktop") {
       const key = `desktop:${deviceId}`;
-      if (!settings.desktop.enabled) unresolved.push(unavailable(key, "desktop", "桌面系统通知", "desktop_disabled", "通知中心的桌面系统通知未开启。"));
-      else if (!isDesktopNotificationRuntime()) unresolved.push(unavailable(key, "desktop", "桌面系统通知", "desktop_unavailable", "当前设备不支持桌面系统通知。"));
-      else resolved.push({ targetKey: key, targetKind: "desktop", targetTitle: "桌面系统通知", deviceId });
+      if (!settings.desktop.enabled) unresolved.push(unavailable(key, "desktop", getHostI18n().t("notifications.center.desktopNotifications"), "desktop_disabled", getHostI18n().t("notifications.center.desktopNotificationsAreOff")));
+      else if (!isDesktopNotificationRuntime()) unresolved.push(unavailable(key, "desktop", getHostI18n().t("notifications.center.desktopNotifications"), "desktop_unavailable", getHostI18n().t("notifications.center.thisDeviceDoesNotSupportDesktopNotifications")));
+      else resolved.push({ targetKey: key, targetKind: "desktop", targetTitle: getHostI18n().t("notifications.center.desktopNotifications"), deviceId });
     } else if (target.kind === "mobile") {
       const key = `mobile:${deviceId}`;
-      if (!settings.mobile.enabled) unresolved.push(unavailable(key, "mobile", "移动端系统通知", "mobile_disabled", "通知中心的移动通知未开启。"));
-      else if (!isMobileNotificationRuntime()) unresolved.push(unavailable(key, "mobile", "移动端系统通知", "mobile_unavailable", "当前设备不是思源原生移动应用。"));
-      else resolved.push({ targetKey: key, targetKind: "mobile", targetTitle: "移动端系统通知", deviceId });
+      if (!settings.mobile.enabled) unresolved.push(unavailable(key, "mobile", getHostI18n().t("notifications.center.mobileNotifications"), "mobile_disabled", getHostI18n().t("notifications.center.mobileNotificationsAreOff")));
+      else if (!isMobileNotificationRuntime()) unresolved.push(unavailable(key, "mobile", getHostI18n().t("notifications.center.mobileNotifications"), "mobile_unavailable", getHostI18n().t("notifications.center.openSiyuanOnAMobileDeviceToUseThisChannel")));
+      else resolved.push({ targetKey: key, targetKind: "mobile", targetTitle: getHostI18n().t("notifications.center.mobileNotifications"), deviceId });
     } else if (target.kind === "external") {
       addExternal(target.channelId);
     } else {
       const ids = settings.external.defaultChannelIds.length > 0
         ? settings.external.defaultChannelIds
         : settings.external.channels.filter((item) => item.enabled).map((item) => item.id);
-      if (ids.length === 0) unresolved.push(unavailable("external:default", "external", "默认外联渠道", "no_enabled_channels", "没有可用的默认外联渠道。"));
+      if (ids.length === 0) unresolved.push(unavailable("external:default", "external", getHostI18n().t("notifications.center.defaultExternalChannels"), "no_enabled_channels", getHostI18n().t("notifications.center.noEnabledDefaultExternalChannels")));
       else ids.forEach(addExternal);
     }
   }
@@ -96,26 +97,26 @@ export async function getNotificationTargetOptions(selected: NotificationDeliver
     {
       key: "desktop",
       kind: "desktop",
-      title: "桌面系统通知",
+      title: getHostI18n().t("notifications.center.desktopNotifications"),
       enabled: settings.desktop.enabled,
       availableOnCurrentDevice: isDesktopNotificationRuntime(),
-      reason: settings.desktop.enabled ? undefined : "通知中心未开启",
+      reason: settings.desktop.enabled ? undefined : getHostI18n().t("notifications.center.disabledInNotificationCenter"),
     },
     {
       key: "mobile",
       kind: "mobile",
-      title: "移动端系统通知",
+      title: getHostI18n().t("notifications.center.mobileNotifications"),
       enabled: settings.mobile.enabled,
       availableOnCurrentDevice: isMobileNotificationRuntime(),
-      reason: settings.mobile.enabled ? undefined : "通知中心未开启",
+      reason: settings.mobile.enabled ? undefined : getHostI18n().t("notifications.center.disabledInNotificationCenter"),
     },
     {
       key: "external-default",
       kind: "external-default",
-      title: "默认外联渠道",
+      title: getHostI18n().t("notifications.center.defaultExternalChannels"),
       enabled: settings.external.enabled,
       availableOnCurrentDevice: true,
-      reason: settings.external.enabled ? undefined : "通知中心未开启",
+      reason: settings.external.enabled ? undefined : getHostI18n().t("notifications.center.disabledInNotificationCenter"),
     },
     ...settings.external.channels.map((channel) => ({
       key: `external:${channel.id}`,
@@ -124,16 +125,16 @@ export async function getNotificationTargetOptions(selected: NotificationDeliver
       title: `${channel.type === "feishu" ? "飞书" : "Webhook"}：${channel.title}`,
       enabled: settings.external.enabled && channel.enabled,
       availableOnCurrentDevice: true,
-      reason: settings.external.enabled && channel.enabled ? undefined : "通知中心未开启",
+      reason: settings.external.enabled && channel.enabled ? undefined : getHostI18n().t("notifications.center.disabledInNotificationCenter"),
     })),
     ...selectedUnknownIds.map((channelId) => ({
       key: `external:${channelId}`,
       kind: "external" as const,
       channelId,
-      title: `已失效外联渠道：${channelId}`,
+      title: getHostI18n().t("notifications.center.unavailableExternalChannel", { value1: String(channelId) }),
       enabled: false,
       availableOnCurrentDevice: false,
-      reason: "渠道不存在",
+      reason: getHostI18n().t("notifications.center.channelNotFound"),
     })),
   ];
 }

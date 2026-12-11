@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { forwardProxy } from "@/api";
 import { redactMessage } from "../notification-center-redact";
 
@@ -20,10 +21,10 @@ export async function postExternalJson(
   try {
     parsed = new URL(url);
   } catch {
-    throw Object.assign(new Error("发送失败：Webhook 地址无效。"), { code: "invalid_webhook_url" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.couldNotSendInvalidWebhookUrl")), { code: "invalid_webhook_url" });
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw Object.assign(new Error("发送失败：Webhook 地址必须是 HTTP 或 HTTPS。"), { code: "invalid_webhook_url" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.couldNotSendUseAnHttpOrHttpsWebhookUrl")), { code: "invalid_webhook_url" });
   }
   const headerArray = Object.entries({ "Content-Type": "application/json", ...headers }).map(([key, value]) => ({ [key]: value }));
   try {
@@ -38,17 +39,17 @@ export async function postExternalJson(
     } catch {
       // Generic webhooks may return text.
     }
-    if (!response || !status) throw Object.assign(new Error("发送失败：网络请求未返回有效响应。"), { code: "network_error" });
+    if (!response || !status) throw Object.assign(new Error(getHostI18n().t("notifications.center.couldNotSendServerDidNotReturnAValidResponse")), { code: "network_error" });
     if (status >= 300) {
       const detail = bodyJson?.msg || bodyJson?.message || bodyJson?.error || bodyText;
-      throw Object.assign(new Error(`发送失败：HTTP ${status}${detail ? `，${redactMessage(detail)}` : ""}`), { code: "http_error", status });
+      throw Object.assign(new Error(getHostI18n().t("notifications.center.couldNotSendHttp", { value1: String(status), value2: String(detail ? `，${redactMessage(detail)}` : "") })), { code: "http_error", status });
     }
     return { status, contentType: response.contentType, bodyText, bodyJson, durationMs };
   } catch (error) {
     if ((error as { code?: string }).code) throw error;
     const raw = error instanceof Error ? error.message : String(error);
     const isTimeout = /timeout|timed out|abort/i.test(raw);
-    throw Object.assign(new Error(isTimeout ? "发送失败：请求超时。" : `发送失败：${redactMessage(raw)}`), {
+    throw Object.assign(new Error(isTimeout ? getHostI18n().t("notifications.center.couldNotSendRequestTimedOut") : getHostI18n().t("notifications.center.couldNotSend", { value1: String(redactMessage(raw)) })), {
       code: isTimeout ? "request_timeout" : "network_error",
     });
   }

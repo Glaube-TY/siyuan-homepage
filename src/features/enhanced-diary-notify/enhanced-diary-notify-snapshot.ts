@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { formatLocalDate } from "@/components/tools/date-utils";
 import { getEnhancedDiaryIndexEntriesStrict, type DiaryIndexEntry } from "@/components/utils/widgetBlock/widget/enhancedDiary/enhancedDiaryIndex";
 import { readEnhancedDiaryProjectIndexStrict } from "@/components/utils/widgetBlock/widget/enhancedDiary/enhancedDiaryProjectIndex";
@@ -67,7 +68,7 @@ export async function loadEnhancedDiaryNotifySnapshot(
   try {
     config = await loadDiaryConfig();
   } catch (error) {
-    const configError = toError(error, "强化日记配置读取失败。");
+    const configError = toError(error, getHostI18n().t("notifications.business.couldNotLoadEnhancedDiarySettings"));
     if (needsReview) errors.review = configError;
     if (needsTasks) errors.tasks = configError;
     if (needsProjects) errors.projects = configError;
@@ -77,23 +78,23 @@ export async function loadEnhancedDiaryNotifySnapshot(
   let review: EnhancedDiaryNotifyReviewData | null = null;
   if (needsReview) {
     try {
-      if (!config.dailyNotebookId) throw new Error("尚未配置强化日记笔记本。");
+      if (!config.dailyNotebookId) throw new Error(getHostI18n().t("notifications.business.selectAnEnhancedDiaryNotebookFirst"));
       const diaryIndex = await getEnhancedDiaryIndexEntriesStrict(config.dailyNotebookId);
       const reviewState = await buildWorkspaceReviewCards(config, now);
       review = { diaryIndex, reviewState };
     } catch (error) {
-      errors.review = toError(error, "日记与复盘数据读取失败。");
+      errors.review = toError(error, getHostI18n().t("notifications.business.couldNotReadDiaryAndReviewRecords"));
     }
   }
 
   let strictProjectIndex: EnhancedDiaryProjectIndexPayload | null = null;
   if (needsProjects) {
     try {
-      if (!config.dailyNotebookId) throw new Error("尚未配置强化日记笔记本。");
-      if (!isEnhancedDiaryProjectStorageReady(config.projectStorage)) throw new Error("尚未配置强化日记项目容器。");
+      if (!config.dailyNotebookId) throw new Error(getHostI18n().t("notifications.business.selectAnEnhancedDiaryNotebookFirst"));
+      if (!isEnhancedDiaryProjectStorageReady(config.projectStorage)) throw new Error(getHostI18n().t("notifications.business.selectAnEnhancedDiaryProjectsFolderFirst"));
       strictProjectIndex = await readEnhancedDiaryProjectIndexStrict(config.projectStorage);
     } catch (error) {
-      errors.projects = toError(error, "项目索引读取失败。");
+      errors.projects = toError(error, getHostI18n().t("notifications.business.couldNotReadTheProjectIndex"));
     }
   }
 
@@ -105,9 +106,9 @@ export async function loadEnhancedDiaryNotifySnapshot(
         projectIndex: strictProjectIndex ?? undefined,
       });
     } catch (error) {
-      const taskError = toError(error, "任务索引初始化或刷新失败。");
+      const taskError = toError(error, getHostI18n().t("notifications.business.couldNotStartOrRefreshTheTaskIndex"));
       if (needsTasks) errors.tasks = taskError;
-      if (needsProjects && !errors.projects) errors.projects = new Error(`项目通知依赖任务数据失败：${taskError.message}`);
+      if (needsProjects && !errors.projects) errors.projects = new Error(getHostI18n().t("notifications.business.projectNotificationsCouldNotReadTaskData", { value1: String(taskError.message) }));
     }
   }
 
@@ -123,7 +124,7 @@ export async function loadEnhancedDiaryNotifySnapshot(
       ).filter((project) => project.level === 0 && project.status === "active");
       projects = { projectIndex: strictProjectIndex, projects: projectRows };
     } catch (error) {
-      errors.projects = toError(error, "项目记录或项目汇总数据读取失败。");
+      errors.projects = toError(error, getHostI18n().t("notifications.business.couldNotReadProjectRecordsOrSummaries"));
     }
   }
 

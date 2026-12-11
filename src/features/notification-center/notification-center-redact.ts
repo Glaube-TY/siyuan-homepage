@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { isEncryptedSecret } from "@/features/kb/services/settings/kb-sensitive-secret-crypto";
 
 const SECRET_VALUE = "***";
@@ -10,19 +11,19 @@ export function isSensitiveHeaderKey(key: string): boolean {
 }
 
 export function redactSecret(value: unknown): string {
-  if (typeof value !== "string" || !value.trim()) return "未配置";
-  return isEncryptedSecret(value) ? "已配置" : SECRET_VALUE;
+  if (typeof value !== "string" || !value.trim()) return getHostI18n().t("widget.media.notConfigured");
+  return isEncryptedSecret(value) ? getHostI18n().t("widget.media.configured") : SECRET_VALUE;
 }
 
 export function redactUrl(value: unknown): string {
-  if (typeof value !== "string" || !value.trim()) return "未配置";
-  if (isEncryptedSecret(value)) return "已配置 Webhook";
+  if (typeof value !== "string" || !value.trim()) return getHostI18n().t("widget.media.notConfigured");
+  if (isEncryptedSecret(value)) return getHostI18n().t("notifications.center.webhookConfigured");
   try {
     const url = new URL(value);
     const tail = (url.pathname + url.search).replace(/[/?#]+$/g, "").slice(-4);
     return `${url.origin}${url.pathname.replace(/[^/]*$/, "")}****${tail || "****"}`;
   } catch {
-    return "已配置 Webhook";
+    return getHostI18n().t("notifications.center.webhookConfigured");
   }
 }
 

@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
   import NotificationTargetSelector from "@/features/notification-center/components/NotificationTargetSelector.svelte";
   import type { CountdownEventNotifyOverride } from "../types";
+    const { t: uiText } = useI18n();
   interface Props {
     value: Omit<CountdownEventNotifyOverride, "eventId">;
     disabled?: boolean;
@@ -43,7 +45,7 @@
 
 <div class="shp-countdown-event-notify">
   <div class="shp-countdown-event-notify-modes">
-    {#each [["inherit", "跟随全局"], ["mute", "静音"], ["custom", "自定义"]] as option}<button
+    {#each [["inherit", uiText("notifications.business.useGlobalSettings")], ["mute", uiText("notifications.business.muted")], ["custom", uiText("mobile.custom")]] as option}<button
         type="button"
         class:active={value.mode === option[0]}
         {disabled}
@@ -52,9 +54,9 @@
       >{/each}
   </div>
   {#if value.mode === "mute"}<p>
-      该事件不会参与今日、提前、摘要和移动通知计划。
+      {uiText("notifications.business.thisEventIsExcludedFromSameDayRemindersEarlyReminders")}
     </p>{:else if value.mode === "custom"}<label
-      ><span>当天提醒</span><input
+      ><span>{uiText("notifications.business.sameDayReminder")}</span><input
         type="checkbox"
         class="b3-switch fn__flex-center"
         checked={value.remindOnDay}
@@ -63,7 +65,7 @@
           patch({ remindOnDay: event.currentTarget.checked })}
       /></label
     ><label
-      ><span>提前天数</span><input
+      ><span>{uiText("notifications.business.daysInAdvance")}</span><input
         class="b3-text-field"
         value={value.advanceDays.join(", ")}
         {disabled}
@@ -71,7 +73,7 @@
           patch({ advanceDays: days(event.currentTarget.value) })}
       /></label
     ><label
-      ><span>提醒时间</span><input
+      ><span>{uiText("workspaces.habits.reminderTime")}</span><input
         type="time"
         class="b3-text-field"
         value={value.time}
@@ -79,7 +81,7 @@
         onchange={(event) => patch({ time: event.currentTarget.value })}
       /></label
     ><label
-      ><span>参加全局摘要</span><input
+      ><span>{uiText("notifications.business.includeInGlobalDigest")}</span><input
         type="checkbox"
         class="b3-switch fn__flex-center"
         checked={value.includeInDigest}

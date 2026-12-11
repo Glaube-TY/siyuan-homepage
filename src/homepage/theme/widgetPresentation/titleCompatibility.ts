@@ -10,6 +10,7 @@ const HISTORICAL_WIDGET_TITLES: Readonly<Record<string, readonly string[]>> = Ob
     "quick-notes": Object.freeze(["快速笔记"]),
     TaskManPlus: Object.freeze(["📋任务管理Plus", "任务管理Plus", "任务管理 Plus"]),
     sql: Object.freeze(["SQL 查询结果"]),
+    statisticalCard: Object.freeze(["统计卡片"]),
     fixedAssets: Object.freeze(["固定资产"]),
     reviewDocs: Object.freeze(["📚复习文档", "复习文档"]),
     enhancedDiary: Object.freeze(["强化日记"]),

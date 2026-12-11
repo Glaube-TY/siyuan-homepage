@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { createEventDispatcher, onMount, onDestroy } from "svelte";
   import { closeOnMobileBack } from "@/libs/mobileDialogNavigation";
   import { Button } from "siyuan-kit-svelte";
@@ -20,6 +21,8 @@
   import { listQuickPromptItems, createQuickPromptItem, updateQuickPromptItemInDoc, deleteQuickPromptItemInDoc } from "../../services/quick-prompts/quick-prompts-doc";
   import type { QuickPromptItem } from "../../services/quick-prompts/quick-prompts-doc";
   import { confirmDialogBoolean } from "@/libs/dialog";
+
+  const { t: entryMessage } = useI18n();
 
   export let value: string = "";
   export let disabled: boolean = false;
@@ -1083,17 +1086,17 @@
             class:active={showMobileActions}
             on:click={toggleMobileActions}
             disabled={asking}
-            aria-label="打开提问选项"
+            aria-label={entryMessage("mobile.ai.openQuestionOptions")}
           >
             <SiyuanIcon name="iconAdd" size={18} />
           </button>
 
           {#if showMobileActions}
-            <div class="mobile-actions-menu" role="dialog" aria-label="提问选项" tabindex="-1"
+            <div class="mobile-actions-menu" role="dialog" aria-label={entryMessage("mobile.ai.questionOptions")} tabindex="-1"
               use:closeOnMobileBack={closeMobileActions}>
               <div class="mobile-actions-header">
-                <span class="mobile-actions-title">提问选项</span>
-                <button type="button" class="mobile-actions-close" on:click={closeMobileActions} aria-label="关闭">
+                <span class="mobile-actions-title">{entryMessage("mobile.ai.questionOptions")}</span>
+                <button type="button" class="mobile-actions-close" on:click={closeMobileActions} aria-label={entryMessage("common.close")}>
                   <SiyuanIcon name="iconClose" size={14} />
                 </button>
               </div>
@@ -1372,7 +1375,7 @@
           <button
             type="button"
             class="send-icon-btn"
-            aria-label="发送"
+            aria-label={entryMessage("mobile.ai.send")}
             disabled={disabled || !inputValue.trim() || !hasValidSelectedModel}
             on:click={handleSend}
           >

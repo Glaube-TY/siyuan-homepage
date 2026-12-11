@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import type { Plugin } from "siyuan";
 import { WidgetBlock } from "./mobileWidgetBlock";
@@ -26,7 +27,7 @@ export class MobileLayoutRevisionConflictError extends Error {
     public readonly expectedRevision: number;
     public readonly actualRevision: number;
     constructor(expectedRevision: number, actualRevision: number) {
-        super(`移动主页布局已被其他操作修改：期望 revision ${expectedRevision}，当前 ${actualRevision}`);
+        super(getHostI18n().t("mobile.home.mobileLayoutChangedExpectedRevisionFound", { value1: String(expectedRevision), value2: String(actualRevision) }));
         this.name = "MobileLayoutRevisionConflictError";
         this.expectedRevision = expectedRevision;
         this.actualRevision = actualRevision;
@@ -41,8 +42,8 @@ let mobileLayoutSaveQueue: Promise<void> = Promise.resolve();
 function validateLayoutItems(items: LayoutItem[]): LayoutItem[] {
     const seen = new Set<string>();
     return items.map((item, index) => {
-        if (!item.id) throw new Error(`移动主页布局第 ${index + 1} 项缺少组件 ID`);
-        if (seen.has(item.id)) throw new Error(`移动主页布局包含重复组件 ${item.id}`);
+        if (!item.id) throw new Error(getHostI18n().t("mobile.home.mobileLayoutItemIsMissingAWidgetId", { value1: String(index + 1) }));
+        if (seen.has(item.id)) throw new Error(getHostI18n().t("mobile.home.mobileLayoutContainsDuplicateWidget", { value1: String(item.id) }));
         seen.add(item.id);
         return { ...item, index };
     });
@@ -109,7 +110,7 @@ export async function saveLayout(
     // This prevents saving the wrong instance when multiple mobile homepage
     // instances coexist (e.g. preview + settings dialog).
     if (!containerEl || !(containerEl instanceof HTMLElement)) {
-        throw new Error("移动主页保存失败：未传入有效的容器元素");
+        throw new Error(getHostI18n().t("mobile.home.couldNotSaveTheMobileLayoutWithoutItsContainer"));
     }
 
     // Capture DOM snapshot synchronously BEFORE any await.
@@ -138,7 +139,7 @@ export async function saveLayout(
             // 进入写队列后读取最新 revision；若与编辑会话 base 不一致，直接拒绝覆盖。
             if (options.expectedRevision !== undefined) {
                 const current = await readDeviceViewLayout(context);
-                if (!current) throw new Error("移动主页 layout.json 缺失，拒绝保存");
+                if (!current) throw new Error(getHostI18n().t("mobile.home.cannotSaveBecauseTheMobileLayoutFileIsMissing"));
                 if (current.revision !== options.expectedRevision) {
                     throw new MobileLayoutRevisionConflictError(options.expectedRevision, current.revision);
                 }
@@ -147,7 +148,7 @@ export async function saveLayout(
             // 传递 expectedRevision 作为写队列内的第二层并发保护（防 read→write 竞态）。
             await mapWithConcurrency(snapshot.filter((item) => deferredIds.has(item.id)), 4, async ({ id }) => {
                 if (!stringifyWidgetConfigForMount(await loadWidgetInstanceConfig(context, id))) {
-                    throw new Error(`移动组件 ${id} 配置缺失或无效，已保留原布局`);
+                    throw new Error(getHostI18n().t("mobile.home.configurationForWidgetIsMissingOrInvalidPreviousLayoutIs", { value1: String(id) }));
                 }
             });
             const result = await updateDeviceViewLayout(
@@ -163,17 +164,17 @@ export async function saveLayout(
                 resultIds.length !== snapshotIds.length
                 || !resultIds.every((id, i) => id === snapshotIds[i])
             ) {
-                throw new Error("移动主页布局保存后校验失败：组件顺序与快照不一致");
+                throw new Error(getHostI18n().t("mobile.home.savedMobileWidgetOrderDidNotMatchTheExpectedOrder"));
             }
             for (let i = 0; i < snapshot.length; i++) {
                 if (result.order[i].style !== snapshot[i].style) {
                     throw new Error(
-                        `移动主页布局保存后校验失败：组件 ${snapshot[i].id} 的 style 与快照不一致`,
+                        getHostI18n().t("mobile.home.savedStyleForWidgetDidNotMatchTheExpectedStyle", { value1: String(snapshot[i].id) }),
                     );
                 }
                 if (result.order[i].index !== snapshot[i].index) {
                     throw new Error(
-                        `移动主页布局保存后校验失败：组件 ${snapshot[i].id} 的 index 与快照不一致`,
+                        getHostI18n().t("mobile.home.savedIndexForWidgetDidNotMatchTheExpectedIndex", { value1: String(snapshot[i].id) }),
                     );
                 }
             }
@@ -188,7 +189,7 @@ export async function saveLayout(
                     assignedSections.length !== 1
                     || assignedSections[0] !== assignment.sectionId
                 ) {
-                    throw new Error("移动主页分区设置保存后校验失败");
+                    throw new Error(getHostI18n().t("mobile.home.couldNotVerifyTheSavedMobileSections"));
                 }
             }
 
@@ -246,7 +247,7 @@ export async function restoreLayout(
     let layout;
     try {
         layout = await readDeviceViewLayout(context, { readScope: confirmedEmptyLayout ? undefined : readScope });
-        if (!layout) throw new Error("移动主页 layout.json 缺失");
+        if (!layout) throw new Error(getHostI18n().t("mobile.home.mobileLayoutFileIsMissing"));
     } catch (error) {
         container.dataset.layoutRestoreState = "incomplete";
         console.warn("[MobileLayout] 布局暂时不可读，保留已挂载组件:", error);

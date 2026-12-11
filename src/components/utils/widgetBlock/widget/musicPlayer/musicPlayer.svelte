@@ -1,5 +1,6 @@
 <script lang="ts">
     import { useI18n } from "@/i18n/svelteI18n";
+    import type { StaticMessageKey } from "@/i18n/createI18n";
     import { saveWidgetContentPreservingSize } from "../../styleUtils";
     import { onMount, onDestroy, mount, tick, untrack } from "svelte";
     import { Howl } from "howler/dist/howler.core.min.js";
@@ -181,7 +182,8 @@
     let advancedEnabled = $state(getHomepageEntitlementSnapshot().advanced);
     let advancedRuntimeInitialized = false;
     let runtimeUnsupported = $state(false);
-    let unavailableTitle = $state(widgetMessage("widget.media.availableOnDesktopOnly"));
+    let unavailableTitleKey = $state<StaticMessageKey>("widget.media.availableOnDesktopOnly");
+    const unavailableTitle = $derived(widgetMessage(unavailableTitleKey));
     let runtimeMessage = $state("");
     let errorMessage = $state("");
     let scanTruncated = $state(false);
@@ -722,9 +724,9 @@
         if (!advancedEnabled || (!cloudConnected && !runtimeUnsupported)) return;
         request.handled = true;
         if (!cloudProvider || !cloudConnected) {
-            request.unavailableReason = unavailableTitle === "未配置 NAS 音乐服务"
-                ? "手机端只支持 NAS 音乐，请先在音乐播放器设置中配置 NAS 服务。"
-                : runtimeMessage || "NAS 音乐服务暂不可用，请检查配置后重试。";
+            request.unavailableReason = unavailableTitleKey === "mobile.music.nasNotConfigured"
+                ? widgetMessage("mobile.music.configureBeforeMobilePlayback")
+                : runtimeMessage || widgetMessage("mobile.music.retryNasSetup");
             return;
         }
         openDetailDialog(true);
@@ -743,7 +745,7 @@
             const runtimePolicy = getMusicSourceRuntimePolicy(sourceMode, canUseElectronLocalFileSystem());
             if (!runtimePolicy.canInitialize) {
                 runtimeUnsupported = true;
-                unavailableTitle = widgetMessage("widget.media.localMusicIsUnavailableOnThisDevice2");
+                unavailableTitleKey = "widget.media.localMusicIsUnavailableOnThisDevice2";
                 runtimeMessage = widgetMessage("widget.media.onMobileUseNasMusicAsTheSource");
                 return;
             }
@@ -1784,7 +1786,7 @@
             const profile = (await settingsStore.load()).profile;
             if (!profile) {
                 runtimeUnsupported = true;
-                unavailableTitle = "未配置 NAS 音乐服务";
+                unavailableTitleKey = "mobile.music.nasNotConfigured";
                 runtimeMessage = widgetMessage("widget.media.configureNasMusicSubsonicOpensubsonicInWidgetSettings");
                 return;
             }
@@ -1837,7 +1839,7 @@
             pendingInitialSeek = restoreState.positionSeconds;
             if (!musicFiles.length) {
                 runtimeUnsupported = true;
-                unavailableTitle = widgetMessage("widget.media.noPlayableTracksInTheNasMusicLibrary");
+                unavailableTitleKey = "widget.media.noPlayableTracksInTheNasMusicLibrary";
                 runtimeMessage = initialPageError
                     ? widgetMessage("widget.media.openTheLibraryAndBrowseByAlbumOr", { value1: String(initialPageError) })
                     : widgetMessage("widget.media.theServerConnectedButReturnedNoTracksBrowse");
@@ -1846,7 +1848,7 @@
             if (destroyed || token !== loadToken) return;
             cloudConnected = false;
             runtimeUnsupported = true;
-            unavailableTitle = widgetMessage("widget.media.nasMusicServiceUnavailable");
+            unavailableTitleKey = "widget.media.nasMusicServiceUnavailable";
             const permissionFailure = (mobileRuntime || classicDesktop) && error instanceof SubsonicError && error.category === "network_error"
                 ? [cloudEndpointState?.local, cloudEndpointState?.remote].find((health) => health?.permissionFailure)
                 : undefined;
@@ -1890,14 +1892,14 @@
 
         if (!canUseElectronLocalFileSystem()) {
             runtimeUnsupported = true;
-            unavailableTitle = widgetMessage("widget.media.availableOnDesktopOnly");
+            unavailableTitleKey = "widget.media.availableOnDesktopOnly";
             runtimeMessage = widgetMessage("widget.media.theDesktopAppIsRequiredToReadLocal");
             return;
         }
 
         if (!musicFolderPath) {
             runtimeUnsupported = true;
-            unavailableTitle = widgetMessage("widget.media.noMusicFolderConfigured");
+            unavailableTitleKey = "widget.media.noMusicFolderConfigured";
             runtimeMessage = widgetMessage("widget.media.chooseAMusicFolderInWidgetSettings");
             return;
         }
@@ -1915,12 +1917,12 @@
             scanTruncated = result.truncated;
             if (!hasMusicFiles) {
                 runtimeUnsupported = true;
-                unavailableTitle = widgetMessage("widget.media.noMusicFilesFound");
+                unavailableTitleKey = "widget.media.noMusicFilesFound";
                 runtimeMessage = widgetMessage("widget.media.theSelectedFolderContainsNoSupportedAudioFiles");
             }
         } catch {
             runtimeUnsupported = true;
-            unavailableTitle = widgetMessage("widget.media.couldNotReadMusicFolder");
+            unavailableTitleKey = "widget.media.couldNotReadMusicFolder";
             runtimeMessage = widgetMessage("widget.media.checkTheSelectedFolderPath");
         }
     }
@@ -2151,7 +2153,7 @@
                 <WidgetFeedback title={errorMessage ? widgetMessage("widget.media.couldNotLoadMusic") : unavailableTitle || widgetMessage("widget.media.noTracks")}
                     detail={errorMessage || (sourceMode === "local" && !canUseElectronLocalFileSystem()
                         ? widgetMessage("widget.media.useTheDesktopAppToOpenALocal") : runtimeMessage)}
-                    failed={!!errorMessage || unavailableTitle === "NAS 音乐服务不可用"}
+                    failed={!!errorMessage || unavailableTitleKey === "widget.media.nasMusicServiceUnavailable"}
                     loading={retryingPlayback || cloudRetrying}
                     onAction={errorMessage || sourceMode === "subsonic" || (musicFolderPath && canUseElectronLocalFileSystem()) ? retryClassicMusic : undefined} />
                 {#if hasMusicFiles || cloudConnected}
@@ -2171,7 +2173,7 @@
                         <p>{widgetMessage("widget.media.remoteAddress2")}{formatCloudEndpointHealth("remote")}</p>
                     </div>
                 {/if}
-                {#if sourceMode === "subsonic" && unavailableTitle !== "未配置 NAS 音乐服务"}
+                {#if sourceMode === "subsonic" && unavailableTitleKey !== "mobile.music.nasNotConfigured"}
                     {#if cloudConnected}<button class="b3-button" onclick={openDetailDialog}>{widgetMessage("widget.media.openMusicLibrary")}</button>{/if}
                     <button class="b3-button" disabled={cloudRetrying} onclick={retryCloudConnection}>{cloudRetrying ? widgetMessage("widget.media.reconnecting") : widgetMessage("widget.media.reconnect")}</button>
                 {/if}

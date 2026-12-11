@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { z } from "zod";
 import { createRuntimeUuid } from "@/libs/runtime-id";
 import {
@@ -197,7 +198,7 @@ async function decryptSecret(value: string, field: string): Promise<string> {
   try {
     return await decryptSecretCipherText(value);
   } catch {
-    throw Object.assign(new Error("发送失败：密钥无法解密，请重新填写渠道密钥。"), { code: "secret_decrypt_failed", field });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.couldNotDecryptTheSecretEnterTheChannelSecretAgain")), { code: "secret_decrypt_failed", field });
   }
 }
 
@@ -227,29 +228,29 @@ export async function readNotificationCenterSettingsFile(): Promise<Notification
 }
 
 function validateSavedSettings(settings: NotificationCenterSettings, original: NotificationCenterSettings): void {
-  if (settings.version !== 1) throw new Error("通知中心设置保存后版本校验失败。");
-  if (typeof settings.desktop.enabled !== "boolean") throw new Error("桌面通知总开关保存后校验失败。");
-  if (typeof settings.mobile.enabled !== "boolean") throw new Error("移动通知总开关保存后校验失败。");
-  if (typeof settings.external.enabled !== "boolean") throw new Error("外联通知总开关保存后校验失败。");
-  if (!Array.isArray(settings.external.channels)) throw new Error("外联渠道列表保存后校验失败。");
-  if (settings.external.channels.length !== original.external.channels.length) throw new Error("外联渠道数量保存后校验失败。");
+  if (settings.version !== 1) throw new Error(getHostI18n().t("notifications.center.couldNotVerifyTheSavedNotificationSettingsVersion"));
+  if (typeof settings.desktop.enabled !== "boolean") throw new Error(getHostI18n().t("notifications.center.couldNotVerifyTheSavedDesktopNotificationToggle"));
+  if (typeof settings.mobile.enabled !== "boolean") throw new Error(getHostI18n().t("notifications.center.couldNotVerifyTheSavedMobileNotificationToggle"));
+  if (typeof settings.external.enabled !== "boolean") throw new Error(getHostI18n().t("notifications.center.couldNotVerifyTheSavedExternalNotificationToggle"));
+  if (!Array.isArray(settings.external.channels)) throw new Error(getHostI18n().t("notifications.center.couldNotVerifyTheSavedChannels"));
+  if (settings.external.channels.length !== original.external.channels.length) throw new Error(getHostI18n().t("notifications.center.couldNotVerifyTheSavedChannelCount"));
   for (const channel of settings.external.channels) {
     const id = channel.id;
-    if (!id || typeof id !== "string") throw new Error("外联渠道 ID 保存后校验失败。");
-    if (channel.type !== "webhook" && channel.type !== "feishu") throw new Error(`外联渠道 ${id} 类型保存后校验失败。`);
-    if (typeof channel.enabled !== "boolean") throw new Error(`外联渠道 ${id} 状态保存后校验失败。`);
+    if (!id || typeof id !== "string") throw new Error(getHostI18n().t("notifications.center.savedChannelHasNoValidId"));
+    if (channel.type !== "webhook" && channel.type !== "feishu") throw new Error(getHostI18n().t("notifications.center.couldNotVerifyTheTypeOfSavedChannel", { value1: String(id) }));
+    if (typeof channel.enabled !== "boolean") throw new Error(getHostI18n().t("notifications.center.couldNotVerifyTheStatusOfSavedChannel", { value1: String(id) }));
   }
-  if (!Array.isArray(settings.external.defaultChannelIds)) throw new Error("默认渠道 ID 保存后校验失败。");
+  if (!Array.isArray(settings.external.defaultChannelIds)) throw new Error(getHostI18n().t("notifications.center.couldNotVerifyTheDefaultChannelIds"));
   for (const channel of original.external.channels) {
     const saved = settings.external.channels.find((item) => item.id === channel.id);
-    if (!saved) throw new Error(`外联渠道 ${channel.id} 保存后丢失。`);
+    if (!saved) throw new Error(getHostI18n().t("notifications.center.channelIsMissingAfterSaving", { value1: String(channel.id) }));
     if (saved.type === "webhook") {
       const savedWebhook = saved as NotificationWebhookChannel;
-      if ((channel as NotificationWebhookChannel).url && !savedWebhook.url) throw new Error(`Webhook 渠道 ${channel.id} 地址保存后校验失败。`);
+      if ((channel as NotificationWebhookChannel).url && !savedWebhook.url) throw new Error(getHostI18n().t("notifications.center.webhookUrlForIsMissingAfterSaving", { value1: String(channel.id) }));
     } else {
       const savedFeishu = saved as NotificationFeishuChannel;
-      if ((channel as NotificationFeishuChannel).webhookUrl && !savedFeishu.webhookUrl) throw new Error(`飞书渠道 ${channel.id} 地址保存后校验失败。`);
-      if ((channel as NotificationFeishuChannel).secret && !savedFeishu.secret) throw new Error(`飞书渠道 ${channel.id} 密钥保存后校验失败。`);
+      if ((channel as NotificationFeishuChannel).webhookUrl && !savedFeishu.webhookUrl) throw new Error(getHostI18n().t("notifications.center.feishuUrlForIsMissingAfterSaving", { value1: String(channel.id) }));
+      if ((channel as NotificationFeishuChannel).secret && !savedFeishu.secret) throw new Error(getHostI18n().t("notifications.center.feishuSecretForIsMissingAfterSaving", { value1: String(channel.id) }));
     }
   }
 }
@@ -286,19 +287,19 @@ export function updateNotificationCenterMobileSettings(
     const expected = normalizeNotificationCenterSettings({ ...latest, mobile }).mobile;
     await saveNotificationCenterSettingsChecked({ ...latest, mobile: expected });
     const verified = await readNotificationCenterSettingsFile();
-    if (verified === null) throw new Error("移动通知设置保存后读取为空。");
+    if (verified === null) throw new Error(getHostI18n().t("notifications.center.savedMobileNotificationSettingsAreEmpty"));
     if (
       verified.mobile.enabled !== expected.enabled
       || verified.mobile.timeoutType !== expected.timeoutType
       || verified.mobile.planningHorizonDays !== expected.planningHorizonDays
     ) {
-      throw new Error("移动通知设置保存后校验失败。");
+      throw new Error(getHostI18n().t("notifications.center.couldNotVerifyTheSavedMobileNotificationSettings"));
     }
     if (
       JSON.stringify(verified.desktop) !== JSON.stringify(latest.desktop)
       || JSON.stringify(verified.external) !== JSON.stringify(latest.external)
     ) {
-      throw new Error("移动通知设置保存影响了其他通知配置，已停止后续操作。");
+      throw new Error(getHostI18n().t("notifications.center.otherNotificationSettingsChangedDuringTheSaveFurtherChangesWere"));
     }
     return verified.mobile;
   });

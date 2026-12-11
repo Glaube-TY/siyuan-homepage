@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 export type EnhancedDiaryNotifyRuleType =
   | "today_diary_missing"
   | "yesterday_review_missing"
@@ -47,19 +48,19 @@ export function createEnhancedDiaryNotifyRule(type: EnhancedDiaryNotifyRuleType)
   };
   const id = singletonIds[type] ?? `enhanced-diary-${type}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const defaults: Record<EnhancedDiaryNotifyRuleType, { title: string; time?: string; weekday?: number; inactiveDaysThreshold?: number }> = {
-    today_diary_missing: { title: "今日日记提醒", time: "21:00" },
-    yesterday_review_missing: { title: "昨日未复盘提醒", time: "10:00" },
-    unmigrated_tasks_digest: { title: "未迁移任务摘要", time: "21:30" },
-    weekly_review_reminder: { title: "每周复盘提醒", time: "09:00", weekday: 5 },
-    daily_review_due: { title: "日复盘待完成", time: "21:30" },
-    monthly_review_due: { title: "月度复盘待完成", time: "20:00" },
-    yearly_review_due: { title: "年度复盘待完成", time: "20:00" },
-    workspace_overdue_tasks_digest: { title: "工作台逾期任务摘要", time: "09:00" },
-    stale_workspace_tasks_digest: { title: "工作台长期未处理任务", time: "09:10", inactiveDaysThreshold: 7 },
-    project_overdue_digest: { title: "项目逾期摘要", time: "09:20" },
-    project_stale_digest: { title: "长期无进展项目", time: "09:30", inactiveDaysThreshold: 14 },
-    project_completed_digest: { title: "项目任务已完成", time: "18:00" },
-    project_weekly_digest: { title: "项目周报", time: "18:00", weekday: 5 },
+    today_diary_missing: { title: getHostI18n().t("notifications.business.todaySDiaryReminder"), time: "21:00" },
+    yesterday_review_missing: { title: getHostI18n().t("notifications.business.reviewYesterdaySDiary"), time: "10:00" },
+    unmigrated_tasks_digest: { title: getHostI18n().t("notifications.business.tasksToMigrate"), time: "21:30" },
+    weekly_review_reminder: { title: getHostI18n().t("notifications.business.weeklyReviewReminderDetail"), time: "09:00", weekday: 5 },
+    daily_review_due: { title: getHostI18n().t("notifications.business.dailyReviewDue"), time: "21:30" },
+    monthly_review_due: { title: getHostI18n().t("notifications.business.monthlyReviewDueDetail"), time: "20:00" },
+    yearly_review_due: { title: getHostI18n().t("notifications.business.yearlyReviewDue"), time: "20:00" },
+    workspace_overdue_tasks_digest: { title: getHostI18n().t("notifications.business.overdueWorkspaceTasks"), time: "09:00" },
+    stale_workspace_tasks_digest: { title: getHostI18n().t("notifications.business.inactiveWorkspaceTasksDetail"), time: "09:10", inactiveDaysThreshold: 7 },
+    project_overdue_digest: { title: getHostI18n().t("notifications.business.overdueProjects"), time: "09:20" },
+    project_stale_digest: { title: getHostI18n().t("notifications.business.projectsWithoutRecentActivity"), time: "09:30", inactiveDaysThreshold: 14 },
+    project_completed_digest: { title: getHostI18n().t("notifications.business.inactiveProjectsDetail"), time: "18:00" },
+    project_weekly_digest: { title: getHostI18n().t("notifications.business.weeklyProjectDigest"), time: "18:00", weekday: 5 },
   };
   const d = defaults[type];
   return {

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { NotificationEvent } from "../types";
 
 function getByPath(value: unknown, path: string[]): unknown {
@@ -43,7 +44,7 @@ export function renderExternalJsonTemplate(template: string, event: Notification
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
     return parsed;
   } catch {
-    throw Object.assign(new Error("自定义 JSON 模板不是合法 JSON，已取消发送。"), { code: "invalid_template_json" });
+    throw Object.assign(new Error(getHostI18n().t("notifications.center.invalidCustomJsonTemplateMessageWasNotSent")), { code: "invalid_template_json" });
   }
 }
 
