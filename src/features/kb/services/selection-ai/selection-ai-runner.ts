@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { generatePlainText } from "@/services/ai/plain-text-generation";
 import { EDITOR_SELECTION_AGENT_PROFILE_ID, type AgentContextSourceId } from "@/features/agent-platform/agent-profile";
 import { getKbSettings } from "../settings/kb-settings-service";
@@ -72,7 +73,7 @@ export async function runSelectionAiAction(
   callbacks: SelectionAiRunCallbacks = {}
 ): Promise<SelectionAiRunResult> {
   if (request.action === "ask") {
-    return { text: "", error: "AI 问答应打开侧边栏，不在原地生成。" };
+    return { text: "", error: getHostI18n().t("ai.selection.askAiOpensTheDock") };
   }
 
   const skill = findSkillForRequest(request, settings);
@@ -84,7 +85,7 @@ export async function runSelectionAiAction(
   if (!modelSelection) {
     return {
       text: "",
-      error: "未配置可用大模型，请到「主页设置 → AI 中心 → 模型与服务」中配置。",
+      error: getHostI18n().t("ai.selection.addAModelUnderHomepageSettingsAiCenterModels"),
     };
   }
 

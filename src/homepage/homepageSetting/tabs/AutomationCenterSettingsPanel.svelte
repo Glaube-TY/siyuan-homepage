@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { mount, onMount } from "svelte";
   import { showMessage } from "siyuan";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
@@ -34,18 +36,18 @@
     return timestamp ? new Intl.DateTimeFormat("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(timestamp) : "—";
   }
   function statusLabel(job: AutomationJobDefinition, state?: AutomationJobState): string {
-    if (state?.status === "idle" && job.trigger.kind === "once" && state.lastCompletedAt) return "已完成";
-    return ({ idle: "等待中", queued: "排队中", running: "运行中", paused: "已暂停", blocked: "已阻断", failed: "上次失败" } as Record<string, string>)[state?.status ?? "idle"] ?? "等待中";
+    if (state?.status === "idle" && job.trigger.kind === "once" && state.lastCompletedAt) return translate("workspaces.habits.completed");
+    return ({ idle: translate("ai.automation.waiting"), queued: translate("ai.automation.queued2"), running: translate("ai.automation.running2"), paused: translate("mobile.music.paused"), blocked: translate("ai.automation.blocked"), failed: translate("ai.automation.lastRunFailed") } as Record<string, string>)[state?.status ?? "idle"] ?? translate("ai.automation.waiting");
   }
-  function kindLabel(value: Kind): string { return value === "agent" ? "定时 Agent" : "心跳任务"; }
+  function kindLabel(value: Kind): string { return value === "agent" ? translate("ai.automation.scheduledAgent") : translate("ai.automation.heartbeat"); }
   function targetLabel(job: AutomationJobDefinition): string {
     const target = job.output.replyTarget;
-    if (!target) return "仅运行记录";
-    if (target.kind === "kb-conversation") return "本地 AI 会话";
+    if (!target) return translate("ai.automation.runHistoryOnly");
+    if (target.kind === "kb-conversation") return translate("ai.automation.localAiConversation");
     try {
       const route = decodeAutomationRobotRoute(target.routeRef);
-      return `${route.provider === "wechat" ? "微信" : route.provider === "feishu" ? "飞书" : route.provider === "qq" ? "QQ" : "机器人"}会话`;
-    } catch { return "机器人会话"; }
+      return translate("ai.automation.conversation2", { value: String(route.provider === "wechat" ? "微信" : route.provider === "feishu" ? "飞书" : route.provider === "qq" ? "QQ" : "机器人") });
+    } catch { return translate("ai.automation.robotConversation"); }
   }
 
   function scheduleRefreshIfIdle(): void {
@@ -106,7 +108,7 @@
   function openEditor(job?: AutomationJobDefinition, copyFrom?: AutomationJobDefinition): void {
     let close = () => {};
     const result = svelteDialog({
-      title: job ? "编辑 Agent 自动任务" : copyFrom ? "复制 Agent 自动任务" : "新建 Agent 自动任务",
+      title: job ? translate("ai.automation.editAutomationJob") : copyFrom ? translate("ai.automation.copyAutomationJob") : translate("ai.automation.newAutomationJob"),
       width: "min(920px, calc(100vw - 32px))",
       height: "min(720px, calc(100vh - 48px))",
       constructor: (container) => mount(AutomationJobEditor, {
@@ -123,13 +125,13 @@
     await automationJobStore.saveJob({ ...job, revision: job.revision + 1, enabled: !job.enabled, updatedAt: Date.now() }, job.revision);
   }
   async function remove(row: Row): Promise<void> {
-    if (!await confirmDialogBoolean({ title: "删除自动化任务", content: safeConfirmContent(`确定删除“${row.job.name}”？运行历史会保留。`) })) return;
+    if (!await confirmDialogBoolean({ title: translate("ai.automation.deleteAutomationJob"), content: safeConfirmContent(translate("ai.automation.deleteRunHistoryIsKept", { value: String(row.job.name) })) })) return;
     await automationJobStore.deleteJob(row.job.jobId, row.job.revision);
   }
   async function runNow(row: Row): Promise<void> {
     try {
       await requestAutomationRunNow(row.job.jobId);
-      showMessage(`“${row.job.name}”已加入执行队列`, 2500);
+      showMessage(translate("ai.automation.queued", { name: (row.job.name) ?? "" }), 2500);
       requestRefresh();
     } catch (cause) { error = cause instanceof Error ? cause.message : String(cause); }
   }
@@ -153,19 +155,19 @@
 
 <section class="automation-center" aria-labelledby="automation-heading">
   <header class="center-header">
-    <h3 id="automation-heading">Agent 自动任务</h3>
-    <div class="header-actions"><button type="button" class="icon-button" aria-label="刷新自动化中心" title="刷新" onclick={() => requestRefresh()}><SiyuanIcon name="iconRefresh" size={15} /></button><button type="button" class="b3-button b3-button--small" onclick={() => openEditor()}>新建任务</button></div>
+    <h3 id="automation-heading">{translate("ai.automation.agentAutomation")}</h3>
+    <div class="header-actions"><button type="button" class="icon-button" aria-label={translate("ai.automation.refreshAutomation")} title={translate("widget.news.refresh")} onclick={() => requestRefresh()}><SiyuanIcon name="iconRefresh" size={15} /></button><button type="button" class="b3-button b3-button--small" onclick={() => openEditor()}>{translate("workspaces.diary.newTask")}</button></div>
   </header>
-  <div class="summary-strip" aria-label="自动化概览"><span><strong>{rows.length}</strong> 全部任务</span><span><strong>{enabledCount}</strong> 已启用</span><span class:error-text={failedCount > 0}><strong>{failedCount}</strong> 需要处理</span></div>
-  <div class="view-tabs"><button type="button" class:active={view === "jobs"} onclick={() => view = "jobs"}>任务</button><button type="button" class:active={view === "runs"} onclick={() => view = "runs"}>运行记录</button></div>
+  <div class="summary-strip" aria-label={translate("ai.automation.automationOverview")}><span><strong>{rows.length}</strong> {translate("ai.automation.allJobs")}</span><span><strong>{enabledCount}</strong> {translate("notifications.center.enabled")}</span><span class:error-text={failedCount > 0}><strong>{failedCount}</strong> {translate("ai.automation.needsAttention")}</span></div>
+  <div class="view-tabs"><button type="button" class:active={view === "jobs"} onclick={() => view = "jobs"}>{translate("widget.time.task")}</button><button type="button" class:active={view === "runs"} onclick={() => view = "runs"}>{translate("ai.automation.runHistory")}</button></div>
   {#if error}<div class="state error" role="alert">{error}</div>{/if}
   {#if view === "jobs"}
-    <div class="filter-row">{#each [["all", "全部"], ["agent", "定时 Agent"], ["monitor", "心跳任务"]] as item}<button type="button" class:active={filter === item[0]} onclick={() => filter = item[0] as typeof filter}>{item[1]}</button>{/each}</div>
-    {#if loading}<div class="state">正在读取自动化任务…</div>{:else if visibleRows.length === 0}<div class="state empty">暂无任务</div>{:else}<div class="job-list">
-      {#each visibleRows as row (row.job.jobId)}<article class="job-row"><div class="job-marker" data-kind={row.job.task.kind}></div><div class="job-main"><div class="job-title"><strong>{row.job.name}</strong><span>{kindLabel(row.job.task.kind)}</span><span class:danger={row.state?.status === "failed" || row.state?.status === "blocked"}>{row.job.enabled ? statusLabel(row.job, row.state) : "已停用"}</span></div><div class="job-meta"><span>结果：{targetLabel(row.job)}</span><span>下次：{formatDate(row.state?.nextRunAt)}</span><span>上次：{formatDate(row.state?.lastCompletedAt)}</span>{#if (row.state?.consecutiveFailures ?? 0) > 0}<span class="danger">失败：{row.state?.consecutiveFailures}</span>{/if}</div></div><div class="job-actions"><button type="button" class="run-button" onclick={() => void runNow(row)}><SiyuanIcon name="iconPlay" size={13} />运行一次</button><button type="button" title="编辑" aria-label={`编辑 ${row.job.name}`} onclick={() => openEditor(row.job)}><SiyuanIcon name="iconEdit" size={14} /></button><button type="button" title="复制" aria-label={`复制 ${row.job.name}`} onclick={() => openEditor(undefined, row.job)}><SiyuanIcon name="iconCopy" size={14} /></button><button type="button" title={row.job.enabled ? "暂停" : "启用"} aria-label={`${row.job.enabled ? "暂停" : "启用"} ${row.job.name}`} onclick={() => void toggle(row)}><SiyuanIcon name={row.job.enabled ? "iconPause" : "iconPlay"} size={14} /></button><button type="button" title="删除" aria-label={`删除 ${row.job.name}`} onclick={() => void remove(row)}><SiyuanIcon name="iconTrashcan" size={14} /></button></div></article>{/each}
+    <div class="filter-row">{#each [["all", translate("mobile.all")], ["agent", translate("ai.automation.scheduledAgent")], ["monitor", translate("ai.automation.heartbeat")]] as item}<button type="button" class:active={filter === item[0]} onclick={() => filter = item[0] as typeof filter}>{item[1]}</button>{/each}</div>
+    {#if loading}<div class="state">{translate("ai.automation.loadingAutomationJobs")}</div>{:else if visibleRows.length === 0}<div class="state empty">{translate("widget.tasks.noTasks")}</div>{:else}<div class="job-list">
+      {#each visibleRows as row (row.job.jobId)}<article class="job-row"><div class="job-marker" data-kind={row.job.task.kind}></div><div class="job-main"><div class="job-title"><strong>{row.job.name}</strong><span>{kindLabel(row.job.task.kind)}</span><span class:danger={row.state?.status === "failed" || row.state?.status === "blocked"}>{row.job.enabled ? statusLabel(row.job, row.state) : translate("notifications.center.disabled")}</span></div><div class="job-meta"><span>{translate("ai.automation.result")}{targetLabel(row.job)}</span><span>{translate("ai.automation.next")}{formatDate(row.state?.nextRunAt)}</span><span>{translate("ai.automation.lastRun")}{formatDate(row.state?.lastCompletedAt)}</span>{#if (row.state?.consecutiveFailures ?? 0) > 0}<span class="danger">{translate("ai.automation.failed")}{row.state?.consecutiveFailures}</span>{/if}</div></div><div class="job-actions"><button type="button" class="run-button" onclick={() => void runNow(row)}><SiyuanIcon name="iconPlay" size={13} />{translate("ai.automation.runOnce")}</button><button type="button" title={translate("workspaces.habits.edit")} aria-label={translate("ai.automation.edit", { name: (row.job.name) ?? "" })} onclick={() => openEditor(row.job)}><SiyuanIcon name="iconEdit" size={14} /></button><button type="button" title={translate("ai.chat.copy")} aria-label={translate("ai.automation.copy", { name: (row.job.name) ?? "" })} onclick={() => openEditor(undefined, row.job)}><SiyuanIcon name="iconCopy" size={14} /></button><button type="button" title={row.job.enabled ? translate("widget.time.pause") : translate("notifications.center.enable")} aria-label={`${row.job.enabled ? translate("widget.time.pause") : translate("notifications.center.enable")} ${row.job.name}`} onclick={() => void toggle(row)}><SiyuanIcon name={row.job.enabled ? "iconPause" : "iconPlay"} size={14} /></button><button type="button" title={translate("common.delete")} aria-label={translate("ai.automation.delete", { name: (row.job.name) ?? "" })} onclick={() => void remove(row)}><SiyuanIcon name="iconTrashcan" size={14} /></button></div></article>{/each}
     </div>{/if}
   {:else}
-    {#if loading}<div class="state">正在读取运行记录…</div>{:else if runs.length === 0}<div class="state empty">暂无记录</div>{:else}<div class="run-list">{#each runs as run (run.runId)}<article class="run-row"><span class="run-status" data-status={run.status}>{run.status === "succeeded" ? "成功" : run.status === "failed" ? "失败" : run.status === "skipped" ? "无变化" : run.status}</span><div><strong>{rows.find((row) => row.job.jobId === run.jobId)?.job.name ?? run.jobId}</strong><p>{run.result?.summary ?? run.error?.message ?? "正在执行"}</p><small>{run.startedAt && run.completedAt ? `${Math.max(0, run.completedAt - run.startedAt)}ms` : ""}{run.usage ? ` · ${run.usage.totalTokens} tokens` : ""}{run.delivery ? ` · 投递${run.delivery.status === "succeeded" ? "成功" : `失败：${run.delivery.error ?? "未知错误"}`}` : " · 未配置投递"}</small></div><time>{formatDate(run.updatedAt)}</time></article>{/each}</div>{/if}
+    {#if loading}<div class="state">{translate("ai.automation.loadingRunHistory")}</div>{:else if runs.length === 0}<div class="state empty">{translate("ai.automation.noRecords")}</div>{:else}<div class="run-list">{#each runs as run (run.runId)}<article class="run-row"><span class="run-status" data-status={run.status}>{run.status === "succeeded" ? translate("notifications.center.cleared") : run.status === "failed" ? translate("notifications.center.delivery.failed") : run.status === "skipped" ? translate("ai.automation.noChange") : run.status}</span><div><strong>{rows.find((row) => row.job.jobId === run.jobId)?.job.name ?? run.jobId}</strong><p>{run.result?.summary ?? run.error?.message ?? translate("ai.automation.running")}</p><small>{run.startedAt && run.completedAt ? `${Math.max(0, run.completedAt - run.startedAt)}ms` : ""}{run.usage ? ` · ${run.usage.totalTokens} tokens` : ""}{run.delivery ? translate("ai.automation.delivery", { value: (run.delivery.status === "succeeded" ? translate("ai.automation.succeeded") : translate("ai.automation.failed2", { value: String(run.delivery.error ?? "未知错误") })) ?? "" }) : translate("ai.automation.deliveryNotConfigured")}</small></div><time>{formatDate(run.updatedAt)}</time></article>{/each}</div>{/if}
   {/if}
 </section>
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import Form from "@/libs/components/Form";
   import type { KbSettings } from "../../../types/settings";
 
@@ -8,11 +10,11 @@
 <div class="retrieval-settings-tab">
   <!-- 检索召回参数分组 -->
   <div class="settings-group">
-    <h3 class="group-title">检索召回参数</h3>
+    <h3 class="group-title">{translate("ai.settings.retrievalSettings")}</h3>
 
     <Form.Wrap
-      title="最大返回条数"
-      description="关键词检索阶段最多返回的候选条数（范围：1–100，默认 50）"
+      title={translate("ai.settings.maxResults")}
+      description={translate("ai.settings.maximumKeywordSearchCandidates1100Default50")}
       direction="column"
     >
       <Form.Input
@@ -24,8 +26,8 @@
     </Form.Wrap>
 
     <Form.Wrap
-      title="文档标题命中权重"
-      description="文档名包含关键词时的加分权重，关联性最强。（范围：0–50，默认 20，设为 0 表示关闭加权）"
+      title={translate("ai.settings.documentTitleWeight")}
+      description={translate("ai.settings.boostForMatchesInDocumentNames050Default20")}
       direction="column"
     >
       <Form.Input
@@ -37,8 +39,8 @@
     </Form.Wrap>
 
     <Form.Wrap
-      title="正文标题命中权重"
-      description="正文标题块包含关键词时的加分权重。（范围：0–50，默认 10，设为 0 表示关闭加权）"
+      title={translate("ai.settings.headingWeight")}
+      description={translate("ai.settings.boostForMatchesInHeadings050Default10Use")}
       direction="column"
     >
       <Form.Input
@@ -50,8 +52,8 @@
     </Form.Wrap>
 
     <Form.Wrap
-      title="正文命中权重"
-      description="正文段落、列表、表格、代码等内容包含关键词时的加分权重。（范围：0–50，默认 5，设为 0 表示关闭加权）"
+      title={translate("ai.settings.bodyTextWeight")}
+      description={translate("ai.settings.boostForMatchesInParagraphsListsTablesAndCode0")}
       direction="column"
     >
       <Form.Input
@@ -67,11 +69,11 @@
 
   <!-- 文档读取参数分组 -->
   <div class="settings-group">
-    <h3 class="group-title">文档读取参数</h3>
+    <h3 class="group-title">{translate("ai.settings.documentReadingLimits")}</h3>
 
     <Form.Wrap
-      title="单次读取文档字符数"
-      description="AI 单次读取本地文档时，每篇文档最多返回的字符数。值越大，单次读取越完整，但上下文占用越高。（范围：2000-100000，默认 12000）"
+      title={translate("ai.settings.maxCharactersPerDocument")}
+      description={translate("ai.settings.aHigherLimitReadsMoreOfEachDocumentAndUses")}
       direction="column"
     >
       <Form.Input

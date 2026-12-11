@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const translate = useI18n().t;
     import { onMount } from "svelte";
     import type {
         SelectionAiSkill,
@@ -143,71 +145,71 @@
     onclick={handleOverlayClick}
     onkeydown={handleKeydown}
 >
-    <div class="shp-skill-editor-dialog" role="dialog" aria-label={skill ? "编辑技能" : "添加技能"}>
+    <div class="shp-skill-editor-dialog" role="dialog" aria-label={skill ? translate("ai.selection.editSkill") : translate("ai.selection.addSkill")}>
         <div class="shp-skill-editor-header">
-            <span class="shp-skill-editor-title">{skill ? "编辑技能" : "添加技能"}</span>
+            <span class="shp-skill-editor-title">{skill ? translate("ai.selection.editSkill") : translate("ai.selection.addSkill")}</span>
             <button
                 type="button"
                 class="shp-skill-editor-close"
                 onclick={onClose}
-                aria-label="关闭"
+                aria-label={translate("common.close")}
             >&times;</button>
         </div>
 
         <div class="shp-skill-editor-body">
             <label class="shp-skill-editor-field">
-                <span class="shp-skill-editor-label">技能名称 <span class="shp-skill-editor-required">*</span></span>
+                <span class="shp-skill-editor-label">{translate("ai.selection.skillName")} <span class="shp-skill-editor-required">*</span></span>
                 <input
                     class="b3-text-field shp-skill-editor-input"
                     class:shp-skill-editor-input-error={nameError}
                     type="text"
                     maxlength="20"
-                    placeholder="例如：解释、翻译、润色"
+                    placeholder={translate("ai.selection.eGExplainTranslatePolish")}
                     bind:value={name}
                     oninput={() => nameError = false}
                 />
                 {#if nameError}
-                    <span class="shp-skill-editor-error">请输入技能名称</span>
+                    <span class="shp-skill-editor-error">{translate("ai.selection.enterASkillName")}</span>
                 {/if}
             </label>
 
             <label class="shp-skill-editor-field">
-                <span class="shp-skill-editor-label">提示词模板 <span class="shp-skill-editor-required">*</span></span>
+                <span class="shp-skill-editor-label">{translate("ai.selection.promptTemplate")} <span class="shp-skill-editor-required">*</span></span>
                 <textarea
                     class="b3-text-field shp-skill-editor-textarea"
                     class:shp-skill-editor-input-error={templateError}
                     rows="6"
-                    placeholder="输入提示词模板..."
+                    placeholder={translate("ai.selection.enterAPromptTemplate")}
                     bind:value={promptTemplate}
                     oninput={() => templateError = false}
                 ></textarea>
                 {#if templateError}
-                    <span class="shp-skill-editor-error">请输入提示词模板</span>
+                    <span class="shp-skill-editor-error">{translate("ai.selection.enterAPromptTemplate2")}</span>
                 {/if}
             </label>
 
             <div class="shp-skill-editor-vars">
-                <span class="shp-skill-editor-vars-title">可用变量：</span>
-                <code>{'{{选择文字}}'}</code> 当前选中的文字
+                <span class="shp-skill-editor-vars-title">{translate("ai.selection.availableVariable")}</span>
+                <code>{translate("ai.selection.details")}</code> {translate("ai.selection.selectedText")}
                 <span class="shp-skill-editor-vars-hint">
-                    如果模板不写 <code>{'{{选择文字}}'}</code>，系统会自动在末尾追加选中文字。<br/>
-                    开启"附带文档上下文"后，系统会在内部自动附加文档标题和选区附近上下文，不需要写进模板。
+                    {translate("ai.selection.ifTheTemplateOmits")} <code>{translate("ai.selection.details")}</code>{translate("ai.selection.theSelectionIsAppended")}<br/>
+                    {translate("ai.selection.includeDocumentContextAddsTheDocumentTitleAndNearbyText")}
                 </span>
             </div>
 
             <label class="shp-skill-editor-field">
-                <span class="shp-skill-editor-label">显示位置</span>
+                <span class="shp-skill-editor-label">{translate("mobile.placement")}</span>
                 <select
                     class="b3-text-field shp-skill-editor-input"
                     bind:value={placement}
                 >
-                    <option value="toolbar">直接显示在 AI 菜单中</option>
-                    <option value="menu">折叠在更多技能中</option>
+                    <option value="toolbar">{translate("ai.settings.showInTheAiMenu")}</option>
+                    <option value="menu">{translate("ai.settings.shownUnderMoreSkills")}</option>
                 </select>
             </label>
 
             <label class="shp-skill-editor-field shp-skill-editor-field-row">
-                <span class="shp-skill-editor-label">启用</span>
+                <span class="shp-skill-editor-label">{translate("notifications.center.enable")}</span>
                 <input
                     class="b3-switch"
                     type="checkbox"
@@ -216,7 +218,7 @@
             </label>
 
             <label class="shp-skill-editor-field shp-skill-editor-field-row">
-                <span class="shp-skill-editor-label">附带文档上下文</span>
+                <span class="shp-skill-editor-label">{translate("ai.selection.includeDocumentContext")}</span>
                 <input
                     class="b3-switch"
                     type="checkbox"
@@ -226,7 +228,7 @@
 
             {#if includeDocumentContext}
                 <label class="shp-skill-editor-field">
-                    <span class="shp-skill-editor-label">文档上下文最大字符数</span>
+                    <span class="shp-skill-editor-label">{translate("ai.selection.maxDocumentContextCharacters")}</span>
                     <input
                         class="b3-text-field shp-skill-editor-input shp-skill-editor-input-sm"
                         type="number"
@@ -239,23 +241,23 @@
             {/if}
 
             {#if !isAskSkill}
-                <div class="shp-skill-editor-section-title">模型与生成参数</div>
+                <div class="shp-skill-editor-section-title">{translate("ai.selection.modelAndGeneration")}</div>
 
                 <label class="shp-skill-editor-field">
-                    <span class="shp-skill-editor-label">使用模型</span>
+                    <span class="shp-skill-editor-label">{translate("ai.selection.model")}</span>
                     {#if modelOptionsLoading}
-                        <span class="shp-skill-editor-hint">正在加载模型...</span>
+                        <span class="shp-skill-editor-hint">{translate("ai.settings.loadingModels")}</span>
                     {:else if modelOptionsLoadError}
-                        <span class="shp-skill-editor-hint">设置读取失败，模型列表暂不可用</span>
+                        <span class="shp-skill-editor-hint">{translate("ai.settings.couldNotLoadSettingsTheModelListIsUnavailable")}</span>
                     {:else if modelOptions.length === 0}
-                        <span class="shp-skill-editor-hint">尚未配置可用大模型</span>
+                        <span class="shp-skill-editor-hint">{translate("ai.settings.noModelsConfigured")}</span>
                     {:else}
                         <select
                             class="b3-text-field shp-skill-editor-input"
                             value={selectedModelKey}
                             onchange={handleModelSelect}
                         >
-                            <option value="">使用全局默认模型</option>
+                            <option value="">{translate("ai.settings.useTheGlobalDefaultModel")}</option>
                             {#each modelOptions as option (option.key)}
                                 <option value={option.key}>{option.label}</option>
                             {/each}
@@ -264,7 +266,7 @@
                 </label>
 
                 <label class="shp-skill-editor-field">
-                    <span class="shp-skill-editor-label">生成温度</span>
+                    <span class="shp-skill-editor-label">{translate("ai.selection.temperature")}</span>
                     <input
                         class="b3-text-field shp-skill-editor-input shp-skill-editor-input-sm"
                         type="number"
@@ -276,7 +278,7 @@
                 </label>
 
                 <label class="shp-skill-editor-field">
-                    <span class="shp-skill-editor-label">最大选中文字数</span>
+                    <span class="shp-skill-editor-label">{translate("ai.selection.maxSelectedCharacters")}</span>
                     <input
                         class="b3-text-field shp-skill-editor-input shp-skill-editor-input-sm"
                         type="number"
@@ -288,7 +290,7 @@
                 </label>
 
                 <label class="shp-skill-editor-field">
-                    <span class="shp-skill-editor-label">最大输出字符数</span>
+                    <span class="shp-skill-editor-label">{translate("ai.selection.maxOutputCharacters")}</span>
                     <input
                         class="b3-text-field shp-skill-editor-input shp-skill-editor-input-sm"
                         type="number"
@@ -300,7 +302,7 @@
                 </label>
 
                 <label class="shp-skill-editor-field shp-skill-editor-field-row">
-                    <span class="shp-skill-editor-label">流式输出</span>
+                    <span class="shp-skill-editor-label">{translate("ai.selection.streamOutput")}</span>
                     <input
                         class="b3-switch"
                         type="checkbox"
@@ -315,12 +317,12 @@
                 type="button"
                 class="b3-button b3-button--outline"
                 onclick={onClose}
-            >取消</button>
+            >{translate("common.cancel")}</button>
             <button
                 type="button"
                 class="b3-button b3-button--text"
                 onclick={handleSave}
-            >保存</button>
+            >{translate("common.save")}</button>
         </div>
     </div>
 </div>

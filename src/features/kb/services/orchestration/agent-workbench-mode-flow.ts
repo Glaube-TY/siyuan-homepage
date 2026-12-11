@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 /**
  * Agent Workbench Mode Flow
  *
@@ -489,7 +490,7 @@ function mapChatModeToAgentScopeMode(mode: ChatMode): AgentScopeMode | null {
 
 function formatAgentWorkbenchUserError(input: { errorCode?: string; message?: string }): string {
   const userFacing = mapAgentErrorToUserFacing({ agentErrorCode: input.errorCode, message: input.message });
-  let result = `${userFacing.title}：${userFacing.message}`;
+  let result = getHostI18n().t("ai.errors.titleAndMessage", userFacing);
   if (userFacing.suggestion) {
     result += ` ${userFacing.suggestion}`;
   }
@@ -1267,7 +1268,7 @@ export async function runAgentWorkbenchModeFlow(
 
       result = {
         scope: { type: "whole_kb" },
-        scopeSummary: { type: "whole_kb", title: "知识库" },
+        scopeSummary: { type: "whole_kb", title: getHostI18n().t("ai.chat.knowledgeBase") },
         answer: errMsg,
         footerReferences: [],
         warnings: [],

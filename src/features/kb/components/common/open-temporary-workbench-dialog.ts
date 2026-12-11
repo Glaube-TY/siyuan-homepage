@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { mount } from "svelte";
 import { showMessage } from "siyuan";
 import { svelteDialog } from "@/libs/dialog";
@@ -8,7 +9,7 @@ export async function openTemporaryWorkbenchDialog(id: string): Promise<void> {
   try {
     const workbench = await getTemporaryWorkbench(id);
     if (!workbench) {
-      showMessage("该临时工作台已被删除或无法读取。", 3000, "error");
+      showMessage(getHostI18n().t("ai.chat.thisTemporaryWorkbenchWasDeletedOrCouldNotBeLoaded"), 3000, "error");
       return;
     }
     const result = svelteDialog({
@@ -22,6 +23,6 @@ export async function openTemporaryWorkbenchDialog(id: string): Promise<void> {
     });
     result.dialog.element.classList.add("kb-temporary-workbench-dialog-host");
   } catch (error) {
-    showMessage(`打开临时工作台失败：${error instanceof Error ? error.message : String(error)}`, 4000, "error");
+    showMessage(getHostI18n().t("ai.chat.couldNotOpenTheTemporaryWorkbench", { value: (error instanceof Error ? error.message : String(error)) ?? "" }), 4000, "error");
   }
 }

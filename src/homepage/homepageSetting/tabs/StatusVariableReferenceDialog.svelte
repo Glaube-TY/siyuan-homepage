@@ -49,7 +49,7 @@
         ].some((value) => value.toLocaleLowerCase().includes(keyword)));
     });
     const filteredSavedTemplateAliases = $derived(savedTemplateAliases.filter((item) => !normalizedQuery || [
-        item.key, `{{${item.key}}}`, item.target, `{{${item.target}}}`, item.description, "已保存模板变量",
+        item.key, `{{${item.key}}}`, item.target, `{{${item.target}}}`, item.description, t("settings.savedTemplateVariable"),
     ].some((value) => value.toLocaleLowerCase().includes(normalizedQuery))));
     const showDateHelp = $derived(!normalizedQuery || [
         "日期计算", "nowDate", "startDate", "时间差", "运算符", "格式", "已经记录", "今年已经过去",

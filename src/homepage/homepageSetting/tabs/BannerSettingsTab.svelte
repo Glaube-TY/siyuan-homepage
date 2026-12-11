@@ -207,10 +207,10 @@
         {:else}
             <AdvancedFeatureLock
                 title={t("settings.imageOfTheDay")}
-                subtitle="从 Bing 获取每日横幅图片。"
+                subtitle={t("settings.banner.dailyBingSubtitle")}
                 icon="image"
-                features={["Bing 每日图片源", "可选清晰度与历史随机图"]}
-                highlights={["每日图片", "Bing 图片"]}
+                features={[t("ai.settings.bingDailyImageSource"), t("ai.settings.imageResolutionAndRandomPastImages")]}
+                highlights={[t("ai.settings.dailyImage"), t("ai.settings.bingImage")]}
             />
         {/if}
     {/if}

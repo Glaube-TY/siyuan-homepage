@@ -1,4 +1,6 @@
 ﻿<script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import type { KbSettings, KbChatProviderConfig, KbChatModelConfig } from "../../../types/settings";
   import {
     getProviderPresetById,
@@ -60,10 +62,10 @@
 
   // 获取"设为当前"按钮 title
   function getSelectModelTitle(provider: KbChatProviderConfig, model: KbChatModelConfig): string {
-    if (!normalizeId(model.id)) return "模型 ID 为空，无法设为当前";
-    if (isCurrentModel(provider.id, model.id)) return "已是当前使用模型";
-    if (!canUseModel(provider, model)) return "提供商或模型已禁用，不能设为当前";
-    return "设为当前使用模型";
+    if (!normalizeId(model.id)) return translate("ai.settings.enterAModelIdBeforeSelectingIt");
+    if (isCurrentModel(provider.id, model.id)) return translate("ai.settings.thisModelIsAlreadyActive");
+    if (!canUseModel(provider, model)) return translate("ai.settings.theProviderOrModelIsDisabled");
+    return translate("ai.settings.setAsTheActiveModel");
   }
 
   // 判断模型是否正在测试连接
@@ -78,18 +80,18 @@
 
   // 获取"测试 Agent"按钮 title
   function getTestNativeAgentTitle(provider: KbChatProviderConfig, model: KbChatModelConfig): string {
-    if (isTestingNativeAgent(provider.id, model.id)) return "测试中...";
-    if (!normalizeId(model.id)) return "模型 ID 为空，无法测试";
-    if (!canUseModel(provider, model)) return "提供商或模型已禁用，无法测试";
-    return "测试这个模型是否支持 Agent 原生工具调用（会消耗少量额度）";
+    if (isTestingNativeAgent(provider.id, model.id)) return translate("ai.providers.testing");
+    if (!normalizeId(model.id)) return translate("ai.settings.enterAModelIdToRunTheTest");
+    if (!canUseModel(provider, model)) return translate("ai.settings.enableTheProviderAndModelToRunTheTest");
+    return translate("ai.settings.testWhetherThisModelSupportsNativeAgentToolCalls");
   }
 
   // 获取"测试连接"按钮 title
   function getTestModelTitle(provider: KbChatProviderConfig, model: KbChatModelConfig): string {
-    if (isTestingModel(provider.id, model.id)) return "测试中...";
-    if (!normalizeId(model.id)) return "模型 ID 为空，无法测试连接";
-    if (!canUseModel(provider, model)) return "提供商或模型已禁用，无法测试连接";
-    return "测试连接（会消耗少量额度）";
+    if (isTestingModel(provider.id, model.id)) return translate("ai.providers.testing");
+    if (!normalizeId(model.id)) return translate("ai.settings.enterAModelIdToTestTheConnection");
+    if (!canUseModel(provider, model)) return translate("ai.settings.enableTheProviderAndModelToTestTheConnection");
+    return translate("ai.settings.testTheConnectionThisMayUseASmallAmount");
   }
 
   // 获取所有 provider ID（用于生成唯一 ID）
@@ -126,7 +128,7 @@
   function createPlaceholderModel(): KbChatModelConfig {
     return {
       id: "",
-      name: "请填写模型 ID",
+      name: translate("ai.settings.enterAModelId"),
       temperature: 0.3,
       default: false,
       enabled: false,
@@ -391,39 +393,39 @@
     const normalizedModelId = normalizeId(modelId);
 
     if (!normalizedProviderId) {
-      modelActionMessage = "提供商 ID 不能为空";
+      modelActionMessage = translate("ai.settings.enterAProviderId");
       modelActionMessageType = "error";
       return;
     }
 
     if (!normalizedModelId) {
-      modelActionMessage = "模型 ID 不能为空";
+      modelActionMessage = translate("ai.settings.enterAModelId2");
       modelActionMessageType = "error";
       return;
     }
 
     const provider = settings.chatProviders.find((p) => normalizeId(p.id) === normalizedProviderId);
     if (!provider) {
-      modelActionMessage = "提供商不存在";
+      modelActionMessage = translate("ai.settings.providerNotFound");
       modelActionMessageType = "error";
       return;
     }
 
     if (provider.enabled === false) {
-      modelActionMessage = "该提供商已被禁用，无法设为当前使用";
+      modelActionMessage = translate("ai.settings.enableThisProviderFirst");
       modelActionMessageType = "error";
       return;
     }
 
     const model = provider.models.find((m) => normalizeId(m.id) === normalizedModelId);
     if (!model) {
-      modelActionMessage = "模型不存在";
+      modelActionMessage = translate("ai.settings.modelNotFound");
       modelActionMessageType = "error";
       return;
     }
 
     if (!isUsableChatModel(model)) {
-      modelActionMessage = "该模型不可用，无法设为当前使用";
+      modelActionMessage = translate("ai.settings.thisModelCannotBeUsed");
       modelActionMessageType = "error";
       return;
     }
@@ -434,7 +436,7 @@
       selectedChatModelId: normalizedModelId,
     };
 
-    modelActionMessage = "已设为当前使用模型";
+    modelActionMessage = translate("ai.settings.activeModelUpdated");
     modelActionMessageType = "success";
   }
 
@@ -474,7 +476,7 @@
       testResults[modelKey] = {
         success: false,
         severity: "error",
-        message: "测试失败：未能完成连接测试，请稍后重试或检查模型配置。",
+        message: translate("ai.settings.connectionTestFailedRetryOrCheckTheModelSettings"),
         elapsedMs: Date.now() - startTime,
       };
       testResults = { ...testResults };
@@ -517,7 +519,7 @@
       // 兜底写入 error result，不允许静默失败
       nativeAgentTestResults[modelKey] = {
         status: "error",
-        message: "测试失败：未能完成 Agent 工具调用兼容性测试，请稍后重试或检查模型配置。",
+        message: translate("ai.settings.agentCompatibilityTestFailedRetryOrCheckTheModel"),
         elapsedMs: Date.now() - startTime,
       };
       nativeAgentTestResults = { ...nativeAgentTestResults };
@@ -584,9 +586,9 @@
 
   function getRefreshButtonTitle(provider: KbChatProviderConfig): string {
     if (requiresBaseUrlForDiscovery(provider) && !provider.baseUrl?.trim()) {
-      return "请先填写 Base URL";
+      return translate("ai.settings.enterABaseUrl");
     }
-    if (requiresApiKeyForDiscovery(provider) && !provider.apiKey?.trim()) return "请先填写 API Key";
+    if (requiresApiKeyForDiscovery(provider) && !provider.apiKey?.trim()) return translate("ai.settings.enterAnApiKey");
     return "";
   }
 
@@ -595,11 +597,11 @@
     if (!canRefreshModels(provider)) return;
     const providerId = normalizeId(provider.id);
     if (requiresBaseUrlForDiscovery(provider) && !provider.baseUrl?.trim()) {
-      refreshMessages = { ...refreshMessages, [providerId]: "请先填写 Base URL" };
+      refreshMessages = { ...refreshMessages, [providerId]: translate("ai.settings.enterABaseUrl") };
       return;
     }
     if (requiresApiKeyForDiscovery(provider) && !provider.apiKey?.trim()) {
-      refreshMessages = { ...refreshMessages, [providerId]: "请先填写 API Key" };
+      refreshMessages = { ...refreshMessages, [providerId]: translate("ai.settings.enterAnApiKey") };
       return;
     }
 
@@ -643,10 +645,10 @@
             (m) => normalizeId(m.id) === selectedModelId
           );
           if (!foundModel && selectedModelId) {
-            modelActionMessage = "该模型未出现在当前 Key 可用模型列表中，可能无权限或模型 ID 错误。";
+            modelActionMessage = translate("ai.settings.theModelIsMissingFromTheAvailableListCheck");
             modelActionMessageType = "error";
           } else if (foundModel && foundModel.enabled === false) {
-            modelActionMessage = "当前选中模型验证失败（不可用），已自动切换到第一个可用模型。";
+            modelActionMessage = translate("ai.settings.theSelectedModelIsUnavailableSwitchedToTheFirst");
             modelActionMessageType = "error";
           }
         }
@@ -654,7 +656,7 @@
         refreshMessages = { ...refreshMessages, [providerId]: result.message };
       }
     } catch {
-      refreshMessages = { ...refreshMessages, [providerId]: "刷新模型列表失败，请检查网络连接" };
+      refreshMessages = { ...refreshMessages, [providerId]: translate("ai.settings.couldNotRefreshModelsCheckTheConnection") };
     } finally {
       refreshingProviderId = "";
     }
@@ -664,21 +666,21 @@
   function getBaseUrlHint(type: string): string {
     switch (type) {
       case "kimi-api":
-        return "默认 https://api.moonshot.cn/v1，不要填 /chat/completions 完整路径";
+        return translate("ai.settings.defaultHttpsApiMoonshotCnV1OmitChatCompletions");
       case "kimi-coding":
-        return "默认 https://api.kimi.com/coding/v1，不要填 /chat/completions 完整路径";
+        return translate("ai.settings.defaultHttpsApiKimiComCodingV1OmitChat");
       case "mimo-api":
-        return "默认 https://api.xiaomimimo.com/v1，不要填 /chat/completions 完整路径";
+        return translate("ai.settings.defaultHttpsApiXiaomimimoComV1OmitChatCompletions");
       case "mimo-coding-plan":
-        return "默认 https://token-plan-cn.xiaomimimo.com/v1，不要填 /chat/completions 完整路径";
+        return translate("ai.settings.defaultHttpsTokenPlanCnXiaomimimoComV1Omit");
       case "deepseek-api":
-        return "默认 https://api.deepseek.com/v1，不要填 /chat/completions 完整路径";
+        return translate("ai.settings.defaultHttpsApiDeepseekComV1OmitChatCompletions");
       case "opencode-go":
-        return "默认 https://opencode.ai/zen/go/v1，使用 Go 套餐 API Key";
+        return translate("ai.settings.defaultHttpsOpencodeAiZenGoV1UseA");
       case "opencode-zen":
-        return "默认 https://opencode.ai/zen/v1，使用 Zen API Key";
+        return translate("ai.settings.defaultHttpsOpencodeAiZenV1UseAZen");
       case "openai-compatible":
-        return "必填，通常填到 /v1，不要填到 /chat/completions";
+        return translate("ai.settings.requiredTypicallyEndsInV1OmitChatCompletions");
       default:
         return "";
     }
@@ -707,7 +709,7 @@
       case "opencode-zen":
         return "OpenCode Zen API Key";
       case "openai-compatible":
-        return "API Key（可留空）";
+        return translate("ai.settings.apiKeyOptional");
       default:
         return "API Key";
     }
@@ -745,7 +747,7 @@
       <div class="editor-header">
         <h3>{editingProvider.name}</h3>
         <button type="button" class="settings-btn danger" on:click={() => removeProvider(editingProvider.id)}>
-          删除提供商
+          {translate("ai.providers.deleteProvider")}
         </button>
       </div>
 
@@ -788,7 +790,7 @@
       />
     {:else}
       <div class="editor-empty-state">
-        <p>请选择一个提供商进行编辑</p>
+        <p>{translate("ai.providers.selectAProviderToEditIt")}</p>
       </div>
     {/if}
   </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+    const translate = useI18n().t;
     import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import { showMessage } from "siyuan";
@@ -397,7 +398,7 @@
             if (result.status === "partial") {
                 showMessage(workspaceMessage("workspaces.diary.savedTheContentOpenTheProjectDocument"), 4500);
             } else {
-                showMessage(activeField === "阶段总结" ? workspaceMessage("workspaces.diary.progressSummaryAdded") : workspaceMessage("workspaces.diary.saved", { value1: String(activeField) }), 2500);
+                showMessage(activeField === translate("shell.feedback.phaseSummary") ? workspaceMessage("workspaces.diary.progressSummaryAdded") : workspaceMessage("workspaces.diary.saved", { value1: String(activeField) }), 2500);
             }
         } catch (reason) {
             showMessage(reason instanceof Error ? reason.message : workspaceMessage("workspaces.diary.couldNotSaveProjectContent"), 4500);

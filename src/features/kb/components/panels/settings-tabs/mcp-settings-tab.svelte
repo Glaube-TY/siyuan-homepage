@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { onMount } from "svelte";
   import type { KbSettings, McpSettings } from "../../../types/settings";
   import type { McpServerConfig, McpToolIndexEntry, McpTransportType, McpAuthType, McpAuthConfig, McpOAuthConfig } from "../../../services/agent-workbench/mcp/mcp-types";
@@ -102,7 +104,7 @@
       servers = serverFile.servers;
       tools = toolIndex.tools;
     } catch (err) {
-      errorMessage = err instanceof Error ? err.message : "读取 MCP 配置失败。";
+      errorMessage = err instanceof Error ? err.message : translate("ai.mcp.couldNotLoadMcpConfiguration");
     } finally {
       loading = false;
     }
@@ -207,7 +209,7 @@
 
   function openEditServerEditor(server: McpServerConfig) {
     if (mobile && server.transport === "stdio") {
-      editorError = "移动端不能编辑 stdio MCP Server。请在 PC/Electron 端配置，或新建 HTTP/SSE Server。";
+      editorError = translate("ai.mcp.useElectronDesktopToEditStdioServersMobileSupports");
       showEditor = false;
       return;
     }
@@ -392,7 +394,7 @@
       ...(auth ? { auth } : {}),
     });
     if (!server) {
-      editorError = "配置不完整：stdio 需要 command，http/sse 需要 URL。";
+      editorError = translate("ai.mcp.enterACommandForStdioOrAUrlFor");
       return;
     }
     const next = [
@@ -402,10 +404,10 @@
     try {
       await saveMcpServers(next);
       showEditor = false;
-      statusMessage = "MCP Server 已保存。";
+      statusMessage = translate("ai.mcp.mcpServerSaved");
       await refreshMcpState();
     } catch (err) {
-      editorError = err instanceof Error ? err.message : "保存失败。";
+      editorError = err instanceof Error ? err.message : translate("ai.mcp.couldNotSave");
     }
   }
 
@@ -418,8 +420,8 @@
 
   async function deleteServer(server: McpServerConfig) {
     const confirmed = await confirmDialogBoolean({
-      title: "删除 MCP Server",
-      content: safeConfirmContent("确定要删除 MCP Server「", server.title || server.id, "」吗？将删除 Server，并同步清理该 Server 的工具索引缓存。不会删除 notebrain 工作区文件。"),
+      title: translate("ai.mcp.deleteMcpServer"),
+      content: safeConfirmContent(translate("ai.mcp.deleteServerQuestion", { name: server.title || server.id })),
     });
     if (!confirmed) return;
 
@@ -459,14 +461,14 @@
     }, "info");
 
     // 7. Refresh and show status
-    statusMessage = `已删除 Server「${server.title || server.id}」，并清理 ${removedCount} 个工具索引。工具启用/信任列表的清理需通过页面底部"保存设置"持久化。`;
+    statusMessage = translate("ai.mcp.removedAndClearedIndexedToolsSaveSettingsToPersist", { value: String(server.title || server.id), detail: String(removedCount) });
     await refreshMcpState();
   }
 
   async function syncServer(server: McpServerConfig) {
     const confirmed = await confirmDialogBoolean({
-      title: "同步 MCP 工具",
-      content: safeConfirmContent("将连接 MCP Server「", server.title || server.id, "」并调用 tools/list。继续吗？"),
+      title: translate("ai.mcp.syncMcpTools"),
+      content: safeConfirmContent(translate("ai.mcp.syncServerQuestion", { name: server.title || server.id })),
     });
     if (!confirmed) return;
     syncingServerId = server.id;
@@ -478,16 +480,16 @@
       if (result.cwdInfo) {
         cwdMsg = ` · cwd=${result.cwdInfo.allowedDirHint}`;
       }
-      statusMessage = `已同步 ${result.synced} 个工具。${cwdMsg}`;
+      statusMessage = translate("ai.mcp.syncedTools", { value: String(result.synced), detail: String(cwdMsg) });
       await refreshMcpState();
     } catch (err) {
-      const raw = err instanceof Error ? err.message : "同步 MCP 工具失败。";
+      const raw = err instanceof Error ? err.message : translate("ai.mcp.couldNotSyncMcpTools");
       let display = raw;
       // Distinguish common error types
       if (raw.includes("ECONNREFUSED") || raw.includes("connection refused")) {
-        display = "本地 SSE/HTTP 服务未启动，请确认目标服务已在运行。";
+        display = translate("ai.mcp.startTheLocalHttpOrSseServiceAndTry");
       }
-      errorMessage = `同步「${server.title || server.id}」失败：${truncateError(display)}`;
+      errorMessage = translate("ai.mcp.couldNotSync", { value: String(server.title || server.id), detail: String(truncateError(display)) });
     } finally {
       syncingServerId = "";
     }
@@ -496,7 +498,7 @@
   async function syncAllEnabledServers() {
     const enabledServers = servers.filter((server) => server.enabled !== false);
     if (enabledServers.length === 0) {
-      errorMessage = "没有已启用的 MCP Server。";
+      errorMessage = translate("ai.mcp.noMcpServersAreEnabled");
       return;
     }
     // On non-PC environments, stdio servers cannot be started.
@@ -521,13 +523,13 @@
 
     if (syncableServers.length === 0) {
       const env = getNotebrainRuntimeEnvironment();
-      errorMessage = `当前环境不支持 stdio MCP，同步已跳过（共 ${skippedStdioCount} 个 stdio Server）。${env.userHint}`;
+      errorMessage = translate("ai.mcp.skippedStdioServersThisDeviceDoesNotSupportStdio", { value: String(skippedStdioCount), detail: String(env.userHint) });
       return;
     }
 
     const confirmed = await confirmDialogBoolean({
-      title: "同步全部 MCP 工具",
-      content: `将依次连接 ${syncableServers.length} 个可同步 MCP Server 并调用 tools/list。${skippedStdioCount > 0 ? `已跳过 ${skippedStdioCount} 个 stdio Server（当前环境不支持）。` : ""}继续吗？`,
+      title: translate("ai.mcp.syncAllMcpTools"),
+      content: translate("ai.mcp.connectToCompatibleMcpServersAndCallToolsList", { value: String(syncableServers.length), detail: String(skippedStdioCount > 0 ? `已跳过 ${skippedStdioCount} 个 stdio Server（当前环境不支持）。` : "") }),
     });
     if (!confirmed) return;
     statusMessage = "";
@@ -537,19 +539,19 @@
       try {
         await syncMcpServerTools(server, settings.runtimeTools);
       } catch (err) {
-        const raw = err instanceof Error ? err.message : "同步失败";
+        const raw = err instanceof Error ? err.message : translate("ai.mcp.syncFailed");
         let display = raw;
         if (raw.includes("ECONNREFUSED") || raw.includes("connection refused")) {
-          display = "本地 SSE/HTTP 服务未启动。";
+          display = translate("ai.mcp.theLocalSseOrHttpServiceIsNotRunning");
         }
-        errorMessage = `同步「${server.title || server.id}」失败：${truncateError(display)}`;
+        errorMessage = translate("ai.mcp.couldNotSync", { value: String(server.title || server.id), detail: String(truncateError(display)) });
         break;
       }
     }
     syncingServerId = "";
     await refreshMcpState();
     if (!errorMessage) {
-      statusMessage = `已同步 ${syncableServers.length} 个 MCP Server。${skippedStdioCount > 0 ? `已跳过 ${skippedStdioCount} 个 stdio Server（当前环境不支持）。` : ""}`;
+      statusMessage = translate("ai.mcp.syncedMcpServers", { value: String(syncableServers.length), detail: String(skippedStdioCount > 0 ? `已跳过 ${skippedStdioCount} 个 stdio Server（当前环境不支持）。` : "") });
     }
   }
 
@@ -564,7 +566,7 @@
 
   function updateTransport(value: string) {
     if (mobile && value === "stdio") {
-      editorError = "移动端不支持 stdio MCP，请使用 HTTP/SSE Server，或在 PC/Electron 端配置 stdio。";
+      editorError = translate("ai.mcp.mobileSupportsHttpSseConfigureStdioInElectronDesktop");
       value = "http";
     }
     editingServer = {
@@ -589,7 +591,7 @@
       display += " · cwd=notebrain root · allowedDir=.";
     } else if (server.args?.some((a) => /^[a-zA-Z]:\\/.test(a) || /^\//.test(a))) {
       // User configured absolute paths — warn about potential issues
-      display += " · ⚠ Windows 中文/空格路径可能需要 cross-spawn/execa";
+      display += translate("ai.mcp.pathsWithChineseCharactersOrSpacesMayNeedCross");
     }
     return display;
   }
@@ -733,12 +735,12 @@
         }
       }
       if (servers.length === 0) {
-        importErrorMessage = "未能从输入中解析出有效的 MCP Server 配置。";
+        importErrorMessage = translate("ai.mcp.noValidMcpServerConfigurationFound");
         return;
       }
       importPreviewParsed = servers;
     } catch (e) {
-      importErrorMessage = e instanceof Error ? e.message : "JSON 解析失败，请检查格式。";
+      importErrorMessage = e instanceof Error ? e.message : translate("ai.mcp.invalidJsonCheckTheFormat");
     }
   }
 
@@ -752,18 +754,18 @@
 
       if (newServers.length === 0) {
         importErrorMessage = skippedCount > 0
-          ? `所有 ${skippedCount} 个 Server 已存在，不会覆盖。如需覆盖请先删除旧 Server。`
-          : "未解析到有效 Server 配置。";
+          ? translate("ai.mcp.allServersAlreadyExistDeleteExistingServersBeforeReplacing", { value: String(skippedCount) })
+          : translate("ai.mcp.noValidServerConfigurationFound");
         return;
       }
       await saveMcpServers([...current.servers, ...newServers]);
-      const msg = `已导入 ${newServers.length} 个 MCP Server${skippedCount > 0 ? `，${skippedCount} 个已存在已跳过` : ""}。`;
+      const msg = translate("ai.mcp.importedMcpServers", { value: String(newServers.length), detail: String(skippedCount > 0 ? `，${skippedCount} 个已存在已跳过` : "") });
       statusMessage = msg;
       importDialogOpen = false;
       importPreviewParsed = null;
       await refreshMcpState();
     } catch (e) {
-      importErrorMessage = e instanceof Error ? e.message : "导入失败。";
+      importErrorMessage = e instanceof Error ? e.message : translate("ai.mcp.importFailed");
     }
   }
 </script>
@@ -772,13 +774,13 @@
   <section class="settings-section">
     <div class="section-header">
       <h2 class="section-title">MCP Client</h2>
-      <p class="section-description">连接外部 MCP Server 后，工具会以 `mcp__server__tool` 形式进入 Agent 工具索引。</p>
+      <p class="section-description">{translate("ai.mcp.toolsFromExternalMcpServersAppearAsMcpServerTool")}</p>
     </div>
 
     <div class="setting-row master-row">
       <div class="setting-text">
-        <span class="setting-title">启用 MCP Client</span>
-        <span class="setting-desc">关闭后不会暴露 MCP 管理工具和动态 MCP 工具。</span>
+        <span class="setting-title">{translate("ai.mcp.enableMcpClient")}</span>
+        <span class="setting-desc">{translate("ai.mcp.whenDisabledMcpManagementAndDynamicToolsAreUnavailableTo")}</span>
       </div>
       <label class="switch">
         <input
@@ -795,14 +797,14 @@
   <section class="settings-section">
     <div class="section-header with-actions">
       <div class="header-actions">
-        <button type="button" class="secondary-btn" on:click={refreshMcpState} disabled={loading}>刷新</button>
-        <button type="button" class="secondary-btn" on:click={() => { importDialogOpen = true; importText = ""; importPreviewParsed = null; importErrorMessage = ""; }}>导入配置</button>
-        <button type="button" class="primary-btn" on:click={openNewServerEditor}>添加 Server</button>
+        <button type="button" class="secondary-btn" on:click={refreshMcpState} disabled={loading}>{translate("widget.news.refresh")}</button>
+        <button type="button" class="secondary-btn" on:click={() => { importDialogOpen = true; importText = ""; importPreviewParsed = null; importErrorMessage = ""; }}>{translate("ai.mcp.importConfiguration")}</button>
+        <button type="button" class="primary-btn" on:click={openNewServerEditor}>{translate("ai.mcp.addServer")}</button>
       </div>
     </div>
 
     <label class="field-row compact">
-      <span class="field-label">每轮最多暴露工具数</span>
+      <span class="field-label">{translate("ai.mcp.maxToolsPerTurn")}</span>
       <input
         type="number"
         min="1"
@@ -811,9 +813,9 @@
         on:input={(event) => patchMcp({ maxVisibleToolsPerTurn: Number(event.currentTarget.value) || 40 })}
       />
       {#if mcp.maxVisibleToolsPerTurn < 40}
-        <span class="field-hint warning-hint">建议值 40；当前值 ({mcp.maxVisibleToolsPerTurn}) 可能限制工具注册数量。</span>
+        <span class="field-hint warning-hint">{translate("ai.mcp.recommended40TheCurrentValue")}{mcp.maxVisibleToolsPerTurn}{translate("ai.mcp.mayLimitToolRegistration")}</span>
       {:else}
-        <span class="field-hint">建议值 40</span>
+        <span class="field-hint">{translate("ai.mcp.recommended40")}</span>
       {/if}
     </label>
 
@@ -828,24 +830,24 @@
   <section class="settings-section">
     <div class="section-header with-actions">
           <div>
-            <h2 class="section-title">Server 列表</h2>
-            <p class="section-description">stdio 仅支持 PC/Electron；HTTP/SSE 需要可访问 URL。</p>
+            <h2 class="section-title">{translate("ai.mcp.servers")}</h2>
+            <p class="section-description">{translate("ai.mcp.stdioRequiresElectronDesktopHttpSseRequiresAReachableUrl")}</p>
             {#if mobile}
-              <p class="diag-hint">移动端不会创建或同步 stdio Server。需要本地命令的 MCP 请在 PC/Electron 端配置；移动端可使用 HTTP/SSE Server。</p>
+              <p class="diag-hint">{translate("ai.mcp.configureStdioServersOnElectronDesktopMobileSupportsHttpSse")}</p>
             {/if}
             {#if !isPcElectron}
-              <p class="diag-hint">当前环境不支持 stdio，stdio Server 的同步按钮已禁用。</p>
+              <p class="diag-hint">{translate("ai.mcp.stdioSyncIsUnavailableOnThisDevice")}</p>
             {/if}
       </div>
       <button type="button" class="secondary-btn" on:click={syncAllEnabledServers} disabled={syncingServerId !== "" || loading}>
-        同步全部
+        {translate("ai.mcp.syncAll")}
       </button>
     </div>
 
     {#if loading}
-      <p class="empty-state">加载中...</p>
+      <p class="empty-state">{translate("mobile.loading")}</p>
     {:else if servers.length === 0}
-      <p class="empty-state">暂无 MCP Server，点击右上角添加。</p>
+      <p class="empty-state">{translate("ai.mcp.noMcpServersYetSelectAddServerToGetStarted")}</p>
     {:else}
       <div class="server-list">
         {#each servers as server (server.id)}
@@ -859,16 +861,16 @@
                     <span class="badge trusted">server trusted</span>
                   {/if}
                   {#if server.transport === "stdio" && !isPcElectron}
-                    <span class="badge env-blocked">当前端不可同步/不可调用</span>
+                    <span class="badge env-blocked">{translate("ai.mcp.syncAndCallsUnavailable")}</span>
                   {/if}
                 </div>
                 <code class="server-source">{server.transport === "stdio" ? server.command : server.url}</code>
                 <span class="meta-line">ID: {server.id} · timeout {server.timeoutMs ?? 60000}ms</span>
                 {#if getServerToolStats(server.id).total > 0}
-                  <span class="meta-line">工具: {getServerToolStats(server.id).total} 个（只读 {getServerToolStats(server.id).readOnly} · 写 {getServerToolStats(server.id).writable}）</span>
+                  <span class="meta-line">{translate("ai.mcp.tools")} {getServerToolStats(server.id).total} {translate("ai.mcp.readOnly")} {getServerToolStats(server.id).readOnly} {translate("ai.mcp.writes")} {getServerToolStats(server.id).writable}）</span>
                 {/if}
                 {#if server.transport === "stdio" && !isPcElectron}
-                  <span class="env-hint">该 Server 为 stdio 传输，仅 PC 桌面端可用。当前环境不能同步或调用，请改用 HTTP/SSE MCP Server 或在 PC/Electron 端操作。</span>
+                  <span class="env-hint">{translate("ai.mcp.thisStdioServerRequiresElectronDesktopUseAnHttpSse")}</span>
                 {/if}
                 {#if getServerDiagHint(server)}
                   <span class="diag-hint">{getServerDiagHint(server)}</span>
@@ -879,7 +881,7 @@
               </div>
               <div class="server-actions">
                 <label class="mini-toggle">
-                  <span>连接</span>
+                  <span>{translate("ai.mcp.connect")}</span>
                   <input
                     type="checkbox"
                     checked={server.enabled}
@@ -887,7 +889,7 @@
                   />
                 </label>
                 <label class="mini-toggle">
-                  <span>暴露</span>
+                  <span>{translate("ai.mcp.expose")}</span>
                   <input
                     type="checkbox"
                     checked={isServerVisible(server.id)}
@@ -895,10 +897,10 @@
                   />
                 </label>
                 <button type="button" class="secondary-btn" on:click={() => syncServer(server)} disabled={syncingServerId !== "" || (server.transport === "stdio" && !isPcElectron)}>
-                  {syncingServerId === server.id ? "同步中" : (server.transport === "stdio" && !isPcElectron ? "不可用" : "同步")}
+                  {syncingServerId === server.id ? translate("mobile.syncing") : (server.transport === "stdio" && !isPcElectron ? translate("workspaces.diary.unavailable") : translate("ai.mcp.sync"))}
                 </button>
-                <button type="button" class="secondary-btn" on:click={() => openEditServerEditor(server)}>编辑</button>
-                <button type="button" class="danger-btn" on:click={() => deleteServer(server)}>删除</button>
+                <button type="button" class="secondary-btn" on:click={() => openEditServerEditor(server)}>{translate("workspaces.habits.edit")}</button>
+                <button type="button" class="danger-btn" on:click={() => deleteServer(server)}>{translate("common.delete")}</button>
               </div>
             </div>
           </div>
@@ -910,22 +912,22 @@
   <section class="settings-section">
     <div class="section-header with-actions">
       <div>
-        <h2 class="section-title">MCP 工具索引</h2>
+        <h2 class="section-title">{translate("ai.mcp.mcpToolIndex")}</h2>
         <p class="section-description">
-          同步后的工具可单独停用或设为 trusted。trusted 仍会记录日志和校验参数。
+          {translate("ai.mcp.disableToolsOrMarkThemTrustedAfterSyncingTrustedTools")}
           {#if visibleToolsTotal > 0}
-            当前可见 {visibleToolsTotal} 个工具（只读 {visibleReadOnlyCount}，写 {visibleWritableCount}）。
+            {translate("ai.mcp.visible")} {visibleToolsTotal} {translate("ai.mcp.toolsReadOnly")} {visibleReadOnlyCount}{translate("ai.mcp.writes2")} {visibleWritableCount}）。
           {/if}
           {#if staleToolsCount > 0}
-            已自动过滤 {staleToolsCount} 个无效工具索引。
+            {translate("ai.mcp.filteredOut")} {staleToolsCount} {translate("ai.mcp.invalidToolEntries")}
           {/if}
         </p>
       </div>
-      <input class="search-input" type="search" bind:value={toolQuery} placeholder="搜索工具或 server" />
+      <input class="search-input" type="search" bind:value={toolQuery} placeholder={translate("ai.mcp.searchToolsOrServers")} />
     </div>
 
     {#if filteredTools.length === 0}
-      <p class="empty-state">暂无匹配工具。同步 MCP Server 后会出现在这里。</p>
+      <p class="empty-state">{translate("ai.mcp.noMatchingToolsSyncAServerToPopulateTheList")}</p>
     {:else}
       <div class="tool-list">
         {#each filteredTools as tool (tool.internalName)}
@@ -944,12 +946,12 @@
                 <span class="tool-desc">{tool.description}</span>
               {/if}
               {#if tool.lastSyncedAt}
-                <span class="meta-line">同步于 {formatTime(tool.lastSyncedAt)}</span>
+                <span class="meta-line">{translate("ai.mcp.lastSynced")} {formatTime(tool.lastSyncedAt)}</span>
               {/if}
             </div>
             <div class="tool-actions">
               <label class="mini-toggle">
-                <span>启用</span>
+                <span>{translate("notifications.center.enable")}</span>
                 <input
                   type="checkbox"
                   checked={isToolEnabled(tool)}
@@ -957,7 +959,7 @@
                 />
               </label>
               <label class="mini-toggle">
-                <span>信任</span>
+                <span>{translate("ai.mcp.trust")}</span>
                 <input
                   type="checkbox"
                   checked={isToolTrusted(tool)}
@@ -972,7 +974,7 @@
     {/if}
   </section>
   {:else}
-    <p class="section-description">MCP Client 已关闭。启用后可添加 MCP Server、同步工具索引并管理工具权限。</p>
+    <p class="section-description">{translate("ai.mcp.enableMcpClientToAddServersSyncToolsAndManage")}</p>
   {/if}
 </div>
 
@@ -981,7 +983,7 @@
   <div class="mcp-editor-overlay" on:click|self={closeEditor}>
     <div class="mcp-editor-panel">
       <div class="editor-header">
-        <h3>{editingServer.id ? "编辑 MCP Server" : "添加 MCP Server"}</h3>
+        <h3>{editingServer.id ? translate("ai.mcp.editMcpServer") : translate("ai.mcp.addMcpServer")}</h3>
       </div>
       <div class="editor-body">
         <div class="form-grid">
@@ -990,11 +992,11 @@
             <input type="text" bind:value={editingServer.id} placeholder="filesystem" />
           </label>
           <label class="field-row">
-            <span class="field-label">名称</span>
+            <span class="field-label">{translate("workspaces.habits.name")}</span>
             <input type="text" bind:value={editingServer.title} placeholder="Filesystem" />
           </label>
           <label class="field-row">
-            <span class="field-label">传输</span>
+            <span class="field-label">{translate("ai.mcp.transport")}</span>
             <select value={editingServer.transport} on:change={(event) => updateTransport(event.currentTarget.value)}>
               <option value="http">Streamable HTTP</option>
               <option value="sse">SSE</option>
@@ -1004,7 +1006,7 @@
             </select>
           </label>
           <label class="field-row">
-            <span class="field-label">超时</span>
+            <span class="field-label">{translate("notifications.center.timeout")}</span>
             <input
               type="number"
               min="5000"
@@ -1018,15 +1020,15 @@
 
         {#if editingServer.transport === "stdio"}
           <label class="field-row">
-            <span class="field-label">命令</span>
+            <span class="field-label">{translate("ai.mcp.command")}</span>
             <input type="text" bind:value={editingServer.command} placeholder="npx" />
           </label>
           <label class="field-row">
-            <span class="field-label">参数（每行一个）</span>
+            <span class="field-label">{translate("ai.mcp.argumentsOnePerLine")}</span>
             <textarea rows="4" bind:value={argsText} spellcheck="false" placeholder="-y&#10;@modelcontextprotocol/server-filesystem&#10;E:\\workspace"></textarea>
           </label>
           <label class="field-row">
-            <span class="field-label">环境变量（KEY=value，每行一个）</span>
+            <span class="field-label">{translate("ai.mcp.environmentVariablesKeyValueOnePerLine")}</span>
             <textarea rows="4" bind:value={envText} spellcheck="false" placeholder="API_KEY=..."></textarea>
           </label>
         {:else}
@@ -1038,34 +1040,34 @@
 
         {#if editingServer.transport !== "stdio"}
           <details class="auth-section">
-            <summary class="auth-section-title">认证 / 请求头</summary>
+            <summary class="auth-section-title">{translate("ai.mcp.authenticationAndHeaders")}</summary>
             <div class="auth-row">
-              <span class="field-label">认证类型</span>
+              <span class="field-label">{translate("ai.mcp.authenticationType")}</span>
               <select bind:value={authType}>
-                <option value="none">无认证</option>
+                <option value="none">{translate("ai.mcp.none")}</option>
                 <option value="bearer">Bearer Token</option>
                 <option value="apiKey">API Key</option>
-                <option value="customHeaders">自定义 Headers</option>
-                <option value="oauth2">OAuth 2.1（高级）</option>
+                <option value="customHeaders">{translate("ai.mcp.customHeaders")}</option>
+                <option value="oauth2">{translate("ai.mcp.oauth21Advanced")}</option>
               </select>
             </div>
             {#if authType === "bearer"}
               <label class="field-row">
                 <span class="field-label">Bearer Token</span>
-                <input type="password" bind:value={bearerToken} placeholder="已保存密钥，留空表示不修改" />
+                <input type="password" bind:value={bearerToken} placeholder={translate("ai.mcp.leaveBlankToKeepTheSavedSecret")} />
               </label>
             {:else if authType === "apiKey"}
               <label class="field-row">
-                <span class="field-label">Header 名称</span>
+                <span class="field-label">{translate("ai.mcp.headerName")}</span>
                 <input type="text" bind:value={apiKeyHeaderName} placeholder="X-API-Key" />
               </label>
               <label class="field-row">
                 <span class="field-label">API Key</span>
-                <input type="password" bind:value={apiKeyValue} placeholder="已保存密钥，留空表示不修改" />
+                <input type="password" bind:value={apiKeyValue} placeholder={translate("ai.mcp.leaveBlankToKeepTheSavedSecret")} />
               </label>
             {:else if authType === "customHeaders"}
               <label class="field-row">
-                <span class="field-label">自定义 Headers（KEY=value，每行一个）</span>
+                <span class="field-label">{translate("ai.mcp.customHeadersKeyValueOnePerLine")}</span>
                 <textarea rows="4" bind:value={customHeadersText} spellcheck="false" placeholder="Authorization=Bearer xxx"></textarea>
               </label>
             {:else if authType === "oauth2"}
@@ -1073,18 +1075,18 @@
                 <label class="field-row"><span class="field-label">Client ID</span><input type="text" bind:value={oauthClientId} /></label>
                 <label class="field-row"><span class="field-label">Authorization Endpoint</span><input type="url" bind:value={oauthAuthorizationEndpoint} /></label>
                 <label class="field-row"><span class="field-label">Token Endpoint</span><input type="url" bind:value={oauthTokenEndpoint} /></label>
-                <label class="field-row"><span class="field-label">Scopes（空格分隔）</span><input type="text" bind:value={oauthScopes} /></label>
-                <label class="field-row"><span class="field-label">Access Token</span><input type="password" bind:value={oauthAccessToken} placeholder="已保存密钥，留空不修改" /></label>
-                <label class="field-row"><span class="field-label">Refresh Token</span><input type="password" bind:value={oauthRefreshToken} placeholder="已保存密钥，留空不修改" /></label>
-                <label class="field-row"><span class="field-label">Expires At（毫秒时间戳）</span><input type="text" bind:value={oauthExpiresAt} /></label>
+                <label class="field-row"><span class="field-label">{translate("ai.mcp.scopesSpaceSeparated")}</span><input type="text" bind:value={oauthScopes} /></label>
+                <label class="field-row"><span class="field-label">Access Token</span><input type="password" bind:value={oauthAccessToken} placeholder={translate("ai.mcp.leaveBlankToKeepTheSavedSecret2")} /></label>
+                <label class="field-row"><span class="field-label">Refresh Token</span><input type="password" bind:value={oauthRefreshToken} placeholder={translate("ai.mcp.leaveBlankToKeepTheSavedSecret2")} /></label>
+                <label class="field-row"><span class="field-label">{translate("ai.mcp.expiresAtMillisecondsSinceEpoch")}</span><input type="text" bind:value={oauthExpiresAt} /></label>
               </div>
             {/if}
 
             {#if authType === "bearer" || authType === "apiKey" || authType === "oauth2"}
               <details class="auth-section">
-                <summary class="auth-section-title">附加 Headers（可选）</summary>
+                <summary class="auth-section-title">{translate("ai.mcp.extraHeadersOptional")}</summary>
                 <label class="field-row">
-                  <span class="field-label">KEY=value，每行一个（敏感值已加密保存，留空不修改）</span>
+                  <span class="field-label">{translate("ai.mcp.oneKeyValuePerLineLeaveBlankToKeepEncrypted")}</span>
                   <textarea rows="3" bind:value={customHeadersText} spellcheck="false" placeholder="X-Tenant-ID=...&#10;X-Org-ID=..."></textarea>
                 </label>
               </details>
@@ -1095,11 +1097,11 @@
         <div class="checkbox-row">
           <label>
             <input type="checkbox" bind:checked={editingServer.enabled} />
-            启用连接
+            {translate("ai.mcp.enableConnection")}
           </label>
           <label>
             <input type="checkbox" bind:checked={editingServer.trusted} />
-            将该 Server 同步出的工具默认标记为 trusted
+            {translate("ai.mcp.trustToolsSyncedFromThisServerByDefault")}
           </label>
         </div>
 
@@ -1108,8 +1110,8 @@
         {/if}
       </div>
       <div class="editor-footer">
-        <button type="button" class="secondary-btn" on:click={closeEditor}>取消</button>
-        <button type="button" class="primary-btn" on:click={saveServerFromEditor}>保存</button>
+        <button type="button" class="secondary-btn" on:click={closeEditor}>{translate("common.cancel")}</button>
+        <button type="button" class="primary-btn" on:click={saveServerFromEditor}>{translate("common.save")}</button>
       </div>
     </div>
   </div>
@@ -1120,38 +1122,38 @@
   <div class="mcp-editor-overlay" on:click|self={() => importDialogOpen = false}>
     <div class="mcp-editor-panel">
       <div class="editor-header">
-        <h3>导入 MCP 配置</h3>
-        <p class="section-description">支持粘贴 Claude/Cline/Cursor mcpServers JSON 或单个 server 配置。</p>
+        <h3>{translate("ai.mcp.importMcpConfiguration")}</h3>
+        <p class="section-description">{translate("ai.mcp.pasteMcpserversJsonFromClaudeClineOrCursorOrA")}</p>
       </div>
       <div class="editor-body">
         <label class="field-row">
-          <span class="field-label">粘贴配置</span>
-          <textarea rows="8" bind:value={importText} spellcheck="false" placeholder="粘贴 mcpServers JSON 或单个 server 配置"></textarea>
+          <span class="field-label">{translate("ai.mcp.pasteConfiguration")}</span>
+          <textarea rows="8" bind:value={importText} spellcheck="false" placeholder={translate("ai.mcp.pasteMcpserversJsonOrOneServerConfiguration")}></textarea>
         </label>
-        <button type="button" class="primary-btn" on:click={parseImportText}>解析</button>
+        <button type="button" class="primary-btn" on:click={parseImportText}>{translate("ai.mcp.parse")}</button>
 
         {#if importPreviewParsed}
           <div class="import-preview">
-            <h4>解析结果（{importPreviewParsed.length} 个 Server）</h4>
+            <h4>{translate("ai.mcp.importPreview")}{importPreviewParsed.length} {translate("ai.mcp.servers2")}</h4>
             {#each importPreviewParsed as server}
               <div class="import-server-card">
                 <div class="import-server-title">
                   {server.title || server.id}
                   {#if existingServerIds.has(server.id)}
-                    <span class="badge" style="background:var(--b3-card-warning-color,#e6a817);color:#fff;">已存在</span>
+                    <span class="badge" style="background:var(--b3-card-warning-color,#e6a817);color:#fff;">{translate("ai.mcp.exists")}</span>
                   {/if}
                 </div>
                 <div class="import-server-meta">
                   <span class="badge">{server.transport}</span>
                   {#if server.auth?.type === "bearer"}
-                    <span class="badge">已识别 Bearer Token</span>
+                    <span class="badge">{translate("ai.mcp.bearerTokenDetected")}</span>
                   {:else if server.auth?.type === "apiKey"}
-                    <span class="badge">已识别 API Key</span>
+                    <span class="badge">{translate("ai.mcp.apiKeyDetected")}</span>
                   {:else if server.auth?.type === "customHeaders"}
-                    <span class="badge">自定义 Header {Object.keys(server.auth.headers || {}).length} 个</span>
+                    <span class="badge">{translate("ai.mcp.customHeaders2")} {Object.keys(server.auth.headers || {}).length} {translate("ai.mcp.items")}</span>
                   {/if}
                   {#if server.env}
-                    <span class="badge">环境变量 {Object.keys(server.env).length} 个</span>
+                    <span class="badge">{translate("ai.mcp.environmentVariables")} {Object.keys(server.env).length} {translate("ai.mcp.items")}</span>
                   {/if}
                 </div>
                 {#if server.url}
@@ -1162,11 +1164,11 @@
                 {/if}
               </div>
             {/each}
-            <p class="field-hint">导入后不会覆盖同 ID 的已有 Server。如需覆盖，请先删除旧 Server。</p>
+            <p class="field-hint">{translate("ai.mcp.importSkipsExistingIdsDeleteAServerBeforeReplacingIt")}</p>
           </div>
           <div class="editor-footer">
-            <button type="button" class="secondary-btn" on:click={() => importDialogOpen = false}>取消</button>
-            <button type="button" class="primary-btn" on:click={confirmImport}>导入并保存</button>
+            <button type="button" class="secondary-btn" on:click={() => importDialogOpen = false}>{translate("common.cancel")}</button>
+            <button type="button" class="primary-btn" on:click={confirmImport}>{translate("ai.mcp.importAndSave")}</button>
           </div>
         {/if}
         {#if importErrorMessage}

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { registerMobileDialogNavigation, type MobileBackRequest } from "./mobileDialogNavigation";
 import { bindMobileThemeTokenGuard } from "./mobileThemeTokenGuard";
 
@@ -99,7 +100,7 @@ function createCloseButton(): HTMLButtonElement {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "siyuan-homepage-mobile-dialog__close";
-    button.setAttribute("aria-label", "关闭");
+    button.setAttribute("aria-label", getHostI18n().t("common.close"));
     button.innerHTML = '<svg aria-hidden="true"><use href="#iconClose" xlink:href="#iconClose"></use></svg>';
     return button;
 }
@@ -146,13 +147,13 @@ export function createMobileDialogPortal(options: CreateMobileDialogPortalOption
         header.className = "siyuan-homepage-mobile-dialog__header";
         title.className = "siyuan-homepage-mobile-dialog__title";
         title.id = titleId;
-        title.textContent = options.title.trim() || "弹窗";
+        title.textContent = options.title.trim() || getHostI18n().t("shell.feedback.dialog");
         layer.setAttribute("aria-labelledby", titleId);
         closeButton.addEventListener("click", () => close());
         header.append(title, closeButton);
         surface.appendChild(header);
     } else {
-        layer.setAttribute("aria-label", options.title || "弹窗");
+        layer.setAttribute("aria-label", options.title || getHostI18n().t("shell.feedback.dialog"));
     }
 
     surface.appendChild(content);

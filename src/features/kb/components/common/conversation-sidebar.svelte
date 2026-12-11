@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { createEventDispatcher } from "svelte";
   import { showMessage } from "siyuan";
   import type { KbConversationSession } from "../../types/chat";
@@ -85,7 +87,7 @@
     const yesterday = new Date(now);
     yesterday.setDate(yesterday.getDate() - 1);
     if (date.toDateString() === yesterday.toDateString()) {
-      return "昨天";
+      return translate("workspaces.money.yesterday");
     }
 
     return date.toLocaleDateString("zh-CN", {
@@ -115,8 +117,8 @@
     if (!isCurrentConversationRecord(conversations.find((conversation) => conversation.id === id))) return;
 
     const newTitle = await inputDialogSync({
-      title: "重命名会话",
-      placeholder: "请输入新的会话名称",
+      title: translate("ai.chat.renameConversation"),
+      placeholder: translate("ai.chat.enterANewName"),
       defaultText: currentTitle,
       width: "420px",
       height: "220px",
@@ -133,13 +135,13 @@
     if (disabled) return;
     // 至少保留一个会话，由 store 保证，这里只做确认
     if (conversations.length <= 1) {
-      showMessage("至少保留一个会话", 3000);
+      showMessage(translate("ai.chat.keepAtLeastOneConversation"), 3000);
       return;
     }
 
     const confirmed = await confirmDialogBoolean({
-      title: "删除会话",
-      content: safeConfirmContent("确定要删除会话「", title, "」吗？"),
+      title: translate("ai.chat.deleteConversation"),
+      content: safeConfirmContent(translate("ai.chat.deleteConversationQuestion", { title })),
       width: "420px",
     });
 
@@ -159,8 +161,8 @@
     <!-- 头部（dialog 模式下由 svelteDialog 提供标题与关闭按钮，不重复渲染） -->
     {#if presentation !== "dialog"}
       <div class="sidebar-header">
-        <h3 class="sidebar-title">会话历史</h3>
-        <button type="button" class="close-btn" on:click={handleClose} title="关闭" aria-label="关闭会话历史">
+        <h3 class="sidebar-title">{translate("ai.chat.conversationHistory")}</h3>
+        <button type="button" class="close-btn" on:click={handleClose} title={translate("common.close")} aria-label={translate("ai.chat.closeConversationHistory")}>
           <span class="close-icon"><SiyuanIcon name="iconClose" size={14} /></span>
         </button>
       </div>
@@ -173,10 +175,10 @@
         class="new-conversation-btn"
         on:click={handleCreate}
         disabled={disabled}
-        title={disabled ? "回答生成中，请稍后切换会话" : "新建会话"}
+        title={disabled ? translate("ai.chat.waitForTheCurrentAnswerBeforeSwitchingConversations") : translate("ai.chat.newConversation")}
       >
         <span class="btn-icon"><SiyuanIcon name="iconAdd" size={14} /></span>
-        <span>新建会话</span>
+        <span>{translate("ai.chat.newConversation")}</span>
       </button>
 
       <!-- 历史会话搜索框（回答生成中也可操作，只读搜索） -->
@@ -185,7 +187,7 @@
         <input
           type="text"
           class="search-input"
-          placeholder="搜索会话"
+          placeholder={translate("ai.chat.searchConversations")}
           bind:value={searchQuery}
           on:keydown={handleSearchKeydown}
         />
@@ -194,25 +196,25 @@
             type="button"
             class="search-clear-btn"
             on:click={clearSearch}
-            title="清除搜索"
-            aria-label="清除搜索"
+            title={translate("ai.chat.clearSearch")}
+            aria-label={translate("ai.chat.clearSearch")}
           >
             <SiyuanIcon name="iconClose" size={12} />
           </button>
         {/if}
       </div>
       {#if isSearching}
-        <div class="search-result-count">{searchResults.length} 个结果</div>
+        <div class="search-result-count">{searchResults.length} {translate("ai.chat.results")}</div>
       {/if}
     </div>
 
     <!-- 会话列表 -->
     <div class="conversation-list">
       {#if conversations.length === 0}
-        <div class="empty-state">暂无会话</div>
+        <div class="empty-state">{translate("ai.chat.noConversationsYet")}</div>
       {:else if isSearching && searchResults.length === 0}
-        <div class="empty-state">未找到相关会话</div>
-        <div class="empty-hint">请尝试其他关键词</div>
+        <div class="empty-state">{translate("ai.chat.noMatchingConversations")}</div>
+        <div class="empty-hint">{translate("ai.chat.tryAnotherSearchTerm")}</div>
       {:else}
         {#each displayItems as item (item.conversation.id)}
           <div
@@ -223,7 +225,7 @@
             role="button"
             tabindex={disabled ? -1 : 0}
             aria-disabled={disabled}
-            title={disabled ? "回答生成中，请稍后切换会话" : item.conversation.title}
+            title={disabled ? translate("ai.chat.waitForTheCurrentAnswerBeforeSwitchingConversations") : item.conversation.title}
             on:keydown={(e) => {
               if (disabled) return;
               if (e.key === "Enter" || e.key === " ") {
@@ -245,7 +247,7 @@
                 {:else}
                   {item.conversation.title}
                 {/if}
-                {#if item.conversation.kind === "legacy"}<span class="legacy-badge">旧版归档</span>{/if}
+                {#if item.conversation.kind === "legacy"}<span class="legacy-badge">{translate("ai.chat.legacyArchive")}</span>{/if}
               </div>
               {#if isSearching && item.matchSource === "user_message" && item.matchSnippet}
                 <div class="conversation-snippet">
@@ -259,7 +261,7 @@
                 </div>
               {/if}
               <div class="conversation-meta">
-                <span class="message-count">{item.conversation.messages.length} 条消息</span>
+                <span class="message-count">{item.conversation.messages.length} {translate("ai.chat.messages")}</span>
                 <span class="update-time">{formatTime(item.conversation.updatedAt)}</span>
               </div>
             </div>
@@ -267,9 +269,9 @@
               <button
                 type="button"
                 class="action-btn rename-btn"
-                aria-label="重命名会话"
+                aria-label={translate("ai.chat.renameConversation")}
                 on:click|stopPropagation={() => handleRename(item.conversation.id, item.conversation.title)}
-                title={disabled ? "回答生成中，请稍后切换会话" : "重命名"}
+                title={disabled ? translate("ai.chat.waitForTheCurrentAnswerBeforeSwitchingConversations") : translate("widget.media.rename")}
                 disabled={disabled || !isCurrentConversationRecord(item.conversation)}
               >
                 <SiyuanIcon name="iconEdit" size={mobile ? 15 : 12} />
@@ -277,9 +279,9 @@
               <button
                 type="button"
                 class="action-btn delete-btn"
-                aria-label="删除会话"
+                aria-label={translate("ai.chat.deleteConversation")}
                 on:click|stopPropagation={() => handleDelete(item.conversation.id, item.conversation.title)}
-                title={disabled ? "回答生成中，请稍后切换会话" : "删除"}
+                title={disabled ? translate("ai.chat.waitForTheCurrentAnswerBeforeSwitchingConversations") : translate("common.delete")}
                 disabled={disabled || conversations.length <= 1}
               >
                 <SiyuanIcon name="iconTrashcan" size={mobile ? 15 : 12} />

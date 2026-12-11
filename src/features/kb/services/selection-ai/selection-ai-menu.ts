@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { showMessage } from "siyuan";
 import type { IMenuItem, Protyle } from "siyuan";
 import { emitSelectionAskPayload } from "./selection-ai-chat-bridge";
@@ -33,7 +34,7 @@ function ensureSelectionContext(
 ): SelectionAiContext | null {
   const context = captureSelectionAiContext(protyle, settings);
   if (!context) {
-    showMessage("请先选择一段文字", 3000);
+    showMessage(getHostI18n().t("ai.selection.selectSomeTextFirst"), 3000);
     return null;
   }
   return context;
@@ -45,7 +46,7 @@ async function handleAskAction(
   skill?: SelectionAiSkill
 ): Promise<void> {
   if (!await ensureHomepageEntitlementGranted(plugin)) {
-    showMessage(resolveHomepageEntitlementMessage("编辑器工具栏 AI"), 4000, "error");
+    showMessage(resolveHomepageEntitlementMessage(getHostI18n().t("ai.selection.editorAiToolbar")), 4000, "error");
     return;
   }
 
@@ -74,7 +75,7 @@ async function runSelectionActionWithContext(options: {
   anchorRect?: SelectionAiRect;
 }): Promise<void> {
   if (!await ensureHomepageEntitlementGranted(options.plugin)) {
-    showMessage(resolveHomepageEntitlementMessage("编辑器工具栏 AI"), 4000, "error");
+    showMessage(resolveHomepageEntitlementMessage(getHostI18n().t("ai.selection.editorAiToolbar")), 4000, "error");
     return;
   }
 
@@ -108,13 +109,13 @@ export async function openSelectionAiMenu(options: {
   settings: SelectionAiToolbarSettings;
 }): Promise<void> {
   if (!await ensureHomepageEntitlementGranted(options.plugin)) {
-    showMessage(resolveHomepageEntitlementMessage("编辑器工具栏 AI"), 4000, "error");
+    showMessage(resolveHomepageEntitlementMessage(getHostI18n().t("ai.selection.editorAiToolbar")), 4000, "error");
     return;
   }
 
   const enabledSkills = getEnabledSkills(options.settings);
   if (enabledSkills.length === 0) {
-    showMessage("未启用任何选区 AI 操作", 3000);
+    showMessage(getHostI18n().t("ai.selection.noSelectionAiActionsAreEnabled"), 3000);
     return;
   }
 
@@ -151,7 +152,7 @@ export function createSelectionAiToolbarItems(options: {
       name: TOOLBAR_MENU_NAME,
       icon: "iconNotebrain",
       // SiYuan automatically exposes toolbar items in the shortcut list.
-      tip: "划词AI菜单",
+      tip: getHostI18n().t("ai.selection.selectionAiMenu"),
       tipPosition: "n",
       click: (protyle: Protyle) => {
         void openSelectionAiMenu({ ...options, protyle });

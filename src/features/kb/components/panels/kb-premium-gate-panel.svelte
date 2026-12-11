@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const translate = useI18n().t;
     import { onMount } from "svelte";
     import KbMainPanel from "./kb-main-panel.svelte";
     import AdvancedFeatureLock from "@/components/utils/widgetBlock/widget/common/AdvancedFeatureLock.svelte";
@@ -31,28 +33,28 @@
 {:else}
     <div class="kb-premium-gate" class:dock={placement === "dock"} class:mobile={placement === "mobile"}>
         {#if placement === "mobile" && onClose}
-            <button type="button" class="kb-premium-mobile-close" aria-label="关闭 AI 知识库" onclick={onClose}>
+            <button type="button" class="kb-premium-mobile-close" aria-label={translate("mobile.ai.closeKnowledgeBase")} onclick={onClose}>
                 <SiyuanIcon name="close" size={20} />
             </button>
         {/if}
         <div class="kb-premium-lock-shell">
             <AdvancedFeatureLock
-                title="AI 知识库对话"
-                subtitle="把你的思源资料、网页正文和日常记录变成可追问、可引用、可持续管理的个人知识助手。"
+                title={translate("membership.aiKnowledgeBaseChat")}
+                subtitle={translate("membership.knowledgeBaseIntro")}
                 icon="notebrain"
                 features={[
-                    "围绕本地知识库进行问答、整理和总结",
-                    "结合网页正文与已选资料生成更可靠回答",
-                    "支持任务、日记、快速记录等知识管理场景",
-                    "保留来源意识，减少凭空编造",
+                    translate("ai.chat.askQuestionsAndSummarizeYourLocalKnowledgeBase"),
+                    translate("ai.chat.useWebPagesAndSelectedSourcesAsContext"),
+                    translate("ai.chat.workWithTasksDiaryEntriesAndQuickNotes"),
+                    translate("ai.chat.reviewTheSourcesBehindAnswers"),
                 ]}
                 highlights={[
-                    "知识库问答",
-                    "网页阅读",
-                    "来源引用",
-                    "上下文管理",
+                    translate("ai.chat.knowledgeBaseChat"),
+                    translate("ai.chat.webReading"),
+                    translate("ai.chat.sourceCitations"),
+                    translate("ai.chat.contextManagement"),
                 ]}
-                note="开启高级会员后即可使用 AI 知识库对话能力。"
+                note={translate("membership.knowledgeBaseRequiresMembership")}
                 compact={placement === "dock" || placement === "mobile"}
             />
         </div>

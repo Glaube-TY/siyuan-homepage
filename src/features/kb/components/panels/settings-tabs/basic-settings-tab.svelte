@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import type { KbAssistantActionAlignment, KbProcessDisplayMode, KbSettings } from "../../../types/settings";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
 
@@ -9,9 +11,9 @@
     label: string;
     icon: string;
   }> = [
-    { value: "left", label: "左对齐", icon: "iconAlignLeft" },
-    { value: "center", label: "居中", icon: "iconAlignCenter" },
-    { value: "right", label: "右对齐", icon: "iconAlignRight" },
+    { value: "left", label: translate("settings.left"), icon: "iconAlignLeft" },
+    { value: "center", label: translate("settings.center"), icon: "iconAlignCenter" },
+    { value: "right", label: translate("settings.right"), icon: "iconAlignRight" },
   ];
 
   function setAlignment(value: KbAssistantActionAlignment) {
@@ -22,15 +24,15 @@
   }
 
   const processModeOptions: Array<{ value: KbProcessDisplayMode; label: string }> = [
-    { value: "collapsed", label: "折叠" },
-    { value: "expanded", label: "展开" },
-    { value: "auto", label: "自动" },
+    { value: "collapsed", label: translate("ai.settings.collapsed") },
+    { value: "expanded", label: translate("workspaces.diary.expand") },
+    { value: "auto", label: translate("workspaces.countdown.automatic") },
   ];
 
   const toolCallLimitOptions: Array<{ value: number; label: string }> = [
     { value: 20, label: "20" },
     { value: 50, label: "50" },
-    { value: 0, label: "无限制" },
+    { value: 0, label: translate("ai.settings.unlimited") },
   ];
 
   function getAgentMaxToolCallsPerTurn(): number {
@@ -53,16 +55,16 @@
 
 <div class="basic-settings-tab">
   <section class="settings-group">
-    <h3 class="group-title">聊天界面</h3>
+    <h3 class="group-title">{translate("ai.settings.chatInterface")}</h3>
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">AI 回答操作按钮位置</div>
-        <div class="setting-desc">控制 AI 回答气泡底部图标按钮的对齐方式。</div>
+        <div class="setting-title">{translate("ai.settings.answerActionAlignment")}</div>
+        <div class="setting-desc">{translate("ai.settings.alignIconButtonsBelowAiAnswers")}</div>
       </div>
 
       <div class="setting-action">
-        <div class="segmented-control" role="group" aria-label="AI 回答操作按钮位置">
+        <div class="segmented-control" role="group" aria-label={translate("ai.settings.answerActionAlignment")}>
           {#each alignmentOptions as option}
             <button
               type="button"
@@ -80,12 +82,12 @@
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">处理过程折叠</div>
-        <div class="setting-desc">控制工具执行过程中工作台事件的折叠状态。自动模式下生成时展开，完成后折叠。</div>
+        <div class="setting-title">{translate("ai.settings.executionDetails")}</div>
+        <div class="setting-desc">{translate("ai.settings.inAutoModeExpandDetailsDuringGenerationAndCollapseThem")}</div>
       </div>
 
       <div class="setting-action">
-        <div class="segmented-control" role="group" aria-label="处理过程折叠">
+        <div class="segmented-control" role="group" aria-label={translate("ai.settings.executionDetails")}>
           {#each processModeOptions as option}
             <button
               type="button"
@@ -101,12 +103,12 @@
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">思考过程折叠</div>
-        <div class="setting-desc">控制 AI 推理思考过程的折叠状态。自动模式下生成时展开，完成后折叠。</div>
+        <div class="setting-title">{translate("ai.settings.reasoningDetails")}</div>
+        <div class="setting-desc">{translate("ai.settings.inAutoModeExpandReasoningDuringGenerationAndCollapseIt")}</div>
       </div>
 
       <div class="setting-action">
-        <div class="segmented-control" role="group" aria-label="思考过程折叠">
+        <div class="segmented-control" role="group" aria-label={translate("ai.settings.reasoningDetails")}>
           {#each processModeOptions as option}
             <button
               type="button"
@@ -122,13 +124,13 @@
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">Agent 每轮最大工具调用次数</div>
+        <div class="setting-title">{translate("ai.settings.maxToolCallsPerAgentTurn")}</div>
         <div class="setting-desc">
-          控制一次提问中 Agent 最多能调用多少次工具；无限制仍保留权限确认和重复写防护。
+          {translate("ai.settings.limitsToolCallsPerQuestionConfirmationAndDuplicateWriteProtection")}
         </div>
       </div>
       <div class="setting-action">
-        <div class="segmented-control" role="group" aria-label="Agent 每轮最大工具调用次数">
+        <div class="segmented-control" role="group" aria-label={translate("ai.settings.maxToolCallsPerAgentTurn")}>
           {#each toolCallLimitOptions as option}
             <button
               type="button"

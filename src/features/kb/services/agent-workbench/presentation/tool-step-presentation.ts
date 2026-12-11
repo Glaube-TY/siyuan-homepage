@@ -1,79 +1,80 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import {
   findAggregateActionMeta,
   findAggregateToolMeta,
 } from "../tools/aggregate/aggregate-tool-metadata";
 
 const AGGREGATE_TOOL_DISPLAY_NAMES: Record<string, string> = {
-  siyuan_kb: "使用知识库",
-  diary_task: "处理日记任务",
-  siyuan_database: "操作数据库",
-  siyuan_doc_edit: "编辑文档",
-  siyuan_tree: "管理文档树",
-  siyuan_meta: "管理标签书签",
-  siyuan_asset: "处理资源文件",
-  siyuan_riff: "管理闪卡",
-  homepage_manage: "管理主页",
-  homepage_components: "管理主页组件",
-  temporary_workbench: "整理临时工作台",
-  skill_manage: "管理能力包",
-  mcp_manage: "管理扩展工具",
-  notebrain_file: "处理工作文件",
-  web_search: "联网搜索",
-  web_fetch: "访问网页",
-  memory_manage: "记忆中枢",
-  agent_tool_help: "查看工具说明",
+  get siyuan_kb() { return getHostI18n().t("ai.tools.searchTheKnowledgeBase"); },
+  get diary_task() { return getHostI18n().t("ai.tools.manageDiaryTasks"); },
+  get siyuan_database() { return getHostI18n().t("ai.tools.workWithDatabases"); },
+  get siyuan_doc_edit() { return getHostI18n().t("ai.tools.editDocuments"); },
+  get siyuan_tree() { return getHostI18n().t("ai.tools.manageTheDocumentTree"); },
+  get siyuan_meta() { return getHostI18n().t("ai.tools.manageTagsAndBookmarks"); },
+  get siyuan_asset() { return getHostI18n().t("ai.tools.manageAssets"); },
+  get siyuan_riff() { return getHostI18n().t("ai.tools.manageFlashcards"); },
+  get homepage_manage() { return getHostI18n().t("ai.tools.manageTheHomepage"); },
+  get homepage_components() { return getHostI18n().t("ai.tools.manageHomepageWidgets"); },
+  get temporary_workbench() { return getHostI18n().t("ai.tools.organizeWorkbenches"); },
+  get skill_manage() { return getHostI18n().t("ai.tools.manageSkills"); },
+  get mcp_manage() { return getHostI18n().t("ai.tools.manageExternalTools"); },
+  get notebrain_file() { return getHostI18n().t("ai.tools.workWithFiles"); },
+  get web_search() { return getHostI18n().t("ai.tools.searchTheWeb"); },
+  get web_fetch() { return getHostI18n().t("ai.tools.openAWebPage"); },
+  get memory_manage() { return getHostI18n().t("ai.tools.memoryCenter"); },
+  get agent_tool_help() { return getHostI18n().t("ai.tools.viewToolHelp"); },
 };
 
 const ACTION_DISPLAY_OVERRIDES: Record<string, string> = {
-  "mcp_manage:list_servers": "列出扩展服务",
-  "mcp_manage:save_server": "保存扩展服务",
-  "mcp_manage:delete_server": "删除扩展服务",
-  "mcp_manage:call_tool": "调用已连接工具",
-  "web_fetch:http_get": "读取网络数据",
-  "web_fetch:http_post": "提交网络数据",
-  "agent_tool_help:list_actions": "列出工具操作",
-  "agent_tool_help:describe_action": "说明工具操作",
+  get "mcp_manage:list_servers"() { return getHostI18n().t("ai.tools.listExternalServers"); },
+  get "mcp_manage:save_server"() { return getHostI18n().t("ai.tools.saveExternalServer"); },
+  get "mcp_manage:delete_server"() { return getHostI18n().t("ai.tools.deleteExternalServer"); },
+  get "mcp_manage:call_tool"() { return getHostI18n().t("ai.tools.callAConnectedTool"); },
+  get "web_fetch:http_get"() { return getHostI18n().t("ai.tools.readWebData"); },
+  get "web_fetch:http_post"() { return getHostI18n().t("ai.tools.sendWebData"); },
+  get "agent_tool_help:list_actions"() { return getHostI18n().t("ai.tools.listToolActions"); },
+  get "agent_tool_help:describe_action"() { return getHostI18n().t("ai.tools.explainToolAction"); },
 };
 
 const ARG_LABELS: Record<string, string> = {
-  action: "调用动作",
-  toolName: "目标工具",
-  actionName: "目标操作",
-  query: "关键词",
-  keyword: "关键词",
-  limit: "数量",
-  docIds: "文档",
-  docIdsCount: "文档数量",
-  blockIds: "内容块",
-  blockIdsCount: "内容块数量",
-  idsCount: "对象数量",
-  maxChars: "最大字数",
-  view: "查看范围",
-  maxDepth: "层级",
-  rootDocId: "根文档",
-  centerDocId: "中心文档",
-  notebookId: "笔记本",
-  docId: "文档",
-  markdownChars: "正文字数",
-  contentChars: "内容字数",
-  valueTextChars: "文本字数",
-  title: "标题",
-  blockId: "内容块",
-  includeTags: "包含标签",
-  includeLinkedDocs: "包含关联文档",
-  url: "目标网站",
-  chunkIndex: "分段序号",
-  chunkChars: "分段大小",
-  chunkCount: "分段数量",
+  get action() { return getHostI18n().t("ai.tools.runAction"); },
+  get toolName() { return getHostI18n().t("ai.tools.targetTool"); },
+  get actionName() { return getHostI18n().t("ai.tools.targetAction"); },
+  get query() { return getHostI18n().t("ai.tools.keywords"); },
+  get keyword() { return getHostI18n().t("ai.tools.keywords"); },
+  get limit() { return getHostI18n().t("ai.tools.count"); },
+  get docIds() { return getHostI18n().t("ai.tools.documents"); },
+  get docIdsCount() { return getHostI18n().t("settings.statusVariable.docsCount.label"); },
+  get blockIds() { return getHostI18n().t("mobile.form.blocks"); },
+  get blockIdsCount() { return getHostI18n().t("ai.tools.blockCount"); },
+  get idsCount() { return getHostI18n().t("ai.tools.objects"); },
+  get maxChars() { return getHostI18n().t("ai.tools.maxCharacters"); },
+  get view() { return getHostI18n().t("ai.tools.scope"); },
+  get maxDepth() { return getHostI18n().t("ai.tools.depth"); },
+  get rootDocId() { return getHostI18n().t("ai.tools.rootDocument"); },
+  get centerDocId() { return getHostI18n().t("ai.tools.mainDocument"); },
+  get notebookId() { return getHostI18n().t("widget.viz.notebook"); },
+  get docId() { return getHostI18n().t("widget.viz.document"); },
+  get markdownChars() { return getHostI18n().t("ai.tools.bodyCharacters"); },
+  get contentChars() { return getHostI18n().t("ai.tools.contentCharacters"); },
+  get valueTextChars() { return getHostI18n().t("ai.tools.textCharacters"); },
+  get title() { return getHostI18n().t("widget.viz.heading"); },
+  get blockId() { return getHostI18n().t("ai.tools.block"); },
+  get includeTags() { return getHostI18n().t("ai.tools.includeTags"); },
+  get includeLinkedDocs() { return getHostI18n().t("ai.tools.includeRelatedDocuments"); },
+  get url() { return getHostI18n().t("ai.tools.targetSite"); },
+  get chunkIndex() { return getHostI18n().t("ai.tools.segmentNumber"); },
+  get chunkChars() { return getHostI18n().t("ai.tools.segmentSize"); },
+  get chunkCount() { return getHostI18n().t("ai.tools.segments"); },
 };
 
 const VIEW_LABELS: Record<string, string> = {
-  notebooks: "笔记本",
-  notebook_roots: "笔记本根文档",
-  children: "子文档",
-  subtree: "文档子树",
-  neighborhood: "相关文档",
-  list: "列表",
+  get notebooks() { return getHostI18n().t("widget.viz.notebook"); },
+  get notebook_roots() { return getHostI18n().t("ai.tools.notebookRootDocuments"); },
+  get children() { return getHostI18n().t("widget.childDocs.title"); },
+  get subtree() { return getHostI18n().t("ai.tools.documentSubtree"); },
+  get neighborhood() { return getHostI18n().t("ai.tools.relatedDocuments"); },
+  get list() { return getHostI18n().t("widget.docs.list"); },
 };
 
 function getActionName(argsPreview: Record<string, unknown> | undefined): string | undefined {
@@ -85,7 +86,7 @@ export function formatToolDisplayName(
   toolName: string | undefined,
   argsPreview?: Record<string, unknown>,
 ): string {
-  if (!toolName) return "调用扩展工具";
+  if (!toolName) return getHostI18n().t("ai.tools.callExternalTool");
 
   const actionName = getActionName(argsPreview);
   if (actionName) {
@@ -93,7 +94,11 @@ export function formatToolDisplayName(
     if (override) return override;
 
     const actionMeta = findAggregateActionMeta(toolName, actionName);
-    if (actionMeta?.title) return actionMeta.title;
+    if (actionMeta?.title) {
+      if (getHostI18n().language === "zh-CN") return actionMeta.title;
+      const words = actionName.replace(/_/g, " ");
+      return words.charAt(0).toUpperCase() + words.slice(1);
+    }
   }
 
   const aggregateFallback = AGGREGATE_TOOL_DISPLAY_NAMES[toolName];
@@ -108,16 +113,16 @@ export function formatToolDisplayName(
 function compactPlainText(value: string, maxChars = 48): string | undefined {
   const text = value.replace(/\s+/g, " ").trim();
   if (!text) return undefined;
-  if (/[{}\[\]`\\]/.test(text)) return "已指定";
+  if (/[{}\[\]`\\]/.test(text)) return getHostI18n().t("ai.tools.selected");
   return text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text;
 }
 
 function formatWebsite(value: string): string {
   try {
     const url = new URL(value);
-    return url.hostname || "已指定";
+    return url.hostname || getHostI18n().t("ai.tools.selected");
   } catch {
-    return "已指定";
+    return getHostI18n().t("ai.tools.selected");
   }
 }
 
@@ -131,26 +136,26 @@ function formatArgValue(key: string, value: unknown): string | undefined {
     return compact ? `“${compact}”` : undefined;
   }
   if (key === "title" && typeof value === "string") return compactPlainText(value);
-  if (key === "docIds" && Array.isArray(value)) return `${value.length} 个文档`;
-  if (key === "docIdsCount" && typeof value === "number") return `${value} 个文档`;
-  if (key === "blockIds" && Array.isArray(value)) return `${value.length} 个内容块`;
-  if (key === "blockIdsCount" && typeof value === "number") return `${value} 个内容块`;
-  if (key === "idsCount" && typeof value === "number") return `${value} 个`;
-  if (key === "view" && typeof value === "string") return VIEW_LABELS[value] ?? "已指定";
-  if (key === "maxDepth" && typeof value === "number") return `${value} 层`;
+  if (key === "docIds" && Array.isArray(value)) return getHostI18n().t("ai.tools.documents2", { value: String(value.length) });
+  if (key === "docIdsCount" && typeof value === "number") return getHostI18n().t("ai.tools.documents2", { value: String(value) });
+  if (key === "blockIds" && Array.isArray(value)) return getHostI18n().t("ai.tools.blocks", { value: String(value.length) });
+  if (key === "blockIdsCount" && typeof value === "number") return getHostI18n().t("ai.tools.blocks", { value: String(value) });
+  if (key === "idsCount" && typeof value === "number") return getHostI18n().t("ai.tools.count2", { value: String(value) });
+  if (key === "view" && typeof value === "string") return VIEW_LABELS[value] ?? getHostI18n().t("ai.tools.selected");
+  if (key === "maxDepth" && typeof value === "number") return getHostI18n().t("ai.tools.depth2", { value: String(value) });
   if (key === "limit" && typeof value === "number") return `${value}`;
   if (key === "maxChars" && typeof value === "number") return `${value}`;
   if (key === "markdownChars" || key === "contentChars" || key === "valueTextChars") {
-    return typeof value === "number" ? `${value} 字符` : undefined;
+    return typeof value === "number" ? getHostI18n().t("ai.tools.characters", { value: String(value) }) : undefined;
   }
   if (key === "rootDocId" || key === "centerDocId" || key === "notebookId" || key === "docId" || key === "blockId") {
-    return "已指定";
+    return getHostI18n().t("ai.tools.selected");
   }
-  if (key === "includeTags" || key === "includeLinkedDocs") return value ? "是" : "否";
+  if (key === "includeTags" || key === "includeLinkedDocs") return value ? getHostI18n().t("ai.settings.yes") : getHostI18n().t("ai.settings.no");
   if (key === "url" && typeof value === "string") return formatWebsite(value);
-  if (key === "chunkIndex" && typeof value === "number") return `第 ${value} 段`;
-  if (key === "chunkChars" && typeof value === "number") return `${value} 字符`;
-  if (key === "chunkCount" && typeof value === "number") return `${value} 段`;
+  if (key === "chunkIndex" && typeof value === "number") return getHostI18n().t("ai.tools.segment", { value: String(value) });
+  if (key === "chunkChars" && typeof value === "number") return getHostI18n().t("ai.tools.characters", { value: String(value) });
+  if (key === "chunkCount" && typeof value === "number") return getHostI18n().t("ai.tools.segments2", { value: String(value) });
   return undefined;
 }
 
@@ -162,7 +167,7 @@ export function formatToolArgsPreview(argsPreview: Record<string, unknown> | und
       return label && formatted ? `${label}：${formatted}` : "";
     })
     .filter(Boolean);
-  return parts.length > 0 ? parts.join("；") : "已准备必要信息。";
+  return parts.length > 0 ? parts.join("；") : getHostI18n().t("ai.tools.requiredInformationIsReady");
 }
 
 function safeToolSummary(summary: string | undefined, toolName: string | undefined): string | undefined {
@@ -177,7 +182,7 @@ export function formatToolResultSummary(
   outputSummary: string | undefined,
   toolName?: string,
 ): string {
-  return safeToolSummary(outputSummary, toolName) ?? `${displayName}已完成。`;
+  return safeToolSummary(outputSummary, toolName) ?? getHostI18n().t("ai.tools.completed", { value: String(displayName) });
 }
 
 export function formatToolFailureSummary(
@@ -189,15 +194,15 @@ export function formatToolFailureSummary(
   const safeSummary = safeToolSummary(outputSummary, toolName);
   if (safeSummary) return safeSummary;
   if (errorCode === "invalid_action_args" || errorCode === "invalid_args" || errorCode === "invalid_tool_arguments") {
-    return `${displayName}参数不符合要求。`;
+    return getHostI18n().t("ai.tools.receivedInvalidArguments", { value: String(displayName) });
   }
   if (errorCode === "duplicate_failed_call_blocked" || errorCode === "duplicate_read_call_blocked") {
-    return `${displayName}重复调用已停止。`;
+    return getHostI18n().t("ai.tools.duplicateCallStopped", { value: String(displayName) });
   }
   if (errorCode === "user_rejected" || errorCode === "user_aborted") {
-    return `${displayName}已取消。`;
+    return getHostI18n().t("ai.tools.cancelled", { value: String(displayName) });
   }
-  return `${displayName}未完成，请调整请求后重试。`;
+  return getHostI18n().t("ai.tools.incompleteAdjustTheRequestAndTryAgain", { value: String(displayName) });
 }
 
 export interface WorkbenchProcessStepStatsInput {
@@ -247,25 +252,25 @@ export function formatWorkbenchProcessStats(
 
   let outcome: string;
   if (state.isGenerating || running > 0) {
-    outcome = "执行中";
+    outcome = getHostI18n().t("ai.tools.running");
   } else if (state.doneStatus === "failed") {
-    outcome = "最终失败";
+    outcome = getHostI18n().t("ai.tools.failed");
   } else if (state.doneStatus === "cancelled") {
-    outcome = "已取消";
+    outcome = getHostI18n().t("notifications.center.delivery.cancelled");
   } else if (state.doneStatus === "answer_ready" && total === 0) {
-    outcome = "回答已完成（未执行工具）";
+    outcome = getHostI18n().t("ai.tools.answerCompleteNoTools");
   } else if (state.doneStatus === "answer_ready" && failed === 0 && succeeded === total) {
-    outcome = "最终成功";
+    outcome = getHostI18n().t("ai.tools.succeeded");
   } else if (total > 0 && failed === total) {
-    outcome = "最终失败";
+    outcome = getHostI18n().t("ai.tools.failed");
   } else if (total > 0 && failed > 0) {
-    outcome = "部分工具失败";
+    outcome = getHostI18n().t("ai.tools.someToolsFailed");
   } else if (!state.isComplete) {
-    outcome = "已停止";
+    outcome = getHostI18n().t("ai.tools.stopped");
   } else {
-    outcome = failed > 0 && succeeded === 0 ? "最终失败" : "最终成功";
+    outcome = failed > 0 && succeeded === 0 ? getHostI18n().t("ai.tools.failed") : getHostI18n().t("ai.tools.succeeded");
   }
 
   if (total === 0) return outcome;
-  return `工具 ${total} 次 · 成功 ${succeeded} · 失败 ${failed} · ${outcome}`;
+  return getHostI18n().t("ai.tools.callsSucceededFailed", { value: String(total), detail: String(succeeded), context: String(failed), status: String(outcome) });
 }

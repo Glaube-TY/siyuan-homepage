@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import type {
     KbChatAppearanceStyle,
     KbChatAvatarSettings,
@@ -21,10 +23,10 @@
     desc: string;
     icon: string;
   }> = [
-    { value: "default", label: "默认", desc: "气泡聊天界面。", icon: "iconFeedback" },
-    { value: "minimal", label: "极简", desc: "居中窄栏，无头像，工具入口收进加号菜单。", icon: "iconAlignCenter" },
-    { value: "prose", label: "正文极简", desc: "回答更接近正文排版，用户消息保留浅色小气泡。", icon: "iconFile" },
-    { value: "card", label: "卡片风格", desc: "中性卡片视觉，边框和阴影更突出。", icon: "iconTheme" },
+    { value: "default", label: translate("settings.default"), desc: translate("ai.settings.chatBubbles"), icon: "iconFeedback" },
+    { value: "minimal", label: translate("ai.settings.minimal"), desc: translate("ai.settings.centeredColumnWithoutAvatarsToolsMoveToTheAdd"), icon: "iconAlignCenter" },
+    { value: "prose", label: translate("ai.settings.minimalText"), desc: translate("ai.settings.plainAnswerTextWithSmallBubblesForUserMessages"), icon: "iconFile" },
+    { value: "card", label: translate("ai.settings.cards"), desc: translate("ai.settings.neutralCardsWithSubtleBordersAndShadows"), icon: "iconTheme" },
   ];
   const avatarTargets: AvatarTarget[] = ["userAvatar", "assistantAvatar"];
 
@@ -91,7 +93,7 @@
     input.value = "";
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      avatarError = "请选择图片文件。";
+      avatarError = translate("ai.settings.selectAnImageFile");
       return;
     }
 
@@ -99,23 +101,23 @@
     reader.onload = () => {
       const dataUrl = typeof reader.result === "string" ? reader.result : "";
       if (!dataUrl.startsWith("data:image/")) {
-        avatarError = "图片格式无法识别。";
+        avatarError = translate("ai.settings.unrecognizedImageFormat");
         return;
       }
       if (dataUrl.length > MAX_AVATAR_DATA_URL_LENGTH) {
-        avatarError = "图片过大，请选择约 1.5MB 以内的图片。";
+        avatarError = translate("ai.settings.chooseAnImageUnderAbout15Mb");
         return;
       }
       updateAvatar(target, { kind: "image", imageDataUrl: dataUrl });
     };
     reader.onerror = () => {
-      avatarError = "读取图片失败，请重新选择。";
+      avatarError = translate("ai.settings.couldNotReadTheImageSelectItAgain");
     };
     reader.readAsDataURL(file);
   }
 
   function avatarLabel(target: AvatarTarget): string {
-    return target === "userAvatar" ? "自己头像" : "AI 头像";
+    return target === "userAvatar" ? translate("ai.settings.yourAvatar") : translate("ai.settings.aiAvatar");
   }
 
   function getAvatarPreview(avatar: KbChatAvatarSettings | undefined): {
@@ -140,13 +142,13 @@
   <section class="settings-group">
     <div class="group-heading">
       <div>
-        <h3 class="group-title">对话样式</h3>
-        <p class="group-desc">切换聊天区和输入框的视觉风格。默认样式保持现有界面。</p>
+        <h3 class="group-title">{translate("ai.settings.chatStyle")}</h3>
+        <p class="group-desc">{translate("ai.settings.chooseTheAppearanceOfChatAndInputDefaultKeepsThe")}</p>
       </div>
-      <button type="button" class="reset-btn" on:click={resetAppearance}>恢复默认</button>
+      <button type="button" class="reset-btn" on:click={resetAppearance}>{translate("settings.resetToDefault")}</button>
     </div>
 
-    <div class="style-grid" role="radiogroup" aria-label="对话样式">
+    <div class="style-grid" role="radiogroup" aria-label={translate("ai.settings.chatStyle")}>
       {#each styleOptions as option}
         <button
           type="button"
@@ -165,7 +167,7 @@
   </section>
 
   <section class="settings-group">
-    <h3 class="group-title">头像</h3>
+    <h3 class="group-title">{translate("ai.settings.avatar")}</h3>
     <div class="avatar-grid">
       {#each avatarTargets as target}
         {@const avatar = chatAppearance[target]}
@@ -183,7 +185,7 @@
             </div>
             <div>
               <div class="avatar-title">{avatarLabel(target)}</div>
-              <div class="avatar-desc">默认、表情或本地图片。</div>
+              <div class="avatar-desc">{translate("ai.settings.defaultEmojiOrLocalImage")}</div>
             </div>
           </div>
 
@@ -193,21 +195,21 @@
               class:active={avatar?.kind === "default"}
               on:click={() => updateAvatar(target, { kind: "default" })}
             >
-              默认
+              {translate("settings.default")}
             </button>
             <button
               type="button"
               class:active={avatar?.kind === "emoji"}
               on:click={(event) => openEmojiPicker(target, event)}
             >
-              表情
+              {translate("settings.emoji")}
             </button>
             <button
               type="button"
               class:active={avatar?.kind === "image"}
               on:click={() => openImagePicker(target)}
             >
-              图片
+              {translate("settings.image")}
             </button>
           </div>
         </div>

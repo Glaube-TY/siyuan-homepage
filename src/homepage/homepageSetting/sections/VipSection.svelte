@@ -60,23 +60,23 @@
     const AFDIAN_STORE_QR_URL =
         "https://glaube-ty.top/uploads/attachments/halo/7f2f48dd-2525-4ec9-b070-8b5fed2494e6.webp";
     const membershipBenefits = [
-        { name: "基础功能", free: true, vip: true },
-        { name: "移动端主页", free: false, vip: true },
-        { name: "侧边栏主页", free: false, vip: true },
-        { name: "AI 知识库相关所有功能", free: false, vip: true },
-        { name: "通知中心", free: false, vip: true },
-        { name: "机器人助手", free: false, vip: true },
-        { name: "高级样式", free: false, vip: true },
-        { name: "扩展组件", free: false, vip: true },
-        { name: "Quicker软件全局剪藏", free: false, vip: true },
-        { name: "持续更新的未来新功能", free: false, vip: true, future: true },
+        { name: t("membership.coreFeatures"), free: true, vip: true },
+        { name: t("mobile.mobileHomepage2"), free: false, vip: true },
+        { name: t("membership.homepageDock"), free: false, vip: true },
+        { name: t("membership.aiKnowledgeBaseFeatures"), free: false, vip: true },
+        { name: t("settings.nav.notifyBridge"), free: false, vip: true },
+        { name: t("settings.nav.robotAssistant"), free: false, vip: true },
+        { name: t("settings.nav.styles"), free: false, vip: true },
+        { name: t("membership.additionalWidgets"), free: false, vip: true },
+        { name: t("membership.globalClippingWithQuicker"), free: false, vip: true },
+        { name: t("membership.futureFeatures"), free: false, vip: true, future: true },
     ];
     // 会员服务器是唯一正式云端地址，禁止由本地配置或页面输入覆盖。
     const serviceBaseUrl = DEFAULT_BASE_URL;
     const ACCOUNT_CHANGED_NO_MUTATION =
-        "当前登录账号已变化，本地会员数据未被修改。请切回原账号后点击“刷新/恢复会员状态”，不要重复提交。";
+        t("membership.theSignedInAccountChangedReturnToTheOriginal");
     const ACCOUNT_CHANGED_AFTER_SAVE =
-        "会员授权已保存到原账号，但当前登录账号已变化。请切回原账号并重新打开会员设置，不要重新购买或重复兑换。";
+        t("membership.membershipWasSavedForTheOriginalAccountSwitchBack");
 
     // ── 兑换状态 ──
     let redemptionCode = $state("");
@@ -220,7 +220,7 @@
         const check = await checkLiveIdentityContext(ctx);
         if (check.valid) return true;
         if (check.reason === "read_error") {
-            setFailureMessage("暂时无法确认当前思源账号，本地会员数据未被修改。请稍后重试。");
+            setFailureMessage(t("membership.couldNotVerifyTheCurrentSiyuanAccountNoLocal"));
         } else if (check.reason === "changed") {
             setFailureMessage(changedMessage);
         }
@@ -392,12 +392,12 @@
             } catch {
                 setRedeemError(
                     ctx,
-                    "暂时无法确认当前思源账号，请稍后重试。本地会员数据未被修改。",
+                    t("membership.couldNotVerifyTheCurrentSiyuanAccountNoLocal2"),
                 );
                 return;
             }
             if (!isForegroundContextValid(ctx) || !freshIdentity) {
-                if (isForegroundContextValid(ctx)) redeemError = "请先登录后再兑换。";
+                if (isForegroundContextValid(ctx)) redeemError = t("membership.signInBeforeRedeeming");
                 return;
             }
 
@@ -415,7 +415,7 @@
             if (!(await requireLiveIdentityContext(
                 boundCtx,
                 (message) => setRedeemError(boundCtx, message),
-                "兑换请求已按原账号提交，但当前登录账号已变化。请切回原账号后点击“刷新/恢复会员状态”，不要在新账号重复兑换，也不要重新购买。",
+                t("membership.redemptionWasSubmittedForTheOriginalAccountSwitchBack"),
             ))) {
                 return;
             }
@@ -440,8 +440,8 @@
                 setRedeemError(
                     boundCtx,
                     result.code === 51
-                        ? "服务器兑换已经完成，但本地保存失败。请稍后重新输入同一兑换码恢复，不要重新购买。"
-                        : result.error || "激活失败",
+                        ? t("membership.theServerRedeemedTheCodeButLocalSavingFailed")
+                        : result.error || t("membership.activationFailed"),
                 );
                 return;
             }
@@ -450,7 +450,7 @@
             if (!(await requireLiveIdentityContext(
                 boundCtx,
                 (message) => setRedeemError(boundCtx, message),
-                "会员授权已保存到原账号，但当前登录账号已变化。请切回原账号并重新打开会员设置，不要重新购买或重复兑换。",
+                t("membership.membershipWasSavedForTheOriginalAccountSwitchBack"),
             ))) {
                 return;
             }
@@ -460,7 +460,7 @@
                 await activateIfValid(boundCtx, result);
                 setRedeemSuccess(
                     boundCtx,
-                    "会员授权已保存，但服务器返回的展示信息不一致，请保留当前兑换码并联系作者。",
+                    t("membership.theLicenseWasSavedTheServerDisplayDetailsDo"),
                 );
                 return;
             }
@@ -473,15 +473,15 @@
 
             let successMessage = "";
             if (response.reused) {
-                successMessage = "已恢复当前账号的会员授权。";
+                successMessage = t("membership.membershipRecoveredForThisAccount");
             } else if (result.userInfo.isLifetime) {
-                successMessage = "永久会员兑换并激活成功。";
+                successMessage = t("membership.lifetimeMembershipActivated");
             } else if (response.isRenewal && response.addedDays) {
-                successMessage = `会员续费成功，已增加 ${response.addedDays} 天。`;
+                successMessage = t("membership.membershipRenewedForMoreDays", { value: String(response.addedDays) });
             } else if (response.addedDays) {
-                successMessage = `会员兑换并激活成功，已增加 ${response.addedDays} 天。`;
+                successMessage = t("membership.membershipActivatedForDays", { value: String(response.addedDays) });
             } else {
-                successMessage = "会员兑换并激活成功";
+                successMessage = t("membership.membershipActivated");
             }
 
             setRedeemSuccess(boundCtx, successMessage);
@@ -505,7 +505,7 @@
                 if (error instanceof MembershipServiceError) {
                     redeemError = error.message;
                 } else {
-                    redeemError = "暂时无法连接激活服务器，请稍后重试。";
+                    redeemError = t("membership.couldNotReachTheActivationServerTryAgainLater");
                 }
             }
         } finally {
@@ -575,7 +575,7 @@
             if (!isServerMetadataConsistent(localVerification, response)) {
                 throw new MembershipServiceError({
                     code: "SERVER_PROTOCOL_ERROR",
-                    message: "服务器会员状态信息异常，本地会员未被修改。",
+                    message: t("membership.invalidServerMembershipStatusYourLocalMembershipWasKept"),
                 });
             }
 
@@ -591,7 +591,7 @@
             result.markerSaved = markerSaved;
 
             if (!markerSaved) {
-                result.warning = "服务器管理标记暂未保存，不影响会员使用，后续刷新时会再次尝试。";
+                result.warning = t("membership.yourMembershipWorksServerRegistrationWillBeCheckedOn");
             }
 
             return result;
@@ -741,12 +741,12 @@
             } catch {
                 setSyncMessage(
                     ctx,
-                    "暂时无法确认当前思源账号，请稍后重试。本地会员数据未被修改。",
+                    t("membership.couldNotVerifyTheCurrentSiyuanAccountNoLocal2"),
                 );
                 return;
             }
             if (!isForegroundContextValid(ctx) || !identity.USER_ID) {
-                if (isForegroundContextValid(ctx)) syncMessage = "请先登录。";
+                if (isForegroundContextValid(ctx)) syncMessage = t("membership.signInToSiyuanFirst2");
                 return;
             }
 
@@ -784,8 +784,8 @@
                 setSyncMessage(
                     boundCtx,
                     result.code === 51
-                        ? "服务器已确认当前账号会员，但本地保存失败，请检查写入权限后再次点击恢复。"
-                        : result.error || "服务器恢复的激活码验证失败。",
+                        ? t("membership.theServerVerifiedMembershipButLocalSavingFailedCheck")
+                        : result.error || t("membership.theRecoveredActivationCodeFailedVerification2"),
                 );
                 return;
             }
@@ -802,13 +802,13 @@
                 await activateIfValid(boundCtx, result);
                 setSyncMessage(
                     boundCtx,
-                    "会员授权已保存并通过本地验签，但服务器展示信息不一致。本地会员数据已保留，请联系作者。",
+                    t("membership.theVerifiedLicenseWasSavedButServerDetailsDid"),
                 );
                 return;
             }
 
             await activateIfValid(boundCtx, result);
-            let successMessage = "已根据当前思源账号从服务器恢复会员授权。";
+            let successMessage = t("membership.membershipRecoveredFromTheServerForTheCurrentSiyuan");
             setSyncMessage(boundCtx, successMessage);
 
             if (!isForegroundContextValid(boundCtx)) return;
@@ -823,7 +823,7 @@
                 if (error instanceof MembershipServiceError) {
                     syncMessage = error.message;
                 } else {
-                    syncMessage = "暂时无法连接激活服务器，本地会员不会受到影响，请稍后重试。";
+                    syncMessage = t("membership.couldNotReachTheActivationServerYourLocalMembership");
                 }
             }
         } finally {
@@ -850,12 +850,12 @@
             } catch {
                 setSyncMessage(
                     ctx,
-                    "暂时无法确认当前思源账号，请稍后重试。本地会员数据未被修改。",
+                    t("membership.couldNotVerifyTheCurrentSiyuanAccountNoLocal2"),
                 );
                 return;
             }
             if (!isForegroundContextValid(ctx) || !identity.USER_ID) {
-                if (isForegroundContextValid(ctx)) syncMessage = "请先登录。";
+                if (isForegroundContextValid(ctx)) syncMessage = t("membership.signInToSiyuanFirst2");
                 return;
             }
 
@@ -865,7 +865,7 @@
             if (savedActivation.status === "error") {
                 setSyncMessage(
                     boundCtx,
-                    "暂时无法读取本地会员授权，请检查思源数据目录后重试。本地会员数据未被修改。",
+                    t("membership.couldNotReadTheLocalLicenseCheckTheSiyuan"),
                 );
                 return;
             }
@@ -874,7 +874,7 @@
             if (!localCode) {
                 setSyncMessage(
                     boundCtx,
-                    '未找到本地会员授权，请点击「恢复已有会员」从服务器恢复。',
+                    t("membership.localLicenseNotFoundSelectRecoverMembershipToRestore"),
                 );
                 return;
             }
@@ -882,7 +882,7 @@
             if (!localCode.startsWith("SH.")) {
                 setSyncMessage(
                     boundCtx,
-                    "当前本地授权不是有效的 SH 激活码，请使用会员兑换码重新激活。",
+                    t("membership.theLocalLicenseIsNotAnShActivationCode2"),
                 );
                 return;
             }
@@ -913,10 +913,10 @@
                         syncMessage =
                             error instanceof MembershipServiceError &&
                             (error.code === "NETWORK_ERROR" || error.code === "TIMEOUT")
-                                ? "暂时无法连接激活服务器，本地会员不会受到影响，请稍后重试。"
+                                ? t("membership.couldNotReachTheActivationServerYourLocalMembership")
                                 : error instanceof MembershipServiceError
                                     ? error.message
-                                    : "暂时无法连接激活服务器，本地会员不会受到影响，请稍后重试。";
+                                    : t("membership.couldNotReachTheActivationServerYourLocalMembership");
                     }
                     return;
                 }
@@ -969,8 +969,8 @@
                     setSyncMessage(
                         boundCtx,
                         result.code === 51
-                            ? "服务器会员状态已同步，但本地授权保存失败，请检查思源数据目录写入权限后重试。"
-                            : result.error || "服务器同步激活失败",
+                            ? t("membership.serverStatusSyncedButLocalSavingFailedCheckWrite")
+                            : result.error || t("membership.couldNotSyncActivation"),
                     );
                     return;
                 }
@@ -987,7 +987,7 @@
                     await activateIfValid(boundCtx, result);
                     setSyncMessage(
                         boundCtx,
-                        "会员授权已保存并通过本地验签，但服务器状态信息异常。本地会员数据已保留，请联系作者。",
+                        t("membership.theVerifiedLicenseWasSavedButTheServerStatus"),
                     );
                     return;
                 }
@@ -996,9 +996,9 @@
 
                 let successMessage = "";
                 if (response.changed) {
-                    successMessage = "已同步管理员调整后的会员状态。";
+                    successMessage = t("membership.membershipStatusUpdatedFromTheServer");
                 } else {
-                    successMessage = "当前会员状态已是最新。";
+                    successMessage = t("membership.membershipIsUpToDate");
                 }
 
                 if (registrationWarning) {
@@ -1031,19 +1031,19 @@
                     } catch {
                         setSyncMessage(
                             boundCtx,
-                            "服务器已要求清除旧会员授权，但本地文件删除失败。请检查思源数据目录写入权限后重试。",
+                            t("membership.theServerRevokedTheOldLicenseButLocalRemoval"),
                         );
                         return;
                     }
                     if (deleteResult === "license_changed") {
                         setSyncMessage(
                             boundCtx,
-                            "本地会员授权已发生变化，旧撤销结果未执行删除。请重新点击刷新会员状态确认当前授权。",
+                            t("membership.theLocalLicenseChangedAfterTheServerRespondedRefresh"),
                         );
                         return;
                     }
                     await revokeIfValid(boundCtx);
-                    setSyncMessage(boundCtx, "会员授权已由管理员取消，本地激活信息已清除。");
+                    setSyncMessage(boundCtx, t("membership.anAdministratorRevokedTheMembershipTheLocalActivationWas"));
                 } else {
                     setSyncMessage(boundCtx, response.message);
                 }
@@ -1057,7 +1057,7 @@
                 if (error instanceof MembershipServiceError) {
                     syncMessage = error.message;
                 } else {
-                    syncMessage = "暂时无法连接激活服务器，本地会员不会受到影响，请稍后重试。";
+                    syncMessage = t("membership.couldNotReachTheActivationServerYourLocalMembership");
                 }
             }
         } finally {

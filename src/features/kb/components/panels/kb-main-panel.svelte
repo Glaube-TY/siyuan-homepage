@@ -1,4 +1,5 @@
 <script lang="ts">
+  const translate = useI18n().t;
   import { useI18n } from "@/i18n/svelteI18n";
   import { onMount, onDestroy } from "svelte";
   import { kbSessionStore, getNewAbortController } from "../../stores/kb-session-store";
@@ -238,7 +239,7 @@
   $: suggestedQuestions = placement === "mobile"
     ? [entryMessage("mobile.ai.summarizeDocument"), entryMessage("mobile.ai.extractMainPoints"), entryMessage("mobile.ai.findReferences"), entryMessage("mobile.ai.outlineFromSources")]
     : placement === "tab"
-    ? ["查找相关资料", "梳理相关概念", "总结知识库主题", "基于资料生成大纲"]
+    ? ["查找相关资料", translate("ai.chat.outlineRelatedIdeas"), translate("ai.chat.summarizeKnowledgeBaseTopics"), "基于资料生成大纲"]
     : ["总结当前文档", "提炼核心观点", "查找相关资料", "基于资料生成大纲"];
 
   /**
@@ -343,7 +344,7 @@
       );
     } else if (result.success && result.beforeInputTokens !== undefined && result.afterInputTokens !== undefined) {
       showMessage(
-        `历史压缩完成：${result.beforeInputTokens.toLocaleString()} → ${result.afterInputTokens.toLocaleString()} token，覆盖到第 ${result.coveredThroughTurnIndex ?? "最新"} 轮。`,
+        translate("ai.chat.contextCompactedFromToTokensThroughTurn", { value: (result.beforeInputTokens.toLocaleString()) ?? "", detail: (result.afterInputTokens.toLocaleString()) ?? "", limit: (result.coveredThroughTurnIndex ?? "最新") ?? "" }),
         4000,
       );
     }
@@ -387,7 +388,7 @@
     const result = await kbSessionStore.persistConversationsNow();
     return result?.success
       ? { success: true }
-      : { success: false, error: result?.errors.join("；") || "会话保存失败。" };
+      : { success: false, error: result?.errors.join("；") || translate("ai.chat.couldNotSaveTheConversation") };
   }
 
   async function handleStop() {
@@ -399,7 +400,7 @@
     if (!persisted.success) {
       kbSessionStore.update((state) => ({
         ...state,
-        error: `已停止回答，但会话尚未保存：${persisted.error || "请稍后重试。"}`,
+        error: translate("ai.chat.stoppedTheReplyButCouldNotSaveTheConversation", { value: String(persisted.error || "请稍后重试。") }),
       }));
     }
     refreshContextUsageSafe("stop");
@@ -542,7 +543,7 @@
 
   async function handleSelectionAskPayload(payload: SelectionAskPayload) {
     if (asking) {
-      showMessage("当前 AI 回答生成中，请稍后再使用选区问答", 3000);
+      showMessage(translate("ai.chat.waitForTheCurrentAnswerBeforeAskingAboutASelection"), 3000);
       return;
     }
 
@@ -564,7 +565,7 @@
       } catch {
         docs = [{
           docId: payload.docId,
-          title: "当前文档",
+          title: translate("ai.chat.currentDocument"),
           source: "current_doc",
           createdAt: Date.now(),
         }];
@@ -823,7 +824,7 @@
     if (placement === "dock") {
       // Dock：不展开内嵌侧栏，改为打开/关闭统一会话管理弹窗。
       if (!sessionHydrationReady) {
-        showMessage("会话记录正在加载，请稍后", 3000);
+        showMessage(translate("ai.chat.loadingConversationHistory"), 3000);
         return;
       }
       conversationManager.toggle();
@@ -1100,7 +1101,7 @@
   }
 
   function appendChatModelUnavailableError() {
-    appendKbErrorMessage("暂无可用大模型，请先在设置中添加并启用模型。");
+    appendKbErrorMessage(translate("ai.chat.noModelsAvailableAddAndEnableOneInSettings2"));
   }
 
   function isCurrentDocumentRequiredMode(mode: ChatMode): boolean {
@@ -1117,7 +1118,7 @@
     }
 
     appendKbErrorMessage(
-      `「${getChatModeLabel(mode)}」需要当前标签页打开一个笔记文档。当前标签页不是笔记文档（如主页或工作台），请先切换到具体文档，或改用「全库问答」。`
+      translate("ai.chat.requiresAnOpenNoteOpenANoteOrSearch", { value: String(getChatModeLabel(mode)) })
     );
     return false;
   }
@@ -1127,11 +1128,11 @@
    */
   async function handleAskByMode(mode: ChatMode, question: string, submittedThinkingMode?: import("../../types/session").ThinkingMode, customDocIds?: string[], attachedDocs?: import("../../types/chat").AttachedKbDoc[], submittedWebAccessMode?: "off" | "smart" | "required", prevalidatedChatModelSelection?: ChatModelSelection) {
     if (kbSettingsLoadState !== "ready") {
-      appendKbErrorMessage("知识库设置读取失败，当前无法启动 Agent，请检查设置存储后重试。");
+      appendKbErrorMessage(translate("ai.chat.couldNotLoadKnowledgeBaseSettingsCheckTheStoredSettings"));
       return;
     }
     if (legacyReadOnly) {
-      appendKbErrorMessage("旧版会话只能作为归档查看，不能继续运行 Agent。");
+      appendKbErrorMessage(translate("ai.chat.thisLegacyConversationIsReadOnlyAndCannotRun"));
       return;
     }
     if (import.meta.env.DEV) {
@@ -1255,11 +1256,11 @@
     recovery?: import("../../types/chat").AgentRecoveryState,
   ) {
     if (kbSettingsLoadState !== "ready") {
-      appendKbErrorMessage("知识库设置读取失败，当前无法启动 Agent，请检查设置存储后重试。");
+      appendKbErrorMessage(translate("ai.chat.couldNotLoadKnowledgeBaseSettingsCheckTheStoredSettings"));
       return;
     }
     if (legacyReadOnly) {
-      appendKbErrorMessage("旧版会话只能作为归档查看，不能继续运行 Agent。");
+      appendKbErrorMessage(translate("ai.chat.thisLegacyConversationIsReadOnlyAndCannotRun"));
       return;
     }
     if (!ensureCurrentDocumentModeAvailable(mode)) {
@@ -1451,7 +1452,7 @@
         kbSettingsLoadState = "ready";
       } catch (error) {
         kbSettingsLoadState = "error";
-        showMessage("知识库设置读取失败，当前无法启动 Agent，请检查设置存储后重试。", 5000, "error");
+        showMessage(translate("ai.chat.couldNotLoadKnowledgeBaseSettingsCheckTheStoredSettings"), 5000, "error");
         console.warn("[KbMainPanel] 知识库设置读取失败，已禁用发送：", error);
       }
       refreshContextUsageSafe("hydrate");
@@ -1587,7 +1588,7 @@
   <!-- 会话侧边栏（Dock 不使用内嵌侧栏，会话管理走统一弹窗） -->
   {#if conversationPanelView.renderInlineSidebar}
     {#if placement === "mobile" && conversationSidebarOpen}
-      <button type="button" class="mobile-sidebar-backdrop" aria-label="关闭会话抽屉"
+      <button type="button" class="mobile-sidebar-backdrop" aria-label={translate("ai.chat.closeConversationDrawer")}
         on:click={handleCloseConversationSidebar} use:closeOnMobileBack={handleCloseConversationSidebar}></button>
     {/if}
     <ConversationSidebar
@@ -1608,7 +1609,7 @@
   <div class="main-content" inert={placement === "mobile" && (conversationSidebarOpen || mobileSettingsOpen)}>
     {#if sessionHydrationReady && legacyReadOnly}
       <div class="legacy-archive-banner" role="status">
-        旧版会话归档：仅支持查看、搜索和删除，不会启动 Agent、恢复运行或压缩上下文。
+        {translate("ai.chat.archivedConversationsSupportViewingSearchingAndDeletion")}
       </div>
     {/if}
     <!-- 顶部工具栏 -->
@@ -1695,10 +1696,10 @@
           {workbenchDisplayMode}
           {reasoningDisplayMode}
           preferEmptyCopy={needsChatModel}
-          emptyTitle={placement === "mobile" ? entryMessage("mobile.ai.startChat") : needsChatModel ? "未配置聊天模型" : "开始提问"}
-          emptyDescription={placement === "mobile" ? entryMessage("mobile.ai.chooseScopeAndAsk") : needsChatModel ? "打开 AI 知识库设置，添加聊天模型。" : placement === "tab"
-            ? "标签页聊天不绑定当前文档，可使用全库问答检索知识库内容"
-            : "选择提问范围，在下方输入框输入问题开始对话"}
+          emptyTitle={placement === "mobile" ? entryMessage("mobile.ai.startChat") : needsChatModel ? translate("ai.chat.noChatModelConfigured") : translate("mobile.ai.startChat")}
+          emptyDescription={placement === "mobile" ? entryMessage("mobile.ai.chooseScopeAndAsk") : needsChatModel ? translate("ai.chat.addAChatModelInAiKnowledgeBaseSettings") : placement === "tab"
+            ? translate("ai.chat.aChatTabCanSearchTheEntireKnowledgeBase")
+            : translate("mobile.ai.chooseScopeAndAsk")}
         />
 
         <!-- 输入区 -->

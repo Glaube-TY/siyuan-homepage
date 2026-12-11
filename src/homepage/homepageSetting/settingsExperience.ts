@@ -283,55 +283,55 @@ const SETTINGS_SEARCH_REGISTRY: readonly SettingSearchEntry[] = [
     ...defineSettings(
         { mainTab: "aiKnowledgeBase", subTab: "models", section: "模型与服务", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "ai.models.providers", title: "模型与服务", description: "配置全局模型供应商、API Key 和默认模型", keywords: ["大模型", "provider", "API Key"], target: "section" },
+            { id: "ai.models.providers", titleKey: "settings.nav.aiKnowledgeBase.models", title: "模型与服务", descriptionKey: "settings.search.aiKnowledgeBase.models.providers.description", description: "配置全局模型供应商、API Key 和默认模型", keywords: ["大模型", "provider", "API Key"], target: "section" },
         ],
     ),
     ...defineSettings(
         { mainTab: "aiKnowledgeBase", subTab: "entries", section: "AI 知识库", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "ai.entries.dock", title: "开启侧边栏对话", description: "在右侧侧边栏启用 AI 知识库入口" },
-            { id: "ai.entries.tab", title: "开启标签页对话", description: "在左上角显示 AI 知识库标签页入口" },
+            { id: "ai.entries.dock", titleKey: "ai.settings.showChatInRightDock", title: "开启侧边栏对话", descriptionKey: "settings.search.aiKnowledgeBase.entries.dock.description", description: "在右侧侧边栏启用 AI 知识库入口" },
+            { id: "ai.entries.tab", titleKey: "ai.settings.showChatInANewTab", title: "开启标签页对话", descriptionKey: "ai.settings.addAShortcutToOpenAiKnowledgeBaseInA", description: "在左上角显示 AI 知识库标签页入口" },
         ],
     ),
     ...defineSettings(
         { mainTab: "aiKnowledgeBase", subTab: "status", section: "状态语 AI 生成", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "ai.status.model", title: "状态语 AI 模型", description: "独立选择主页状态语使用的大模型" },
-            { id: "ai.status.thinking", title: "状态语思考模式", description: "控制状态语生成时是否允许模型思考" },
+            { id: "ai.status.model", titleKey: "ai.settings.greetingModel", title: "状态语 AI 模型", descriptionKey: "settings.search.aiKnowledgeBase.status.model.description", description: "独立选择主页状态语使用的大模型" },
+            { id: "ai.status.thinking", titleKey: "ai.settings.greetingReasoningMode", title: "状态语思考模式", descriptionKey: "settings.search.aiKnowledgeBase.status.thinking.description", description: "控制状态语生成时是否允许模型思考" },
         ],
     ),
     ...defineSettings(
         { mainTab: "aiKnowledgeBase", subTab: "selection", section: "编辑器选区 AI 工具栏", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "ai.selection.enabled", title: "启用选区 AI 工具栏", description: "划选正文文字后显示 AI 操作入口", keywords: ["划词", "选中文字"] },
-            { id: "ai.selection.skills", title: "选区 AI 技能", description: "新增、编辑、排序和启停选区处理技能", keywords: ["翻译", "润色", "总结"], target: "section" },
+            { id: "ai.selection.enabled", titleKey: "ai.settings.enableSelectionAiToolbar", title: "启用选区 AI 工具栏", descriptionKey: "settings.search.aiKnowledgeBase.selection.enabled.description", description: "划选正文文字后显示 AI 操作入口", keywords: ["划词", "选中文字"] },
+            { id: "ai.selection.skills", titleKey: "settings.search.aiKnowledgeBase.selection.skills.title", title: "选区 AI 技能", descriptionKey: "settings.search.aiKnowledgeBase.selection.skills.description", description: "新增、编辑、排序和启停选区处理技能", keywords: ["翻译", "润色", "总结"], target: "section" },
         ],
     ),
     ...defineSettings(
         { mainTab: "aiKnowledgeBase", subTab: "webSearch", section: "全局联网搜索", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "ai.web-search.settings", title: "联网搜索设置", description: "配置原生搜索优先级、fallback 服务、域名和网页读取策略", keywords: ["联网", "搜索", "web search", "fallback"], target: "section" },
+            { id: "ai.web-search.settings", titleKey: "settings.search.aiKnowledgeBase.webSearch.settings.title", title: "联网搜索设置", descriptionKey: "settings.search.aiKnowledgeBase.webSearch.settings.description", description: "配置原生搜索优先级、fallback 服务、域名和网页读取策略", keywords: ["联网", "搜索", "web search", "fallback"], target: "section" },
         ],
     ),
     ...defineSettings(
         { mainTab: "aiKnowledgeBase", subTab: "workbenches", section: "临时工作台", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "ai.workbenches.manage", title: "临时工作台管理", description: "查看、打开和删除所有 Agent 入口生成的临时工作台", keywords: ["工作台", "AI 卡片", "空间占用"], target: "section" },
+            { id: "ai.workbenches.manage", titleKey: "settings.search.aiKnowledgeBase.workbenches.manage.title", title: "临时工作台管理", descriptionKey: "settings.search.aiKnowledgeBase.workbenches.manage.description", description: "查看、打开和删除所有 Agent 入口生成的临时工作台", keywords: ["工作台", "AI 卡片", "空间占用"], target: "section" },
         ],
     ),
     ...defineSettings(
         { mainTab: "aiKnowledgeBase", subTab: "memory", section: "记忆中枢", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "ai.memory.enabled", title: "使用记忆中枢", description: "让所有授权 Agent 入口共享长期用户记忆", keywords: ["全局记忆", "个人偏好", "长期记忆"] },
-            { id: "ai.memory.learn", title: "允许 AI 自动学习", description: "从稳定、重要且明确的用户事实中形成和更新记忆", keywords: ["自动学习", "进化", "越用越懂"] },
-            { id: "ai.memory.manage", title: "管理长期记忆", description: "搜索、编辑、置顶和删除 Agent 形成的用户记忆", keywords: ["编辑记忆", "遗忘", "删除"], target: "section" },
+            { id: "ai.memory.enabled", titleKey: "ai.memory.useMemoryCenter", title: "使用记忆中枢", descriptionKey: "settings.search.aiKnowledgeBase.memory.enabled.description", description: "让所有授权 Agent 入口共享长期用户记忆", keywords: ["全局记忆", "个人偏好", "长期记忆"] },
+            { id: "ai.memory.learn", titleKey: "ai.memory.allowAutomaticLearning", title: "允许 AI 自动学习", descriptionKey: "settings.search.aiKnowledgeBase.memory.learn.description", description: "从稳定、重要且明确的用户事实中形成和更新记忆", keywords: ["自动学习", "进化", "越用越懂"] },
+            { id: "ai.memory.manage", titleKey: "settings.search.aiKnowledgeBase.memory.manage.title", title: "管理长期记忆", descriptionKey: "settings.search.aiKnowledgeBase.memory.manage.description", description: "搜索、编辑、置顶和删除 Agent 形成的用户记忆", keywords: ["编辑记忆", "遗忘", "删除"], target: "section" },
         ],
     ),
     ...defineSettings(
         { mainTab: "aiKnowledgeBase", subTab: "automation", section: "自动化中心", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "ai.automation.jobs", title: "自动化任务", description: "创建和管理定时提醒、后台 Agent 与变化监测", keywords: ["定时任务", "心跳", "提醒", "监控"], target: "section" },
-            { id: "ai.automation.runs", title: "自动化运行记录", description: "查看任务执行状态、结果和失败原因", keywords: ["日志", "历史", "后台任务"], target: "section" },
+            { id: "ai.automation.jobs", titleKey: "settings.search.aiKnowledgeBase.automation.jobs.title", title: "自动化任务", descriptionKey: "settings.search.aiKnowledgeBase.automation.jobs.description", description: "创建和管理定时提醒、后台 Agent 与变化监测", keywords: ["定时任务", "心跳", "提醒", "监控"], target: "section" },
+            { id: "ai.automation.runs", titleKey: "settings.search.aiKnowledgeBase.automation.runs.title", title: "自动化运行记录", descriptionKey: "settings.search.aiKnowledgeBase.automation.runs.description", description: "查看任务执行状态、结果和失败原因", keywords: ["日志", "历史", "后台任务"], target: "section" },
         ],
     ),
     ...defineSettings(
@@ -373,56 +373,56 @@ const SETTINGS_SEARCH_REGISTRY: readonly SettingSearchEntry[] = [
     ...defineSettings(
         { mainTab: "robotAssistant", subTab: "general", section: "机器人助手", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "robot.general.enabled", title: "启用机器人助手", description: "启用远程机器人接入" },
-            { id: "robot.general.provider", title: "当前使用的机器人", description: "选择当前运行的机器人渠道" },
-            { id: "robot.general.device", title: "运行设备", description: "指定负责连接机器人的设备" },
+            { id: "robot.general.enabled", titleKey: "robot.enableRobotAssistant", title: "启用机器人助手", descriptionKey: "settings.search.robotAssistant.general.enabled.description", description: "启用远程机器人接入" },
+            { id: "robot.general.provider", titleKey: "robot.activeRobot", title: "当前使用的机器人", descriptionKey: "settings.search.robotAssistant.general.provider.description", description: "选择当前运行的机器人渠道" },
+            { id: "robot.general.device", titleKey: "robot.hostDevice", title: "运行设备", descriptionKey: "settings.search.robotAssistant.general.device.description", description: "指定负责连接机器人的设备" },
         ],
     ),
     ...defineSettings(
         { mainTab: "robotAssistant", subTab: "general", section: "运行限制", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "robot.limits.length", title: "消息 / 回复长度", description: "设置机器人输入和回复长度限制" },
-            { id: "robot.limits.timeout", title: "并发与超时", description: "设置 Agent 并发和模型、整轮超时" },
-            { id: "robot.limits.context", title: "远程对话上下文", description: "设置机器人保留的历史消息数量" },
+            { id: "robot.limits.length", titleKey: "robot.messageAndReplyLengths", title: "消息 / 回复长度", descriptionKey: "settings.search.robotAssistant.limits.length.description", description: "设置机器人输入和回复长度限制" },
+            { id: "robot.limits.timeout", titleKey: "robot.concurrencyAndTimeouts", title: "并发与超时", descriptionKey: "settings.search.robotAssistant.limits.timeout.description", description: "设置 Agent 并发和模型、整轮超时" },
+            { id: "robot.limits.context", titleKey: "robot.remoteConversationContext", title: "远程对话上下文", descriptionKey: "settings.search.robotAssistant.limits.context.description", description: "设置机器人保留的历史消息数量" },
         ],
     ),
     ...defineSettings(
         { mainTab: "robotAssistant", subTab: "wechat", section: "微信机器人", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "robot.wechat.chat", title: "私聊 / 群聊", description: "配置微信机器人可处理的消息类型" },
-            { id: "robot.wechat.allow-list", title: "允许的用户 ID / 聊天 ID", description: "限制可以使用机器人的微信账号或会话" },
+            { id: "robot.wechat.chat", titleKey: "robot.directAndGroupChats", title: "私聊 / 群聊", descriptionKey: "settings.search.robotAssistant.wechat.chat.description", description: "配置微信机器人可处理的消息类型" },
+            { id: "robot.wechat.allow-list", titleKey: "robot.allowedUserAndChatIds", title: "允许的用户 ID / 聊天 ID", descriptionKey: "settings.search.robotAssistant.wechat.allowList.description", description: "限制可以使用机器人的微信账号或会话" },
         ],
     ),
     ...defineSettings(
         { mainTab: "robotAssistant", subTab: "feishu", section: "飞书机器人", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "robot.feishu.app-id", title: "App ID", description: "设置飞书机器人应用 ID" },
-            { id: "robot.feishu.secret", title: "App Secret", description: "设置飞书机器人应用密钥" },
-            { id: "robot.feishu.chat", title: "私聊 / 群聊", description: "配置飞书机器人可处理的消息类型" },
-            { id: "robot.feishu.allow-list", title: "允许的用户 ID / 群 ID", description: "限制可以使用机器人的飞书账号或群聊" },
+            { id: "robot.feishu.app-id", title: "App ID", descriptionKey: "settings.search.robotAssistant.feishu.appId.description", description: "设置飞书机器人应用 ID" },
+            { id: "robot.feishu.secret", title: "App Secret", descriptionKey: "settings.search.robotAssistant.feishu.secret.description", description: "设置飞书机器人应用密钥" },
+            { id: "robot.feishu.chat", titleKey: "robot.directAndGroupChats", title: "私聊 / 群聊", descriptionKey: "settings.search.robotAssistant.feishu.chat.description", description: "配置飞书机器人可处理的消息类型" },
+            { id: "robot.feishu.allow-list", titleKey: "robot.allowedUserAndGroupIds", title: "允许的用户 ID / 群 ID", descriptionKey: "settings.search.robotAssistant.feishu.allowList.description", description: "限制可以使用机器人的飞书账号或群聊" },
         ],
     ),
     ...defineSettings(
         { mainTab: "robotAssistant", subTab: "qq", section: "QQ 机器人", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "robot.qq.platform", title: "开放平台", description: "打开 QQ 机器人开放平台" },
-            { id: "robot.qq.app-id", title: "App ID", description: "设置 QQ 机器人应用 ID" },
-            { id: "robot.qq.secret", title: "App Secret", description: "设置 QQ 机器人应用密钥" },
-            { id: "robot.qq.chat", title: "私聊 / 群聊", description: "配置 QQ 机器人可处理的消息类型" },
-            { id: "robot.qq.allow-list", title: "允许的用户 ID / 群 ID", description: "限制可以使用机器人的 QQ 账号或群聊" },
+            { id: "robot.qq.platform", titleKey: "robot.developerPlatform", title: "开放平台", descriptionKey: "settings.search.robotAssistant.qq.platform.description", description: "打开 QQ 机器人开放平台" },
+            { id: "robot.qq.app-id", title: "App ID", descriptionKey: "settings.search.robotAssistant.qq.appId.description", description: "设置 QQ 机器人应用 ID" },
+            { id: "robot.qq.secret", title: "App Secret", descriptionKey: "settings.search.robotAssistant.qq.secret.description", description: "设置 QQ 机器人应用密钥" },
+            { id: "robot.qq.chat", titleKey: "robot.directAndGroupChats", title: "私聊 / 群聊", descriptionKey: "settings.search.robotAssistant.qq.chat.description", description: "配置 QQ 机器人可处理的消息类型" },
+            { id: "robot.qq.allow-list", titleKey: "robot.allowedUserAndGroupIds", title: "允许的用户 ID / 群 ID", descriptionKey: "settings.search.robotAssistant.qq.allowList.description", description: "限制可以使用机器人的 QQ 账号或群聊" },
         ],
     ),
     ...defineSettings(
         { mainTab: "robotAssistant", subTab: "agent", section: "Agent 模型", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "robot.agent.model", title: "执行模型", description: "选择机器人 Agent 使用的大模型" },
+            { id: "robot.agent.model", titleKey: "robot.agentModel2", title: "执行模型", descriptionKey: "settings.search.robotAssistant.agent.model.description", description: "选择机器人 Agent 使用的大模型" },
         ],
     ),
     ...defineSettings(
         { mainTab: "robotAssistant", subTab: "agent", section: "机器人可使用的 AI 工具", scope: "all-devices", requiresAdvanced: true },
         [
-            { id: "robot.agent.write-policy", title: "默认写操作策略", description: "设置机器人执行写工具时的默认确认方式" },
-            { id: "robot.agent.tools", title: "机器人 AI 工具", description: "逐项设置机器人允许使用的 Agent 工具", keywords: ["权限", "工具白名单"], target: "section" },
+            { id: "robot.agent.write-policy", titleKey: "robot.defaultWritePolicy", title: "默认写操作策略", descriptionKey: "settings.search.robotAssistant.agent.writePolicy.description", description: "设置机器人执行写工具时的默认确认方式" },
+            { id: "robot.agent.tools", titleKey: "settings.search.robotAssistant.agent.tools.title", title: "机器人 AI 工具", descriptionKey: "settings.search.robotAssistant.agent.tools.description", description: "逐项设置机器人允许使用的 Agent 工具", keywords: ["权限", "工具白名单"], target: "section" },
         ],
     ),
 ];

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 // @ts-ignore
 import * as CryptoJS from 'crypto-js';
 import { getSiyuanCloudIdentity } from "@/api";
@@ -242,14 +243,14 @@ export async function verifySavedSignedLicenseReadOnly(
     USER_NAME: string,
     USER_ID: string,
 ): Promise<LicenseVerifyResult> {
-    if (!USER_NAME || !USER_ID) return invalid(1, "❌ 请先登录！");
+    if (!USER_NAME || !USER_ID) return invalid(1, getHostI18n().t("membership.signInToSiyuanFirst"));
 
     const saved = await readSavedActivationCodeState(plugin);
     if (saved.status === "error") {
-        return invalid(52, "暂时无法读取本地会员授权，请检查思源数据目录后重试。本地会员数据未被修改。");
+        return invalid(52, getHostI18n().t("settings.couldNotReadTheLocalLicenseCheck"));
     }
-    if (saved.status === "missing") return invalid(2, "❌ 请输入激活码！");
-    if (!isSignedLicense(saved.code)) return invalid(50, "当前本地授权不是新版 SH 激活码。");
+    if (saved.status === "missing") return invalid(2, getHostI18n().t("membership.enterAnActivationCode"));
+    if (!isSignedLicense(saved.code)) return invalid(50, getHostI18n().t("membership.theLocalLicenseIsNotAnShActivationCode"));
 
     return verifySignedLicense(saved.code, USER_NAME, USER_ID);
 }
@@ -353,20 +354,20 @@ export async function verifyLicense(
     USER_ID: string
 ): Promise<LicenseVerifyResult> {
     if (!USER_NAME || !USER_ID) {
-        return invalid(1, "❌ 请先登录！");
+        return invalid(1, getHostI18n().t("membership.signInToSiyuanFirst"));
     }
 
     return runLicenseMutation(async () => {
         // 读取、验签和展示元数据回写在同一写入序列内完成。
         const data = (await plugin.loadData("license.syhomepage")) || {};
         const ActivationCode = data?.ActivationCode;
-        if (!ActivationCode) return invalid(2, "❌ 请输入激活码！");
+        if (!ActivationCode) return invalid(2, getHostI18n().t("membership.enterAnActivationCode"));
 
         const code = String(ActivationCode).trim();
-        if (!code) return invalid(2, "❌ 请输入激活码！");
+        if (!code) return invalid(2, getHostI18n().t("membership.enterAnActivationCode"));
 
         if (!isSignedLicense(code)) {
-            return invalid(50, "❌ 当前本地授权不是新版 SH 激活码，请使用会员兑换码重新激活。");
+            return invalid(50, getHostI18n().t("membership.activateWithYourMembershipRedemptionCodeToReplaceThe"));
         }
         const result = verifySignedLicense(code, USER_NAME, USER_ID);
         if (!result.valid || !result.userInfo) return result;
@@ -403,19 +404,19 @@ export async function activateLicense(
     serverManagement?: ActivateLicenseServerManagementOptions,
 ): Promise<LicenseVerifyResult> {
     if (!USER_NAME || !USER_ID) {
-        return invalid(1, "❌ 请先登录！");
+        return invalid(1, getHostI18n().t("membership.signInToSiyuanFirst"));
     }
 
     const code = String(ActivationCode || "").trim();
 
     if (!code) {
-        return invalid(2, "❌ 请输入激活码！");
+        return invalid(2, getHostI18n().t("membership.enterAnActivationCode"));
     }
 
     if (!isSignedLicense(code)) {
         return invalid(
             50,
-            "❌ 请使用会员兑换码获取新版 SH 激活码。"
+            getHostI18n().t("membership.useAMembershipRedemptionCodeToObtainAnSh")
         );
     }
 
@@ -482,12 +483,12 @@ export async function activateLicense(
     } catch {
         return invalid(
             51,
-            "激活码已通过验证，但本地授权保存失败，请检查思源数据目录写入权限后重试。"
+            getHostI18n().t("membership.theCodeWasVerifiedCheckWritePermissionsInThe")
         );
     }
 
     if (licenseChangedWhileQueued) {
-        return invalid(53, "本地会员授权已发生变化，未覆盖新的授权。");
+        return invalid(53, getHostI18n().t("membership.theLocalLicenseChangedTheNewerLicenseWasKept"));
     }
 
     return result;
@@ -528,7 +529,7 @@ export async function deleteLicense(
         if (normalizedExpected) {
             // 带 expectedLicense 的撤销同步：必须能安全确认当前授权。
             if (isDataCorrupted) {
-                throw new Error("本地授权数据异常，无法安全确认当前授权。");
+                throw new Error(getHostI18n().t("membership.couldNotVerifyTheSavedLicense"));
             }
             if (!currentLicense) return "already_missing";
             if (currentLicense !== normalizedExpected) return "license_changed";
@@ -559,7 +560,7 @@ export async function deleteLicense(
 
             // 删除后仍保存着原 expectedLicense，不能虚假返回成功。
             if (normalizedExpected && savedCode === normalizedExpected) {
-                throw new Error("本地授权删除后仍存在原授权数据");
+                throw new Error(getHostI18n().t("membership.couldNotRemoveTheSavedLicense"));
             }
 
             // 删除后出现另一份不同 ActivationCode（新 SH 在删除间隙被写入）。

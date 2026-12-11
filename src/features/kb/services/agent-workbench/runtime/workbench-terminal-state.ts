@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { AgentWorkbenchEvent } from "../contracts/turn-event";
 import {
   inspectAgentRunResume,
@@ -47,29 +48,29 @@ export function getWorkbenchRunPresentation(
   events: readonly AgentWorkbenchEvent[] | undefined,
 ): WorkbenchRunPresentation {
   const doneStatus = getFinalWorkbenchDoneStatus(events);
-  if (doneStatus === "answer_ready") return { active: false, label: "执行完成", status: "completed" };
-  if (doneStatus === "failed") return { active: false, label: "执行失败", status: "failed" };
-  if (doneStatus === "cancelled") return { active: false, label: "已取消", status: "cancelled" };
+  if (doneStatus === "answer_ready") return { active: false, label: getHostI18n().t("ai.errors.completed"), status: "completed" };
+  if (doneStatus === "failed") return { active: false, label: getHostI18n().t("ai.errors.failed"), status: "failed" };
+  if (doneStatus === "cancelled") return { active: false, label: getHostI18n().t("notifications.center.delivery.cancelled"), status: "cancelled" };
 
   const hasRunStarted = events?.some((event) => event.type === "run_started") ?? false;
   const last = [...(events ?? [])].reverse().find((event) => event.type !== "usage");
-  if (!last) return { active: false, label: "准备中", status: "idle" };
-  if (last.type === "error") return { active: false, label: "执行失败", status: "failed" };
-  if (!hasRunStarted) return { active: false, label: "执行已中断", status: "idle" };
-  if (last.type === "permission_required") return { active: true, label: "等待确认", status: "waiting_confirmation" };
-  if (last.type === "tool_start") return { active: true, label: "正在执行工具", status: "executing_tool" };
-  if (last.type === "tool_call_delta") return { active: true, label: "正在准备工具", status: "preparing" };
-  if (last.type === "model_started") return { active: true, label: "等待模型响应", status: "waiting_model" };
-  if (last.type === "assistant_final") return { active: true, label: "正在完成回答", status: "finalizing" };
+  if (!last) return { active: false, label: getHostI18n().t("ai.errors.preparing"), status: "idle" };
+  if (last.type === "error") return { active: false, label: getHostI18n().t("ai.errors.failed"), status: "failed" };
+  if (!hasRunStarted) return { active: false, label: getHostI18n().t("ai.errors.interrupted"), status: "idle" };
+  if (last.type === "permission_required") return { active: true, label: getHostI18n().t("ai.errors.awaitingConfirmation"), status: "waiting_confirmation" };
+  if (last.type === "tool_start") return { active: true, label: getHostI18n().t("ai.errors.runningATool"), status: "executing_tool" };
+  if (last.type === "tool_call_delta") return { active: true, label: getHostI18n().t("ai.errors.preparingATool"), status: "preparing" };
+  if (last.type === "model_started") return { active: true, label: getHostI18n().t("ai.errors.waitingForTheModel"), status: "waiting_model" };
+  if (last.type === "assistant_final") return { active: true, label: getHostI18n().t("ai.errors.finishingTheAnswer"), status: "finalizing" };
   if (last.type === "notice") {
-    if (/重试|retry/i.test(last.message)) return { active: true, label: "正在自动重试", status: "retrying" };
-    if (/压缩|整理上下文/.test(last.message)) return { active: true, label: "正在压缩上下文", status: "preparing" };
+    if (/重试|retry/i.test(last.message)) return { active: true, label: getHostI18n().t("ai.errors.retrying"), status: "retrying" };
+    if (/压缩|整理上下文/.test(last.message)) return { active: true, label: getHostI18n().t("ai.errors.compactingContext"), status: "preparing" };
     return { active: true, label: last.message, status: "preparing" };
   }
   if (last.type === "tool_result" || last.type === "permission_resolved") {
-    return { active: true, label: "正在继续处理", status: "waiting_model" };
+    return { active: true, label: getHostI18n().t("ai.errors.continuing"), status: "waiting_model" };
   }
-  return { active: true, label: "正在准备", status: "preparing" };
+  return { active: true, label: getHostI18n().t("ai.errors.preparing2"), status: "preparing" };
 }
 
 export interface AgentRecoveryPresentation {
@@ -84,28 +85,28 @@ export function getAgentRecoveryPresentation(
 ): AgentRecoveryPresentation {
   const decision = inspectAgentRunResume(checkpoint);
   const completedTools = events?.filter((event) => event.type === "tool_result" && event.result.ok).length ?? 0;
-  const prefix = completedTools > 0 ? `已完成 ${completedTools} 个工具步骤。` : "尚无已完成的工具步骤。";
+  const prefix = completedTools > 0 ? getHostI18n().t("ai.errors.toolStepsCompleted", { value: String(completedTools) }) : getHostI18n().t("ai.errors.noToolStepsCompletedYet");
 
   if (decision.resumable) {
     return {
       resumable: true,
-      title: "可从安全检查点继续",
-      summary: `${prefix}当前没有待重放或结果未知的操作，将从安全边界继续。`,
+      title: getHostI18n().t("ai.errors.canResumeFromASafeCheckpoint"),
+      summary: getHostI18n().t("ai.errors.noActionsRequireReplayOrHaveUnknownResultsResume", { value: String(prefix) }),
     };
   }
 
   const reason = decision.reason === "no_progress"
-    ? "从当前检查点恢复后模型仍未产生有效输出，已停止重复恢复；请重新尝试本轮或更换模型。"
+    ? getHostI18n().t("ai.errors.theModelReturnedNoUsableOutputAfterResumingRetry")
     : decision.reason === "side_effect_unknown"
-    ? "上一个操作结果未知，为避免重复写入，已禁止自动继续。"
+    ? getHostI18n().t("ai.errors.thePreviousActionHasAnUnknownResultResumeIs")
     : decision.reason === "confirmation_pending"
-      ? "中断时仍在等待操作确认，本次确认已失效。"
+      ? getHostI18n().t("ai.errors.thePendingConfirmationExpiredWhenTheRunStopped")
       : decision.reason === "tool_pending"
-        ? "中断前已有尚未执行的工具计划，为避免误操作，已禁止自动继续。"
-        : "本轮已经结束，不能继续执行。";
+        ? getHostI18n().t("ai.errors.plannedToolCallsWerePendingWhenTheRunStopped")
+        : getHostI18n().t("ai.errors.thisRunHasEnded");
   return {
     resumable: false,
-    title: decision.reason === "no_progress" ? "恢复未取得进展" : "需要重新确认",
+    title: decision.reason === "no_progress" ? getHostI18n().t("ai.errors.resumeMadeNoProgress") : getHostI18n().t("ai.errors.confirmAgain"),
     summary: `${prefix}${reason}`,
   };
 }

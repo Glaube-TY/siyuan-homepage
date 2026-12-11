@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { buildAgentSystemPrompt } from "../../../features/kb/services/agent-core/prompts/system-prefix";
 import type { RobotProviderId } from "../contracts/robot-provider";
 import type { RobotChatType } from "../contracts/robot-message";
@@ -57,11 +58,12 @@ export function buildRobotWebSearchInstructions(params: {
 }
 
 export function buildRobotHelpReply(context: RobotPromptContext): string {
+  const { t } = getHostI18n();
   return [
-    "机器人助手使用说明：",
-    `- 当前渠道：${context.provider}；当前时间：${context.nowIso}`,
-    "- 直接发送自然语言即可调用 AI Agent（记账、纪念日、收藏、复习、知识库、日记等）。",
-    "- 内部命令：帮助 / 状态 / 新会话 / 取消 / 确认。",
-    "- 写操作等待确认时：确认可回复「确认 / 1 / Y」，取消可回复「取消 / 0 / F」。",
+    t("robot.help.heading"),
+    t("robot.help.channelAndTime", { channel: context.provider, time: context.nowIso }),
+    t("robot.help.ask"),
+    t("robot.help.commands"),
+    t("robot.help.confirmation"),
   ].join("\n");
 }

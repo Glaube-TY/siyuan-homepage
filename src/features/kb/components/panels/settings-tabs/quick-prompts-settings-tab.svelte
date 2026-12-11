@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { onMount } from "svelte";
   import type { KbSettings } from "../../../types/settings";
   import { getKbPlugin } from "../../../services/settings/kb-settings-service";
@@ -79,7 +81,7 @@
     if (!docId) return;
     const plugin = getKbPlugin();
     if (!plugin) {
-      pushErrMsg("插件实例未初始化", 3000);
+      pushErrMsg(translate("ai.settings.thePluginIsStillStarting"), 3000);
       return;
     }
     if (plugin.isMobile) {
@@ -104,7 +106,7 @@
     if (id) {
       await loadItems(qp.docId);
     } else {
-      pushErrMsg("添加失败", 3000);
+      pushErrMsg(translate("ai.settings.couldNotAdd"), 3000);
     }
   }
 
@@ -113,21 +115,21 @@
     if (ok) {
       if (qp.docId) await loadItems(qp.docId);
     } else {
-      pushErrMsg("保存失败", 3000);
+      pushErrMsg(translate("ai.chat.couldNotSave"), 3000);
     }
   }
 
   async function handleDelete(itemId: string) {
     const confirmed = await confirmDialogBoolean({
-      title: "删除提示语",
-      content: "确定删除这条提示语？",
+      title: translate("ai.chat.deletePrompt"),
+      content: translate("ai.chat.deleteThisPrompt"),
     });
     if (!confirmed) return;
     const ok = await deleteQuickPromptItem(itemId);
     if (ok) {
       if (qp.docId) await loadItems(qp.docId);
     } else {
-      pushErrMsg("删除失败", 3000);
+      pushErrMsg(translate("ai.chat.couldNotDelete"), 3000);
     }
   }
 
@@ -166,7 +168,7 @@
     if (ok) {
       await loadItems(qp.docId);
     } else {
-      pushErrMsg("排序失败", 3000);
+      pushErrMsg(translate("ai.settings.couldNotReorder"), 3000);
       items = before;
       await loadItems(qp.docId);
     }
@@ -175,36 +177,36 @@
 
 <div class="quick-prompts-settings-tab">
   <section class="settings-group">
-    <h3 class="group-title">快捷提示语</h3>
+    <h3 class="group-title">{translate("ai.chat.quickPrompts")}</h3>
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">提示语文档 ID</div>
+        <div class="setting-title">{translate("ai.settings.promptDocumentId")}</div>
         <div class="setting-desc">
-          思源笔记文档 ID。该文档下每个顶层段落块就是一条快捷提示语。
+          {translate("ai.settings.eachTopLevelParagraphInThisSiyuanDocumentIsA")}
         </div>
       </div>
       <div class="setting-control">
         <input
           type="text"
           class="b3-text-field fn__block"
-          placeholder="请输入文档 ID"
+          placeholder={translate("ai.settings.enterADocumentId")}
           value={localDocId}
           on:input={(e) => handleDocIdInput(e.currentTarget.value)}
           on:blur={handleDocIdBlur}
         />
         {#if validating}
-          <span class="hint">验证中…</span>
+          <span class="hint">{translate("ai.settings.validating")}</span>
         {:else if docIdValid === false}
-          <span class="hint hint--error">请填写有效的文档 ID</span>
+          <span class="hint hint--error">{translate("ai.settings.enterAValidDocumentId")}</span>
         {/if}
       </div>
     </div>
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">开启快捷提示语</div>
-        <div class="setting-desc">启用后，输入框会显示提示语按钮，可快速插入常用提示。</div>
+        <div class="setting-title">{translate("ai.settings.enableQuickPrompts")}</div>
+        <div class="setting-desc">{translate("ai.settings.showAButtonInTheInputBarToInsertSaved")}</div>
       </div>
       <div class="setting-control setting-control--switch">
         <input
@@ -219,7 +221,7 @@
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">操作</div>
+        <div class="setting-title">{translate("ai.settings.actions")}</div>
       </div>
       <div class="setting-control">
         <button
@@ -228,7 +230,7 @@
           disabled={!qp.docId || docIdValid !== true}
           on:click={handleOpenDoc}
         >
-          打开提示语文档
+          {translate("ai.settings.openPromptDocument")}
         </button>
       </div>
     </div>
@@ -239,8 +241,8 @@
       <DocBlockListEditor
         {items}
         loading={loadingItems}
-        title="提示语内容"
-        placeholder="输入新提示语…"
+        title={translate("ai.settings.promptContent")}
+        placeholder={translate("ai.chat.enterANewPrompt")}
         emptyHint="暂无提示语，上方输入后添加"
         dragHandleClass="prompt-drag-handle"
         sortableGhostClass="prompt-sortable-ghost"
@@ -255,7 +257,7 @@
       />
     </section>
   {:else if docIdValid === false}
-    <div class="hint hint--error hint--center">填写有效文档 ID 后显示提示语内容</div>
+    <div class="hint hint--error hint--center">{translate("ai.settings.enterAValidIdToPreviewThePrompts")}</div>
   {/if}
 </div>
 

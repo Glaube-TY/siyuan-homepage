@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import type { DocContentEditArrowFlow } from "../../services/doc-content-edit/doc-content-edit-types";
 
   export let open = false;
@@ -39,7 +41,7 @@
     if (e.key === "Enter" && (e.target as HTMLElement).dataset.confirmButton === "true") handleConfirm();
   }
 
-  $: riskLabel = { low: "低风险", medium: "中风险", high: "高风险" }[risk] ?? "未知";
+  $: riskLabel = { low: translate("ai.permission.lowRisk"), medium: translate("ai.permission.mediumRisk"), high: translate("workspaces.diary.highRisk") }[risk] ?? translate("widget.media.unknown");
   $: riskClass = { low: "risk-low", medium: "risk-medium", high: "risk-high" }[risk] ?? "risk-medium";
   $: argsStr = JSON.stringify(argsPreview, null, 2);
   $: actionName = String(argsPreview.action ?? argsPreview.innerAction ?? argsPreview.operation ?? "").toLowerCase();
@@ -48,25 +50,25 @@
   $: firstSummaryLine = summary.split("\n").map((line) => line.trim()).find(Boolean) ?? "";
   $: displayOperation = humanOperation(operationLabel || firstSummaryLine || actionName);
   $: shouldShowArgs = Object.keys(argsPreview).length > 0 && sections.length === 0;
-  $: confirmLabel = deleteOperation ? "确认删除" : createOperation ? "确认添加" : risk === "high" ? "确认执行高风险操作" : "确认执行";
+  $: confirmLabel = deleteOperation ? translate("mobile.confirmDeletion") : createOperation ? translate("ai.permission.confirmAddition") : risk === "high" ? translate("ai.permission.approveHighRiskAction") : translate("ai.permission.confirm");
 
   function humanOperation(value: string): string {
     const labels: Record<string, string> = {
-      delete: "删除",
-      remove: "删除",
-      delete_doc: "删除文档",
-      delete_blocks: "删除内容块",
-      remove_file: "删除文件",
-      remove_cards: "移除闪卡",
-      remove_attribute_view_key: "删除数据库字段",
-      remove_attribute_view_rows: "删除数据库条目",
-      create: "新建",
-      create_doc: "新建文档",
-      add: "添加",
-      insert: "插入",
-      update: "修改",
-      rename: "重命名",
-      move: "移动",
+      delete: translate("common.delete"),
+      remove: translate("common.delete"),
+      delete_doc: translate("ai.permission.deleteDocument"),
+      delete_blocks: translate("ai.permission.deleteBlocks"),
+      remove_file: translate("ai.permission.deleteFile"),
+      remove_cards: translate("ai.permission.removeFlashcards"),
+      remove_attribute_view_key: translate("ai.permission.deleteDatabaseField"),
+      remove_attribute_view_rows: translate("ai.permission.deleteDatabaseRows"),
+      create: translate("ai.permission.create"),
+      create_doc: translate("ai.permission.createDocument"),
+      add: translate("widget.tasks.add"),
+      insert: translate("ai.permission.insert"),
+      update: translate("workspaces.money.update"),
+      rename: translate("widget.media.rename"),
+      move: translate("ai.permission.move"),
     };
     return labels[value.trim().toLowerCase()] ?? value;
   }
@@ -78,50 +80,50 @@
   <div class="modal-backdrop" on:click={handleBackdropClick} on:keydown={handleKeydown}>
     <div class="modal-content" role="dialog" aria-modal="true">
       <div class="modal-header">
-        <h3>{deleteOperation ? "确认删除" : createOperation ? "确认添加" : "确认执行操作"}</h3>
+        <h3>{deleteOperation ? translate("mobile.confirmDeletion") : createOperation ? translate("ai.permission.confirmAddition") : translate("ai.permission.confirmAction")}</h3>
         <span class="risk-badge {riskClass}">{riskLabel}</span>
       </div>
 
       <div class="modal-body">
         <div class="info-row" class:delete-emphasis={deleteOperation}>
-          <span class="label">工具：</span>
+          <span class="label">{translate("ai.permission.tool")}</span>
           <span class="value">{title || toolName}</span>
         </div>
         {#if displayOperation}
           <div class="info-row">
-            <span class="label">操作：</span>
+            <span class="label">{translate("ai.permission.action")}</span>
             <span class="value">{displayOperation}</span>
           </div>
         {/if}
         {#if targetSummary}
           <div class="info-row">
-            <span class="label">目标：</span>
+            <span class="label">{translate("ai.permission.target")}</span>
             <span class="value">{targetSummary}</span>
           </div>
         {/if}
         {#if impactSummary}
           <div class="info-row">
-            <span class="label">影响：</span>
+            <span class="label">{translate("ai.permission.impact")}</span>
             <span class="value">{impactSummary}</span>
           </div>
         {/if}
         {#if riskReason}
           <div class="info-row risk-reason-row">
-            <span class="label">风险：</span>
+            <span class="label">{translate("workspaces.diary.risk2")}</span>
             <span class="value">{riskReason}</span>
           </div>
         {/if}
         {#if risk === "high"}
-          <div class="risk-callout">高风险操作执行后请以工具结果和当前思源内容为准，系统不会自动回滚。</div>
+          <div class="risk-callout">{translate("ai.permission.checkTheToolResultAndYourSiyuanContentAfterwardsThis")}</div>
         {/if}
         {#if deleteOperation}
           <div class="delete-target-card">
-            <span class="delete-target-label">即将删除</span>
-            <strong>{targetSummary || title || "已锁定的目标"}</strong>
+            <span class="delete-target-label">{translate("ai.permission.pendingDeletion")}</span>
+            <strong>{targetSummary || title || translate("ai.permission.verifiedTarget")}</strong>
             {#if impactSummary}<p>{impactSummary}</p>{/if}
           </div>
         {:else if arrowFlow}
-          <div class="arrow-flow" aria-label="变更流向">
+          <div class="arrow-flow" aria-label={translate("ai.permission.changeDirection")}>
             <div class="arrow-node">
               <div class="arrow-node-label">{arrowFlow.fromLabel}</div>
               {#if arrowFlow.fromDescription}
@@ -159,14 +161,14 @@
         {/if}
         {#if shouldShowArgs}
           <div class="args-section">
-            <span class="label">参数摘要：</span>
+            <span class="label">{translate("ai.permission.parameterSummary")}</span>
             <pre class="args-preview">{argsStr}</pre>
           </div>
         {/if}
       </div>
 
       <div class="modal-footer">
-        <button class="btn btn-cancel" on:click={handleCancel}>取消</button>
+        <button class="btn btn-cancel" on:click={handleCancel}>{translate("common.cancel")}</button>
         <button class="btn btn-confirm" class:btn-danger={deleteOperation} data-confirm-button="true" on:click={handleConfirm}>{confirmLabel}</button>
       </div>
     </div>

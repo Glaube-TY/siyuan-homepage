@@ -1,4 +1,5 @@
-﻿/**
+﻿import { getHostI18n } from "@/i18n/pluginI18n";
+/**
  * 模型提供商预设
  * 用于 UI 添加新提供商时的模板
  *
@@ -25,7 +26,7 @@ export const MODEL_PROVIDER_PRESETS: ModelProviderPreset[] = [
   {
     id: "mimo-api",
     label: "MiMo API",
-    description: "小米 MiMo 官方 API，自动填入官方 BaseURL",
+    get description() { return getHostI18n().t("ai.providers.xiaomiMimoOfficialApiFillsInTheBaseUrl"); },
     provider: {
       name: "MiMo API",
       type: "mimo-api",
@@ -46,7 +47,7 @@ export const MODEL_PROVIDER_PRESETS: ModelProviderPreset[] = [
   {
     id: "mimo-coding-plan",
     label: "MiMo Coding Plan",
-    description: "小米 MiMo Coding Plan（Token 计划），自动填入官方 BaseURL",
+    get description() { return getHostI18n().t("ai.providers.xiaomiMimoCodingPlanFillsInTheBaseUrl"); },
     provider: {
       name: "MiMo Coding Plan",
       type: "mimo-coding-plan",
@@ -67,7 +68,7 @@ export const MODEL_PROVIDER_PRESETS: ModelProviderPreset[] = [
   {
     id: "deepseek-api",
     label: "DeepSeek API",
-    description: "DeepSeek 官方 API，自动填入官方 BaseURL",
+    get description() { return getHostI18n().t("ai.providers.deepseekOfficialApiFillsInTheBaseUrl"); },
     provider: {
       name: "DeepSeek API",
       type: "deepseek-api",
@@ -88,7 +89,7 @@ export const MODEL_PROVIDER_PRESETS: ModelProviderPreset[] = [
   {
     id: "kimi-api",
     label: "Kimi API",
-    description: "Moonshot AI Kimi 官方 API，自动填入官方 BaseURL",
+    get description() { return getHostI18n().t("ai.providers.moonshotAiKimiOfficialApiFillsInTheBaseUrl"); },
     provider: {
       name: "Kimi API",
       type: "kimi-api",
@@ -122,7 +123,7 @@ export const MODEL_PROVIDER_PRESETS: ModelProviderPreset[] = [
   {
     id: "kimi-coding",
     label: "Kimi Coding",
-    description: "Kimi Coding 专用入口，自动填入官方 BaseURL",
+    get description() { return getHostI18n().t("ai.providers.kimiCodingEndpointFillsInTheBaseUrl"); },
     provider: {
       name: "Kimi Coding",
       type: "kimi-coding",
@@ -143,7 +144,7 @@ export const MODEL_PROVIDER_PRESETS: ModelProviderPreset[] = [
   {
     id: "opencode-go",
     label: "OpenCode Go",
-    description: "OpenCode Go 套餐接口，自动填入官方 BaseURL",
+    get description() { return getHostI18n().t("ai.providers.opencodeGoEndpointFillsInTheBaseUrl"); },
     provider: {
       name: "OpenCode Go",
       type: "opencode-go",
@@ -164,7 +165,7 @@ export const MODEL_PROVIDER_PRESETS: ModelProviderPreset[] = [
   {
     id: "opencode-zen",
     label: "OpenCode Zen",
-    description: "OpenCode Zen 按量接口，自动填入官方 BaseURL",
+    get description() { return getHostI18n().t("ai.providers.opencodeZenUsageBasedEndpointFillsInTheBaseUrl"); },
     provider: {
       name: "OpenCode Zen",
       type: "opencode-zen",
@@ -184,8 +185,8 @@ export const MODEL_PROVIDER_PRESETS: ModelProviderPreset[] = [
   },
   {
     id: "openai-compatible",
-    label: "自定义 OpenAI-compatible",
-    description: "兼容 OpenAI API 格式的自定义接口，需填写 Base URL",
+    get label() { return getHostI18n().t("ai.providers.customOpenaiCompatibleProvider"); },
+    get description() { return getHostI18n().t("ai.providers.enterTheBaseUrlOfAnOpenaiCompatibleApi"); },
     provider: {
       name: "自定义接口",
       type: "openai-compatible",

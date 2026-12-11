@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { onMount } from "svelte";
   import type { KbSettings } from "../../../types/settings";
   import type { UserSkillIndex, UserSkillIndexEntry } from "../../../services/agent-workbench/storage/user-skill-store";
@@ -136,7 +138,7 @@
     } catch (e) {
       console.error("[SkillsSettingsTab] Failed to load external skills", e);
       installedExternalSkills = [];
-      externalSkillError = e instanceof Error ? e.message : "读取外部 Skill 索引失败。";
+      externalSkillError = e instanceof Error ? e.message : translate("ai.settings.couldNotReadTheExternalSkillIndex");
     } finally {
       loadingExternalSkills = false;
     }
@@ -181,19 +183,19 @@
       ),
     };
     await saveExternalSkillIndex(next);
-    externalSkillMessage = enabled ? "外部 Skill 已恢复到索引。" : "外部 Skill 已在索引中停用。";
+    externalSkillMessage = enabled ? translate("ai.settings.restoredTheExternalSkillToTheIndex") : translate("ai.settings.disabledTheExternalSkillInTheIndex");
     await refreshExternalSkillList();
   }
 
   async function deleteInstalledSkill(entry: ExternalSkillIndexEntry) {
     // Only allow deleting non-user installed skills
     if (entry.sourceType === "user") {
-      externalSkillError = "用户自定义 Skill 不能通过此操作删除，请在「自定义 Skill」区域管理。";
+      externalSkillError = translate("ai.settings.manageUserSkillsInTheCustomSkillsSection");
       return;
     }
     const confirmed = await confirmDialogBoolean({
-      title: "删除外部 Skill",
-      content: safeConfirmContent("确定要删除外部 Skill「", entry.title || entry.id, "」吗？会删除该 Skill 在 notebrain/skills/installed 下的本地文件夹，并从 skills/index.json 移除索引；不会删除用户自定义 Skill，不会影响其他 Skill。"),
+      title: translate("ai.settings.deleteExternalSkill"),
+      content: safeConfirmContent(translate("ai.settings.deleteExternalSkillQuestion", { name: entry.title || entry.id })),
     });
     if (!confirmed) return;
     loadingExternalSkills = true;
@@ -207,10 +209,10 @@
         disabled.delete(entry.id);
         patchExternalSkillSettings({ disabledSkillIds: [...disabled].sort() });
       }
-      externalSkillMessage = `已删除本地文件夹 ${result.deletedRootDir}，并从索引移除 ${result.removedCount} 条记录；启用/停用设置清理请保存设置后持久化。`;
+      externalSkillMessage = translate("ai.settings.removedLocalFolderAndIndexEntriesSaveSettingsTo", { value: String(result.deletedRootDir), detail: String(result.removedCount) });
       await refreshExternalSkillList();
     } catch (e) {
-      externalSkillError = e instanceof Error ? e.message : "删除外部 Skill 失败。";
+      externalSkillError = e instanceof Error ? e.message : translate("ai.settings.couldNotDeleteTheSkill");
     } finally {
       loadingExternalSkills = false;
     }
@@ -218,8 +220,8 @@
 
   async function rebuildInstalledSkillIndex() {
     const confirmed = await confirmDialogBoolean({
-      title: "重建外部 Skill 索引",
-      content: "将扫描 notebrain/skills/installed 下的 SKILL.md 并重写 skills/index.json。继续吗？",
+      title: translate("ai.settings.rebuildExternalSkillIndex"),
+      content: translate("ai.settings.scanInstalledSkillMdFilesAndRebuildSkillsIndex"),
     });
     if (!confirmed) return;
     loadingExternalSkills = true;
@@ -228,9 +230,9 @@
     try {
       const index = await rebuildExternalSkillIndex("settings");
       installedExternalSkills = index.skills;
-      externalSkillMessage = `已重建索引，发现 ${index.skills.length} 个外部 Skill。`;
+      externalSkillMessage = translate("ai.settings.rebuiltTheIndexWithExternalSkills", { value: String(index.skills.length) });
     } catch (e) {
-      externalSkillError = e instanceof Error ? e.message : "重建外部 Skill 索引失败。";
+      externalSkillError = e instanceof Error ? e.message : translate("ai.settings.couldNotRebuildTheSkillIndex");
     } finally {
       loadingExternalSkills = false;
     }
@@ -250,8 +252,8 @@
   // 删除用户 Skill
   async function removeUserSkill(entry: UserSkillIndexEntry) {
     const confirmed = await confirmDialogBoolean({
-      title: "删除自定义 Skill",
-      content: safeConfirmContent("确定要删除自定义 Skill「", entry.title, "」吗？"),
+      title: translate("ai.settings.deleteCustomSkill"),
+      content: safeConfirmContent(translate("ai.settings.deleteCustomSkillQuestion", { name: entry.title })),
     });
     if (!confirmed) return;
     await deleteUserSkill(entry.id);
@@ -325,32 +327,32 @@
     editingSkill.priority = normalizedPriority;
 
     if (!isValidUserSkillId(id)) {
-      editorError = "Skill ID 不合法，只能包含小写字母、数字、下划线和连字符。";
+      editorError = translate("ai.settings.useLowercaseLettersDigitsUnderscoresOrHyphensInThe");
       return;
     }
 
     if (isNewSkill) {
       const index = await loadUserSkillIndex();
       if (index && index.skills.some((s) => s.id === id)) {
-        editorError = "该 Skill ID 已存在。";
+        editorError = translate("ai.settings.thisSkillIdAlreadyExists");
         return;
       }
     }
 
     const titleError = validateUserSkillTitle(title);
     if (titleError) {
-      editorError = `标题不合法：${titleError}`;
+      editorError = translate("ai.settings.invalidTitle", { value: String(titleError) });
       return;
     }
 
     if (!guidance.trim()) {
-      editorError = "能力说明正文不能为空。";
+      editorError = translate("ai.settings.enterTheSkillInstructions");
       return;
     }
 
     const forbidden = detectForbiddenTextTokens(guidance);
     if (forbidden.length > 0) {
-      editorError = `能力说明包含禁用词：${forbidden.join(", ")}`;
+      editorError = translate("ai.settings.theInstructionsContainAProhibitedTerm", { value: String(forbidden.join(", ")) });
       return;
     }
 
@@ -386,7 +388,7 @@ ${guidance.trim()}`;
       showEditor = false;
       await refreshUserSkillList();
     } catch (e) {
-      editorError = e instanceof Error ? e.message : "保存失败";
+      editorError = e instanceof Error ? e.message : translate("ai.chat.couldNotSave");
     }
   }
 </script>
@@ -396,19 +398,19 @@ ${guidance.trim()}`;
   <div class="section">
     <div class="section-header with-actions">
       <div>
-        <h2 class="section-title">外部 Skill</h2>
-        <p class="section-description">第三方、AI 安装和旧自定义 Skill 都以索引方式暴露；需要使用时由 Agent 按需读取。</p>
+        <h2 class="section-title">{translate("ai.settings.externalSkills")}</h2>
+        <p class="section-description">{translate("ai.settings.agentReadsIndexedThirdPartyAiInstalledAndLegacyCustom")}</p>
       </div>
       <button type="button" class="add-skill-btn" on:click={rebuildInstalledSkillIndex} disabled={loadingExternalSkills}>
-        重建索引
+        {translate("widget.media.rebuildIndex")}
       </button>
     </div>
 
     <div class="settings-grid">
       <label class="setting-card">
         <span class="setting-main">
-          <span class="setting-title">启用外部 Skill</span>
-          <span class="setting-desc">关闭后 `skill_manage` 不再提供外部 Skill 读取和安装能力，外部 Skill 索引也不会注入。</span>
+          <span class="setting-title">{translate("ai.settings.enableExternalSkills")}</span>
+          <span class="setting-desc">{translate("ai.settings.whenDisabledSkillManageCannotReadOrInstallExternalSkills")}</span>
         </span>
         <span class="switch">
           <input
@@ -422,8 +424,8 @@ ${guidance.trim()}`;
 
       <label class="setting-card">
         <span class="setting-main">
-          <span class="setting-title">允许安装外部 Skill</span>
-          <span class="setting-desc">安装仍会走写操作确认，目标限制在 notebrain/skills/installed。</span>
+          <span class="setting-title">{translate("ai.settings.allowInstallingExternalSkills")}</span>
+          <span class="setting-desc">{translate("ai.settings.installationRequiresWriteConfirmationAndStaysWithinNotebrainSkillsInstalled")}</span>
         </span>
         <span class="switch">
           <input
@@ -436,7 +438,7 @@ ${guidance.trim()}`;
       </label>
 
       <label class="setting-card vertical">
-        <span class="setting-title">单次读取上限</span>
+        <span class="setting-title">{translate("ai.settings.readLimit")}</span>
         <input
           type="number"
           min="2000"
@@ -445,7 +447,7 @@ ${guidance.trim()}`;
           value={settings.externalSkills?.maxSkillReadChars ?? 20000}
           on:input={(event) => patchExternalSkillSettings({ maxSkillReadChars: Number(event.currentTarget.value) || 20000 })}
         />
-        <span class="setting-desc">`skill_manage` 读取入口说明和子文件时的最大字符数。</span>
+        <span class="setting-desc">{translate("ai.settings.characterLimitForSkillManageToReadInstructionsOrSupporting")}</span>
       </label>
     </div>
 
@@ -457,9 +459,9 @@ ${guidance.trim()}`;
     {/if}
 
     {#if loadingExternalSkills}
-      <p class="empty-state">加载中...</p>
+      <p class="empty-state">{translate("mobile.loading")}</p>
     {:else if installedExternalSkills.length === 0}
-      <p class="empty-state">暂无已安装第三方 Skill。可让 Agent 通过 `skill_manage.install` 安装，或将 Skill 包放入 notebrain/skills/installed 后重建索引。</p>
+      <p class="empty-state">{translate("ai.settings.noThirdPartySkillsInstalledUseSkillManageInstallOr")}</p>
     {:else}
       <div class="skills-list">
         {#each sortedInstalledExternalSkills as entry (entry.id)}
@@ -470,7 +472,7 @@ ${guidance.trim()}`;
                   <span class="skill-title">{entry.title || entry.id}</span>
                   <span class="skill-badge external">{entry.sourceType}</span>
                   {#if entry.enabled === false}
-                    <span class="skill-badge disabled">索引停用</span>
+                    <span class="skill-badge disabled">{translate("ai.settings.indexDisabled")}</span>
                   {/if}
                   {#if entry.trusted}
                     <span class="skill-badge trusted">trusted</span>
@@ -480,13 +482,13 @@ ${guidance.trim()}`;
                 <div class="skill-meta-row">
                   <span class="skill-meta">{entry.rootDir}/{entry.entry}</span>
                   {#if entry.requiredEnvVars?.length}
-                    <span class="skill-meta">需要环境变量：{entry.requiredEnvVars.join(", ")}</span>
+                    <span class="skill-meta">{translate("ai.settings.requiresEnvironmentVariables")}{entry.requiredEnvVars.join(", ")}</span>
                   {/if}
                 </div>
               </div>
               <div class="skill-actions">
                 <div class="toggle-wrap">
-                  <span class="toggle-label">{isExternalSkillVisible(entry) ? "已启用" : "已停用"}</span>
+                  <span class="toggle-label">{isExternalSkillVisible(entry) ? translate("notifications.center.enabled") : translate("notifications.center.disabled")}</span>
                   <label class="switch">
                     <input
                       type="checkbox"
@@ -499,11 +501,11 @@ ${guidance.trim()}`;
                 </div>
                 {#if entry.enabled === false}
                   <button type="button" class="action-btn edit" on:click={() => setInstalledSkillEnabled(entry, true)}>
-                    恢复
+                    {translate("workspaces.money.restore")}
                   </button>
                 {:else}
                   <button type="button" class="action-btn danger" on:click={() => deleteInstalledSkill(entry)}>
-                    删除
+                    {translate("common.delete")}
                   </button>
                 {/if}
               </div>
@@ -518,18 +520,18 @@ ${guidance.trim()}`;
   <div class="section">
     <div class="section-header with-actions">
       <div>
-        <h2 class="section-title">自定义 Skill</h2>
-        <p class="section-description">由你编写的能力说明会作为外部 Skill 索引暴露；默认不再每轮全文注入上下文。</p>
+        <h2 class="section-title">{translate("ai.settings.customSkills")}</h2>
+        <p class="section-description">{translate("ai.settings.customInstructionsAreIndexedAndLoadedOnDemand")}</p>
       </div>
       <button type="button" class="add-skill-btn" on:click={openNewSkillEditor}>
-        添加 Skill
+        {translate("ai.settings.addSkill")}
       </button>
     </div>
 
     {#if loadingUserSkills}
-      <p class="empty-state">加载中...</p>
+      <p class="empty-state">{translate("mobile.loading")}</p>
     {:else if userSkills.length === 0}
-      <p class="empty-state">暂无自定义 Skill，点击右上角按钮添加。</p>
+      <p class="empty-state">{translate("ai.settings.noCustomSkillsYetSelectAddSkillToGetStarted")}</p>
     {:else}
       <div class="skills-list">
         {#each sortedUserSkills as entry (entry.id)}
@@ -538,18 +540,18 @@ ${guidance.trim()}`;
               <div class="skill-info">
                 <div class="skill-title-row">
                   <span class="skill-title">{entry.title}</span>
-                  <span class="skill-badge user">自定义</span>
+                  <span class="skill-badge user">{translate("mobile.custom")}</span>
                 </div>
                 <div class="skill-meta-row">
-                  <span class="skill-meta">优先级 {entry.priority}</span>
+                  <span class="skill-meta">{translate("widget.tasks.priority")} {entry.priority}</span>
                   {#if entry.updatedAt}
-                    <span class="skill-meta">更新于 {formatShortDate(entry.updatedAt)}</span>
+                    <span class="skill-meta">{translate("widget.docs.updated")} {formatShortDate(entry.updatedAt)}</span>
                   {/if}
                 </div>
               </div>
               <div class="skill-actions">
                 <div class="toggle-wrap">
-                  <span class="toggle-label">{entry.enabled ? "已启用" : "已停用"}</span>
+                  <span class="toggle-label">{entry.enabled ? translate("notifications.center.enabled") : translate("notifications.center.disabled")}</span>
                   <label class="switch">
                     <input
                       type="checkbox"
@@ -564,27 +566,27 @@ ${guidance.trim()}`;
                   class="action-btn edit"
                   on:click={() => openEditSkillEditor(entry)}
                 >
-                  编辑
+                  {translate("workspaces.habits.edit")}
                 </button>
                 <button
                   type="button"
                   class="action-btn danger"
                   on:click={() => removeUserSkill(entry)}
                 >
-                  删除
+                  {translate("common.delete")}
                 </button>
               </div>
             </div>
             <details class="skill-details">
-              <summary class="details-summary">详情</summary>
+              <summary class="details-summary">{translate("widget.media.details")}</summary>
               <div class="details-body">
                 <div class="detail-block">
-                  <span class="detail-label">能力说明</span>
+                  <span class="detail-label">{translate("ai.settings.instructions")}</span>
                   <p class="detail-content preview">
                     {#if userSkillGuidancePreview[entry.id] !== undefined}
                       {userSkillGuidancePreview[entry.id].slice(0, 800)}{userSkillGuidancePreview[entry.id].length > 800 ? "……" : ""}
                     {:else}
-                      加载中...
+                      {translate("mobile.loading")}
                     {/if}
                   </p>
                 </div>
@@ -602,19 +604,19 @@ ${guidance.trim()}`;
   <div class="skill-editor-overlay" on:click|self={closeEditor}>
     <div class="skill-editor-panel">
       <div class="editor-header">
-        <h3>{isNewSkill ? "新建 Skill" : "编辑 Skill"}</h3>
+        <h3>{isNewSkill ? translate("ai.settings.newSkill") : translate("ai.settings.editSkill")}</h3>
       </div>
 
       <div class="editor-body">
         <div class="editor-fields">
           <label class="field-row">
-            <span class="field-label">保存标识</span>
+            <span class="field-label">{translate("ai.settings.storageId")}</span>
             {#if isNewSkill}
               <input
                 type="text"
                 class="form-input"
                 bind:value={editingSkill.id}
-                placeholder="用于本地保存，建议使用英文或拼音"
+                placeholder={translate("ai.settings.enterALocalIdInLatinLettersOrPinyin")}
               />
             {:else}
               <input type="text" class="form-input" value={editingSkill.id} disabled />
@@ -622,18 +624,18 @@ ${guidance.trim()}`;
           </label>
 
           <label class="field-row">
-            <span class="field-label">标题</span>
+            <span class="field-label">{translate("widget.viz.heading")}</span>
             <input
               type="text"
               class="form-input"
               bind:value={editingSkill.title}
-              placeholder="Skill 显示名称"
+              placeholder={translate("ai.settings.skillDisplayName")}
             />
           </label>
 
           <div class="field-row inline">
             <div class="inline-field priority-field">
-              <span class="field-label">优先级（越大越靠前）</span>
+              <span class="field-label">{translate("ai.settings.priorityHigherComesFirst")}</span>
               <input
                 type="number"
                 class="form-input number"
@@ -645,10 +647,10 @@ ${guidance.trim()}`;
                 min="0"
                 max="100"
               />
-              <span class="field-hint">仅影响多个 Skill 注入上下文时的排列顺序。</span>
+              <span class="field-hint">{translate("ai.settings.controlsTheOrderWhenMultipleSkillsEnterContext")}</span>
             </div>
             <div class="inline-field">
-              <span class="field-label">启用</span>
+              <span class="field-label">{translate("notifications.center.enable")}</span>
               <label class="switch">
                 <input type="checkbox" bind:checked={editingSkill.enabled} />
                 <span class="slider"></span>
@@ -659,18 +661,18 @@ ${guidance.trim()}`;
 
         <div class="editor-guidance">
           <label class="field-row vertical">
-            <span class="field-label">能力说明正文</span>
+            <span class="field-label">{translate("ai.settings.instructions2")}</span>
             <textarea
               class="form-textarea"
               bind:value={editingSkill.guidance}
-              placeholder="在此写入能力边界、证据原则和通用使用策略..."
+              placeholder={translate("ai.settings.enterCapabilityLimitsEvidenceRulesAndUsageGuidance")}
               rows={12}
             ></textarea>
           </label>
           <div class="guidance-meta">
-            <span class="char-count">{editingSkill.guidance.length} 字符</span>
+            <span class="char-count">{editingSkill.guidance.length} {translate("ai.settings.characters")}</span>
             {#if editingSkill.guidance.length > 8000}
-              <span class="char-hint">建议保持简洁，过长会占用上下文</span>
+              <span class="char-hint">{translate("ai.settings.keepInstructionsShortToSaveContextSpace")}</span>
             {/if}
           </div>
         </div>
@@ -682,10 +684,10 @@ ${guidance.trim()}`;
 
       <div class="editor-footer">
         <button type="button" class="action-btn secondary" on:click={closeEditor}>
-          取消
+          {translate("common.cancel")}
         </button>
         <button type="button" class="action-btn primary" on:click={saveUserSkill}>
-          保存
+          {translate("common.save")}
         </button>
       </div>
     </div>

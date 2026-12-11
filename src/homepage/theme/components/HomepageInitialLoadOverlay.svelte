@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const translate = useI18n().t;
     interface Props {
         failed?: boolean;
         mode?: "initial" | "theme" | "section";
@@ -32,15 +34,15 @@
 >
     <div class="hp-initial-load-overlay__panel">
         <div class="hp-initial-load-overlay__copy">
-            <strong>{failed ? "主页加载失败" : mode === "theme" ? "正在切换主题" : mode === "section" ? "正在加载分区" : "正在准备主页"}</strong>
+            <strong>{failed ? translate("shell.feedback.couldNotLoadTheHomepage") : mode === "theme" ? translate("shell.feedback.switchingTheme") : mode === "section" ? translate("shell.feedback.loadingSection") : translate("shell.feedback.preparingTheHomepage")}</strong>
             <span>
                 {failed
-                    ? (detail ? `${detail}（已有组件和布局不会被修改）` : "请关闭当前主页标签后重新打开，已有组件和布局不会被修改。")
+                    ? (detail ? translate("shell.feedback.existingWidgetsAndLayoutsAreKept", { detail: (detail) ?? "" }) : translate("shell.feedback.closeAndReopenTheHomepageTabYourWidgetsAndLayouts"))
                     : mode === "theme"
-                        ? `正在首次准备“${themeName || "主页主题"}”，已有组件与布局将保持不变…`
+                        ? translate("shell.feedback.settingUpForTheFirstTimeYourWidgetsAndLayouts", { value: (themeName || "主页主题") ?? "" })
                         : mode === "section"
-                            ? `正在准备“${sectionName || "分区"}”的组件…`
-                            : detail || "正在恢复主题与组件布局…"}
+                            ? translate("shell.feedback.preparingWidgetsIn", { value: (sectionName || "分区") ?? "" })
+                            : detail || translate("shell.feedback.restoringTheThemeAndWidgetLayout")}
             </span>
         </div>
 
@@ -49,7 +51,7 @@
                 class="hp-initial-load-overlay__progress"
                 class:hp-initial-load-overlay__progress--indeterminate={normalizedProgress === undefined}
                 role="progressbar"
-                aria-label={mode === "theme" ? "主题切换进度" : mode === "section" ? "分区加载进度" : "主页加载进度"}
+                aria-label={mode === "theme" ? translate("shell.feedback.themeSwitchProgress") : mode === "section" ? translate("shell.feedback.sectionLoadingProgress") : translate("shell.feedback.homepageLoadingProgress")}
                 aria-valuemin={normalizedProgress === undefined ? undefined : 0}
                 aria-valuemax={normalizedProgress === undefined ? undefined : 100}
                 aria-valuenow={normalizedProgress}

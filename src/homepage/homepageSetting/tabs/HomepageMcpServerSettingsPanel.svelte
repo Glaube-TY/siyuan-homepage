@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const translate = useI18n().t;
     import { onMount } from "svelte";
     import PremiumMark from "@/components/utils/shared/PremiumMark.svelte";
     import SettingSection from "@/libs/components/SettingSection.svelte";
@@ -82,7 +84,7 @@
                 unsupported = false;
                 snapshot = null;
                 requests = [];
-                errorMessage = "对外 MCP 服务状态暂时不可用，请稍后重试。";
+                errorMessage = translate("ai.mcp.couldNotReadExternalMcpStatusTryAgainLater");
             }
         } finally {
             if (!disposed) loading = false;
@@ -106,7 +108,7 @@
                 snapshot = null;
                 unsupported = true;
             } else {
-                errorMessage = "对外 MCP 服务设置暂时无法保存，请稍后重试。";
+                errorMessage = translate("ai.mcp.couldNotSaveExternalMcpSettingsTryAgainLater");
             }
         } finally {
             saving = false;
@@ -123,10 +125,10 @@
         errorMessage = "";
         try {
             snapshot = await setHomepageMcpWriteEnabled(plugin, enabled);
-            if (enabled && !snapshot.writeActive) errorMessage = "写入授权未开启，已保持或恢复只读服务。";
+            if (enabled && !snapshot.writeActive) errorMessage = translate("ai.mcp.writeAccessIsOffTheMcpServerRemainsRead");
             await refresh(true);
         } catch {
-            errorMessage = "写入授权操作失败，请刷新状态后重试。";
+            errorMessage = translate("ai.mcp.couldNotChangeWriteAccessRefreshStatusAndRetry");
         } finally {
             saving = false;
             control.checked = snapshot?.writeEnabled === true;
@@ -141,32 +143,33 @@
             snapshot = await decideHomepageMcpWrite(plugin, confirmationId, approved);
             await refresh(true);
         } catch {
-            errorMessage = "请求可能已过期或授权已失效，请刷新状态后重试。";
+            errorMessage = translate("ai.mcp.theRequestMayHaveExpiredRefreshStatusAndRetry");
         } finally {
             saving = false;
         }
     }
 
     function requestDescription(request: HomepageMcpWriteRequest): string {
-        const state = request.expiresAt <= now ? "已过期"
-            : request.status === "approved" ? "已同意，等待客户端重试" : "等待确认";
+        const state = request.expiresAt <= now ? translate("ai.mcp.expired")
+            : request.status === "approved" ? translate("ai.mcp.approvedWaitingForTheClientToRetry") : translate("ai.mcp.awaitingApproval");
+        const seconds = Math.max(0, Math.ceil((request.expiresAt - now) / 1000));
         return new Date(request.requestedAt).toLocaleString()
-            + " · " + state + "（" + Math.max(0, Math.ceil((request.expiresAt - now) / 1000)) + " 秒后过期）";
+            + " · " + translate("ai.mcp.confirmationExpires", { status: state, seconds });
     }
 
     function approvalLabel(request: HomepageMcpWriteRequest): string {
-        if (request.toolName === "diary_task" && request.action === "manage_review" && request.operationName === HOMEPAGE_MCP_DIARY_REVIEW_CONTENT.name) return "确认保存复盘正文";
-        if (request.toolName === "diary_task" && request.action === "manage_review") return request.details[6]?.value === "已完成" ? "确认完成复盘" : "确认恢复未完成";
-        if (request.toolName === "diary_task" && request.action === "manage_task" && request.operationName === HOMEPAGE_MCP_DIARY_TASK_MIGRATION.name) return "确认迁移任务";
-        if (request.toolName === "diary_task" && request.action === "manage_record" && request.operationName === HOMEPAGE_MCP_DIARY_RECORD_DELETE.name) return "确认删除快速记录";
-        if (request.toolName === "diary_task" && request.action === "manage_task" && request.operationName === HOMEPAGE_MCP_DIARY_TASK_LOG_DELETE.name) return "确认记录日志并删除";
-        if (request.toolName === "diary_task" && request.action === "manage_task" && request.operationName === HOMEPAGE_MCP_DIARY_TASK_MUTATIONS.delete.name) return "确认删除任务";
-        if (request.toolName === "siyuan_database" && request.action === "clear_cell") return "确认清空";
-        if (request.toolName === "siyuan_database" && request.action === "remove_rows") return "确认移除条目";
-        if (request.toolName === "siyuan_database" && request.action === "remove_key") return "确认删除字段";
-        if (request.action === "homepage_anniversary.delete_permanently") return "确认永久删除";
-        if (request.action === "homepage_anniversary.delete_category") return "确认删除分类";
-        return "同意";
+        if (request.toolName === "diary_task" && request.action === "manage_review" && request.operationName === HOMEPAGE_MCP_DIARY_REVIEW_CONTENT.name) return translate("ai.mcp.approveSavingReviewContent");
+        if (request.toolName === "diary_task" && request.action === "manage_review") return request.details[6]?.value === "已完成" ? translate("ai.mcp.approveCompletingTheReview") : translate("ai.mcp.approveReopeningTheReview");
+        if (request.toolName === "diary_task" && request.action === "manage_task" && request.operationName === HOMEPAGE_MCP_DIARY_TASK_MIGRATION.name) return translate("ai.mcp.approveMovingTheTask");
+        if (request.toolName === "diary_task" && request.action === "manage_record" && request.operationName === HOMEPAGE_MCP_DIARY_RECORD_DELETE.name) return translate("ai.mcp.approveDeletingTheQuickEntry");
+        if (request.toolName === "diary_task" && request.action === "manage_task" && request.operationName === HOMEPAGE_MCP_DIARY_TASK_LOG_DELETE.name) return translate("ai.mcp.approveLoggingAndDeleting");
+        if (request.toolName === "diary_task" && request.action === "manage_task" && request.operationName === HOMEPAGE_MCP_DIARY_TASK_MUTATIONS.delete.name) return translate("ai.mcp.approveDeletingTheTask");
+        if (request.toolName === "siyuan_database" && request.action === "clear_cell") return translate("ai.mcp.approveClearingValues");
+        if (request.toolName === "siyuan_database" && request.action === "remove_rows") return translate("ai.mcp.approveRemovingRows");
+        if (request.toolName === "siyuan_database" && request.action === "remove_key") return translate("ai.mcp.approveDeletingTheField");
+        if (request.action === "homepage_anniversary.delete_permanently") return translate("ai.mcp.approvePermanentDeletion");
+        if (request.action === "homepage_anniversary.delete_category") return translate("ai.mcp.approveDeletingTheCategory");
+        return translate("ai.mcp.approve");
     }
 
     function resolveStatusLabel(
@@ -175,64 +178,64 @@
         isUnsupported: boolean,
         hasEntitlement: boolean,
     ): string {
-        if (isUnsupported) return "当前环境不支持对外 MCP 服务";
-        if (isLoading && !current) return "正在初始化";
-        if (!current) return "状态未知";
-        if (current.status === "initializing") return "正在初始化";
-        if (current.status === "error") return "服务异常";
+        if (isUnsupported) return translate("ai.mcp.externalMcpIsUnavailableOnThisDevice");
+        if (isLoading && !current) return translate("ai.mcp.initializing");
+        if (!current) return translate("ai.mcp.unknownStatus");
+        if (current.status === "initializing") return translate("ai.mcp.initializing");
+        if (current.status === "error") return translate("ai.mcp.serverError");
         if (current.status === "locked") {
             return current.enabled && !hasEntitlement
-                ? "会员不可用 · 已保留开启设置"
-                : "会员不可用";
+                ? translate("ai.mcp.membershipUnavailablePreferenceKept")
+                : translate("ai.mcp.membershipUnavailable");
         }
         if (current.status === "enabled") {
-            return `已开启 · ${current.capabilityCount}/${current.expectedCapabilityCount}`;
+            return translate("ai.mcp.enabled", { value: String(current.capabilityCount), detail: String(current.expectedCapabilityCount) });
         }
-        return "已关闭";
+        return translate("ai.mcp.disabled");
     }
 </script>
 
 <section class="mcp-server-center" aria-labelledby="homepage-mcp-heading">
     <header class="center-header">
         <div>
-            <h3 id="homepage-mcp-heading">对外 MCP 服务 <PremiumMark size={13} /></h3>
-            <p>外部 MCP 默认只读；本次运行授权后，支持经过审核并逐次确认的收藏、纪念日、数据库写入及日记普通任务的新建、状态修改、重命名、推迟、历史任务迁移、单条删除及已有分类内的普通快速记录新增、正文修改和单条删除，以及日复盘状态和单字段普通正文保存。</p>
+            <h3 id="homepage-mcp-heading">{translate("ai.settings.externalMcpServer")} <PremiumMark size={13} /></h3>
+            <p>{translate("ai.mcp.externalMcpStartsInReadOnlyModeRunTimeWrite")}</p>
         </div>
     </header>
 
-    <SettingSection title="服务设置">
+    <SettingSection title={translate("ai.mcp.serverSettings")}>
         <SettingRow
-            title="启用 MCP 服务"
-            description="外部 MCP 客户端优先使用思源官方 OAuth 授权。管理员 API Token 权限较高，不应交给不可信的第三方客户端。"
+            title={translate("ai.mcp.enableMcpServer")}
+            description={translate("ai.mcp.useSiyuanOauthForExternalMcpClientsAnAdministratorApi")}
         >
             <input
                 class="b3-switch"
                 type="checkbox"
                 checked={snapshot?.enabled === true}
                 disabled={toggleDisabled}
-                aria-label="启用对外 MCP 服务"
+                aria-label={translate("ai.mcp.enableExternalMcpServer")}
                 onchange={handleEnabledChange}
             />
         </SettingRow>
 
         <SettingRow
-            title="允许本次运行 MCP 写入"
-            description="本次运行默认关闭，支持经过审核并逐次确认的收藏、纪念日、数据库写入及日记普通任务的新建、状态修改、重命名、推迟、历史任务迁移、单条删除及已有分类内的普通快速记录新增、正文修改和单条删除，以及日复盘状态和单字段普通正文保存。普通 OAuth MCP 客户端不能调用插件审批 RPC；管理员 Token 不受此审批隔离。关闭服务或重启后授权失效。"
+            title={translate("ai.mcp.allowWritesForThisRun")}
+            description={translate("ai.mcp.offByDefaultWritesRequireReviewAndConfirmationForEach")}
         >
             <div class="status-control">
-                <span aria-live="polite">{snapshot ? snapshot.writeActive ? "已开启写入授权" : "只读" : "状态未知"}</span>
+                <span aria-live="polite">{snapshot ? snapshot.writeActive ? translate("ai.mcp.writeAccessEnabled") : translate("ai.settings.readOnly") : translate("ai.mcp.unknownStatus")}</span>
                 <input
                     class="b3-switch"
                     type="checkbox"
                     checked={snapshot?.writeEnabled === true}
                     disabled={writeToggleDisabled}
-                    aria-label="允许本次运行 MCP 写入"
+                    aria-label={translate("ai.mcp.allowWritesForThisRun")}
                     onchange={handleWriteEnabledChange}
                 />
             </div>
         </SettingRow>
 
-        <SettingRow title="服务状态" description="状态由 Kernel Runtime 负责控制和持久化。">
+        <SettingRow title={translate("ai.mcp.serverStatus")} description={translate("ai.mcp.theKernelRuntimeManagesAndStoresServerStatus")}>
             <div class="status-control" aria-live="polite" aria-busy={loading || saving}>
                 <span class:error={snapshot?.status === "error" || unsupported}>{statusLabel}</span>
                 <button
@@ -241,7 +244,7 @@
                     onclick={() => void refresh()}
                     disabled={loading || saving}
                 >
-                    刷新状态
+                    {translate("ai.mcp.refreshStatus")}
                 </button>
             </div>
         </SettingRow>
@@ -251,25 +254,25 @@
         {/if}
     </SettingSection>
 
-    <SettingSection title="待确认写入">
+    <SettingSection title={translate("ai.mcp.pendingWrites")}>
         {#each requests as request (request.confirmationId)}
-            <article class="write-request" aria-label={request.operationName + "审批"}>
+            <article class="write-request" aria-label={request.operationName + translate("ai.mcp.review")}>
                 <div class="write-request-info">
                     <h4>{request.operationName}</h4>
                     <p class="write-request-title">{request.targetName}</p>
-                    {#if request.targetId}<p>目标 ID：{request.targetId}</p>{/if}
-                    <p>{request.toolName === "siyuan_database" && request.action === "remove_key" ? "受影响字段及非空值" : "受影响条目"}：{request.affectedCount} 项</p>
+                    {#if request.targetId}<p>{translate("ai.mcp.targetId")}{request.targetId}</p>{/if}
+                    <p>{request.toolName === "siyuan_database" && request.action === "remove_key" ? translate("ai.mcp.affectedFieldsAndNonEmptyValues") : translate("ai.mcp.affectedRows")}：{request.affectedCount} {translate("settings.items")}</p>
                     {#each request.details as detail}
                         <p>{detail.label}：{detail.value}</p>
                     {/each}
-                    <p class:danger-warning={approvalLabel(request) !== "同意"}>{request.consequence}</p>
+                    <p class:danger-warning={approvalLabel(request) !== translate("ai.mcp.approve")}>{request.consequence}</p>
                     <p>{requestDescription(request)}</p>
                 </div>
                 <div class="status-control">
                     <button
                         type="button"
                         class="b3-button b3-button--small"
-                        class:danger-action={approvalLabel(request) !== "同意"}
+                        class:danger-action={approvalLabel(request) !== translate("ai.mcp.approve")}
                         disabled={saving || refreshing || !snapshot?.writeActive || request.status === "approved" || request.expiresAt <= now}
                         onclick={() => void handleDecision(request.confirmationId, true)}
                     >{approvalLabel(request)}</button>
@@ -278,11 +281,11 @@
                         class="b3-button b3-button--small b3-button--outline"
                         disabled={saving || refreshing || !snapshot?.writeActive || request.expiresAt <= now}
                         onclick={() => void handleDecision(request.confirmationId, false)}
-                    >拒绝</button>
+                    >{translate("ai.mcp.reject")}</button>
                 </div>
             </article>
         {:else}
-            <p class="state" role="status">暂无待处理的写入请求。</p>
+            <p class="state" role="status">{translate("ai.mcp.noRequestsAwaitingApproval")}</p>
         {/each}
     </SettingSection>
 </section>

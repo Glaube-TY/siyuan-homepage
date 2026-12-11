@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import type { KbSettings, KbGlobalToolName } from "../../../types/settings";
   import {
     AGGREGATE_TOOL_CATALOG,
@@ -210,15 +212,15 @@
               <div class="tool-info">
                 <div class="tool-title-row">
                   <span class="tool-title">{tool.title}</span>
-                  <span class="tag tag-system">系统必需</span>
-                  <span class="tag tag-readonly">只读</span>
-                  <span class="tag tag-fixed">固定启用</span>
+                  <span class="tag tag-system">{translate("ai.settings.required")}</span>
+                  <span class="tag tag-readonly">{translate("ai.settings.readOnly")}</span>
+                  <span class="tag tag-fixed">{translate("ai.settings.alwaysOn")}</span>
                 </div>
                 <span class="tool-description">{tool.description}</span>
               </div>
               <div class="toggle-group">
                 <div class="toggle-item toggle-item-static">
-                  <span class="toggle-label-static">固定启用</span>
+                  <span class="toggle-label-static">{translate("ai.settings.alwaysOn")}</span>
                 </div>
               </div>
             </div>
@@ -231,7 +233,7 @@
                 <div class="tool-title-row">
                   <span class="tool-title">{tool.title}</span>
                   {#if tool.readOnly}
-                    <span class="tag tag-readonly">只读</span>
+                    <span class="tag tag-readonly">{translate("ai.settings.readOnly")}</span>
                   {/if}
                 </div>
                 <span class="tool-description">{tool.description}</span>
@@ -241,21 +243,21 @@
                   aria-expanded={expandedTools.has(tool.name)}
                   aria-controls="actions-{tool.name}"
                   aria-label={expandedTools.has(tool.name)
-                    ? `收起 ${tool.title} 的 action 列表`
-                    : `展开 ${tool.title} 的 action 列表`}
+                    ? translate("ai.settings.collapseActionsFor", { title: (tool.title) ?? "" })
+                    : translate("ai.settings.expandActionsFor", { title: (tool.title) ?? "" })}
                   on:click={() => toggleExpand(tool.name)}
                 >
                   <span class="expand-arrow" class:expanded={expandedTools.has(tool.name)}>▾</span>
-                  <span class="summary-text">共 {tool.summary.total} 个 action</span>
+                  <span class="summary-text">{translate("workspaces.favorites.total")} {tool.summary.total} {translate("ai.settings.actions2")}</span>
                   <span class="summary-dot" aria-hidden="true">·</span>
-                  <span class="summary-text summary-readonly">只读 {tool.summary.readOnly}</span>
+                  <span class="summary-text summary-readonly">{translate("ai.settings.readOnly")} {tool.summary.readOnly}</span>
                   <span class="summary-dot" aria-hidden="true">·</span>
-                  <span class="summary-text summary-write">写入 {tool.summary.write}</span>
+                  <span class="summary-text summary-write">{translate("ai.settings.write")} {tool.summary.write}</span>
                 </button>
               </div>
               <div class="toggle-group">
                 <div class="toggle-item">
-                  <span class="toggle-label">{isToolEnabled(tool.name) ? "已启用" : "已停用"}</span>
+                  <span class="toggle-label">{isToolEnabled(tool.name) ? translate("notifications.center.enabled") : translate("notifications.center.disabled")}</span>
                   <label class="switch">
                     <input
                       type="checkbox"
@@ -272,7 +274,7 @@
               <div id="actions-{tool.name}" class="actions-list">
                 {#if !isToolEnabled(tool.name)}
                   <div class="actions-disabled-hint">
-                    工具已停用，下面 action 列表仅作说明，不会进入 manifest。
+                    {translate("ai.settings.theActionsBelowAreExcludedFromTheManifestWhenThe")}
                   </div>
                 {/if}
                 {#if tool.name === "homepage_components"}
@@ -280,9 +282,9 @@
                     <div class="subtool-group">
                       <div class="subtool-group-header">
                         <span class="subtool-group-title">{group.label}</span>
-                        <span class="subtool-group-count">{group.actions.length} 个 action</span>
+                        <span class="subtool-group-count">{group.actions.length} {translate("ai.settings.actions2")}</span>
                         <div class="toggle-item toggle-item-subtool">
-                          <span class="toggle-label">{isSubtoolEnabled(tool.name, group.prefix) ? "已启用" : "已停用"}</span>
+                          <span class="toggle-label">{isSubtoolEnabled(tool.name, group.prefix) ? translate("notifications.center.enabled") : translate("notifications.center.disabled")}</span>
                           <label class="switch switch-small">
                             <input
                               type="checkbox"
@@ -299,12 +301,12 @@
                           <div class="action-left">
                             <span class="action-name">{action.name}</span>
                             {#if action.readOnly}
-                              <span class="tag tag-readonly">只读</span>
+                              <span class="tag tag-readonly">{translate("ai.settings.readOnly")}</span>
                             {:else if isHighRiskAction(action, tool.name)}
-                              <span class="tag tag-highrisk">高风险</span>
-                              <span class="tag tag-safety">安全拦截</span>
+                              <span class="tag tag-highrisk">{translate("workspaces.diary.highRisk")}</span>
+                              <span class="tag tag-safety">{translate("ai.settings.safetyCheck")}</span>
                             {:else}
-                              <span class="tag tag-write">写入</span>
+                              <span class="tag tag-write">{translate("ai.settings.write")}</span>
                             {/if}
                           </div>
                           <div class="action-mid">
@@ -313,13 +315,13 @@
                           </div>
                           <div class="action-right">
                             {#if action.readOnly}
-                              <span class="confirm-static">无需确认</span>
+                              <span class="confirm-static">{translate("ai.settings.noConfirmationRequired")}</span>
                             {:else if action.requiresConfirmation === false}
-                              <span class="confirm-static">自动执行</span>
+                              <span class="confirm-static">{translate("ai.settings.runAutomatically")}</span>
                             {:else}
                               <div class="toggle-item">
                                 <span class="toggle-label">
-                                  {getActionConfirmOverride(tool.name, action.name) ? "需要确认" : "已免确认"}
+                                  {getActionConfirmOverride(tool.name, action.name) ? translate("ai.settings.confirmationRequired") : translate("ai.settings.confirmationSkipped")}
                                 </span>
                                 <label class="switch switch-small">
                                   <input
@@ -342,12 +344,12 @@
                     <div class="action-left">
                       <span class="action-name">{action.name}</span>
                       {#if action.readOnly}
-                        <span class="tag tag-readonly">只读</span>
+                        <span class="tag tag-readonly">{translate("ai.settings.readOnly")}</span>
                       {:else if isHighRiskAction(action, tool.name)}
-                        <span class="tag tag-highrisk">高风险</span>
-                        <span class="tag tag-safety">安全拦截</span>
+                        <span class="tag tag-highrisk">{translate("workspaces.diary.highRisk")}</span>
+                        <span class="tag tag-safety">{translate("ai.settings.safetyCheck")}</span>
                       {:else}
-                        <span class="tag tag-write">写入</span>
+                        <span class="tag tag-write">{translate("ai.settings.write")}</span>
                       {/if}
                     </div>
                     <div class="action-mid">
@@ -356,13 +358,13 @@
                     </div>
                     <div class="action-right">
                       {#if action.readOnly}
-                        <span class="confirm-static">无需确认</span>
+                        <span class="confirm-static">{translate("ai.settings.noConfirmationRequired")}</span>
                       {:else if action.requiresConfirmation === false}
-                        <span class="confirm-static">自动执行</span>
+                        <span class="confirm-static">{translate("ai.settings.runAutomatically")}</span>
                       {:else}
                         <div class="toggle-item">
                           <span class="toggle-label">
-                            {getActionConfirmOverride(tool.name, action.name) ? "需要确认" : "已免确认"}
+                            {getActionConfirmOverride(tool.name, action.name) ? translate("ai.settings.confirmationRequired") : translate("ai.settings.confirmationSkipped")}
                           </span>
                           <label class="switch switch-small">
                             <input
@@ -389,23 +391,23 @@
                 <div class="tool-title-row">
                   <span class="tool-title">{tool.title}</span>
                   {#if tool.readOnly}
-                    <span class="tag tag-readonly">只读</span>
+                    <span class="tag tag-readonly">{translate("ai.settings.readOnly")}</span>
                   {:else if tool.requiresConfirmation}
-                    <span class="tag tag-confirm">需要确认</span>
+                    <span class="tag tag-confirm">{translate("ai.settings.confirmationRequired")}</span>
                     {#if isDirectToolTrusted(tool.name)}
-                      <span class="tag tag-trusted">已免确认</span>
+                      <span class="tag tag-trusted">{translate("ai.settings.confirmationSkipped")}</span>
                     {/if}
                   {/if}
                 </div>
                 <span class="tool-description">{tool.description}</span>
                 <div class="tool-hint">
-                  单工具确认（无子 action）。关闭确认仍会经过预览、安全校验和参数校验。
+                  {translate("ai.settings.forToolsWithoutSubactionsPreviewSafetyAndParameterChecksApply")}
                 </div>
               </div>
               <div class="toggle-group">
                 {#if !tool.readOnly && isToolEnabled(tool.name)}
                   <div class="toggle-item">
-                    <span class="toggle-label">确认</span>
+                    <span class="toggle-label">{translate("widget.tasks.confirm")}</span>
                     <label class="switch switch-small">
                       <input
                         type="checkbox"
@@ -417,7 +419,7 @@
                   </div>
                 {/if}
                 <div class="toggle-item">
-                  <span class="toggle-label">{isToolEnabled(tool.name) ? "已启用" : "已停用"}</span>
+                  <span class="toggle-label">{isToolEnabled(tool.name) ? translate("notifications.center.enabled") : translate("notifications.center.disabled")}</span>
                   <label class="switch">
                     <input
                       type="checkbox"

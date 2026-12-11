@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const translate = useI18n().t;
     import { onMount, onDestroy } from "svelte";
     import { showMessage } from "siyuan";
     import QRCode from "qrcode";
@@ -27,8 +29,8 @@
     let client = $state<RobotSettingsClient | null>(null);
     let kernelBridge: RobotKernelBridge | null = null;
     let settings = $state<RobotAssistantSettings>(structuredClone(createDefaultRobotAssistantSettings()));
-    let statusText = $state("未连接");
-    let modelText = $state("未配置");
+    let statusText = $state(translate("widget.media.disconnected"));
+    let modelText = $state(translate("widget.media.notConfigured"));
     let runtimeDevice = $state<RobotRuntimeOwner | null>(null);
     let kernelStatus = $state<KernelBridgeStatus>("unavailable");
     let bootstrapState = $state<string>("idle");
@@ -82,7 +84,7 @@
 
     function providerStatusText(provider: RobotProviderId): string {
         const status = providerStatusValue(provider);
-        if (provider === "wechat" && status === "waiting_qr" && !wechatLoginInitiated) return "未绑定";
+        if (provider === "wechat" && status === "waiting_qr" && !wechatLoginInitiated) return translate("robot.unpaired");
         return statusLabel(status);
     }
 
@@ -93,10 +95,10 @@
 
     function statusLabel(status: string): string {
         const labels: Record<string, string> = {
-            ready: "已就绪", running: "运行中", standby: "其他设备运行中", stopped: "已停止", disabled: "已停用",
-            offline: "离线", disconnected: "未连接", connecting: "连接中", connected: "已连接",
-            reconnecting: "重连中", waiting_qr: "等待扫码", waiting_scan: "等待确认",
-            waiting_verify_code: "等待验证码", reauth_required: "需要重新登录", error: "异常",
+            ready: translate("robot.ready"), running: translate("ai.automation.running2"), standby: translate("robot.runningOnAnotherDevice"), stopped: translate("ai.tools.stopped"), disabled: translate("notifications.center.disabled"),
+            offline: translate("widget.media.offline"), disconnected: translate("widget.media.disconnected"), connecting: translate("robot.connecting"), connected: translate("robot.connected"),
+            reconnecting: translate("robot.reconnecting"), waiting_qr: translate("robot.waitingForScan2"), waiting_scan: translate("ai.errors.awaitingConfirmation"),
+            waiting_verify_code: translate("robot.waitingForCode"), reauth_required: translate("robot.signInAgain"), error: translate("robot.error"),
         };
         return labels[status] ?? status;
     }
@@ -113,7 +115,7 @@
         wechatQrError = "";
         const normalized = content.trim();
         if (!normalized) {
-            wechatQrError = "微信登录服务没有返回二维码内容，请重新登录。";
+            wechatQrError = translate("robot.wechatReturnedNoQrCodeSignInAgain");
             return;
         }
         try {
@@ -124,7 +126,7 @@
                 color: { dark: "#142b27", light: "#ffffff" },
             });
         } catch {
-            wechatQrError = "二维码生成失败，请重新登录。";
+            wechatQrError = translate("robot.couldNotGenerateAQrCodeSignInAgain");
         }
     }
     let statusSnapshot = $state<RobotStatusSnapshot | null>(null);
@@ -140,7 +142,7 @@
             statusText = statusLabel(snapshot.status ?? "unknown");
             modelText = snapshot.model?.configured
                 ? `${snapshot.model.providerId ?? snapshot.model.providerType ?? ""} / ${snapshot.model.modelId ?? ""}`
-                : "未同步模型";
+                : translate("robot.modelNotSynced");
         }
     }
 
@@ -214,7 +216,7 @@
                 settings.agentModelId = "";
             } else {
                 const option = agentModelOptions.find((item) => item.key === key);
-                if (!option) throw new Error("所选模型已不可用，请刷新后重试");
+                if (!option) throw new Error(translate("robot.theSelectedModelIsUnavailableRefreshAndRetry"));
                 settings.agentModel = "explicit";
                 settings.agentModelProviderId = option.providerId;
                 settings.agentModelId = option.modelId;
@@ -222,9 +224,9 @@
             settings = await client.saveSettings(settings);
             await syncRobotAgentRuntimeConfig(kernelBridge.client);
             await refreshStatus();
-            showMessage(key ? "机器人 Agent 模型已切换" : "机器人 Agent 已改为跟随默认模型", 1800);
+            showMessage(key ? translate("robot.robotAgentModelChanged") : translate("robot.robotAgentNowUsesTheDefaultModel"), 1800);
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "模型切换失败", 3000, "error");
+            showMessage(error instanceof Error ? error.message : translate("robot.couldNotChangeTheModel"), 3000, "error");
         } finally {
             saving = false;
         }
@@ -259,11 +261,11 @@
             wechatLoginInitiated = false;
             wechatQrDataUrl = "";
             wechatQrError = "";
-            if (wasLoginInitiated && previousStatus !== "confirmed") showMessage("微信绑定成功，消息监听已启动", 2500);
+            if (wasLoginInitiated && previousStatus !== "confirmed") showMessage(translate("robot.wechatConnectedAndListening2"), 2500);
         } else if (status === "expired") {
             stopWechatPolling();
             wechatQrDataUrl = "";
-            wechatQrError = "二维码已过期，请重新扫码。";
+            wechatQrError = translate("robot.theCodeExpiredScanANewOne2");
         }
         wechatLogin = {
             status,
@@ -309,7 +311,7 @@
             wechatLoginInitiated = true;
             const result = await client.wechatStartLogin();
             if (result?.ok === false) {
-                showMessage(String(result?.message ?? "微信登录启动失败"), 3000, "error");
+                showMessage(String(result?.message ?? translate("robot.couldNotStartWechatSignIn")), 3000, "error");
                 return;
             }
             wechatLogin = {
@@ -323,9 +325,9 @@
                 startWechatPolling();
             }
             await refreshStatus();
-            if (replacingBinding) showMessage("原微信绑定已清除，请扫描新二维码", 2500);
+            if (replacingBinding) showMessage(translate("robot.thePreviousWechatConnectionWasClearedScanTheNewCode"), 2500);
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "微信登录启动失败", 3000, "error");
+            showMessage(error instanceof Error ? error.message : translate("robot.couldNotStartWechatSignIn"), 3000, "error");
         } finally {
             saving = false;
         }
@@ -337,7 +339,7 @@
         try {
             const result = await client.wechatSubmitVerifyCode(wechatVerifyCodeDraft.trim());
             if (result?.ok === false) {
-                showMessage(String(result?.message ?? "验证码提交失败"), 3000, "error");
+                showMessage(String(result?.message ?? translate("robot.couldNotSubmitTheCode")), 3000, "error");
                 return;
             }
             wechatVerifyCodeDraft = "";
@@ -379,9 +381,9 @@
                 await client.stop();
             }
             await refreshStatus();
-            showMessage(settings.enabled ? "机器人助手已启用" : "机器人助手已停用", 2000);
+            showMessage(settings.enabled ? translate("robot.robotAssistantEnabled") : translate("robot.robotAssistantDisabled"), 2000);
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "保存失败", 3000, "error");
+            showMessage(error instanceof Error ? error.message : translate("workspaces.money.couldNotSave"), 3000, "error");
         } finally {
             saving = false;
         }
@@ -393,17 +395,17 @@
         try {
             if ((value === "feishu" || value === "qq") && !(await client.validateProviderCredentials(value))) {
                 activeSubTab = value;
-                showMessage(`${value === "qq" ? "QQ" : "飞书"} App ID 或 App Secret 无法读取，请重新填写 App Secret 并保存`, 4500, "error");
+                showMessage(translate("robot.couldNotReadTheAppIdOrAppSecretRe", { value: (value === "qq" ? "QQ" : translate("notifications.center.feishu")) ?? "" }), 4500, "error");
                 return;
             }
             settings.activeProvider = value;
             if (value !== "none") settings[value].enabled = true;
             settings = await client.saveSettings(settings);
             await refreshStatus();
-            const label = value === "wechat" ? "微信" : value === "qq" ? "QQ" : value === "feishu" ? "飞书" : "无";
-            showMessage(value === "none" ? "已停止所有机器人渠道" : `已切换为 ${label} 机器人`, 2000);
+            const label = value === "wechat" ? translate("robot.wechat") : value === "qq" ? "QQ" : value === "feishu" ? translate("notifications.center.feishu") : translate("widget.tasks.none");
+            showMessage(value === "none" ? translate("robot.allRobotChannelsStopped") : translate("robot.switchedToTheRobot", { label: (label) ?? "" }), 2000);
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "机器人切换失败", 3000, "error");
+            showMessage(error instanceof Error ? error.message : translate("robot.couldNotSwitchRobot"), 3000, "error");
         } finally {
             saving = false;
         }
@@ -426,7 +428,7 @@
             if (provider !== "wechat" && secretDraft.trim()) {
                 const encrypted = await client.encryptSecret(secretDraft);
                 if (!encrypted) {
-                    showMessage("App Secret 加密失败", 3000, "error");
+                    showMessage(translate("robot.couldNotEncryptTheAppSecret"), 3000, "error");
                     return;
                 }
                 section.encryptedAppSecret = encrypted;
@@ -436,13 +438,13 @@
             settings[provider] = { ...section, admission } as never;
             settings = await client.saveSettings(settings);
             if ((provider === "feishu" || provider === "qq") && !(await client.validateProviderCredentials(provider))) {
-                showMessage("App Secret 保存后无法读取，请重新填写", 4000, "error");
+                showMessage(translate("robot.couldNotReadTheSavedAppSecretEnterItAgain"), 4000, "error");
                 return;
             }
-            showMessage(provider === "qq" ? "QQ 设置已保存" : provider === "feishu" ? "飞书设置已保存" : "设置已保存", 1500);
+            showMessage(provider === "qq" ? translate("robot.qqSettingsSaved") : provider === "feishu" ? translate("robot.feishuSettingsSaved") : translate("mobile.settingsSaved"), 1500);
             await refreshStatus();
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "保存失败", 3000, "error");
+            showMessage(error instanceof Error ? error.message : translate("workspaces.money.couldNotSave"), 3000, "error");
         } finally {
             saving = false;
         }
@@ -453,13 +455,13 @@
         try {
             const result = await client.startPairing(provider);
             if (result?.ok === false) {
-                showMessage(String(result?.message ?? "配对启动失败"), 3000, "error");
+                showMessage(String(result?.message ?? translate("robot.couldNotStartPairing")), 3000, "error");
                 return;
             }
             await refreshPairing();
-            showMessage(`已开启「捕获下一条 ${provider === "feishu" ? "飞书" : provider === "qq" ? "QQ" : "微信"} 私聊」，请向机器人发送一条文本消息`, 4000);
+            showMessage(translate("robot.listeningForTheNextDirectMessageSendTheRobotA", { value: (provider === "feishu" ? translate("notifications.center.feishu") : provider === "qq" ? "QQ" : translate("robot.wechat")) ?? "" }), 4000);
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "配对启动失败", 3000, "error");
+            showMessage(error instanceof Error ? error.message : translate("robot.couldNotStartPairing"), 3000, "error");
         }
     }
 
@@ -469,9 +471,9 @@
             await client.approvePairing(pairingProvider, pairingSenderId || undefined, pairingChatId || undefined);
             await refreshPairing();
             await loadAll();
-            showMessage("已允许该账号", 2000);
+            showMessage(translate("robot.accountAllowed"), 2000);
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "允许失败", 3000, "error");
+            showMessage(error instanceof Error ? error.message : translate("robot.couldNotAllowTheAccount"), 3000, "error");
         }
     }
 
@@ -494,7 +496,7 @@
             settings.robotToolPolicy.tools[toolName] = policy;
             await client.saveSettings(settings);
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "保存失败", 3000, "error");
+            showMessage(error instanceof Error ? error.message : translate("workspaces.money.couldNotSave"), 3000, "error");
         } finally {
             saving = false;
         }
@@ -507,7 +509,7 @@
             settings.robotToolPolicy.defaultWriteAction = value;
             await client.saveSettings(settings);
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "保存失败", 3000, "error");
+            showMessage(error instanceof Error ? error.message : translate("workspaces.money.couldNotSave"), 3000, "error");
         } finally {
             saving = false;
         }
@@ -536,7 +538,7 @@
             settings.modelTimeoutMs = Math.max(1000, Number(settings.modelTimeoutMs) || 50000);
             settings.turnTimeoutMs = Math.max(settings.modelTimeoutMs, Number(settings.turnTimeoutMs) || 180000);
             await client.saveSettings(settings);
-            showMessage("运行限制已保存", 1500);
+            showMessage(translate("robot.runLimitsSaved"), 1500);
         } finally {
             saving = false;
         }
@@ -550,9 +552,9 @@
             settings = await client.saveSettings(settings);
             if (settings.enabled) await client.start();
             await refreshStatus();
-            showMessage("已将当前设备设为机器人唯一运行设备", 2500);
+            showMessage(translate("robot.thisDeviceNowExclusivelyRunsTheRobot"), 2500);
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "运行设备切换失败", 3000, "error");
+            showMessage(error instanceof Error ? error.message : translate("robot.couldNotChangeTheHostDevice"), 3000, "error");
         } finally {
             saving = false;
         }
@@ -590,7 +592,7 @@
             if (next === "running") {
                 loading = true;
                 void loadAll().catch((error) => {
-                    errorText = error instanceof Error ? error.message : "加载失败";
+                    errorText = error instanceof Error ? error.message : translate("shell.feedback.couldNotLoad");
                 }).finally(() => {
                     loading = false;
                 });
@@ -608,7 +610,7 @@
         if (kernelStatus === "running") {
             loading = true;
             void loadAll().catch((error) => {
-                errorText = error instanceof Error ? error.message : "加载失败";
+                errorText = error instanceof Error ? error.message : translate("shell.feedback.couldNotLoad");
             }).finally(() => {
                 loading = false;
             });
@@ -635,12 +637,12 @@
 
     function toolLabel(name: string): string {
         const map: Record<string, string> = {
-            siyuan_kb: "知识库查询", diary_task: "日记任务", siyuan_database: "数据库", siyuan_doc_edit: "文档编辑",
-            siyuan_tree: "目录结构", siyuan_meta: "文档属性", siyuan_asset: "资源文件", siyuan_riff: "Riff 卡片",
-            "homepage_components.quick_note": "快速笔记", "homepage_components.focus": "专注清单",
-            "homepage_components.accounting": "记账",
-            "homepage_components.fixed_assets": "固定资产", "homepage_components.anniversary": "纪念日",
-            "homepage_components.favorites": "收藏", "homepage_components.review": "复习",
+            siyuan_kb: translate("robot.searchTheKnowledgeBase"), diary_task: translate("robot.diaryTasks"), siyuan_database: translate("ai.permission.database"), siyuan_doc_edit: translate("robot.documentEditing"),
+            siyuan_tree: translate("robot.documentTree"), siyuan_meta: translate("robot.documentProperties"), siyuan_asset: translate("robot.assets"), siyuan_riff: translate("robot.riffFlashcards"),
+            "homepage_components.quick_note": translate("command.quickNotes"), "homepage_components.focus": translate("robot.focusList"),
+            "homepage_components.accounting": translate("widget.accounting.title"),
+            "homepage_components.fixed_assets": translate("widget.fixedAssets.title"), "homepage_components.anniversary": translate("robot.countdownEvents"),
+            "homepage_components.favorites": translate("widget.media.favorites"), "homepage_components.review": translate("robot.reviews"),
         };
         return map[name] ?? name;
     }
@@ -648,110 +650,110 @@
 
 <div class="robot-settings">
     {#if !advancedEnabled}
-        <div class="robot-notice">机器人助手为高级能力，当前不可用。</div>
+        <div class="robot-notice">{translate("robot.robotAssistantRequiresMembership")}</div>
     {:else if kernelStatus === "loading"}
-        <div class="robot-notice">机器人内核正在启动……</div>
+        <div class="robot-notice">{translate("robot.startingRobotKernel")}</div>
     {:else if kernelStatus === "error"}
-        <div class="robot-notice robot-notice--error">机器人内核启动失败，请查看思源内核日志。</div>
+        <div class="robot-notice robot-notice--error">{translate("robot.theRobotKernelFailedToStartCheckTheSiyuanKernel")}</div>
     {:else if kernelStatus === "stopped" || kernelStatus === "unavailable"}
-        <div class="robot-notice">机器人内核未运行。</div>
+        <div class="robot-notice">{translate("robot.robotKernelIsStopped")}</div>
     {:else if bootstrapState === "initializing"}
-        <div class="robot-notice">机器人服务正在初始化……</div>
+        <div class="robot-notice">{translate("robot.startingRobotService")}</div>
     {:else if bootstrapState === "error"}
-        <div class="robot-notice robot-notice--error">机器人服务初始化失败。</div>
+        <div class="robot-notice robot-notice--error">{translate("robot.theRobotServiceFailedToStart")}</div>
     {:else if loading}
-        <div class="robot-notice">正在加载…</div>
+        <div class="robot-notice">{translate("common.loading")}</div>
     {:else if errorText}
-        <div class="robot-notice robot-notice--error">加载失败：{errorText}</div>
+        <div class="robot-notice robot-notice--error">{translate("robot.couldNotLoad")}{errorText}</div>
     {:else}
         {#if activeSubTab === "general"}
-        <SettingSection title="机器人助手">
-            <SettingRow title="启用机器人助手">
+        <SettingSection title={translate("settings.nav.robotAssistant")}>
+            <SettingRow title={translate("robot.enableRobotAssistant")}>
                 <div class="robot-switch-control">
-                    <span>{settings.enabled ? "已启用" : "已停用"}</span>
+                    <span>{settings.enabled ? translate("notifications.center.enabled") : translate("notifications.center.disabled")}</span>
                     <input class="b3-switch fn__flex-center" type="checkbox" checked={settings.enabled}
-                        onchange={() => toggleGlobalEnabled()} disabled={disabled} aria-label="启用机器人助手" />
+                        onchange={() => toggleGlobalEnabled()} disabled={disabled} aria-label={translate("robot.enableRobotAssistant")} />
                 </div>
             </SettingRow>
-            <SettingRow title="当前使用的机器人" description="同一时间只运行一个渠道，其他渠道仅保留配置。">
+            <SettingRow title={translate("robot.activeRobot")} description={translate("robot.oneChannelCanRunAtATimeOtherChannelsKeep")}>
                 <select
                     class="b3-select robot-provider-select"
                     value={settings.activeProvider}
                     onchange={(event) => selectActiveProvider((event.currentTarget as HTMLSelectElement).value as RobotAssistantSettings["activeProvider"])}
                     disabled={disabled}
-                    aria-label="当前使用的机器人"
+                    aria-label={translate("robot.activeRobot")}
                 >
-                    <option value="none">不使用机器人</option>
-                    <option value="wechat">微信机器人</option>
-                    <option value="qq" disabled={!isElectron}>QQ 机器人（桌面端）</option>
-                    <option value="feishu" disabled={!isElectron}>飞书机器人（桌面端）</option>
+                    <option value="none">{translate("robot.noRobot")}</option>
+                    <option value="wechat">{translate("settings.nav.robotAssistant.wechat")}</option>
+                    <option value="qq" disabled={!isElectron}>{translate("robot.qqRobotDesktop")}</option>
+                    <option value="feishu" disabled={!isElectron}>{translate("robot.feishuRobotDesktop")}</option>
                 </select>
             </SettingRow>
-            <SettingRow title="Robot Core 状态">
+            <SettingRow title={translate("robot.robotCoreStatus")}>
                 <span class="robot-status-pill robot-status-pill--{statusTone(statusSnapshot?.status ?? 'stopped')}">{statusText}</span>
             </SettingRow>
-            <SettingRow title="运行设备" description="只有指定设备会连接当前机器人，其他设备保持待机。">
+            <SettingRow title={translate("robot.hostDevice")} description={translate("robot.onlyTheSelectedDeviceConnectsToTheRobotOtherDevices")}>
                 <div class="robot-runtime-owner">
                     <span class="robot-status-pill robot-status-pill--{settings.runtimeOwner?.deviceId === runtimeDevice?.deviceId ? 'success' : 'warning'}">
-                        {settings.runtimeOwner?.deviceName || settings.runtimeOwner?.deviceId || "尚未指定"}
+                        {settings.runtimeOwner?.deviceName || settings.runtimeOwner?.deviceId || translate("robot.noDeviceSelected")}
                     </span>
                     <button
                         class="b3-button b3-button--text"
                         disabled={disabled || !runtimeDevice || settings.runtimeOwner?.deviceId === runtimeDevice?.deviceId}
                         onclick={claimCurrentRuntime}
-                    >{settings.runtimeOwner?.deviceId === runtimeDevice?.deviceId ? "当前设备" : "设为当前设备"}</button>
+                    >{settings.runtimeOwner?.deviceId === runtimeDevice?.deviceId ? translate("settings.search.banner.scope") : translate("robot.useThisDevice")}</button>
                 </div>
             </SettingRow>
-            <SettingRow title="当前 Agent 模型">
+            <SettingRow title={translate("robot.currentAgentModel")}>
                 <span class="robot-status-pill">{modelText}</span>
             </SettingRow>
         </SettingSection>
 
-        <SettingSection title="运行限制">
-            <SettingRow title="消息 / 回复长度">
+        <SettingSection title={translate("robot.runLimits")}>
+            <SettingRow title={translate("robot.messageAndReplyLengths")}>
                 <input class="b3-text-field fn__size150" type="number" min="1" bind:value={settings.maxMessageLength} disabled={disabled} />
                 <input class="b3-text-field fn__size150" type="number" min="100" bind:value={settings.maxReplyChars} disabled={disabled} />
             </SettingRow>
-            <SettingRow title="并发与超时" description="依次为全局 Agent 并发、单次模型超时(ms)、整轮超时(ms)。">
+            <SettingRow title={translate("robot.concurrencyAndTimeouts")} description={translate("robot.setAgentConcurrencyModelTimeoutAndRunTimeoutInMilliseconds")}>
                 <input class="b3-text-field fn__size100" type="number" min="1" bind:value={settings.maxConcurrentTurns} disabled={disabled} />
                 <input class="b3-text-field fn__size150" type="number" min="1000" bind:value={settings.modelTimeoutMs} disabled={disabled} />
                 <input class="b3-text-field fn__size150" type="number" min="1000" bind:value={settings.turnTimeoutMs} disabled={disabled} />
-                <button class="b3-button b3-button--text" disabled={disabled} onclick={() => saveRuntimeLimits()}>保存限制</button>
+                <button class="b3-button b3-button--text" disabled={disabled} onclick={() => saveRuntimeLimits()}>{translate("robot.saveLimits")}</button>
             </SettingRow>
-            <SettingRow title="远程对话上下文">
-                <span class="robot-status-pill robot-status-pill--success">持续保留</span>
+            <SettingRow title={translate("robot.remoteConversationContext")}>
+                <span class="robot-status-pill robot-status-pill--success">{translate("robot.alwaysKeep")}</span>
             </SettingRow>
         </SettingSection>
 
         {:else if activeSubTab === "wechat"}
-        <SettingSection title="微信机器人">
+        <SettingSection title={translate("settings.nav.robotAssistant.wechat")}>
             <div class="robot-provider-card">
                 <div class="robot-provider-card__head">
                     <div class="robot-provider-intro">
-                        <span class="robot-provider-icon"><SiyuanIcon name="wechatRobot" size={32} title="微信" /></span>
-                        <p class="robot-provider-desc">Kernel 常驻运行</p>
+                        <span class="robot-provider-icon"><SiyuanIcon name="wechatRobot" size={32} title={translate("robot.wechat")} /></span>
+                        <p class="robot-provider-desc">{translate("robot.runsInTheKernel")}</p>
                     </div>
                     <span class="robot-status-pill robot-status-pill--{statusTone(providerStatusValue('wechat'))}">{providerStatusText("wechat")}</span>
                 </div>
 
-                <SettingRow title="运行状态">
+                <SettingRow title={translate("robot.status")}>
                     <span class="robot-status-pill robot-status-pill--{settings.activeProvider === 'wechat' ? 'success' : 'neutral'}">
-                        {settings.activeProvider === "wechat" ? "当前使用" : "仅保留配置"}
+                        {settings.activeProvider === "wechat" ? translate("widget.media.inUse") : translate("robot.settingsOnly")}
                     </span>
                 </SettingRow>
-                <SettingRow title="私聊 / 群聊">
+                <SettingRow title={translate("robot.directAndGroupChats")}>
                     <div class="robot-toggle-group">
-                        <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.wechat.admission.privateChatAllowed} disabled={disabled} /> 允许私聊</label>
-                        <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.wechat.admission.groupChatAllowed} disabled={disabled} /> 允许群聊</label>
-                        <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.wechat.admission.groupRequireMention} disabled={disabled} /> 群聊需 @ 机器人</label>
+                        <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.wechat.admission.privateChatAllowed} disabled={disabled} /> {translate("robot.allowDirectChats")}</label>
+                        <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.wechat.admission.groupChatAllowed} disabled={disabled} /> {translate("robot.allowGroupChats")}</label>
+                        <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.wechat.admission.groupRequireMention} disabled={disabled} /> {translate("robot.requireAMentionInGroupChats")}</label>
                     </div>
                 </SettingRow>
-                <SettingRow title="允许的用户 ID / 聊天 ID" description="默认不开放；请先捕获并批准账号，或每行填写一个 ID。">
+                <SettingRow title={translate("robot.allowedUserAndChatIds")} description={translate("robot.accessIsOffByDefaultCaptureAndApproveAnAccount")}>
                     <div class="robot-whitelist">
                         <textarea class="b3-text-field robot-whitelist__area" bind:value={whitelistDraft.wechat.senderIds}
-                            placeholder="用户 ID（每行一个）" disabled={disabled}></textarea>
+                            placeholder={translate("robot.userIdsOnePerLine")} disabled={disabled}></textarea>
                         <textarea class="b3-text-field robot-whitelist__area" bind:value={whitelistDraft.wechat.chatIds}
-                            placeholder="聊天 ID（每行一个）" disabled={disabled}></textarea>
+                            placeholder={translate("robot.chatIdsOnePerLine")} disabled={disabled}></textarea>
                     </div>
                 </SettingRow>
 
@@ -759,10 +761,10 @@
                     <div class="robot-wechat-connected">
                         <div class="robot-wechat-connected__icon">✓</div>
                         <div class="robot-wechat-connected__content">
-                            <strong>微信已绑定，消息监听运行中</strong>
-                            <span>{settings.wechat.displayName || "当前微信机器人"}</span>
+                            <strong>{translate("robot.wechatConnectedAndListening")}</strong>
+                            <span>{settings.wechat.displayName || translate("robot.currentWechatRobot")}</span>
                         </div>
-                        <span class="robot-live-dot"><i></i> 在线</span>
+                        <span class="robot-live-dot"><i></i> {translate("robot.online")}</span>
                     </div>
                 {/if}
 
@@ -771,21 +773,21 @@
                         <div class="robot-wechat-pairing__icon">{pairingCaptured ? "✓" : "…"}</div>
                         <div class="robot-wechat-pairing__content">
                             {#if pairingCaptured}
-                                <strong>已捕获微信账号</strong>
+                                <strong>{translate("robot.capturedWechatAccount")}</strong>
                                 <span>{pairingSenderName || pairingSenderId}</span>
-                                <small>用户 ID：{pairingSenderId}<br />聊天 ID：{pairingChatId}</small>
+                                <small>{translate("robot.userId")}{pairingSenderId}<br />{translate("robot.chatId")}{pairingChatId}</small>
                             {:else}
-                                <strong>正在等待下一条微信私聊</strong>
-                                <span>请向机器人发送一条私聊消息。</span>
+                                <strong>{translate("robot.waitingForTheNextWechatDirectMessage")}</strong>
+                                <span>{translate("robot.sendTheRobotADirectMessage")}</span>
                             {/if}
                         </div>
                         <div class="robot-wechat-pairing__actions">
                             {#if pairingCaptured}
                                 <button class="b3-button robot-action robot-action--primary" disabled={disabled}
-                                    onclick={() => approvePairing()}>允许这个账号</button>
+                                    onclick={() => approvePairing()}>{translate("robot.allowThisAccount")}</button>
                             {/if}
                             <button class="b3-button robot-action robot-action--secondary" disabled={disabled}
-                                onclick={() => cancelPairing()}>取消捕获</button>
+                                onclick={() => cancelPairing()}>{translate("robot.cancelCapture")}</button>
                         </div>
                     </div>
                 {/if}
@@ -795,29 +797,29 @@
                         {#if wechatLogin.status !== "expired"}
                             <div class="robot-qr-shell">
                                 {#if wechatQrDataUrl}
-                                    <img class="robot-qr" src={wechatQrDataUrl} alt="微信登录二维码" />
+                                    <img class="robot-qr" src={wechatQrDataUrl} alt={translate("robot.wechatSignInQrCode")} />
                                 {:else if wechatQrError}
                                     <div class="robot-qr-placeholder robot-qr-placeholder--error">{wechatQrError}</div>
                                 {:else}
-                                    <div class="robot-qr-placeholder">正在生成二维码…</div>
+                                    <div class="robot-qr-placeholder">{translate("robot.generatingAQrCode")}</div>
                                 {/if}
                             </div>
                         {/if}
                         <div class="robot-wechat-login__status">
-                            {#if wechatLogin.status === "wait"}等待扫码…
-                            {:else if wechatLogin.status === "scaned"}已扫码，请在手机上确认
-                            {:else if wechatLogin.status === "scaned_but_redirect"}已扫码，正在切换登录节点…
-                            {:else if wechatLogin.status === "expired"}二维码已过期，请点击下方按钮重新扫码
+                            {#if wechatLogin.status === "wait"}{translate("robot.waitingForScan")}
+                            {:else if wechatLogin.status === "scaned"}{translate("robot.scannedConfirmOnYourPhone")}
+                            {:else if wechatLogin.status === "scaned_but_redirect"}{translate("robot.scannedSwitchingTheSignInServer")}
+                            {:else if wechatLogin.status === "expired"}{translate("robot.theCodeExpiredScanANewOne")}
                             {:else if wechatLogin.verifyCodeHint}
-                                请输入手机微信上显示的数字：
+                                {translate("robot.enterTheDigitsShownInWechatOnYourPhone")}
                                 <input class="b3-text-field fn__size200" bind:value={wechatVerifyCodeDraft}
-                                    placeholder="配对数字" disabled={disabled} />
+                                    placeholder={translate("robot.pairingDigits")} disabled={disabled} />
                                 <button class="b3-button fn__size150" disabled={disabled}
-                                    onclick={() => submitWechatVerifyCode()}>提交</button>
+                                    onclick={() => submitWechatVerifyCode()}>{translate("robot.submit")}</button>
                             {:else}{wechatLogin.status}{/if}
                         </div>
                         {#if wechatLogin.status === "wait" || wechatLogin.status === "scaned"}
-                            <div class="robot-wechat-login__hint">请使用手机微信扫码，并在手机上确认登录。</div>
+                            <div class="robot-wechat-login__hint">{translate("robot.scanTheCodeInWechatAndConfirmOnYourPhone")}</div>
                         {/if}
                     </div>
                 {/if}
@@ -825,195 +827,195 @@
                 <div class="robot-provider-actions">
                     <button class="b3-button robot-action robot-action--primary" disabled={disabled}
                         onclick={() => connectWechat()}>
-                        {wechatConnected ? "重新扫码绑定" : showWechatLoginPanel ? "刷新二维码" : "扫码绑定微信"}
+                        {wechatConnected ? translate("robot.pairWechatAgain") : showWechatLoginPanel ? translate("robot.refreshCode") : translate("robot.pairWechatByQrCode")}
                     </button>
                     <button class="b3-button robot-action robot-action--danger" disabled={disabled || (!wechatConnected && !showWechatLoginPanel)}
-                        onclick={() => disconnectWechat()}>{wechatConnected ? "解除绑定" : "取消扫码"}</button>
+                        onclick={() => disconnectWechat()}>{wechatConnected ? translate("widget.time.unlink") : translate("robot.cancelScanning")}</button>
                     <button class="b3-button robot-action robot-action--secondary" disabled={disabled}
-                        onclick={() => saveProviderSettings("wechat")}>保存设置</button>
+                        onclick={() => saveProviderSettings("wechat")}>{translate("workspaces.diary.saveSettings")}</button>
                     <button class="b3-button robot-action robot-action--secondary"
                         disabled={disabled || settings.activeProvider !== "wechat" || !wechatConnected || (pairingEnabled && pairingProvider === "wechat")}
-                        onclick={() => startPairing("wechat")}>{pairingEnabled && pairingProvider === "wechat" ? "正在捕获…" : "捕获下一条私聊"}</button>
+                        onclick={() => startPairing("wechat")}>{pairingEnabled && pairingProvider === "wechat" ? translate("robot.capturing") : translate("robot.captureNextDirectMessage")}</button>
                 </div>
             </div>
         </SettingSection>
 
         {:else if activeSubTab === "feishu"}
-        <SettingSection title="飞书机器人">
+        <SettingSection title={translate("settings.nav.robotAssistant.feishu")}>
             <div class="robot-provider-card">
                 <div class="robot-provider-card__head">
                     <div class="robot-provider-intro">
-                        <span class="robot-provider-icon"><SiyuanIcon name="feishuRobot" size={32} title="飞书" /></span>
-                        <p class="robot-provider-desc">使用飞书官方长连接 SDK，仅在思源桌面客户端运行。</p>
+                        <span class="robot-provider-icon"><SiyuanIcon name="feishuRobot" size={32} title={translate("notifications.center.feishu")} /></span>
+                        <p class="robot-provider-desc">{translate("robot.theOfficialFeishuPersistentConnectionSdkRunsOnSiyuanDesktop")}</p>
                     </div>
                     <span class="robot-status-pill robot-status-pill--{statusTone(providerStatusValue('feishu'))}">{providerStatusText("feishu")}</span>
                 </div>
                 {#if !isElectron}
-                    <div class="robot-notice">飞书机器人仅支持思源桌面客户端。</div>
+                    <div class="robot-notice">{translate("robot.theFeishuRobotRequiresSiyuanDesktop")}</div>
                 {:else}
-                    <SettingRow title="运行状态">
+                    <SettingRow title={translate("robot.status")}>
                         <span class="robot-status-pill robot-status-pill--{settings.activeProvider === 'feishu' ? 'success' : 'neutral'}">
-                            {settings.activeProvider === "feishu" ? "当前使用" : "仅保留配置"}
+                            {settings.activeProvider === "feishu" ? translate("widget.media.inUse") : translate("robot.settingsOnly")}
                         </span>
                     </SettingRow>
                     <SettingRow title="App ID">
                         <input class="b3-text-field fn__size200" bind:value={settings.feishu.appId} disabled={disabled} />
                     </SettingRow>
-                    <SettingRow title="App Secret" description="留空则保持已保存的密钥不变。">
+                    <SettingRow title="App Secret" description={translate("robot.leaveBlankToKeepTheSavedSecret")}>
                         <input class="b3-text-field fn__size200" type="password" bind:value={feishuSecretDraft}
-                            placeholder="新的 App Secret（可选）" disabled={disabled} />
+                            placeholder={translate("robot.newAppSecretOptional")} disabled={disabled} />
                     </SettingRow>
-                    <SettingRow title="私聊 / 群聊">
+                    <SettingRow title={translate("robot.directAndGroupChats")}>
                         <div class="robot-toggle-group">
-                            <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.feishu.admission.privateChatAllowed} disabled={disabled} /> 允许私聊</label>
-                            <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.feishu.admission.groupChatAllowed} disabled={disabled} /> 允许群聊</label>
-                            <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.feishu.admission.groupRequireMention} disabled={disabled} /> 群聊需 @ 机器人</label>
+                            <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.feishu.admission.privateChatAllowed} disabled={disabled} /> {translate("robot.allowDirectChats")}</label>
+                            <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.feishu.admission.groupChatAllowed} disabled={disabled} /> {translate("robot.allowGroupChats")}</label>
+                            <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.feishu.admission.groupRequireMention} disabled={disabled} /> {translate("robot.requireAMentionInGroupChats")}</label>
                         </div>
                     </SettingRow>
-                    <SettingRow title="允许的用户 ID / 群 ID" description="每行一个。">
+                    <SettingRow title={translate("robot.allowedUserAndGroupIds")} description={translate("robot.onePerLine")}>
                         <div class="robot-whitelist">
                             <textarea class="b3-text-field robot-whitelist__area" bind:value={whitelistDraft.feishu.senderIds}
-                                placeholder="用户 ID（每行一个）" disabled={disabled}></textarea>
+                                placeholder={translate("robot.userIdsOnePerLine")} disabled={disabled}></textarea>
                             <textarea class="b3-text-field robot-whitelist__area" bind:value={whitelistDraft.feishu.chatIds}
-                                placeholder="群 ID（每行一个）" disabled={disabled}></textarea>
+                                placeholder={translate("robot.groupIdsOnePerLine")} disabled={disabled}></textarea>
                         </div>
                     </SettingRow>
                     <div class="robot-provider-actions">
                         <button class="b3-button robot-action robot-action--primary" disabled={disabled}
-                            onclick={() => saveProviderSettings("feishu")}>保存飞书设置</button>
+                            onclick={() => saveProviderSettings("feishu")}>{translate("robot.saveFeishuSettings")}</button>
                         <button class="b3-button robot-action robot-action--secondary"
-                            onclick={() => startPairing("feishu")} disabled={disabled || settings.activeProvider !== "feishu"}>捕获下一条私聊</button>
+                            onclick={() => startPairing("feishu")} disabled={disabled || settings.activeProvider !== "feishu"}>{translate("robot.captureNextDirectMessage")}</button>
                     </div>
                 {/if}
             </div>
         </SettingSection>
 
         {#if pairingEnabled && pairingProvider === "feishu"}
-            <SettingSection title="账号捕获">
+            <SettingSection title={translate("robot.captureAccount")}>
                 {#if pairingCaptured}
-                    <SettingRow title="已捕获账号">
+                    <SettingRow title={translate("robot.capturedAccount")}>
                         <div class="robot-pairing-captured">
                             <div>{pairingSenderName || pairingSenderId}</div>
                             <div>ID：{pairingSenderId}</div>
-                            <div>聊天：{pairingChatId}</div>
+                            <div>{translate("robot.chat")}{pairingChatId}</div>
                             <div class="robot-inline-actions">
-                                <button class="b3-button b3-button--text" disabled={disabled} onclick={() => approvePairing()}>允许</button>
-                                <button class="b3-button b3-button--text" disabled={disabled} onclick={() => cancelPairing()}>取消</button>
+                                <button class="b3-button b3-button--text" disabled={disabled} onclick={() => approvePairing()}>{translate("robot.allow")}</button>
+                                <button class="b3-button b3-button--text" disabled={disabled} onclick={() => cancelPairing()}>{translate("common.cancel")}</button>
                             </div>
                         </div>
                     </SettingRow>
                 {:else}
-                    <SettingRow title="等待下一条私聊">
-                        <button class="b3-button b3-button--text" disabled={disabled} onclick={() => cancelPairing()}>取消捕获</button>
+                    <SettingRow title={translate("robot.waitingForTheNextDirectMessage")}>
+                        <button class="b3-button b3-button--text" disabled={disabled} onclick={() => cancelPairing()}>{translate("robot.cancelCapture")}</button>
                     </SettingRow>
                 {/if}
             </SettingSection>
         {/if}
 
         {:else if activeSubTab === "qq"}
-        <SettingSection title="QQ 机器人">
+        <SettingSection title={translate("settings.nav.robotAssistant.qq")}>
             <div class="robot-provider-card">
                 <div class="robot-provider-card__head">
                     <div class="robot-provider-intro">
                         <span class="robot-provider-icon"><SiyuanIcon name="qqRobot" size={32} title="QQ" /></span>
-                        <p class="robot-provider-desc">使用 QQ 官方机器人 SDK，仅在思源桌面客户端运行。</p>
+                        <p class="robot-provider-desc">{translate("robot.theOfficialQqRobotSdkRunsOnSiyuanDesktop")}</p>
                     </div>
                     <span class="robot-status-pill robot-status-pill--{statusTone(providerStatusValue('qq'))}">{providerStatusText("qq")}</span>
                 </div>
-                <SettingRow title="开放平台" description="创建机器人并获取 AppID、AppSecret。">
+                <SettingRow title={translate("robot.developerPlatform")} description={translate("robot.createARobotToGetItsAppIdAndApp")}>
                     <div class="robot-platform-links">
                         <a
                             class="b3-button robot-action robot-action--primary"
                             href="https://q.qq.com/"
                             target="_blank"
                             rel="noopener noreferrer"
-                        >打开 QQ 开放平台</a>
+                        >{translate("robot.openQqDeveloperPlatform")}</a>
                         <a
                             class="b3-button robot-action robot-action--secondary"
                             href="https://bot.q.qq.com/wiki/"
                             target="_blank"
                             rel="noopener noreferrer"
-                        >接入文档</a>
+                        >{translate("robot.integrationGuide")}</a>
                     </div>
                 </SettingRow>
                 {#if !isElectron}
-                    <div class="robot-notice">QQ 机器人仅支持思源桌面客户端。</div>
+                    <div class="robot-notice">{translate("robot.theQqRobotRequiresSiyuanDesktop")}</div>
                 {:else}
-                    <SettingRow title="运行状态">
+                    <SettingRow title={translate("robot.status")}>
                         <span class="robot-status-pill robot-status-pill--{settings.activeProvider === 'qq' ? 'success' : 'neutral'}">
-                            {settings.activeProvider === "qq" ? "当前使用" : "仅保留配置"}
+                            {settings.activeProvider === "qq" ? translate("widget.media.inUse") : translate("robot.settingsOnly")}
                         </span>
                     </SettingRow>
                     <SettingRow title="App ID">
                         <input class="b3-text-field fn__size200" bind:value={settings.qq.appId} disabled={disabled} />
                     </SettingRow>
-                    <SettingRow title="App Secret" description="留空则保持已保存的密钥不变。">
+                    <SettingRow title="App Secret" description={translate("robot.leaveBlankToKeepTheSavedSecret")}>
                         <input class="b3-text-field fn__size200" type="password" bind:value={qqSecretDraft}
-                            placeholder="新的 App Secret（可选）" disabled={disabled} />
+                            placeholder={translate("robot.newAppSecretOptional")} disabled={disabled} />
                     </SettingRow>
-                    <SettingRow title="私聊 / 群聊">
+                    <SettingRow title={translate("robot.directAndGroupChats")}>
                         <div class="robot-toggle-group">
-                            <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.qq.admission.privateChatAllowed} disabled={disabled} /> 允许私聊</label>
-                            <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.qq.admission.groupChatAllowed} disabled={disabled} /> 允许群聊</label>
-                            <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.qq.admission.groupRequireMention} disabled={disabled} /> 群聊需 @ 机器人</label>
+                            <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.qq.admission.privateChatAllowed} disabled={disabled} /> {translate("robot.allowDirectChats")}</label>
+                            <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.qq.admission.groupChatAllowed} disabled={disabled} /> {translate("robot.allowGroupChats")}</label>
+                            <label class="robot-check-label"><input class="b3-switch" type="checkbox" bind:checked={settings.qq.admission.groupRequireMention} disabled={disabled} /> {translate("robot.requireAMentionInGroupChats")}</label>
                         </div>
                     </SettingRow>
-                    <SettingRow title="允许的用户 ID / 群 ID" description="每行一个。">
+                    <SettingRow title={translate("robot.allowedUserAndGroupIds")} description={translate("robot.onePerLine")}>
                         <div class="robot-whitelist">
                             <textarea class="b3-text-field robot-whitelist__area" bind:value={whitelistDraft.qq.senderIds}
-                                placeholder="用户 ID（每行一个）" disabled={disabled}></textarea>
+                                placeholder={translate("robot.userIdsOnePerLine")} disabled={disabled}></textarea>
                             <textarea class="b3-text-field robot-whitelist__area" bind:value={whitelistDraft.qq.chatIds}
-                                placeholder="群 ID（每行一个）" disabled={disabled}></textarea>
+                                placeholder={translate("robot.groupIdsOnePerLine")} disabled={disabled}></textarea>
                         </div>
                     </SettingRow>
                     <div class="robot-provider-actions">
                         <button class="b3-button robot-action robot-action--primary" disabled={disabled}
-                            onclick={() => saveProviderSettings("qq")}>保存 QQ 设置</button>
+                            onclick={() => saveProviderSettings("qq")}>{translate("robot.saveQqSettings")}</button>
                         <button class="b3-button robot-action robot-action--secondary"
-                            onclick={() => startPairing("qq")} disabled={disabled || settings.activeProvider !== "qq"}>捕获下一条私聊</button>
+                            onclick={() => startPairing("qq")} disabled={disabled || settings.activeProvider !== "qq"}>{translate("robot.captureNextDirectMessage")}</button>
                     </div>
                 {/if}
             </div>
         </SettingSection>
 
         {#if pairingEnabled && pairingProvider === "qq"}
-            <SettingSection title="账号捕获">
+            <SettingSection title={translate("robot.captureAccount")}>
                 {#if pairingCaptured}
-                    <SettingRow title="已捕获账号">
+                    <SettingRow title={translate("robot.capturedAccount")}>
                         <div class="robot-pairing-captured">
                             <div>{pairingSenderName || pairingSenderId}</div>
                             <div>ID：{pairingSenderId}</div>
-                            <div>聊天：{pairingChatId}</div>
+                            <div>{translate("robot.chat")}{pairingChatId}</div>
                             <div class="robot-inline-actions">
-                                <button class="b3-button b3-button--text" disabled={disabled} onclick={() => approvePairing()}>允许</button>
-                                <button class="b3-button b3-button--text" disabled={disabled} onclick={() => cancelPairing()}>取消</button>
+                                <button class="b3-button b3-button--text" disabled={disabled} onclick={() => approvePairing()}>{translate("robot.allow")}</button>
+                                <button class="b3-button b3-button--text" disabled={disabled} onclick={() => cancelPairing()}>{translate("common.cancel")}</button>
                             </div>
                         </div>
                     </SettingRow>
                 {:else}
-                    <SettingRow title="等待下一条私聊">
+                    <SettingRow title={translate("robot.waitingForTheNextDirectMessage")}>
                         <button class="b3-button b3-button--text" disabled={disabled}
-                            onclick={() => cancelPairing()}>取消捕获</button>
+                            onclick={() => cancelPairing()}>{translate("robot.cancelCapture")}</button>
                     </SettingRow>
                 {/if}
             </SettingSection>
         {/if}
 
         {:else if activeSubTab === "agent"}
-        <SettingSection title="Agent 模型">
+        <SettingSection title={translate("robot.agentModel")}>
             {#if agentModelOptionsLoadError}
                 <div class="robot-notice robot-notice--error agent-model-load-warning">
-                    知识库设置读取失败，模型列表暂不可用；已保留上一次成功加载的模型信息。
+                    {translate("robot.couldNotLoadKnowledgeBaseSettingsShowingTheLastAvailable")}
                 </div>
             {/if}
-            <SettingRow title="执行模型" description="选择 AI 知识库中已经配置并启用的模型。">
+            <SettingRow title={translate("robot.agentModel2")} description={translate("robot.selectAnEnabledKnowledgeBaseModel")}>
                 <select class="b3-select robot-model-select" value={selectedAgentModelKey()}
                     onchange={(event) => selectAgentModel((event.currentTarget as HTMLSelectElement).value)}
-                    disabled={disabled || agentModelOptionsLoadError} aria-label="机器人 Agent 执行模型">
-                    <option value="">跟随全局默认模型</option>
+                    disabled={disabled || agentModelOptionsLoadError} aria-label={translate("robot.robotAgentModel")}>
+                    <option value="">{translate("robot.useTheGlobalDefault")}</option>
                     {#if selectedAgentModelKey() && !agentModelOptions.some((option) => option.key === selectedAgentModelKey())}
                         <option value={selectedAgentModelKey()} disabled>
-                            已选模型暂不可用（{settings.agentModelProviderId} / {settings.agentModelId}）
+                            {translate("robot.selectedModelIsUnavailable")}{settings.agentModelProviderId} / {settings.agentModelId}）
                         </option>
                     {/if}
                     {#each agentModelOptions as option (option.key)}
@@ -1021,18 +1023,18 @@
                     {/each}
                 </select>
             </SettingRow>
-            <SettingRow title="当前运行模型">
+            <SettingRow title={translate("robot.activeModel")}>
                 <span class="robot-status-pill">{modelText}</span>
             </SettingRow>
         </SettingSection>
 
-        <SettingSection title="机器人可使用的 AI 工具">
-            <SettingRow title="默认写操作策略">
+        <SettingSection title={translate("robot.aiToolsAvailableToTheRobot")}>
+            <SettingRow title={translate("robot.defaultWritePolicy")}>
                 <select class="b3-select fn__size150" value={settings.robotToolPolicy.defaultWriteAction}
                     onchange={(e) => setDefaultWriteAction((e.currentTarget as HTMLSelectElement).value as "ask" | "deny")}
                     disabled={disabled}>
-                    <option value="ask">写操作需确认</option>
-                    <option value="deny">写操作默认拒绝</option>
+                    <option value="ask">{translate("robot.confirmWriteActions")}</option>
+                    <option value="deny">{translate("robot.denyWritesByDefault")}</option>
                 </select>
             </SettingRow>
             {#each knownTools as toolName}
@@ -1041,13 +1043,13 @@
                     <label class="robot-check-label">
                         <input class="b3-switch" type="checkbox" checked={entry.remoteAllowed}
                             onchange={() => toggleToolRemoteAllowed(toolName)} disabled={disabled} />
-                        允许远程使用
+                        {translate("robot.allowRemoteUse")}
                     </label>
                     <select class="b3-select fn__size150" value={entry.writeAction ?? settings.robotToolPolicy.defaultWriteAction}
                         onchange={(e) => setToolWriteAction(toolName, (e.currentTarget as HTMLSelectElement).value as "ask" | "deny")}
                         disabled={disabled || !entry.remoteAllowed}>
-                        <option value="ask">写操作需确认</option>
-                        <option value="deny">写操作拒绝</option>
+                        <option value="ask">{translate("robot.confirmWriteActions")}</option>
+                        <option value="deny">{translate("robot.denyWrites")}</option>
                     </select>
                 </SettingRow>
             {/each}

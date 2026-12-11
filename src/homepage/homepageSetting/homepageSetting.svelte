@@ -1,4 +1,5 @@
 <script lang="ts">
+    const translate = useI18n().t;
     import { onMount, mount, onDestroy, tick } from "svelte";
     import * as advanced from "../../components/tools/advanced";
     import { showMessage } from "siyuan";
@@ -1504,10 +1505,10 @@
 
     function handleVipMembershipRevoked(): void {
         ActivationCode = "";
-        activationResult = { valid: false, code: -1, error: "会员授权已取消" };
+        activationResult = { valid: false, code: -1, error: translate("shell.feedback.membershipRevoked") };
         activated = false;
         advancedEnabled = false;
-        denyHomepageEntitlement(plugin, "会员授权已取消");
+        denyHomepageEntitlement(plugin, translate("shell.feedback.membershipRevoked"));
         void plugin.refreshHomepageEntitlement?.();
         requestStatusAiModelSummaryRefresh();
     }
@@ -1742,7 +1743,7 @@
         if (result.partial) {
             try {
                 const reloaded = await loadHomepageSettingConfig(plugin, "desktop-homepage");
-                if (!reloaded) throw new Error("重新读取桌面主页设置返回空结果");
+                if (!reloaded) throw new Error(translate("shell.feedback.couldNotReloadTheDesktopHomepageSettings"));
                 const layoutSettings = await loadWidgetLayoutSettings(plugin);
                 applyDesktopDraftFromPersistedConfig(reloaded, layoutSettings);
                 const mobileConfig = await loadMobileSettingsForEditor();

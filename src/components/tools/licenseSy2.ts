@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 /**
  * SH 激活码纯函数模块
  *
@@ -182,21 +183,21 @@ export function verifySignedLicense(
         const rawCode = activationCode.trim();
 
         if (!rawCode.startsWith(LICENSE_PREFIX)) {
-            return invalid(20, "❌ 激活码格式错误！");
+            return invalid(20, getHostI18n().t("membership.invalidActivationCodeFormat"));
         }
 
         const body = rawCode.slice(LICENSE_PREFIX.length);
         const lastDotIndex = body.lastIndexOf(".");
 
         if (lastDotIndex <= 0 || lastDotIndex >= body.length - 1) {
-            return invalid(21, "❌ 激活码格式错误！");
+            return invalid(21, getHostI18n().t("membership.invalidActivationCodeFormat"));
         }
 
         const payloadPart = body.substring(0, lastDotIndex);
         const signatureB64Url = body.substring(lastDotIndex + 1);
 
         if (!payloadPart || !signatureB64Url) {
-            return invalid(22, "❌ 激活码内容不完整！");
+            return invalid(22, getHostI18n().t("membership.incompleteActivationCode"));
         }
 
         // 解码 payload: base64url("accountKey|durationDays|issuedDate")
@@ -204,18 +205,18 @@ export function verifySignedLicense(
         try {
             payloadText = base64UrlDecodeUtf8(payloadPart);
         } catch {
-            return invalid(21, "❌ 激活码格式错误！");
+            return invalid(21, getHostI18n().t("membership.invalidActivationCodeFormat"));
         }
 
         const payloadSegments = payloadText.split("|");
         if (payloadSegments.length !== 3) {
-            return invalid(21, "❌ 激活码格式错误！");
+            return invalid(21, getHostI18n().t("membership.invalidActivationCodeFormat"));
         }
 
         const [accountKey, durationDaysStr, issuedDateStr] = payloadSegments;
 
         if (!accountKey) {
-            return invalid(21, "❌ 激活码格式错误！");
+            return invalid(21, getHostI18n().t("membership.invalidActivationCodeFormat"));
         }
 
         // 构造签名消息并验签。验签消息不直接签 payload 字符串，以保持签发工具和插件端一致。
@@ -227,11 +228,11 @@ export function verifySignedLicense(
         try {
             signatureBytes = base64UrlDecodeToBytes(signatureB64Url);
         } catch {
-            return invalid(30, "❌ 激活码无效！");
+            return invalid(30, getHostI18n().t("membership.invalidActivationCode"));
         }
 
         if (signatureBytes.length !== 64) {
-            return invalid(30, "❌ 激活码无效！");
+            return invalid(30, getHostI18n().t("membership.invalidActivationCode"));
         }
 
         const rHex = Array.from(signatureBytes.slice(0, 32))
@@ -245,7 +246,7 @@ export function verifySignedLicense(
         const ok = key.verify(digestHex, { r: rHex, s: sHex });
 
         if (!ok) {
-            return invalid(30, "❌ 激活码无效！");
+            return invalid(30, getHostI18n().t("membership.invalidActivationCode"));
         }
 
         // 校验 durationDays。必须使用规范数字文本，避免 30 被改写成 030 后仍落到同一授权含义。
@@ -256,19 +257,19 @@ export function verifySignedLicense(
             !Number.isInteger(durationDays) ||
             String(durationDays) !== durationDaysStr
         ) {
-            return invalid(28, "❌ 激活码有效天数不正确！");
+            return invalid(28, getHostI18n().t("membership.theActivationCodeHasAnInvalidDuration"));
         }
 
         // 校验 issuedDate 格式和真实日期
         const issuedDate = parseIssuedDate(issuedDateStr);
         if (!issuedDate) {
-            return invalid(29, "❌ 激活码日期不正确！");
+            return invalid(29, getHostI18n().t("membership.theActivationCodeHasAnInvalidDate"));
         }
 
         // 校验 accountKey 匹配：用当前 USER_ID 计算 expectedAccountKey
         const expectedAccountKey = makeAccountKey(USER_ID);
         if (accountKey !== expectedAccountKey) {
-            return invalid(25, "❌ 账户不匹配！");
+            return invalid(25, getHostI18n().t("membership.theAccountDoesNotMatchTheActivationCode"));
         }
 
         // 计算到期时间和剩余天数
@@ -287,7 +288,7 @@ export function verifySignedLicense(
 
             // 到期判断: Date.now() >= 到期时间点即过期
             if (Date.now() >= expiresAtDate.getTime()) {
-                return invalid(31, "❌ 激活码已过期！");
+                return invalid(31, getHostI18n().t("membership.theActivationCodeHasExpired"));
             }
 
             // remainingDays 仅供显示，用 Math.ceil 向上取整
@@ -313,6 +314,6 @@ export function verifySignedLicense(
         };
     } catch (error) {
         console.error("[Homepage] 激活码校验失败:", error);
-        return invalid(32, "❌ 激活码解析失败！");
+        return invalid(32, getHostI18n().t("membership.couldNotReadTheActivationCode"));
     }
 }

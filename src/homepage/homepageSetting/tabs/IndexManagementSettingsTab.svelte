@@ -107,19 +107,19 @@
 
     function formatStatus(status: ComponentMigrationStatus): string {
         if (!status.lastRunAt && (!status.lastStatus || status.lastStatus === "idle")) {
-            return "尚未执行";
+            return t("ai.settings.neverRun");
         }
-        const time = status.lastRunAt ? new Date(status.lastRunAt).toLocaleString() : "未知时间";
+        const time = status.lastRunAt ? new Date(status.lastRunAt).toLocaleString() : t("ai.settings.unknownTime");
         const counts: string[] = [];
-        if (typeof status.migratedCount === "number") counts.push(`${status.source === "enhanced-diary-project-record-incomplete" ? "保留关系" : "写入"} ${status.migratedCount}`);
-        if (typeof status.refreshedCount === "number") counts.push(`刷新 ${status.refreshedCount}`);
-        if (typeof status.removedCount === "number" && status.removedCount > 0) counts.push(`清理 ${status.removedCount}`);
-        if (typeof status.skippedCount === "number" && status.skippedCount > 0) counts.push(`跳过 ${status.skippedCount}`);
+        if (typeof status.migratedCount === "number") counts.push(`${status.source === "enhanced-diary-project-record-incomplete" ? t("ai.settings.existingAssociations") : t("ai.settings.written")} ${status.migratedCount}`);
+        if (typeof status.refreshedCount === "number") counts.push(t("ai.settings.refreshed", { value: String(status.refreshedCount) }));
+        if (typeof status.removedCount === "number" && status.removedCount > 0) counts.push(t("ai.settings.cleanedUp", { value: String(status.removedCount) }));
+        if (typeof status.skippedCount === "number" && status.skippedCount > 0) counts.push(t("ai.settings.skipped", { value: String(status.skippedCount) }));
         const countText = counts.length > 0 ? `（${counts.join("，")}）` : "";
-        const label = status.source === "enhanced-diary-project-record-incomplete" ? "重建未完整"
-            : status.source === "enhanced-diary-project-record-read-error" ? "读取失败"
-            : status.source === "enhanced-diary-project-record-write-error" ? "写入失败"
-            : status.lastStatus === "success" ? "成功" : status.lastStatus === "error" ? "失败" : "未执行";
+        const label = status.source === "enhanced-diary-project-record-incomplete" ? t("ai.settings.rebuildIncomplete")
+            : status.source === "enhanced-diary-project-record-read-error" ? t("ai.settings.readFailed")
+            : status.source === "enhanced-diary-project-record-write-error" ? t("ai.settings.writeFailed")
+            : status.lastStatus === "success" ? t("ai.automation.succeeded") : status.lastStatus === "error" ? t("notifications.center.delivery.failed") : t("ai.settings.notRun");
         return `${label} · ${time}${countText}`;
     }
 
@@ -133,10 +133,10 @@
 
     function formatProjectIndexesStatus(project: ComponentMigrationStatus, records: ComponentMigrationStatus): string {
         if (project.lastStatus === "success" && records.lastStatus === "success") {
-            const projectCount = typeof project.migratedCount === "number" ? `项目 ${project.migratedCount} 个` : "项目结构已更新";
-            return `完整成功 · ${projectCount}，项目关联记录 ${records.migratedCount ?? 0} 条 · ${formatStatus(records)}`;
+            const projectCount = typeof project.migratedCount === "number" ? t("ai.settings.projects", { value: String(project.migratedCount) }) : t("ai.settings.projectStructureUpdated");
+            return t("ai.settings.succeededLinkedProjectEntries", { value: String(projectCount), detail: String(records.migratedCount ?? 0), context: String(formatStatus(records)) });
         }
-        return `项目结构：${formatStatus(project)}；记录关联：${formatStatus(records)}`;
+        return t("ai.settings.projectStructureEntryLinks", { value: String(formatStatus(project)), detail: String(formatStatus(records)) });
     }
 
     onMount(() => {
@@ -148,7 +148,7 @@
                 statIndexStatus = {
                     lastStatus: realStatStatus.status,
                     lastRunAt: realStatStatus.updatedAt,
-                    lastMessage: `${realStatStatus.message} 文档贡献 ${realStatStatus.docsCount} 项。`,
+                    lastMessage: t("ai.settings.items", { value: String(realStatStatus.message), detail: String(realStatStatus.docsCount) }),
                     migratedCount: realStatStatus.docsCount,
                 };
                 const config = await loadEnhancedDiaryConfig(plugin);
@@ -165,7 +165,7 @@
                 if (!active) return;
                 const status: ComponentMigrationStatus = {
                     lastStatus: "error",
-                    lastMessage: error instanceof Error ? error.message : "日记索引状态读取失败。",
+                    lastMessage: error instanceof Error ? error.message : t("ai.settings.couldNotReadDiaryIndexStatus"),
                 };
                 enhancedDiaryIndexStatus = status;
                 projectIndexStatus = { ...status };
@@ -382,8 +382,8 @@
             if (anyEnhancedDiaryIndexSucceeded([projectIndexStatus, projectRecordIndexStatus]) || projectRecordIndexStatus.changed) dispatchEnhancedDiaryIndexesUpdated();
         } catch (error) {
             if (!isActive) return;
-            projectIndexStatus = { lastStatus: "error", lastMessage: error instanceof Error ? error.message : "项目配置读取失败。" };
-            projectRecordIndexStatus = { lastStatus: "idle", lastMessage: "项目记录阶段未执行，已保留历史关联。" };
+            projectIndexStatus = { lastStatus: "error", lastMessage: error instanceof Error ? error.message : t("ai.settings.couldNotReadProjectSettings") };
+            projectRecordIndexStatus = { lastStatus: "idle", lastMessage: t("ai.settings.theProjectEntryStepDidNotRunExistingAssociations") };
         } finally {
             if (isActive) isProjectIndexRebuilding = false;
         }

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { onDestroy, onMount } from "svelte";
   import type { KbSettings } from "../../types/settings";
   import { DEFAULT_KB_SETTINGS } from "../../constants/default-settings";
@@ -21,15 +23,15 @@
 
   // 页签定义
   const TABS = [
-    { id: "basic", label: "基础设置", icon: "iconSettings" },
-    { id: "style", label: "样式", icon: "iconTheme" },
-    { id: "model", label: "模型与服务", icon: "iconSparkles" },
-    { id: "retrieval", label: "检索与上下文", icon: "iconSearch" },
-    { id: "skills", label: "技能", icon: "iconPlugin" },
-    { id: "tools", label: "工具", icon: "iconKey" },
-    { id: "agentWorkspace", label: "沙箱环境", icon: "iconFolder" },
+    { id: "basic", label: translate("notifications.business.general"), icon: "iconSettings" },
+    { id: "style", label: translate("widget.media.style"), icon: "iconTheme" },
+    { id: "model", label: translate("settings.nav.aiKnowledgeBase.models"), icon: "iconSparkles" },
+    { id: "retrieval", label: translate("ai.settings.retrievalAndContext"), icon: "iconSearch" },
+    { id: "skills", label: translate("ai.settings.skills"), icon: "iconPlugin" },
+    { id: "tools", label: translate("ai.settings.tools"), icon: "iconKey" },
+    { id: "agentWorkspace", label: translate("ai.settings.sandbox"), icon: "iconFolder" },
     { id: "mcp", label: "MCP", icon: "iconCloud" },
-    { id: "quickPrompts", label: "快捷提示语", icon: "iconQuote" },
+    { id: "quickPrompts", label: translate("ai.chat.quickPrompts"), icon: "iconQuote" },
   ] as const;
 
   type TabId = typeof TABS[number]["id"];
@@ -63,7 +65,7 @@
       lastSavedSignature = JSON.stringify(buildModelSettingsPatch(settings));
       settingsLoaded = true;
     } catch (e: any) {
-      saveMessage = `加载设置失败: ${e.message}`;
+      saveMessage = translate("ai.settings.couldNotLoadSettings", { value: String(e.message) });
       saveMessageType = "error";
     } finally {
       loading = false;
@@ -102,7 +104,7 @@
       .then(async () => {
         if (signature === lastSavedSignature) return;
         saving = true;
-        saveMessage = "自动保存中...";
+        saveMessage = translate("ai.settings.saving");
         saveMessageType = "success";
         try {
           const mergedSettings = await saveKbSettings(draft);
@@ -111,9 +113,9 @@
           if (JSON.stringify(buildModelSettingsPatch(settings)) === signature) {
             settings = { ...settings, ...mergedPatch };
           }
-          saveMessage = "已自动保存";
+          saveMessage = translate("ai.settings.savedAutomatically");
         } catch (e: any) {
-          saveMessage = `自动保存失败: ${e.message}`;
+          saveMessage = translate("ai.settings.autosaveFailed", { value: String(e.message) });
           saveMessageType = "error";
         } finally {
           saving = false;
@@ -129,10 +131,10 @@
     try {
       const mergedSettings = await saveKbSettings(buildLocalKbSettingsPatch(settings));
       settings = { ...settings, ...buildLocalKbSettingsPatch(mergedSettings) };
-      saveMessage = "保存成功";
+      saveMessage = translate("ai.settings.settingsSaved");
       saveMessageType = "success";
     } catch (e: any) {
-      saveMessage = `保存失败: ${e.message}`;
+      saveMessage = translate("ai.settings.couldNotSave", { value: String(e.message) });
       saveMessageType = "error";
     } finally {
       saving = false;
@@ -161,21 +163,21 @@
   function getMobileTabDescription(tabId: TabId): string {
     switch (tabId) {
       case "basic":
-        return "聊天显示、工具调用次数和过程展示。";
+        return translate("ai.settings.chatDisplayToolCallLimitsAndExecutionDetails");
       case "style":
-        return "对话外观、头像和输入框风格。";
+        return translate("ai.settings.chatAppearanceAvatarsAndInputStyle");
       case "model":
-        return "模型供应商、API Key 和 Agent 兼容性。";
+        return translate("ai.settings.modelProvidersApiKeysAndAgentCompatibility");
       case "retrieval":
-        return "检索数量、上下文窗口和文档读取限制。";
+        return translate("ai.settings.retrievalLimitsContextSizeAndDocumentReadingLimits");
       case "skills":
-        return "外部与自定义 Skill 说明包。";
+        return translate("ai.settings.externalAndCustomSkills");
       case "tools":
-        return "控制 AI 可用工具和写入确认。";
+        return translate("ai.settings.toolAvailabilityAndWriteConfirmations");
       case "mcp":
-        return "移动端支持 HTTP/SSE，stdio 仅桌面端可用。";
+        return translate("ai.settings.mobileSupportsHttpSseStdioRequiresDesktop");
       case "quickPrompts":
-        return "快捷提示语文档和输入栏入口。";
+        return translate("ai.settings.promptDocumentAndInputBarShortcuts");
       default:
         return "";
     }
@@ -184,7 +186,7 @@
 
 <div class="kb-settings-panel" class:mobile={mobile}>
   {#if loading}
-    <div class="loading">加载中...</div>
+    <div class="loading">{translate("mobile.loading")}</div>
   {:else}
     <div class="settings-layout" class:mobile-list={mobile && mobileView === "list"} class:mobile-detail={mobile && mobileView === "detail"}>
       <!-- 左侧导航 -->
@@ -193,10 +195,10 @@
         {#if mobile}
           <div class="mobile-settings-heading">
             <div>
-              <div class="mobile-settings-title">AI 知识库设置</div>
-              <div class="mobile-settings-subtitle">选择一个分类继续设置。</div>
+              <div class="mobile-settings-title">{translate("shell.host.knowledgeBaseSettings")}</div>
+              <div class="mobile-settings-subtitle">{translate("ai.settings.chooseASettingsCategory")}</div>
             </div>
-            <button type="button" class="mobile-icon-btn" on:click={() => close?.()} aria-label="关闭设置">
+            <button type="button" class="mobile-icon-btn" on:click={() => close?.()} aria-label={translate("ai.settings.closeSettings")}>
               <SiyuanIcon name="iconClose" size={16} />
             </button>
           </div>
@@ -222,7 +224,7 @@
           {/each}
         </div>
         {#if mobile}
-          <div class="mobile-desktop-note">沙箱环境、本地命令和运行时检测仅在 PC/Electron 桌面端配置与执行。</div>
+          <div class="mobile-desktop-note">{translate("ai.settings.configureTheSandboxLocalCommandsAndRuntimeDetectionInThe")}</div>
         {/if}
       </div>
       {/if}
@@ -233,7 +235,7 @@
           <!-- 顶部操作栏 -->
           <div class="settings-header">
             {#if mobile}
-              <button type="button" class="mobile-back-btn" on:click={backToMobileList} aria-label="返回设置分类">
+              <button type="button" class="mobile-back-btn" on:click={backToMobileList} aria-label={translate("ai.settings.backToSettingsCategories")}>
                 <SiyuanIcon name="iconLeft" size={16} />
               </button>
             {/if}
@@ -248,10 +250,10 @@
                 disabled={saving || !settingsLoaded}
                 on:click={handleSave}
               >
-                {saving ? "保存中..." : "保存设置"}
+                {saving ? translate("workspaces.review.saving") : translate("workspaces.diary.saveSettings")}
               </button>
               {#if mobile}
-                <button type="button" class="mobile-close-btn" on:click={() => close?.()} aria-label="关闭设置">
+                <button type="button" class="mobile-close-btn" on:click={() => close?.()} aria-label={translate("ai.settings.closeSettings")}>
                   <SiyuanIcon name="iconClose" size={14} />
                 </button>
               {/if}

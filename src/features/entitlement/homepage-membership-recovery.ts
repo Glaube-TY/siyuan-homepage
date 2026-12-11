@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type {
     ActivateLicenseServerManagementOptions,
     DeleteLicenseResult,
@@ -54,7 +55,7 @@ async function readCurrentLicense(
 ): Promise<HomepageMembershipRecoveryOutcome | null> {
     const saved = await dependencies.readSavedActivationCodeState(dependencies.plugin);
     if (saved.status === "error") {
-        return { kind: "error", error: new Error("本地会员授权读取失败") };
+        return { kind: "error", error: new Error(getHostI18n().t("membership.couldNotReadTheLocalMembershipLicense")) };
     }
 
     if (saved.status === "missing") {
@@ -88,7 +89,7 @@ export async function recoverHomepageMembershipByIdentity(
     dependencies: HomepageMembershipRecoveryDependencies,
 ): Promise<HomepageMembershipRecoveryOutcome> {
     if (!dependencies.identity.USER_ID || !dependencies.identity.USER_CODE_V2) {
-        return { kind: "error", error: new Error("思源账号身份尚未就绪") };
+        return { kind: "error", error: new Error(getHostI18n().t("membership.waitingForTheSiyuanAccount")) };
     }
 
     try {
@@ -100,7 +101,7 @@ export async function recoverHomepageMembershipByIdentity(
 
         const liveIdentity = await dependencies.updateVIP();
         if (!liveIdentity.USER_ID) {
-            return { kind: "error", error: new Error("当前思源账号暂时无法确认") };
+            return { kind: "error", error: new Error(getHostI18n().t("membership.couldNotVerifyTheCurrentSiyuanAccount")) };
         }
         if (!isSameIdentity(dependencies.identity, liveIdentity)) {
             return { kind: "identity_changed" };
@@ -112,7 +113,7 @@ export async function recoverHomepageMembershipByIdentity(
 
         const latestIdentity = await dependencies.updateVIP();
         if (!latestIdentity.USER_ID) {
-            return { kind: "error", error: new Error("当前思源账号暂时无法确认") };
+            return { kind: "error", error: new Error(getHostI18n().t("membership.couldNotVerifyTheCurrentSiyuanAccount")) };
         }
         if (!isSameIdentity(dependencies.identity, latestIdentity)) {
             return { kind: "identity_changed" };
@@ -139,14 +140,14 @@ export async function recoverHomepageMembershipByIdentity(
         if (!result.valid || !result.userInfo) {
             return {
                 kind: "error",
-                error: new Error("服务器恢复的激活码验证失败"),
+                error: new Error(getHostI18n().t("membership.theRecoveredActivationCodeFailedVerification")),
                 verification: result,
             };
         }
 
         const confirmedIdentity = await dependencies.updateVIP();
         if (!confirmedIdentity.USER_ID) {
-            return { kind: "error", error: new Error("账号切换后当前身份暂时无法确认") };
+            return { kind: "error", error: new Error(getHostI18n().t("membership.couldNotVerifyTheNewSiyuanAccount")) };
         }
         if (!isSameIdentity(dependencies.identity, confirmedIdentity)) {
             try {
@@ -161,7 +162,7 @@ export async function recoverHomepageMembershipByIdentity(
                 return {
                     kind: "error",
                     error: new Error(
-                        `账号切换后旧授权条件清理失败${error instanceof Error && error.message ? `: ${error.message}` : ""}`,
+                        getHostI18n().t("membership.couldNotClearThePreviousAccountSLicense", { value: String(error instanceof Error && error.message ? `: ${error.message}` : "") }),
                     ),
                 };
             }

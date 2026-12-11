@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 /**
  * 聊天模式定义
  * 定义知识库问答的不同资料引用范围
@@ -19,26 +20,26 @@ export interface ChatModeConfig {
 export const CHAT_MODES: ChatModeConfig[] = [
   {
     id: "current_notebook",
-    label: "当前笔记本",
-    description: "检索当前笔记本中的相关内容",
+    get label() { return getHostI18n().t("ai.chat.currentNotebook"); },
+    get description() { return getHostI18n().t("ai.chat.searchTheCurrentNotebook"); },
     available: true,
   },
   {
     id: "current_doc_with_children",
-    label: "当前文档及子文档",
-    description: "基于当前文档及其子文档检索",
+    get label() { return getHostI18n().t("ai.chat.currentDocumentAndChildren"); },
+    get description() { return getHostI18n().t("ai.chat.searchTheCurrentDocumentAndItsChildren"); },
     available: true,
   },
   {
     id: "current_doc_neighborhood",
-    label: "当前文档邻域",
-    description: "检索当前文档、父级链、同级文档和直接子文档",
+    get label() { return getHostI18n().t("ai.chat.relatedDocuments"); },
+    get description() { return getHostI18n().t("ai.chat.searchTheCurrentDocumentAncestorsSiblingsAndDirectChildren"); },
     available: true,
   },
   {
     id: "whole_kb",
-    label: "全库问答",
-    description: "基于整个知识库检索",
+    get label() { return getHostI18n().t("ai.chat.entireKnowledgeBase"); },
+    get description() { return getHostI18n().t("ai.chat.searchTheEntireKnowledgeBase"); },
     available: true,
   },
 ];

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { getPluginI18n } from "@/i18n/pluginI18n";
 import { svelteDialog } from "../../../libs/dialog";
 import WidgetBlockStyle from "./sidebarStyleSetting.svelte";
@@ -125,7 +126,7 @@ export class WidgetBlock {
                                                                 this.currentBlockForSettingsRef.value = null;
                                                                 if (result.status === "layoutCommittedConfigRetained") {
                                                                     showMessage(
-                                                                        result.warning || "组件已从侧边栏移除，配置文件因保护性错误保留",
+                                                                        result.warning || getHostI18n().t("shell.feedback.removedFromTheSidebarTheConfigurationWasKeptBecauseA"),
                                                                         5000,
                                                                     );
                                                                 }

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { NormalizedRobotMessage, RobotOutboundMessage } from "../contracts/robot-message";
 import type { RobotConfirmation } from "../contracts/robot-confirmation";
 import type { RobotPairingCaptureState } from "../contracts/robot-pairing";
@@ -245,7 +246,7 @@ export class RobotCore {
 
     // 6. 长度限制
     if (message.text.length > settings.maxMessageLength) {
-      await this.replyText(message, "消息过长，已忽略。", "status");
+      await this.replyText(message, getHostI18n().t("robot.theMessageWasTooLongAndWasIgnored"), "status");
       await record("ignored", { resultSummary: "message_too_long" });
       return;
     }
@@ -265,7 +266,7 @@ export class RobotCore {
     if (pending && confirmationReply === "confirm" && pending.confirmation.senderId === message.senderId) {
       // 先启动回执发送，再释放 Agent 的工具调用；用户能立即看到确认已被接收，
       // 同时不让回复接口的耗时继续卡住原始 turn。
-      const acknowledgement = this.replyText(message, "已确认，正在执行…", "status");
+      const acknowledgement = this.replyText(message, getHostI18n().t("robot.confirmedRunning"), "status");
       this.resolvePending(pending, "approved");
       await acknowledgement;
       await record("executed", { resultSummary: "confirmation_approved" });
@@ -273,7 +274,7 @@ export class RobotCore {
     }
     if (pending && confirmationReply === "cancel" && pending.confirmation.senderId === message.senderId) {
       this.resolvePending(pending, "rejected");
-      await this.replyText(message, "已取消该操作。", "status");
+      await this.replyText(message, getHostI18n().t("robot.actionCancelled"), "status");
       await record("ignored", { resultSummary: "confirmation_rejected" });
       return;
     }
@@ -283,7 +284,7 @@ export class RobotCore {
       if (this.shouldReply(this.lastInvalidConfirmationReplyAt, chatKey, INVALID_CONFIRMATION_REPLY_INTERVAL_MS)) {
         await this.replyText(
           message,
-          "当前操作正在等待确认。请回复「确认 / 1 / Y」继续或「取消 / 0 / F」放弃；刚才的消息未加入执行队列。",
+          getHostI18n().t("robot.reply1YToApproveOr0FTo"),
           "status",
         );
       }
@@ -292,7 +293,7 @@ export class RobotCore {
     }
 
     if (!message.text.trim()) {
-      await this.replyText(message, "没有识别到可处理的文字，请重新发送。", "status");
+      await this.replyText(message, getHostI18n().t("robot.noTextFoundSendATextMessage"), "status");
       await record("ignored", { resultSummary: "empty_text" });
       return;
     }
@@ -302,10 +303,10 @@ export class RobotCore {
       const recent = this.getRecentlyResolvedConfirmation(chatKey);
       if (recent) {
         const text = recent.outcome === "approved"
-          ? "该操作已经确认并进入执行，请勿重复发送。"
+          ? getHostI18n().t("robot.thisActionWasAlreadyApprovedAndIsRunning")
           : recent.outcome === "rejected"
-            ? "该操作已经取消。"
-            : "上一次确认已过期，请重新发送原始请求。";
+            ? getHostI18n().t("robot.thisActionWasAlreadyCancelled")
+            : getHostI18n().t("robot.theConfirmationExpiredSendTheOriginalRequestAgain");
         await this.replyText(message, text, "status");
         await record("ignored", { resultSummary: `confirmation_duplicate_${recent.outcome}` });
         return;
@@ -314,7 +315,7 @@ export class RobotCore {
     // 9. 机器人内部命令
     if (command && !pending) {
       if (command.kind === "new_session" && (this.sessionQueues.get(chatKey)?.depth ?? 0) > 0) {
-        await this.replyText(message, "当前对话还有消息正在处理或排队，暂不能切换新会话；请等待处理完成后再试。", "status");
+        await this.replyText(message, getHostI18n().t("robot.thisConversationIsBusyWaitBeforeStartingANew"), "status");
         await record("rejected", { resultSummary: "new_session_while_busy" });
         return;
       }
@@ -466,9 +467,9 @@ export class RobotCore {
       case "status": {
         const status = await this.deps.getProviderStatus(message.provider);
         const text = [
-          `当前渠道：${message.provider}`,
-          `Provider 状态：${status.status}`,
-          settings.agentModel === "explicit" ? "Agent 模型：显式选择" : "Agent 模型：使用 AI 知识库当前模型",
+          getHostI18n().t("robot.channel2", { value: String(message.provider) }),
+          getHostI18n().t("robot.providerStatus", { value: String(status.status) }),
+          settings.agentModel === "explicit" ? getHostI18n().t("robot.agentModelExplicitlySelected") : getHostI18n().t("robot.agentModelCurrentKnowledgeBaseModel"),
         ].join("\n");
         await this.replyText(message, text, "status");
         return;
@@ -481,7 +482,7 @@ export class RobotCore {
           senderId: message.senderId,
         });
         await this.sessionService.create(key, createRobotId(), "新对话", this.now());
-        await this.replyText(message, "已新建并切换到一个空白对话；旧对话仍可在思源设置中查看和重新设为默认。", "status");
+        await this.replyText(message, getHostI18n().t("robot.aNewConversationIsActiveViewOrSelectThe"), "status");
         return;
       }
       case "cancel": {
@@ -489,14 +490,14 @@ export class RobotCore {
         await this.replyText(
           message,
           depth > 0
-            ? "当前 Agent 对话正在处理或排队，但尚未进入确认阶段，不能用「取消」中断；请等待当前结果。"
-            : "没有等待确认或正在排队的操作。",
+            ? getHostI18n().t("robot.theRunIsStillWorkingOrQueuedCancelOnly")
+            : getHostI18n().t("robot.noActionsAreWaitingForConfirmationOrQueued"),
           "status",
         );
         return;
       }
       case "confirm": {
-        await this.replyText(message, "没有等待确认的操作。", "status");
+        await this.replyText(message, getHostI18n().t("robot.noActionIsAwaitingConfirmation"), "status");
         return;
       }
       default:
@@ -526,7 +527,7 @@ export class RobotCore {
       if (this.shouldReply(this.lastOverloadReplyAt, queueKey, OVERLOAD_REPLY_INTERVAL_MS)) {
         await this.replyText(
           message,
-          `当前消息较多，已有 ${queue.depth} 条正在处理或等待；本条消息未加入队列，请稍后重新发送。`,
+          getHostI18n().t("robot.messagesAreRunningOrQueuedRetryThisMessageLater", { value: String(queue.depth) }),
           "status",
         );
       }
@@ -566,11 +567,11 @@ export class RobotCore {
     const task: Promise<QueuedTurnOutcome> = previous.catch(() => undefined).then(async () => {
       const waitedMs = this.now() - startedAt;
       if (waitedMs > MAX_TURN_QUEUE_WAIT_MS) {
-        await this.replyText(message, "该消息排队等待超过 5 分钟，已安全取消，请重新发送。", "status");
+        await this.replyText(message, getHostI18n().t("robot.theMessageWasCancelledAfterFiveMinutesInThe"), "status");
         return { ok: false, resultSummary: "queue_expired", toolSummary: "", historyStatus: "rejected" };
       }
       if (!(await this.deps.isEntitlementAvailable())) {
-        await this.replyText(message, "机器人助手为高级能力，当前不可用。", "status");
+        await this.replyText(message, getHostI18n().t("robot.robotAssistantRequiresMembership"), "status");
         return { ok: false, resultSummary: "entitlement_unavailable", toolSummary: "" };
       }
       const release = await this.acquireGlobalTurn(settings.maxConcurrentTurns);
@@ -618,7 +619,7 @@ export class RobotCore {
         message: messageText,
       });
       try {
-        await this.replyText(message, "AI Agent 执行异常，请查看机器人会话记录后重试。", "error");
+        await this.replyText(message, getHostI18n().t("robot.agentFailedCheckTheRobotConversationLogAndRetry"), "error");
       } catch {
         // 回复失败仍必须写入入站失败记录。
       }
@@ -646,7 +647,7 @@ export class RobotCore {
     void settled;
 
     if (ahead > 0) {
-      await this.replyText(message, `消息已收到，前面还有 ${ahead} 条正在处理或等待，将按发送顺序执行。`, "status");
+      await this.replyText(message, getHostI18n().t("robot.messageReceivedMessagesAheadWillRunFirst", { value: String(ahead) }), "status");
     }
   }
 
@@ -720,14 +721,14 @@ export class RobotCore {
     if (!result.ok) {
       const errorCode = result.errorCode ?? "";
       const reply = errorCode === "provider_timeout"
-        ? "AI 模型响应超时，请稍后再试。"
+        ? getHostI18n().t("robot.theModelTimedOutRetryLater")
         : ["required_web_not_used", "required_web_search_failed"].includes(errorCode)
-          ? "本轮需要联网搜索，但没有获得可用网页来源；请稍后重试或调整查询。"
+          ? getHostI18n().t("robot.webSearchReturnedNoUsableSourcesChangeTheQuery")
         : ["user_rejected", "rejected", "confirmation_already_resolved"].includes(errorCode)
-          ? "操作已取消，未执行写入。"
+          ? getHostI18n().t("robot.actionCancelledNothingWasWritten")
           : ["expired", "confirmation_expired"].includes(errorCode)
-            ? "操作未执行：确认已过期，请重新发送原始请求。"
-            : "AI 服务当前不可用，请稍后重试。";
+            ? getHostI18n().t("robot.theConfirmationExpiredSendTheOriginalRequestAgain2")
+            : getHostI18n().t("robot.aiServiceUnavailableRetryLater");
       await this.replyText(message, reply, errorCode === "provider_timeout" ? "error" : "status");
       return;
     }
@@ -750,7 +751,7 @@ export class RobotCore {
           errorCode: delivery.errorCode ?? "outbound_failed",
           message: delivery.message?.slice(0, 160),
         });
-        await this.recordOutbound(message, delivery.errorCode ?? "微信回复发送失败", "text", "failed");
+        await this.recordOutbound(message, delivery.errorCode ?? getHostI18n().t("robot.couldNotSendTheWechatReply"), "text", "failed");
         return;
       }
     }
@@ -799,7 +800,7 @@ export class RobotCore {
         errorCode: delivery.errorCode ?? "outbound_failed",
         message: delivery.message?.slice(0, 160),
       });
-      await this.recordOutbound(message, delivery.errorCode ?? "回复发送失败", kind, "failed");
+      await this.recordOutbound(message, delivery.errorCode ?? getHostI18n().t("robot.couldNotSendTheReply"), kind, "failed");
       return;
     }
     await this.recordOutbound(message, text, kind);

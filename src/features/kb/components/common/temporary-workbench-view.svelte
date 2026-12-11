@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import type { AgentTemporaryWorkbench } from "../../services/agent-workbench/tools/homepage/homepage-workbench.tool";
   import { navigateToReference, navigateToDocId } from "../../services/siyuan/reference-navigation";
 
@@ -9,7 +11,7 @@
       ? event.target.closest<HTMLElement>("[data-siyuan-doc-id], [data-siyuan-block-id]")
       : null;
     if (!target) return;
-    const title = target.title || "工作台内容";
+    const title = target.title || translate("ai.chat.workbenchContent");
     if (target.dataset.siyuanDocId) {
       void navigateToDocId(target.dataset.siyuanDocId, title);
     } else if (target.dataset.siyuanBlockId) {

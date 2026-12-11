@@ -46,7 +46,7 @@ test("AI knowledge base uses the missing-model prompt only for a ready Classic d
     const gate = panel.match(/needsChatModel = ([^;]+);/)[1];
     assert.match(gate, /compactDesktop && sessionHydrationReady && !legacyReadOnly/);
     assert.match(gate, /kbSettingsLoadState === "ready" && chatModelOptions.length === 0/);
-    assert.match(panel, /emptyTitle=\{placement === "mobile" \? entryMessage\("mobile\.ai\.startChat"\) : needsChatModel \? "未配置聊天模型" : "开始提问"\}/);
+    assert.match(panel, /emptyTitle=\{placement === "mobile" \? entryMessage\("mobile\.ai\.startChat"\) : needsChatModel \? translate\("ai\.chat\.noChatModelConfigured"\) : translate\("mobile\.ai\.startChat"\)\}/);
     assert.match(panel, /preferEmptyCopy=\{needsChatModel\}/);
     assert.match(messageList, /displayEmptyTitle = preferEmptyCopy \|\| chatAppearanceStyle === "default"/);
     assert.match(panel, /onOpenSettings \?\? \(compactDesktop \? onOpenWidgetSettings : undefined\)/);

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { onMount } from "svelte";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
   import { confirmDialogBoolean, safeConfirmContent } from "@/libs/dialog";
@@ -40,11 +42,11 @@
 
   async function remove(item: TemporaryWorkbenchIndexEntry): Promise<void> {
     const usageText = item.usages.length > 0
-      ? `当前仍有 ${item.usages.length} 个位置引用它。删除后这些入口将显示为不可用。`
-      : "当前没有位置引用它。";
+      ? translate("ai.settings.usedByLocationsThoseLinksWillBecomeUnavailable", { value: String(item.usages.length) })
+      : translate("ai.settings.thereAreNoLinksToThisWorkbench");
     const confirmed = await confirmDialogBoolean({
-      title: "删除临时工作台",
-      content: safeConfirmContent(`确定删除“${item.title}”？${usageText}`),
+      title: translate("shell.feedback.deleteTemporaryWorkbench"),
+      content: safeConfirmContent(translate("ai.settings.delete", { value: String(item.title), detail: String(usageText) })),
     });
     if (!confirmed) return;
     try {
@@ -61,15 +63,15 @@
 <section class="workbench-manager" aria-labelledby="temporary-workbench-heading">
   <header class="manager-header">
     <div>
-      <h3 id="temporary-workbench-heading">临时工作台</h3>
-      <p>统一管理所有 Agent 入口生成的工作台。聊天和主页只保存引用，完整内容由这里维护。</p>
+      <h3 id="temporary-workbench-heading">{translate("settings.nav.aiKnowledgeBase.workbenches")}</h3>
+      <p>{translate("shell.feedback.manageWorkbenchesFromAllAgentEntryPointsChatAndThe")}</p>
     </div>
     <div class="manager-tools">
-      <div class="manager-summary" aria-label="存储概览">
-        <strong>{items.length}</strong><span>个工作台</span>
-        <strong>{formatBytes(totalBytes)}</strong><span>占用空间</span>
+      <div class="manager-summary" aria-label={translate("shell.feedback.storageOverview")}>
+        <strong>{items.length}</strong><span>{translate("shell.feedback.workbenches")}</span>
+        <strong>{formatBytes(totalBytes)}</strong><span>{translate("shell.feedback.storageUsed")}</span>
       </div>
-      <button type="button" class="icon-action" title="刷新列表" aria-label="刷新临时工作台列表" disabled={loading} onclick={() => void refresh()}>
+      <button type="button" class="icon-action" title={translate("ai.memory.refreshList")} aria-label={translate("shell.feedback.refreshWorkbenches")} disabled={loading} onclick={() => void refresh()}>
         <SiyuanIcon name="iconRefresh" size={14} />
       </button>
     </div>
@@ -78,12 +80,12 @@
   {#if error}
     <div class="manager-state error" role="alert">{error}</div>
   {:else if loading}
-    <div class="manager-state">正在读取临时工作台…</div>
+    <div class="manager-state">{translate("shell.feedback.loadingTemporaryWorkbenches")}</div>
   {:else if items.length === 0}
     <div class="manager-empty">
       <SiyuanIcon name="iconNotebrain" size={24} />
-      <strong>还没有临时工作台</strong>
-      <span>让 Agent 生成工作台后，会自动出现在这里。</span>
+      <strong>{translate("shell.feedback.noTemporaryWorkbenchesYet")}</strong>
+      <span>{translate("shell.feedback.workbenchesAppearHereWhenAnAgentCreatesThem")}</span>
     </div>
   {:else}
     <div class="workbench-list">
@@ -94,23 +96,23 @@
             <strong>{item.title}</strong>
             <div class="workbench-meta">
               <span>{formatDate(item.createdAt)}</span>
-              <span>来源：{item.source.label}</span>
+              <span>{translate("workspaces.diary.source")}{item.source.label}</span>
               <span>{formatBytes(item.bytes)}</span>
             </div>
             <div class="workbench-usage">
               {#if item.usages.length > 0}
-                正被 {item.usages.length} 个位置使用
+                {translate("shell.feedback.usedIn")} {item.usages.length} {translate("shell.feedback.places")}
                 {#each item.usages.slice(0, 2) as usage}
                   <span class="usage-chip">{usage.label}</span>
                 {/each}
               {:else}
-                <span class="unused">当前未被引用，可安全清理</span>
+                <span class="unused">{translate("shell.feedback.unusedAndSafeToRemove")}</span>
               {/if}
             </div>
           </div>
           <div class="workbench-actions">
-            <button type="button" class="b3-button b3-button--small b3-button--outline" onclick={() => void openTemporaryWorkbenchDialog(item.id)}>打开</button>
-            <button type="button" class="icon-action danger" title="删除工作台" aria-label={`删除工作台：${item.title}`} onclick={() => void remove(item)}>
+            <button type="button" class="b3-button b3-button--small b3-button--outline" onclick={() => void openTemporaryWorkbenchDialog(item.id)}>{translate("settings.open")}</button>
+            <button type="button" class="icon-action danger" title={translate("shell.feedback.deleteWorkbench")} aria-label={translate("shell.feedback.deleteWorkbench2", { title: (item.title) ?? "" })} onclick={() => void remove(item)}>
               <SiyuanIcon name="iconTrashcan" size={14} />
             </button>
           </div>

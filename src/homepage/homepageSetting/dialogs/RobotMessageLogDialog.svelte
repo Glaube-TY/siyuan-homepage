@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const translate = useI18n().t;
     import { onMount } from "svelte";
     import type { RobotSettingsClient } from "@/features/robot-assistant/settings/robot-settings-client";
 
@@ -45,13 +47,13 @@
     }
 
     function title(item: ActivityItem): string {
-        if (item.direction === "out" && item.status === "failed") return "回复失败";
-        if (item.direction === "out") return "回复已发送";
-        if (item.resultSummary === "pairing_captured") return "已捕获账号";
-        if (item.status === "ignored") return "消息已忽略";
-        if (item.status === "failed") return "处理失败";
-        if (item.status === "executed") return "处理完成";
-        return "收到消息";
+        if (item.direction === "out" && item.status === "failed") return translate("robot.replyFailed");
+        if (item.direction === "out") return translate("robot.replySent");
+        if (item.resultSummary === "pairing_captured") return translate("robot.accountCaptured");
+        if (item.status === "ignored") return translate("robot.messageIgnored");
+        if (item.status === "failed") return translate("robot.processingFailed");
+        if (item.status === "executed") return translate("robot.processed");
+        return translate("robot.messageReceived");
     }
 
     function detail(item: ActivityItem): string {
@@ -59,7 +61,7 @@
     }
 
     function providerLabel(value: string): string {
-        return value === "wechat" ? "微信" : value === "feishu" ? "飞书" : value === "qq" ? "QQ" : value;
+        return value === "wechat" ? translate("robot.wechat") : value === "feishu" ? translate("notifications.center.feishu") : value === "qq" ? "QQ" : value;
     }
 
     function time(timestamp: number): string {
@@ -72,14 +74,14 @@
 
 <div class="robot-log-dialog">
     <div class="robot-log-toolbar">
-        <span>最近 {items.length}/20 条</span>
-        <button class="b3-button b3-button--text" disabled={loading} onclick={() => refresh()}>刷新</button>
+        <span>{translate("mobile.form.soonestFirst")} {items.length}{translate("robot.entries")}</span>
+        <button class="b3-button b3-button--text" disabled={loading} onclick={() => refresh()}>{translate("widget.news.refresh")}</button>
     </div>
     <div class="robot-log-list">
         {#if loading}
-            <div class="robot-log-empty">加载中…</div>
+            <div class="robot-log-empty">{translate("ai.chat.loading")}</div>
         {:else if items.length === 0}
-            <div class="robot-log-empty">暂无消息日志</div>
+            <div class="robot-log-empty">{translate("robot.noMessageLogs")}</div>
         {:else}
             {#each items as item (item.id)}
                 <article class="robot-log-item robot-log-item--{item.status}">

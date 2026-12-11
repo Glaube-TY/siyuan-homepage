@@ -1549,7 +1549,7 @@ export default class PluginHomepage extends Plugin {
         card.style.cssText = "max-width:560px;line-height:1.7;font-size:14px;";
         const title = document.createElement("div");
         title.style.cssText = "font-weight:600;font-size:16px;margin-bottom:12px;color:var(--b3-theme-error,#d23f31);";
-        title.textContent = "设备视图需要手动处理";
+        title.textContent = getHostI18n().t("shell.feedback.deviceViewNeedsAttention");
         const body = document.createElement("pre");
         body.style.cssText = "white-space:pre-wrap;word-break:break-word;margin:0;font-family:inherit;";
         body.textContent = formatDeviceViewBlockedUserMessage(error);
@@ -1569,10 +1569,10 @@ export default class PluginHomepage extends Plugin {
         card.style.cssText = "max-width:560px;line-height:1.7;font-size:14px;";
         const title = document.createElement("div");
         title.style.cssText = "font-weight:600;font-size:16px;margin-bottom:12px;color:var(--b3-theme-on-surface-light,#666);";
-        title.textContent = "主页视图暂不可用";
+        title.textContent = getHostI18n().t("shell.feedback.homepageViewUnavailable");
         const body = document.createElement("div");
         body.style.cssText = "white-space:pre-wrap;word-break:break-word;";
-        body.textContent = "当前设备主页视图暂时无法安全读取。请稍后关闭并重新打开主页重试；插件不会主动重建或覆盖视图。";
+        body.textContent = getHostI18n().t("shell.feedback.couldNotSafelyReadThisDeviceSHomepageViewClose");
         card.appendChild(title);
         card.appendChild(body);
         root.appendChild(card);
@@ -1587,10 +1587,10 @@ export default class PluginHomepage extends Plugin {
         card.className = "homepage-blocked-card";
         const title = document.createElement("div");
         title.className = "homepage-blocked-title";
-        title.textContent = "设备身份暂不可用";
+        title.textContent = getHostI18n().t("shell.feedback.deviceIdentityUnavailable");
         const body = document.createElement("div");
         body.className = "homepage-blocked-body";
-        body.textContent = "思源系统配置读取失败，主页功能暂不可用。请检查网络连接或重启思源后重新打开主页。";
+        body.textContent = getHostI18n().t("shell.feedback.couldNotReadSiyuanSSettingsCheckYourConnectionOr");
         card.appendChild(title);
         card.appendChild(body);
         root.appendChild(card);
@@ -3372,7 +3372,7 @@ export default class PluginHomepage extends Plugin {
         if (!await this.ensureHomepageAdvanced("复习文档")) return;
 
         const dialog = svelteDialog({
-            title: mode === "edit" ? "编辑复习计划" : "加入复习计划",
+            title: mode === "edit" ? getHostI18n().t("workspaces.review.editReviewPlan") : getHostI18n().t("shell.host.addReview"),
             width: "min(860px, calc(100vw - 32px))",
             constructor: (containerEl: HTMLElement) => {
                 return mount(ReviewDocsDialog as any, {
@@ -3399,12 +3399,12 @@ export default class PluginHomepage extends Plugin {
             });
             showMessage(
                 result.logWarning
-                    ? `${result.message}；复习计划已完成，但本地操作日志写入失败：${result.logWarning}`
+                    ? getHostI18n().t("shell.feedback.theReviewIsCompleteButTheLocalActivityLogCould", { message: (result.message) ?? "", logWarning: (result.logWarning) ?? "" })
                     : result.message,
                 4000,
             );
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "取消复习计划失败", 4000);
+            showMessage(error instanceof Error ? error.message : getHostI18n().t("shell.host.reviewCancelFailed"), 4000);
         }
     }
 
@@ -3474,7 +3474,7 @@ export default class PluginHomepage extends Plugin {
                             await updateFavoriteIndex(docId, true);
                             showMessage(getPluginI18n(this).t("shell.host.favorited"));
                         } catch (err) {
-                            showMessage(err instanceof Error ? err.message : "收藏失败");
+                            showMessage(err instanceof Error ? err.message : getHostI18n().t("shell.host.favoriteFailed"));
                         }
                     }
                 },
@@ -3486,7 +3486,7 @@ export default class PluginHomepage extends Plugin {
                             await updateFavoriteIndex(docId, false);
                             showMessage(getPluginI18n(this).t("shell.host.unfavorited"));
                         } catch (err) {
-                            showMessage(err instanceof Error ? err.message : "取消收藏失败");
+                            showMessage(err instanceof Error ? err.message : getHostI18n().t("shell.host.unfavoriteFailed"));
                         }
                     }
                 },

@@ -1,10 +1,11 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { svelteDialog } from "@/libs/dialog";
 import TemplateCenterDialog from "./TemplateCenterDialog.svelte";
 import { mount } from "svelte";
 
 export function openTemplateCenterDialog(plugin: any) {
     svelteDialog({
-        title: "主页模板中心",
+        title: getHostI18n().t("settings.templates.layoutTemplates"),
         width: "1120px",
         height: "78vh",
         constructor: (container: HTMLElement) => {

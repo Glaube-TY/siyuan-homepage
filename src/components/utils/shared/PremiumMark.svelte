@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const translate = useI18n().t;
     import SiyuanIcon from "./SiyuanIcon.svelte";
 
     interface Props {
@@ -9,7 +11,7 @@
     let { size = 12, className = "" }: Props = $props();
 </script>
 
-<span class={`premium-mark ${className}`.trim()} aria-label="高级会员专属">
+<span class={`premium-mark ${className}`.trim()} aria-label={translate("common.premiumOnly")}>
     <SiyuanIcon name="vip" {size} />
 </span>
 

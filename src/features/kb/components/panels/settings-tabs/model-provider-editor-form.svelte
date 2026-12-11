@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
   import type { KbChatProviderConfig, KbChatProviderType } from "../../../types/settings";
   import { markProviderApiKeyCleared } from "../../../services/settings/kb-settings-service";
@@ -24,7 +26,7 @@
 <div class="form-section">
   <div class="form-row">
     <label class="form-label">
-      <span>名称</span>
+      <span>{translate("workspaces.habits.name")}</span>
       <input
         type="text"
         value={provider.name}
@@ -67,32 +69,32 @@
         <button
           type="button"
           class="api-key-visibility-button"
-          title={showApiKey ? "隐藏 API Key" : "显示 API Key"}
-          aria-label={showApiKey ? "隐藏 API Key" : "显示 API Key"}
+          title={showApiKey ? translate("ai.providers.hideApiKey") : translate("ai.providers.showApiKey")}
+          aria-label={showApiKey ? translate("ai.providers.hideApiKey") : translate("ai.providers.showApiKey")}
           on:click={() => (showApiKey = !showApiKey)}
         >
           <SiyuanIcon name={showApiKey ? "iconEye" : "iconEyeoff"} size={16} />
         </button>
       </div>
     </label>
-    <span class="input-hint">API Key 会在本地加密保存，用于避免配置文件中明文暴露。</span>
+    <span class="input-hint">{translate("ai.providers.theApiKeyIsEncryptedBeforeItIsStoredLocally")}</span>
     {#if decryptFailed}
-      <span class="input-hint decrypt-warning">已保存的密钥无法解密，请重新填写。保存前不会自动删除旧密文。</span>
+      <span class="input-hint decrypt-warning">{translate("ai.providers.couldNotDecryptTheSavedKeyEnterItAgainThe")}</span>
       <button
         type="button"
         class="clear-secret-btn"
-        title="清空已保存的密钥（保存后生效）"
+        title={translate("ai.providers.clearSavedKeyWhenYouSave")}
         on:click={handleClearApiKey}
       >
         <SiyuanIcon name="iconTrashcan" size={12} />
-        <span>清空已保存密钥</span>
+        <span>{translate("ai.providers.clearSavedKey")}</span>
       </button>
     {/if}
     {#if clearRequested}
-      <span class="input-hint clear-success">已标记清空，保存设置后生效。</span>
+      <span class="input-hint clear-success">{translate("ai.providers.theSavedKeyWillBeClearedWhenYouSave")}</span>
     {/if}
     {#if provider.type === "openai-compatible"}
-    <span class="input-hint">OpenAI 兼容接口的 API Key 可留空；本地或内网服务通常不需要，远程平台通常需要。</span>
+    <span class="input-hint">{translate("ai.providers.leaveTheApiKeyBlankIfYourOpenaiCompatibleServer")}</span>
     {/if}
   </div>
   {/if}
@@ -105,7 +107,7 @@
         on:change={(e) =>
           onUpdateProvider(provider.id, { enabled: e.currentTarget.checked })}
       />
-      <span>启用此提供商</span>
+      <span>{translate("ai.providers.enableProvider")}</span>
     </label>
   </div>
 </div>

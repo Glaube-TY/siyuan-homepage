@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { escapeHtml } from "@/components/tools/mdToHtml";
   import type { EditDiffPreview, EditBlockDiffEntry, InlineDiffPart } from "../../services/doc-content-edit/doc-content-edit-types";
 
@@ -19,11 +21,11 @@
     if (!editDiffPreview) return "";
     const s = editDiffPreview.stats;
     const parts: string[] = [];
-    if (s.modifiedBlocks > 0) parts.push(`修改 ${s.modifiedBlocks} 块`);
-    if (s.addedBlocks > 0) parts.push(`新增 ${s.addedBlocks} 块`);
-    if (s.removedBlocks > 0) parts.push(`删除 ${s.removedBlocks} 块`);
+    if (s.modifiedBlocks > 0) parts.push(translate("ai.permission.modified", { value: String(s.modifiedBlocks) }));
+    if (s.addedBlocks > 0) parts.push(translate("ai.permission.added", { value: String(s.addedBlocks) }));
+    if (s.removedBlocks > 0) parts.push(translate("ai.permission.deleted", { value: String(s.removedBlocks) }));
     if (s.addedLines > 0 || s.removedLines > 0) {
-      parts.push(`内容行 +${s.addedLines} / −${s.removedLines}`);
+      parts.push(translate("ai.permission.lines", { value: String(s.addedLines), detail: String(s.removedLines) }));
     }
     return parts.join("，");
   }
@@ -38,7 +40,7 @@
 
   function hunkLabel(entry: EditBlockDiffEntry, action: "修改" | "新增" | "删除"): string {
     const line = entry.oldBlock?.startLine ?? entry.newBlock?.startLine ?? 1;
-    return `第 ${line} 行附近 · ${action}`;
+    return translate("ai.permission.nearLine", { value: String(line), detail: String(action) });
   }
 
   function renderInlineParts(
@@ -76,10 +78,10 @@
         {#if hasChanges()}
           <span class="stat stat-changes">{buildStatsText()}</span>
         {:else}
-          <span class="stat stat-unchanged">未检测到内容变化</span>
+          <span class="stat stat-unchanged">{translate("ai.permission.noChangesDetected")}</span>
         {/if}
         {#if editDiffPreview.truncated}
-          <span class="stat stat-truncated">内容已截断</span>
+          <span class="stat stat-truncated">{translate("ai.permission.contentTruncated")}</span>
         {/if}
       </div>
     </div>
@@ -88,7 +90,7 @@
     <div class="diff-body">
       {#if !hasChanges()}
         <div class="no-changes-hint">
-          未检测到内容变化，当前内容与拟写入内容相同。
+          {translate("ai.permission.theProposedContentMatchesTheCurrentContent")}
         </div>
       {:else}
         <div class="unified-diff">
@@ -98,7 +100,7 @@
                 <span>{entry.oldBlock?.text ?? ""}</span>
               </div>
             {:else if entry.status === "modified"}
-              <div class="diff-hunk">{hunkLabel(entry, "修改")}</div>
+              <div class="diff-hunk">{hunkLabel(entry, translate("ai.permission.modified2"))}</div>
               {#each splitLines(entry.oldBlock?.text ?? "") as line, i}
                 <div class="diff-line line-removed">
                   <span class="line-number">{lineNumber(entry.oldBlock?.startLine, i)}</span>
@@ -116,7 +118,7 @@
                 </div>
               {/each}
             {:else if entry.status === "added"}
-              <div class="diff-hunk">{hunkLabel(entry, "新增")}</div>
+              <div class="diff-hunk">{hunkLabel(entry, translate("ai.permission.added2"))}</div>
               {#each splitLines(entry.newBlock?.text ?? "") as line, i}
                 <div class="diff-line line-added">
                   <span class="line-number"></span>
@@ -126,7 +128,7 @@
                 </div>
               {/each}
             {:else if entry.status === "removed"}
-              <div class="diff-hunk">{hunkLabel(entry, "删除")}</div>
+              <div class="diff-hunk">{hunkLabel(entry, translate("ai.permission.deleted2"))}</div>
               {#each splitLines(entry.oldBlock?.text ?? "") as line, i}
                 <div class="diff-line line-removed">
                   <span class="line-number">{lineNumber(entry.oldBlock?.startLine, i)}</span>
@@ -147,7 +149,7 @@
             {/if}
           {/each}
           {#if editDiffPreview.truncated}
-            <div class="truncated-hint">内容已截断</div>
+            <div class="truncated-hint">{translate("ai.permission.contentTruncated")}</div>
           {/if}
         </div>
       {/if}

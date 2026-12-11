@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { createEventDispatcher, onDestroy } from "svelte";
   import type { ChatMessage, CitationSegment, ReferenceItem } from "../../types/chat";
   import type { AgentWorkbenchEvent } from "../../services/agent-workbench";
@@ -146,7 +148,7 @@
     const icon = renderSiyuanIcon(getReferenceIconName(ref), 11, "inline-citation-source-icon");
     return [
       `<button type="button" class="inline-citation-marker" data-kb-citation-index="${ref.index}"`,
-      ` title="${escapeHtml(`打开${typeLabel}来源：${label}`)}" aria-label="${escapeHtml(`打开${typeLabel}来源：${label}`)}">`,
+      ` title="${escapeHtml(translate("ai.chat.openSource", { value: String(typeLabel), detail: String(label) }))}" aria-label="${escapeHtml(translate("ai.chat.openSource", { value: String(typeLabel), detail: String(label) }))}">`,
       `<span class="inline-citation-icon" aria-hidden="true">${icon}</span>`,
       `<span class="inline-citation-label">${escapeHtml(shortLabel)}</span>`,
       "</button>",
@@ -258,7 +260,7 @@
   // 截断引用标签（最多5个字符，超过显示省略号）
   function truncateCitationLabel(label: string, maxLength = 5): string {
     const chars = Array.from(label || "");
-    if (chars.length <= maxLength) return label || "引用";
+    if (chars.length <= maxLength) return label || translate("ai.chat.reference2");
     return `${chars.slice(0, maxLength).join("")}…`;
   }
 
@@ -273,32 +275,32 @@
     if (explicitLabel) return explicitLabel;
     switch (ref.sourceType) {
       case "web_page":
-        return ref.url || "参考网页";
+        return ref.url || translate("ai.chat.webReference");
       case "mcp_resource":
-        return "MCP 资源";
+        return translate("ai.chat.mcpResource");
       case "api_result":
-        return "API 数据";
+        return translate("ai.chat.apiData");
       case "file":
-        return "参考文件";
+        return translate("ai.chat.fileReference");
       case "siyuan_doc":
       default:
-        return "参考文档";
+        return translate("ai.chat.documentReference");
     }
   }
 
   function getReferenceTypeLabel(ref: ReferenceItem): string {
     switch (ref.sourceType) {
       case "web_page":
-        return "网页";
+        return translate("ai.chat.webPage");
       case "mcp_resource":
-        return "MCP 资源";
+        return translate("ai.chat.mcpResource");
       case "api_result":
-        return "API 数据";
+        return translate("ai.chat.apiData");
       case "file":
-        return "文件";
+        return translate("ai.chat.file");
       case "siyuan_doc":
       default:
-        return "思源文档";
+        return translate("ai.chat.siyuanDocument");
     }
   }
 
@@ -380,9 +382,9 @@
     !workbenchTerminalSettled;
 
   $: partialAnswerHint = providerOutputTruncated
-    ? "回答达到模型的单次输出上限，正文可能未结束；已完成的工具操作不受影响。"
+    ? translate("ai.chat.theReplyReachedTheModelSOutputLimitIt")
     : isStoppedPartialAnswer
-      ? "已停止生成，内容可能不完整。"
+      ? translate("ai.chat.generationStoppedTheReplyMayBeIncomplete")
       : "";
 
   // 是否应该显示 assistant 操作按钮
@@ -522,8 +524,8 @@
           key: `failed-${event.stepIndex ?? index}-${event.at}`,
           title: userFacing.title,
           summary: userFacing.suggestion
-            ? `${userFacing.title}：${userFacing.message} ${userFacing.suggestion}`
-            : `${userFacing.title}：${userFacing.message}`,
+            ? translate("ai.errors.titleAndMessage", userFacing) + " " + userFacing.suggestion
+            : translate("ai.errors.titleAndMessage", userFacing),
           ok: false,
         });
         continue;
@@ -532,7 +534,7 @@
       if (event.type === "notice") {
         steps.push({
           key: event.eventId,
-          title: /重试|retry/i.test(event.message) ? "自动重试" : "运行提示",
+          title: /重试|retry/i.test(event.message) ? translate("ai.chat.autoRetry") : translate("ai.chat.executionNotice"),
           summary: event.message,
           running: isTurnActive,
         });
@@ -545,14 +547,14 @@
         if (!existing) {
           const step: WorkbenchDisplayStep = {
             key: tcKey,
-            title: "正在准备工具调用…",
-            summary: event.call?.name ? `调用 ${formatToolDisplayName(event.call.name)}` : "正在分析工具参数…",
+            title: translate("ai.chat.preparingAToolCall"),
+            summary: event.call?.name ? translate("ai.chat.call", { value: String(formatToolDisplayName(event.call.name)) }) : translate("ai.chat.analyzingToolArguments"),
             running: true,
           };
           byKey.set(tcKey, step);
           steps.push(step);
         } else if (existing.running && event.call?.name) {
-          existing.summary = `调用 ${formatToolDisplayName(event.call.name)}`;
+          existing.summary = translate("ai.chat.call", { value: String(formatToolDisplayName(event.call.name)) });
         }
         continue;
       }
@@ -564,15 +566,15 @@
           ?? formatToolDisplayName(event.preview?.toolName ?? "");
         if (existing) {
           existing.displayName = displayName;
-          existing.title = `等待确认：${displayName}`;
-          existing.summary = "确认后将执行此操作。";
+          existing.title = translate("ai.chat.awaitingConfirmation", { displayName: (displayName) ?? "" });
+          existing.summary = translate("ai.chat.thisActionWillRunAfterApproval");
           existing.running = true;
         } else {
           const step: WorkbenchDisplayStep = {
             key: permKey,
             displayName,
-            title: `等待确认：${displayName}`,
-            summary: "确认后将执行此操作。",
+            title: translate("ai.chat.awaitingConfirmation", { displayName: (displayName) ?? "" }),
+            summary: translate("ai.chat.thisActionWillRunAfterApproval"),
             running: true,
           };
           byKey.set(permKey, step);
@@ -585,16 +587,16 @@
         const permKey = event.toolCallId || `perm-${event.stepIndex ?? index}`;
         const existing = byKey.get(permKey);
         if (existing) {
-          const displayName = existing.displayName ?? "此操作";
-          existing.title = event.approved ? `已确认：${displayName}` : `已取消：${displayName}`;
-          existing.summary = event.approved ? "" : (event.reason ?? "用户取消了操作");
+          const displayName = existing.displayName ?? translate("ai.chat.thisAction");
+          existing.title = event.approved ? translate("ai.chat.confirmed", { displayName: (displayName) ?? "" }) : translate("ai.chat.cancelled", { displayName: (displayName) ?? "" });
+          existing.summary = event.approved ? "" : (event.reason ?? translate("ai.chat.theUserCancelledTheAction"));
           existing.running = false;
           existing.ok = event.approved ? undefined : false;
         } else {
           steps.push({
             key: permKey,
-            title: event.approved ? "已确认" : "已取消",
-            summary: event.approved ? "" : (event.reason ?? "用户取消了操作"),
+            title: event.approved ? translate("ai.chat.confirmed2") : translate("notifications.center.delivery.cancelled"),
+            summary: event.approved ? "" : (event.reason ?? translate("ai.chat.theUserCancelledTheAction")),
             ok: event.approved ? undefined : false,
           });
         }
@@ -613,14 +615,14 @@
           toolName: event.toolName,
           displayName,
           isToolExecution: true,
-          title: `正在${displayName}`,
+          title: translate("ai.chat.inProgress", { displayName: (displayName) ?? "" }),
           summary: formatToolArgsPreview(event.argsPreview),
           running: true,
         };
         step.toolName = event.toolName;
         step.displayName = displayName;
         step.isToolExecution = true;
-        step.title = `正在${displayName}`;
+        step.title = translate("ai.chat.inProgress", { displayName: (displayName) ?? "" });
         step.summary = formatToolArgsPreview(event.argsPreview);
         step.running = true;
         if (!existing) {
@@ -650,7 +652,7 @@
         step.title = displayName;
         step.summary = formatToolResultSummary(displayName, event.result.summary, event.toolName);
       } else {
-        step.title = `${displayName}失败`;
+        step.title = translate("ai.chat.failed", { displayName: (displayName) ?? "" });
         const failureSummary = formatToolFailureSummary(
           displayName,
           event.result.summary,
@@ -678,8 +680,8 @@
         step.running = false;
         if (step.isToolExecution) {
           step.ok = false;
-          step.title = `${step.displayName ?? "工具调用"}未完成`;
-          step.summary = "本轮已经结束，但没有收到工具结果。";
+          step.title = translate("ai.chat.incomplete", { value: (step.displayName ?? translate("ai.chat.toolCall")) ?? "" });
+          step.summary = translate("ai.chat.theRunEndedBeforeTheToolReturnedAResult");
         }
       }
     }
@@ -730,7 +732,7 @@
       lastSummaryRecoveryText = recoveryText;
       lastSummaryRecoveryResumable = recoveryResumable;
       workbenchProcessSummary = recoveryPresentation
-        ? "执行已中断"
+        ? translate("ai.errors.interrupted")
         : workbenchRun.active
           ? workbenchRun.label
           : formatWorkbenchProcessStats(workbenchDisplaySteps, {
@@ -853,7 +855,7 @@
               >
                 <SiyuanIcon name="next" size={12} />
               </span>
-              <span class="workbench-events-title">处理过程</span>
+              <span class="workbench-events-title">{translate("ai.chat.executionDetails")}</span>
               <span class="workbench-events-summary">{workbenchProcessSummary}</span>
             </button>
 
@@ -896,21 +898,21 @@
               </span>
               <span class="reasoning-toggle-label">
                 {#if message.reasoning?.status === "streaming"}
-                  正在思考...
+                  {translate("ai.chat.thinking")}
                 {:else}
-                  思考过程
+                  {translate("ai.chat.reasoning")}
                 {/if}
               </span>
               {#if message.reasoning?.status === "done" && message.reasoning?.chars > 0}
                 <span class="reasoning-toggle-meta"
-                  >{message.reasoning.chars} 字</span
+                  >{message.reasoning.chars} {translate("widget.tasks.characters")}</span
                 >
               {/if}
             </button>
             {#if !reasoningCollapsed}
               <div class="reasoning-content markdown-content">
                 {#if message.reasoning?.status === "streaming" && !message.reasoning?.content}
-                  <span class="reasoning-placeholder">正在思考...</span>
+                  <span class="reasoning-placeholder">{translate("ai.chat.thinking")}</span>
                 {:else}
                   {@html reasoningHtml}
                 {/if}
@@ -936,13 +938,13 @@
               <button
                 type="button"
                 class="temporary-workbench-link"
-                title={`打开临时工作台：${workbench.title}`}
+                title={translate("ai.chat.openTemporaryWorkbench", { title: (workbench.title) ?? "" })}
                 on:click={() => void openTemporaryWorkbenchDialog(workbench.id)}
               >
                 <span class="temporary-workbench-link-icon"><SiyuanIcon name="iconNotebrain" size={15} /></span>
                 <span class="temporary-workbench-link-copy">
                   <strong>{workbench.title}</strong>
-                  <small>在弹窗中打开临时工作台</small>
+                  <small>{translate("ai.chat.openTemporaryWorkbenchInADialog")}</small>
                 </span>
                 <SiyuanIcon name="iconRight" size={13} />
               </button>
@@ -953,7 +955,7 @@
         <!-- 旧会话没有 citationSegments 时保留 footer 兼容展示 -->
         {#if message.citedReferences?.length && !hasInlineCitations}
           <div class="inline-reference-footer">
-            <span class="inline-reference-label">参考：</span>
+            <span class="inline-reference-label">{translate("ai.chat.reference")}</span>
             {#each message.citedReferences as ref (ref.index)}
               {@const label = getReferenceLabel(ref)}
               {@const truncated = isCitationLabelTruncated(label)}
@@ -961,7 +963,7 @@
                 type="button"
                 class="citation-marker"
                 class:is-truncated={truncated}
-                title={`打开${getReferenceTypeLabel(ref)}：${label}`}
+                title={translate("ai.chat.open", { value: (getReferenceTypeLabel(ref)) ?? "", label: (label) ?? "" })}
                 on:click={() => handleReferenceClick(ref)}
               >
                 <span class="citation-type-icon" aria-hidden="true">
@@ -991,7 +993,7 @@
                 disabled={asking || !isLastAssistant}
                 on:click={() => dispatch("resumeAgent", { assistantMessageId: message.id })}
               >
-                从检查点继续
+                {translate("ai.chat.resumeFromCheckpoint")}
               </button>
             {/if}
           </div>
@@ -1010,7 +1012,7 @@
                 class="action-btn regenerate-btn"
                 on:click={() => dispatch("regenerate")}
                 disabled={!canRegenerate}
-                title={canRegenerate ? "重新生成" : "正在生成中"}
+                title={canRegenerate ? translate("ai.chat.regenerate") : translate("ai.chat.generating")}
               >
                 <span class="action-icon"
                   ><SiyuanIcon name="iconRefresh" size={14} /></span
@@ -1020,7 +1022,7 @@
             <button
               class="action-btn copy-btn"
               on:click={() => handleCopy(message.content, message.id)}
-              title={isCopied ? "已复制" : "复制回答"}
+              title={isCopied ? translate("mobile.ai.copied") : translate("ai.chat.copyAnswer")}
             >
               <span class="action-icon">
                 <SiyuanIcon
@@ -1033,7 +1035,7 @@
               class="action-btn delete-btn"
               on:click={() => dispatch("deleteTurn", { assistantMessageId: message.id })}
               disabled={asking || readOnly}
-              title="删除本轮对话"
+              title={translate("ai.chat.deleteThisTurn")}
             >
               <span class="action-icon">
                 <SiyuanIcon name="iconTrashcan" size={14} />
@@ -1059,7 +1061,7 @@
               on:click|stopPropagation={handleQuoteClick}
             >
               <SiyuanIcon name="iconQuote" size={13} />
-              <span>追问</span>
+              <span>{translate("ai.chat.followUp")}</span>
             </button>
             <button
               type="button"
@@ -1068,7 +1070,7 @@
               on:click|stopPropagation={handleSelectedTextCopy}
             >
               <SiyuanIcon name={selectedTextCopied ? "iconCheck" : "iconCopy"} size={13} />
-              <span>{selectedTextCopied ? "已复制" : "复制"}</span>
+              <span>{selectedTextCopied ? translate("mobile.ai.copied") : translate("ai.chat.copy")}</span>
             </button>
           </div>
         {/if}
@@ -1083,7 +1085,7 @@
               class="action-btn retry-btn"
               on:click={() => dispatch("retry")}
               disabled={!canRetry}
-              title={canRetry ? "重新尝试上一条问题" : "正在生成中"}
+              title={canRetry ? translate("ai.chat.retryTheLastQuestion") : translate("ai.chat.generating")}
             >
               <span class="action-icon"
                 ><SiyuanIcon name="iconRefresh" size={14} /></span
@@ -1096,7 +1098,7 @@
       <!-- 普通消息 (user/loading) -->
       <div class="bubble user-bubble">
         {#if message.role === "loading"}
-          <span class="loading-dots">思考中</span>
+          <span class="loading-dots">{translate("ai.chat.thinking2")}</span>
         {:else}
           <div
             class="message-text user-message-text"
@@ -1109,11 +1111,11 @@
               type="button"
               class="user-message-toggle"
               aria-expanded={userMessageExpanded}
-              aria-label={userMessageExpanded ? "收起问题" : "展开问题"}
-              title={userMessageExpanded ? "收起问题" : "展开问题"}
+              aria-label={userMessageExpanded ? translate("ai.chat.collapseQuestion") : translate("ai.chat.expandQuestion")}
+              title={userMessageExpanded ? translate("ai.chat.collapseQuestion") : translate("ai.chat.expandQuestion")}
               on:click={toggleUserMessageExpanded}
             >
-              {userMessageExpanded ? "收起" : "展开"}
+              {userMessageExpanded ? translate("workspaces.money.collapse") : translate("workspaces.diary.expand")}
             </button>
           {/if}
           {#if message.role === "user" && message.content}
@@ -1122,7 +1124,7 @@
                 type="button"
                 class="action-btn user-action-btn"
                 on:click={() => handleCopy(message.content, message.id)}
-                title="复制问题"
+                title={translate("ai.chat.copyQuestion")}
               >
                 <span class="action-icon">
                   <SiyuanIcon name={isCopied ? "iconCheck" : "iconCopy"} size={14} />
@@ -1133,7 +1135,7 @@
                   type="button"
                   class="action-btn user-action-btn"
                   on:click={handleEditUserMessage}
-                  title="编辑问题"
+                  title={translate("ai.chat.editQuestion")}
                 >
                   <span class="action-icon">
                     <SiyuanIcon name="iconEdit" size={14} />

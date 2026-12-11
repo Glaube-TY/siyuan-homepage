@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 /**
  * Chat session store.
  * 设计：index.json + sessions/*.json 分文件保存。
@@ -24,7 +25,7 @@ export async function loadChatSessionIndexStrict(): Promise<ValidatedStorageRead
   if (isMissingPluginFileValue(result.data)) return { status: "missing" };
   const data = result.data;
   if (!data || data.version !== 1 || !Array.isArray(data.sessions)) {
-    return { status: "invalid", error: "会话索引 JSON 结构无效。" };
+    return { status: "invalid", error: getHostI18n().t("ai.chat.invalidConversationIndexJson") };
   }
   return result;
 }
@@ -45,7 +46,7 @@ export async function saveAndVerifyChatSessionIndex(index: ChatSessionIndex): Pr
   await saveChatSessionIndex(index);
   const verified = await loadChatSessionIndexStrict();
   if (verified.status !== "ok" || JSON.stringify(verified.data) !== JSON.stringify(index)) {
-    throw new Error("会话索引写后验证失败。");
+    throw new Error(getHostI18n().t("ai.chat.couldNotVerifyTheSavedConversationIndex"));
   }
 }
 
@@ -61,18 +62,18 @@ export async function loadChatSession(sessionId: string): Promise<ChatSessionDat
 
 /** Read without applying the current schema validator; used only by archive parsing. */
 export async function loadChatSessionRaw(sessionId: string): Promise<StorageReadResult<unknown>> {
-  if (!isValidStorageId(sessionId)) return { status: "error", error: "会话 ID 无效。" };
+  if (!isValidStorageId(sessionId)) return { status: "error", error: getHostI18n().t("ai.chat.invalidConversationId") };
   return loadDataStrict<unknown>(toSessionKey(sessionId));
 }
 
 export async function loadChatSessionStrict(sessionId: string): Promise<ValidatedStorageRead<ChatSessionData>> {
-  if (!isValidStorageId(sessionId)) return { status: "invalid", error: "会话 ID 无效。" };
+  if (!isValidStorageId(sessionId)) return { status: "invalid", error: getHostI18n().t("ai.chat.invalidConversationId") };
   const result = await loadDataStrict<ChatSessionData>(toSessionKey(sessionId));
   if (result.status !== "ok") return result;
   if (isMissingPluginFileValue(result.data)) return { status: "missing" };
   const data = result.data;
   if (!data || data.version !== 1 || data.schemaVersion !== 3 || data.id !== sessionId || !Array.isArray(data.messages)) {
-    return { status: "invalid", error: `会话 ${sessionId} JSON 结构无效。` };
+    return { status: "invalid", error: getHostI18n().t("ai.chat.invalidJsonForConversation", { value: String(sessionId) }) };
   }
   return result;
 }
@@ -89,7 +90,7 @@ export async function saveAndVerifyChatSession(session: ChatSessionData): Promis
   await saveChatSession(session);
   const verified = await loadChatSessionStrict(session.id);
   if (verified.status !== "ok" || JSON.stringify(verified.data) !== JSON.stringify(session)) {
-    throw new Error(`会话 ${session.id} 写后验证失败。`);
+    throw new Error(getHostI18n().t("ai.chat.couldNotVerifySavedConversation", { value: String(session.id) }));
   }
 }
 

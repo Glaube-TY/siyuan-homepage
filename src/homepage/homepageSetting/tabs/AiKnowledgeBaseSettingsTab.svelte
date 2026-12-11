@@ -1,4 +1,7 @@
 <script lang="ts">
+    import { getSelectionAiSkillLabel } from "@/features/kb/services/selection-ai/selection-ai-defaults";
+    import { useI18n } from "@/i18n/svelteI18n";
+    const translate = useI18n().t;
     import { onMount, onDestroy, tick } from "svelte";
     import Sortable from "sortablejs";
     import SettingSection from "@/libs/components/SettingSection.svelte";
@@ -68,67 +71,67 @@
         highlights: string[];
     }> = {
         models: {
-            title: "模型与服务",
-            subtitle: "配置 AI 中心使用的模型供应商、API Key 和默认模型。",
+            title: translate("settings.nav.aiKnowledgeBase.models"),
+            subtitle: translate("ai.settings.configureTheAiCenterProvidersApiKeysAndDefault"),
             icon: "database",
-            features: ["统一管理模型供应商", "配置默认模型"],
-            highlights: ["模型配置", "服务管理"],
+            features: [translate("ai.settings.manageModelProviders"), translate("ai.settings.setTheDefaultModel")],
+            highlights: [translate("ai.settings.modelConfiguration"), translate("ai.settings.providerManagement")],
         },
         entries: {
-            title: "AI 知识库",
-            subtitle: "启用侧边栏和标签页 AI 对话入口。",
+            title: translate("widget.notebrain.title"),
+            subtitle: translate("ai.settings.enableChatInTheDockOrInATab"),
             icon: "notebrain",
-            features: ["侧边栏对话入口", "标签页对话入口"],
-            highlights: ["侧边栏", "标签页"],
+            features: [translate("ai.settings.dockChat"), translate("ai.settings.chatTab")],
+            highlights: [translate("ai.settings.dock"), translate("ai.settings.tab")],
         },
         status: {
-            title: "状态语 AI",
-            subtitle: "配置主页状态语的 AI 生成能力。",
+            title: translate("settings.nav.aiKnowledgeBase.status"),
+            subtitle: translate("ai.settings.configureAiGeneratedHomepageGreetings"),
             icon: "quote",
-            features: ["独立选择状态语模型", "配置生成思考模式"],
-            highlights: ["AI 状态语", "独立模型"],
+            features: [translate("ai.settings.chooseAGreetingModel"), translate("ai.settings.configureReasoning")],
+            highlights: [translate("ai.settings.aiGreeting"), translate("ai.settings.separateModel")],
         },
         selection: {
-            title: "选区工具栏",
-            subtitle: "配置编辑器选区中的 AI 操作入口和技能。",
+            title: translate("settings.nav.aiKnowledgeBase.selection"),
+            subtitle: translate("ai.settings.configureAiActionsAndSkillsForTextSelectedIn"),
             icon: "edit",
-            features: ["选区 AI 工具栏", "管理处理技能"],
-            highlights: ["选区 AI", "技能管理"],
+            features: [translate("ai.settings.selectionAiToolbar"), translate("ai.settings.manageSkills")],
+            highlights: [translate("ai.settings.selectionAi"), translate("ai.settings.skillManagement")],
         },
         webSearch: {
-            title: "联网搜索",
-            subtitle: "配置 Agent 的联网检索与网页读取能力。",
+            title: translate("settings.nav.aiKnowledgeBase.webSearch"),
+            subtitle: translate("ai.settings.configureWebSearchAndPageReadingForAgent"),
             icon: "globe",
-            features: ["全局搜索策略", "网页读取设置"],
-            highlights: ["联网检索", "网页读取"],
+            features: [translate("ai.settings.globalSearchPolicy"), translate("ai.settings.pageReadingSettings")],
+            highlights: [translate("ai.settings.webSearch"), translate("ai.settings.pageReading")],
         },
         mcpServer: {
-            title: "对外 MCP 服务",
-            subtitle: "将主页插件的只读 Agent 能力开放给 WorkBuddy、Claude、Codex 等 MCP 客户端。",
+            title: translate("ai.settings.externalMcpServer"),
+            subtitle: translate("ai.settings.shareReviewedHomepageToolsWithExternalMcpClientsSuch"),
             icon: "cloud",
-            features: ["向外部 Agent 提供主页插件能力", "当前仅开放经过审核的只读工具"],
-            highlights: ["MCP", "外部 Agent"],
+            features: [translate("ai.settings.shareHomepageToolsWithExternalAgents"), translate("ai.settings.readOnlyByDefault")],
+            highlights: ["MCP", translate("ai.settings.externalAgent")],
         },
         workbenches: {
-            title: "临时工作台",
-            subtitle: "管理 Agent 入口生成的临时工作台。",
+            title: translate("settings.nav.aiKnowledgeBase.workbenches"),
+            subtitle: translate("ai.settings.manageTemporaryWorkbenchesFromAgent"),
             icon: "layout",
-            features: ["查看临时工作台", "管理工作台空间"],
-            highlights: ["临时工作台"],
+            features: [translate("ai.settings.viewWorkbenches"), translate("ai.settings.manageWorkbenchStorage")],
+            highlights: [translate("ai.settings.temporaryWorkbenches")],
         },
         memory: {
-            title: "记忆中枢",
-            subtitle: "管理授权 Agent 入口共享的长期记忆。",
+            title: translate("settings.nav.aiKnowledgeBase.memory"),
+            subtitle: translate("ai.settings.manageLongTermMemorySharedByAuthorizedAgentEntry"),
             icon: "database",
-            features: ["共享长期记忆", "管理记忆内容"],
-            highlights: ["长期记忆"],
+            features: [translate("ai.settings.shareLongTermMemory"), translate("ai.settings.manageMemories")],
+            highlights: [translate("ai.settings.longTermMemory")],
         },
         automation: {
-            title: "自动化中心",
-            subtitle: "创建和管理后台 Agent 自动化任务。",
+            title: translate("settings.nav.aiKnowledgeBase.automation"),
+            subtitle: translate("ai.settings.createAndManageBackgroundAutomation"),
             icon: "clock",
-            features: ["管理自动化任务", "查看运行记录"],
-            highlights: ["后台任务", "运行记录"],
+            features: [translate("ai.settings.manageJobs"), translate("ai.settings.viewRunHistory")],
+            highlights: [translate("ai.settings.backgroundJobs"), translate("ai.automation.runHistory")],
         },
     };
 
@@ -138,10 +141,10 @@
     let modelOptionsLoading = $state(false);
     let modelOptionsLoadError = $state(false);
     const statusAiVipFeatures = [
-        "可使用已配置的大模型生成主页状态语",
-        "可单独选择状态语使用的模型",
-        "可开启或关闭状态语思考模式",
-        "可自定义生成风格和返回长度",
+        translate("ai.settings.generateHomepageGreetingsWithAConfiguredModel"),
+        translate("ai.settings.chooseASeparateModelForGreetings"),
+        translate("ai.settings.turnModelReasoningOnOrOff"),
+        translate("ai.settings.configureStyleAndResponseLength"),
     ];
 
     function syncSelectedModelState(options: ChatModelOption[] = modelOptions): void {
@@ -275,8 +278,8 @@
         const skill = selectionAiToolbar.skills.find((s) => s.id === skillId);
         if (skill?.builtin) return;
         const confirmed = await confirmDialogBoolean({
-            title: "删除自定义技能",
-            content: "确定删除该自定义技能？",
+            title: translate("ai.settings.deleteCustomSkill2"),
+            content: translate("ai.settings.deleteThisCustomSkill"),
         });
         if (!confirmed) return;
         updateSelectionAiToolbar({
@@ -431,16 +434,16 @@
     <svg class="tutorial-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
         <path d="M8 1C4.134 1 1 4.134 1 8s3.134 7 7 7 7-3.134 7-7-3.134-7-7-7zm.75 3.5h-1.5v1.5h1.5V4.5zm0 3h-1.5v5h1.5v-5z" fill="currentColor"/>
     </svg>
-    <span class="tutorial-text">查看 AI 知识库使用教程</span>
+    <span class="tutorial-text">{translate("ai.settings.viewTheAiKnowledgeBaseGuide")}</span>
     <svg class="tutorial-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none">
         <path d="M4 1h9v9M13 1L1 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
 </a>
 
-<SettingSection title="AI 知识库">
+<SettingSection title={translate("widget.notebrain.title")}>
     <SettingRow
-        title="开启侧边栏对话"
-        description="在右侧侧边栏启用 AI 知识库对话入口"
+        title={translate("ai.settings.showChatInRightDock")}
+        description={translate("ai.settings.showTheKnowledgeBaseChatInTheRightDock")}
     >
         <input
             class="b3-switch"
@@ -450,8 +453,8 @@
         />
     </SettingRow>
     <SettingRow
-        title="开启标签页对话"
-        description="在左上角显示 AI 知识库标签页入口"
+        title={translate("ai.settings.showChatInANewTab")}
+        description={translate("ai.settings.addAShortcutToOpenAiKnowledgeBaseInA")}
     >
         <input
             class="b3-switch"
@@ -463,14 +466,14 @@
 </SettingSection>
 
 {:else if activeSubTab === "status"}
-<SettingSection title="状态语 AI 生成" premium>
+<SettingSection title={translate("ai.settings.aiHomepageGreeting")} premium>
     {#if !advancedEnabled}
         <div class="status-ai-vip-card">
             <div class="status-ai-vip-title">
-                <span>状态语 AI</span>
+                <span>{translate("settings.nav.aiKnowledgeBase.status")}</span>
             </div>
             <p class="status-ai-vip-desc">
-                开通会员后，主页可以根据你的真实统计数据自动生成状态语，例如记录天数、笔记数量、文档数量和任务情况，让每次打开主页都有不同的鼓励与提醒。
+                {translate("ai.settings.membershipEnablesHomepageGreetingsBasedOnYourRealDocumentActivity")}
             </p>
             <ul class="status-ai-vip-list">
                 {#each statusAiVipFeatures as feature}
@@ -480,23 +483,23 @@
                     </li>
                 {/each}
             </ul>
-            <div class="status-ai-vip-cta">请前往「会员服务」开通后使用</div>
+            <div class="status-ai-vip-cta">{translate("settings.activatePremiumUnderMembership")}</div>
         </div>
     {:else}
-        <SettingRow title="状态语 AI 模型" description="独立选择主页状态语使用的大模型，不影响聊天问答当前模型">
+        <SettingRow title={translate("ai.settings.greetingModel")} description={translate("ai.settings.chooseASeparateGreetingModelThisLeavesTheChatModel")}>
             {#if modelOptionsLoading}
-                <span class="model-loading">正在加载模型...</span>
+                <span class="model-loading">{translate("ai.settings.loadingModels")}</span>
             {:else if modelOptionsLoadError}
-                <span class="model-empty">设置读取失败，模型列表暂不可用</span>
+                <span class="model-empty">{translate("ai.settings.couldNotLoadSettingsTheModelListIsUnavailable")}</span>
             {:else if modelOptions.length === 0}
-                <span class="model-empty">尚未配置可用大模型</span>
+                <span class="model-empty">{translate("ai.settings.noModelsConfigured")}</span>
             {:else}
                 <select
                     class="control-lg"
                     value={selectedStatusAiModelKey}
                     onchange={handleStatusAiModelSelect}
                 >
-                    <option value="">使用全局默认模型</option>
+                    <option value="">{translate("ai.settings.useTheGlobalDefaultModel")}</option>
                     {#each modelOptions as option (option.key)}
                         <option value={option.key}>{option.label}</option>
                     {/each}
@@ -507,21 +510,21 @@
         {#if modelOptionsLoadError}
             <div class="status-ai-panel warning">
                 <SiyuanIcon name="warning" size={14} />
-                <span>设置读取失败，暂时无法确认可用大模型，请检查设置存储后重试。</span>
+                <span>{translate("settings.couldNotReadAiModelSettingsCheck")}</span>
             </div>
         {:else if modelOptions.length === 0 && !modelOptionsLoading}
             <div class="status-ai-panel warning">
                 <SiyuanIcon name="warning" size={14} />
-                <span>尚未配置可用大模型，请先打开「AI 中心 → 模型与服务」添加提供商和模型。</span>
+                <span>{translate("ai.settings.addAProviderAndModelUnderAiCenterModelsAnd")}</span>
             </div>
         {:else if statusAiModelInvalid}
             <div class="status-ai-panel warning">
                 <SiyuanIcon name="warning" size={14} />
-                <span>当前选择不可用，请重新选择。</span>
+                <span>{translate("ai.settings.theSelectedModelIsUnavailableChooseAnotherModel")}</span>
             </div>
         {/if}
 
-        <SettingRow title="状态语思考模式" description="开启后生成状态语时允许模型使用思考模式，只影响状态语生成">
+        <SettingRow title={translate("ai.settings.greetingReasoningMode")} description={translate("ai.settings.allowTheModelToReasonWhenGeneratingAGreeting")}>
             <input
                 class="b3-switch"
                 type="checkbox"
@@ -533,29 +536,29 @@
 </SettingSection>
 
 {:else if activeSubTab === "selection"}
-<SettingSection title="编辑器选区 AI 工具栏" premium>
+<SettingSection title={translate("ai.settings.editorSelectionAiToolbar")} premium>
     {#if !advancedEnabled}
         <div class="status-ai-vip-card">
             <div class="status-ai-vip-title">
-                <span>编辑器工具栏 AI</span>
+                <span>{translate("ai.selection.editorAiToolbar")}</span>
             </div>
             <p class="status-ai-vip-desc">
-                开通会员后，可在思源编辑器中选中文字后直接使用 AI 问答、翻译、解释、润色和自定义技能。
+                {translate("ai.settings.membersCanAskQuestionsTranslateExplainAndEditSelectedText")}
             </p>
             <ul class="status-ai-vip-list">
-                {#each ["选中文字后一键 AI 问答", "翻译、解释、润色等内置技能", "支持自定义 AI 技能", "可配置每技能独立模型和参数"] as feature}
+                {#each [translate("ai.settings.askQuestionsAboutSelectedText"), translate("ai.settings.translateExplainAndPolishWithBuiltInSkills"), translate("ai.settings.addCustomAiSkills"), translate("ai.settings.setAModelAndParametersForEachSkill")] as feature}
                     <li>
                         <SiyuanIcon name="confirm" size={13} />
                         <span>{feature}</span>
                     </li>
                 {/each}
             </ul>
-            <div class="status-ai-vip-cta">请前往「会员服务」开通后使用</div>
+            <div class="status-ai-vip-cta">{translate("settings.activatePremiumUnderMembership")}</div>
         </div>
     {:else}
     <SettingRow
-        title="启用选区 AI 工具栏"
-        description="在编辑器正文中划选文字后，在思源原生选区工具栏中显示 AI 操作入口。"
+        title={translate("ai.settings.enableSelectionAiToolbar")}
+        description={translate("ai.settings.showAnAiActionsMenuInSiyuanSToolbarWhen")}
     >
         <input
             class="b3-switch"
@@ -567,15 +570,15 @@
 
     <div class="shp-skill-manager">
         <div class="shp-skill-manager-header">
-            <span class="shp-skill-manager-title">技能管理</span>
+            <span class="shp-skill-manager-title">{translate("ai.settings.skillManagement")}</span>
             <button
                 type="button"
                 class="b3-button b3-button--small b3-button--outline shp-skill-manager-add-btn"
                 disabled={!selectionAiToolbar.enabled}
                 onclick={openAddSkill}
-            >+ 添加技能</button>
+            >{translate("ai.settings.addSkill2")}</button>
         </div>
-        <p class="shp-skill-manager-desc">AI 问答会打开侧边栏；其他技能在选区附近弹窗中一次性生成。</p>
+        <p class="shp-skill-manager-desc">{translate("ai.settings.askAiOpensTheDockOtherSkillsGenerateOneResult")}</p>
 
         {#if true}
             {@const sortedSkills = [...selectionAiToolbar.skills].sort((a, b) => a.order - b.order)}
@@ -585,30 +588,30 @@
 
             {#if toolbarSkills.length > 0}
             <div class="shp-skill-group">
-                <span class="shp-skill-group-label">直接显示在 AI 菜单中</span>
+                <span class="shp-skill-group-label">{translate("ai.settings.showInTheAiMenu")}</span>
                 <div class="shp-skill-list" bind:this={toolbarSkillListEl}>
                 {#each toolbarSkills as skill (skill.id)}
                     <div class="shp-skill-card" data-skill-id={skill.id}>
-                        <span class="shp-skill-drag-handle" title="拖动排序">⋮⋮</span>
-                        <span class="shp-skill-card-icon" title={skill.builtin ? "内置技能" : "自定义技能"}>
+                        <span class="shp-skill-drag-handle" title={translate("settings.dragToReorder")}>⋮⋮</span>
+                        <span class="shp-skill-card-icon" title={skill.builtin ? translate("ai.settings.builtInSkills") : translate("ai.settings.customSkills2")}>
                             {skill.builtin ? "⚡" : "✦"}
                         </span>
-                        <span class="shp-skill-card-name">{skill.name}</span>
+                        <span class="shp-skill-card-name">{getSelectionAiSkillLabel(skill)}</span>
                         {#if skill.builtin}
-                            <span class="shp-skill-card-badge">内置</span>
+                            <span class="shp-skill-card-badge">{translate("ai.settings.builtIn")}</span>
                         {/if}
                         <div class="shp-skill-card-actions">
                             <button
                                 type="button"
                                 class="shp-skill-card-btn"
-                                title="移到折叠组"
+                                title={translate("ai.settings.moveToMoreSkills")}
                                 disabled={!selectionAiToolbar.enabled}
                                 onclick={() => toggleSkillPlacement(skill.id)}
                             >⊻</button>
                             <button
                                 type="button"
                                 class="shp-skill-card-btn"
-                                title="编辑"
+                                title={translate("workspaces.habits.edit")}
                                 disabled={!selectionAiToolbar.enabled}
                                 onclick={() => openEditSkill(skill)}
                             >✎</button>
@@ -616,7 +619,7 @@
                                 <button
                                     type="button"
                                     class="shp-skill-card-btn shp-skill-card-btn--danger"
-                                    title="删除"
+                                    title={translate("common.delete")}
                                     disabled={!selectionAiToolbar.enabled}
                                     onclick={() => handleSkillDelete(skill.id)}
                                 >✕</button>
@@ -627,7 +630,7 @@
                                 checked={true}
                                 disabled={!selectionAiToolbar.enabled}
                                 onchange={() => handleSelectionAiSkillEnabledChange(skill.id, false)}
-                                title="停用"
+                                title={translate("ai.settings.disable")}
                             />
                         </div>
                     </div>
@@ -638,30 +641,30 @@
 
         {#if menuSkills.length > 0}
             <div class="shp-skill-group">
-                <span class="shp-skill-group-label">折叠在更多技能中</span>
+                <span class="shp-skill-group-label">{translate("ai.settings.shownUnderMoreSkills")}</span>
                 <div class="shp-skill-list" bind:this={menuSkillListEl}>
                 {#each menuSkills as skill (skill.id)}
                     <div class="shp-skill-card" data-skill-id={skill.id}>
-                        <span class="shp-skill-drag-handle" title="拖动排序">⋮⋮</span>
-                        <span class="shp-skill-card-icon" title={skill.builtin ? "内置技能" : "自定义技能"}>
+                        <span class="shp-skill-drag-handle" title={translate("settings.dragToReorder")}>⋮⋮</span>
+                        <span class="shp-skill-card-icon" title={skill.builtin ? translate("ai.settings.builtInSkills") : translate("ai.settings.customSkills2")}>
                             {skill.builtin ? "⚡" : "✦"}
                         </span>
-                        <span class="shp-skill-card-name">{skill.name}</span>
+                        <span class="shp-skill-card-name">{getSelectionAiSkillLabel(skill)}</span>
                         {#if skill.builtin}
-                            <span class="shp-skill-card-badge">内置</span>
+                            <span class="shp-skill-card-badge">{translate("ai.settings.builtIn")}</span>
                         {/if}
                         <div class="shp-skill-card-actions">
                             <button
                                 type="button"
                                 class="shp-skill-card-btn"
-                                title="移到直接显示"
+                                title={translate("ai.settings.moveToTheMainMenu")}
                                 disabled={!selectionAiToolbar.enabled}
                                 onclick={() => toggleSkillPlacement(skill.id)}
                             >⊻</button>
                             <button
                                 type="button"
                                 class="shp-skill-card-btn"
-                                title="编辑"
+                                title={translate("workspaces.habits.edit")}
                                 disabled={!selectionAiToolbar.enabled}
                                 onclick={() => openEditSkill(skill)}
                             >✎</button>
@@ -669,7 +672,7 @@
                                 <button
                                     type="button"
                                     class="shp-skill-card-btn shp-skill-card-btn--danger"
-                                    title="删除"
+                                    title={translate("common.delete")}
                                     disabled={!selectionAiToolbar.enabled}
                                     onclick={() => handleSkillDelete(skill.id)}
                                 >✕</button>
@@ -680,7 +683,7 @@
                                 checked={true}
                                 disabled={!selectionAiToolbar.enabled}
                                 onchange={() => handleSelectionAiSkillEnabledChange(skill.id, false)}
-                                title="停用"
+                                title={translate("ai.settings.disable")}
                             />
                         </div>
                     </div>
@@ -691,23 +694,23 @@
 
         {#if disabledSkills.length > 0}
             <div class="shp-skill-group">
-                <span class="shp-skill-group-label shp-skill-group-label--dim">已停用</span>
+                <span class="shp-skill-group-label shp-skill-group-label--dim">{translate("notifications.center.disabled")}</span>
                 <div class="shp-skill-list" bind:this={disabledSkillListEl}>
                 {#each disabledSkills as skill (skill.id)}
                     <div class="shp-skill-card shp-skill-card--disabled" data-skill-id={skill.id}>
-                        <span class="shp-skill-drag-handle" title="拖动排序">⋮⋮</span>
-                        <span class="shp-skill-card-icon" title={skill.builtin ? "内置技能" : "自定义技能"}>
+                        <span class="shp-skill-drag-handle" title={translate("settings.dragToReorder")}>⋮⋮</span>
+                        <span class="shp-skill-card-icon" title={skill.builtin ? translate("ai.settings.builtInSkills") : translate("ai.settings.customSkills2")}>
                             {skill.builtin ? "⚡" : "✦"}
                         </span>
-                        <span class="shp-skill-card-name">{skill.name}</span>
+                        <span class="shp-skill-card-name">{getSelectionAiSkillLabel(skill)}</span>
                         {#if skill.builtin}
-                            <span class="shp-skill-card-badge">内置</span>
+                            <span class="shp-skill-card-badge">{translate("ai.settings.builtIn")}</span>
                         {/if}
                         <div class="shp-skill-card-actions">
                             <button
                                 type="button"
                                 class="shp-skill-card-btn"
-                                title="编辑"
+                                title={translate("workspaces.habits.edit")}
                                 disabled={!selectionAiToolbar.enabled}
                                 onclick={() => openEditSkill(skill)}
                             >✎</button>
@@ -715,7 +718,7 @@
                                 <button
                                     type="button"
                                     class="shp-skill-card-btn shp-skill-card-btn--danger"
-                                    title="删除"
+                                    title={translate("common.delete")}
                                     disabled={!selectionAiToolbar.enabled}
                                     onclick={() => handleSkillDelete(skill.id)}
                                 >✕</button>
@@ -726,7 +729,7 @@
                                 checked={false}
                                 disabled={!selectionAiToolbar.enabled}
                                 onchange={() => handleSelectionAiSkillEnabledChange(skill.id, true)}
-                                title="启用"
+                                title={translate("notifications.center.enable")}
                             />
                         </div>
                     </div>
@@ -736,7 +739,7 @@
         {/if}
 
         {#if sortedSkills.length === 0}
-            <div class="shp-skill-empty">暂无技能，点击上方「+ 添加技能」创建。</div>
+            <div class="shp-skill-empty">{translate("ai.settings.noSkillsYetSelectAddSkillToCreateOne")}</div>
         {/if}
         {/if}
     </div>

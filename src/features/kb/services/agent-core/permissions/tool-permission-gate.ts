@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { NativeTool } from "../tools/native-tool";
 import { buildToolPermissionPreview } from "./write-preview-builder";
 import { RegisteredConfirmationBridge, type ToolConfirmationBridge } from "./confirmation-bridge";
@@ -89,7 +90,7 @@ export class DefaultToolPermissionGate implements ToolPermissionGate {
           return {
             decision: {
               type: "deny",
-              reason: typeof data.permissionReason === "string" ? data.permissionReason : "工具权限策略拒绝执行。",
+              reason: typeof data.permissionReason === "string" ? data.permissionReason : getHostI18n().t("ai.permission.theToolPermissionPolicyDeniedThisAction"),
               reasonCode: typeof data.permissionReasonCode === "string" ? data.permissionReasonCode : undefined,
             },
             preview,
@@ -101,9 +102,9 @@ export class DefaultToolPermissionGate implements ToolPermissionGate {
       } catch (err) {
         // preview failure on a trusted tool cannot blindly execute
         preview.summary = err instanceof Error
-          ? `预览生成失败：${err.message}`
-          : "预览生成失败。";
-        return { decision: { type: "deny", reason: "预览生成失败，无法安全执行。" }, preview };
+          ? getHostI18n().t("ai.permission.couldNotBuildThePreview", { value: String(err.message) })
+          : getHostI18n().t("ai.permission.couldNotBuildThePreview2");
+        return { decision: { type: "deny", reason: getHostI18n().t("ai.permission.theActionWasBlockedBecauseItsPreviewFailed") }, preview };
       }
     }
 
@@ -137,6 +138,6 @@ export class DefaultToolPermissionGate implements ToolPermissionGate {
 
 export function decideUnattendedWrite(preview: ToolPermissionPreview): ToolPermissionDecision {
   return preview.risk === "high"
-    ? { type: "deny", reason: "无人值守任务禁止执行高风险写操作。", reasonCode: "automation_high_risk_write_denied" }
+    ? { type: "deny", reason: getHostI18n().t("ai.permission.highRiskWritesRequireUserApprovalAndCannotRun"), reasonCode: "automation_high_risk_write_denied" }
     : { type: "allow" };
 }

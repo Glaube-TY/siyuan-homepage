@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { getSelectionAiSkillLabel } from "@/features/kb/services/selection-ai/selection-ai-defaults";
+    import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { onDestroy, onMount } from "svelte";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
   import type {
@@ -95,18 +98,18 @@
   bind:this={menuEl}
   style={menuStyle}
   role="menu"
-  aria-label="AI 操作"
+  aria-label={translate("ai.selection.aiActions")}
 >
   {#each directSkills as skill (skill.id)}
     <button
       type="button"
       class="shp-selection-ai-action-menu__item"
       role="menuitem"
-      title={skill.name}
+      title={getSelectionAiSkillLabel(skill)}
       on:click={() => handleSkillClick(skill)}
     >
       <span class="shp-selection-ai-action-menu__icon"><SiyuanIcon name="iconNotebrain" size={16} /></span>
-      <span class="shp-selection-ai-action-menu__title">{skill.name}</span>
+      <span class="shp-selection-ai-action-menu__title">{getSelectionAiSkillLabel(skill)}</span>
     </button>
   {/each}
 
@@ -118,7 +121,7 @@
       on:click={toggleExpand}
     >
       <span class="shp-selection-ai-action-menu__icon">⋯</span>
-      <span class="shp-selection-ai-action-menu__title">更多技能</span>
+      <span class="shp-selection-ai-action-menu__title">{translate("ai.selection.moreSkills")}</span>
       <span class="shp-selection-ai-action-menu__arrow" class:shp-selection-ai-action-menu__arrow--open={expanded}>▸</span>
     </button>
 
@@ -128,11 +131,11 @@
           type="button"
           class="shp-selection-ai-action-menu__item shp-selection-ai-action-menu__item--fold"
           role="menuitem"
-          title={skill.name}
+          title={getSelectionAiSkillLabel(skill)}
           on:click={() => handleSkillClick(skill)}
         >
           <span class="shp-selection-ai-action-menu__icon"><SiyuanIcon name="iconNotebrain" size={16} /></span>
-          <span class="shp-selection-ai-action-menu__title">{skill.name}</span>
+          <span class="shp-selection-ai-action-menu__title">{getSelectionAiSkillLabel(skill)}</span>
         </button>
       {/each}
     {/if}

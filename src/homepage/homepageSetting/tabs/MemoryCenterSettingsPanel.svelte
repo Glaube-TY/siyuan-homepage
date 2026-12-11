@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { onMount } from "svelte";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
   import { confirmDialogBoolean, safeConfirmContent } from "@/libs/dialog";
@@ -15,8 +17,8 @@
   } from "@/features/kb/services/agent-workbench/memory/global-memory-store";
 
   const TYPE_LABELS: Record<GlobalMemoryType, string> = {
-    identity: "身份", preference: "偏好", goal: "目标", constraint: "约束",
-    project: "项目", relationship: "关系", decision: "决定", experience: "经历",
+    identity: translate("ai.memory.identity"), preference: translate("ai.memory.preference"), goal: translate("workspaces.habits.goal"), constraint: translate("ai.memory.constraint"),
+    project: translate("widget.time.project"), relationship: translate("workspaces.chart.group.relationship"), decision: translate("ai.memory.decision"), experience: translate("ai.memory.experience"),
   };
 
   let profile = $state<GlobalMemoryProfile>({ schemaVersion: 1, enabled: true, autoLearn: true, updatedAt: 0 });
@@ -86,8 +88,8 @@
 
   async function remove(item: GlobalMemoryIndexEntry): Promise<void> {
     const confirmed = await confirmDialogBoolean({
-      title: "删除全局记忆",
-      content: safeConfirmContent(`确定永久删除这条记忆？\n\n${item.content}`),
+      title: translate("ai.memory.deleteSharedMemory"),
+      content: safeConfirmContent(translate("ai.memory.permanentlyDeleteThisMemory", { value: String(item.content) })),
     });
     if (!confirmed) return;
     try {
@@ -104,52 +106,52 @@
 <section class="memory-center" aria-labelledby="memory-center-heading">
   <header class="manager-header">
     <div>
-      <h3 id="memory-center-heading">记忆中枢</h3>
-      <p>跨 Agent 入口共享长期记忆。AI 会从明确、稳定且长期有用的用户事实中形成、强化和修正记忆。</p>
+      <h3 id="memory-center-heading">{translate("settings.nav.aiKnowledgeBase.memory")}</h3>
+      <p>{translate("ai.memory.shareLongTermMemoryAcrossAgentEntryPointsAiLearns")}</p>
     </div>
-    <div class="manager-summary"><strong>{items.length}</strong><span>条记忆</span><strong>{pinnedCount}</strong><span>条置顶</span></div>
+    <div class="manager-summary"><strong>{items.length}</strong><span>{translate("ai.memory.memories")}</span><strong>{pinnedCount}</strong><span>{translate("ai.memory.pinned")}</span></div>
   </header>
 
   <div class="settings-card">
-    <label><span><strong>使用记忆中枢</strong><small>关闭后，所有 Agent 入口都不再读取或写入长期记忆。</small></span><input type="checkbox" checked={profile.enabled} disabled={saving} onchange={(event) => void changeProfile({ enabled: event.currentTarget.checked })} /></label>
-    <label class:disabled={!profile.enabled}><span><strong>允许 AI 自动学习</strong><small>AI 仅主动记录明确、稳定且今后有用的事实；关闭后，用户明确要求“记住”的内容仍可保存。</small></span><input type="checkbox" checked={profile.autoLearn} disabled={saving || !profile.enabled} onchange={(event) => void changeProfile({ autoLearn: event.currentTarget.checked })} /></label>
+    <label><span><strong>{translate("ai.memory.useMemoryCenter")}</strong><small>{translate("ai.memory.whenDisabledAgentEntryPointsCannotReadOrWriteLong")}</small></span><input type="checkbox" checked={profile.enabled} disabled={saving} onchange={(event) => void changeProfile({ enabled: event.currentTarget.checked })} /></label>
+    <label class:disabled={!profile.enabled}><span><strong>{translate("ai.memory.allowAutomaticLearning")}</strong><small>{translate("ai.memory.autoLearningRecordsExplicitStableFactsWhenOffFactsCan")}</small></span><input type="checkbox" checked={profile.autoLearn} disabled={saving || !profile.enabled} onchange={(event) => void changeProfile({ autoLearn: event.currentTarget.checked })} /></label>
   </div>
 
   <div class="toolbar">
-    <div class="search"><SiyuanIcon name="iconSearch" size={14} /><input aria-label="搜索记忆" placeholder="搜索记忆内容" bind:value={query} /></div>
-    <select aria-label="按记忆类型筛选" bind:value={type}>
-      <option value="all">全部类型</option>
+    <div class="search"><SiyuanIcon name="iconSearch" size={14} /><input aria-label={translate("ai.memory.searchMemory")} placeholder={translate("ai.memory.searchMemoryContent")} bind:value={query} /></div>
+    <select aria-label={translate("ai.memory.filterByMemoryType")} bind:value={type}>
+      <option value="all">{translate("ai.memory.allTypes")}</option>
       {#each GLOBAL_MEMORY_TYPES as itemType}<option value={itemType}>{TYPE_LABELS[itemType]}</option>{/each}
     </select>
-    <button type="button" class="icon-action" title="刷新列表" aria-label="刷新记忆列表" disabled={loading} onclick={() => void refresh()}><SiyuanIcon name="iconRefresh" size={14} /></button>
+    <button type="button" class="icon-action" title={translate("ai.memory.refreshList")} aria-label={translate("ai.memory.refreshMemoryList")} disabled={loading} onclick={() => void refresh()}><SiyuanIcon name="iconRefresh" size={14} /></button>
   </div>
 
   {#if error}
     <div class="state error" role="alert">{error}</div>
   {:else if loading}
-    <div class="state">正在读取记忆中枢…</div>
+    <div class="state">{translate("ai.memory.loadingLongTermMemory")}</div>
   {:else if items.length === 0}
-    <div class="empty"><SiyuanIcon name="iconHistory" size={24} /><strong>还没有形成长期记忆</strong><span>继续使用 Agent，稳定而重要的用户事实会逐渐沉淀在这里。</span></div>
+    <div class="empty"><SiyuanIcon name="iconHistory" size={24} /><strong>{translate("ai.memory.noLongTermMemoriesYet")}</strong><span>{translate("ai.memory.stableImportantFactsAppearHereAsYouUseAgent")}</span></div>
   {:else if visibleItems.length === 0}
-    <div class="state">没有符合筛选条件的记忆。</div>
+    <div class="state">{translate("ai.memory.noMemoriesMatchTheCurrentFilters")}</div>
   {:else}
     <div class="memory-list">
       {#each visibleItems as item (item.id)}
         <article class="memory-row" class:pinned={item.pinned}>
           <div class="memory-main">
-            <div class="memory-meta"><span class="type">{TYPE_LABELS[item.type]}</span><span>重要度 {item.importance}</span><span>可信度 {Math.round(item.confidence * 100)}%</span>{#if item.reinforcementCount > 1}<span>已强化 {item.reinforcementCount} 次</span>{/if}<span>{formatDate(item.updatedAt)}</span></div>
+            <div class="memory-meta"><span class="type">{TYPE_LABELS[item.type]}</span><span>{translate("ai.memory.importance")} {item.importance}</span><span>{translate("ai.memory.confidence")} {Math.round(item.confidence * 100)}%</span>{#if item.reinforcementCount > 1}<span>{translate("ai.memory.reinforced")} {item.reinforcementCount} {translate("widget.media.plays")}</span>{/if}<span>{formatDate(item.updatedAt)}</span></div>
             {#if editingId === item.id}
-              <textarea bind:value={editingContent} maxlength="1000" rows="3" aria-label="编辑记忆内容"></textarea>
-              <div class="edit-actions"><button type="button" class="b3-button b3-button--small" onclick={() => void saveEdit(item)}>保存</button><button type="button" class="b3-button b3-button--small b3-button--outline" onclick={() => editingId = ""}>取消</button></div>
+              <textarea bind:value={editingContent} maxlength="1000" rows="3" aria-label={translate("ai.memory.editMemoryContent")}></textarea>
+              <div class="edit-actions"><button type="button" class="b3-button b3-button--small" onclick={() => void saveEdit(item)}>{translate("common.save")}</button><button type="button" class="b3-button b3-button--small b3-button--outline" onclick={() => editingId = ""}>{translate("common.cancel")}</button></div>
             {:else}<p>{item.content}</p>{/if}
           </div>
-          {#if editingId !== item.id}<div class="actions"><button type="button" class="icon-action" class:active={item.pinned} title={item.pinned ? "取消置顶" : "置顶记忆"} aria-label={item.pinned ? "取消置顶记忆" : "置顶记忆"} onclick={() => void togglePin(item)}><SiyuanIcon name="iconPin" size={14} /></button><button type="button" class="icon-action" title="编辑记忆" aria-label="编辑记忆" onclick={() => { editingId = item.id; editingContent = item.content; }}><SiyuanIcon name="iconEdit" size={14} /></button><button type="button" class="icon-action danger" title="删除记忆" aria-label="删除记忆" onclick={() => void remove(item)}><SiyuanIcon name="iconTrashcan" size={14} /></button></div>{/if}
+          {#if editingId !== item.id}<div class="actions"><button type="button" class="icon-action" class:active={item.pinned} title={item.pinned ? translate("ai.memory.unpin") : translate("ai.memory.pinMemory")} aria-label={item.pinned ? translate("ai.memory.unpinMemory") : translate("ai.memory.pinMemory")} onclick={() => void togglePin(item)}><SiyuanIcon name="iconPin" size={14} /></button><button type="button" class="icon-action" title={translate("ai.memory.editMemory")} aria-label={translate("ai.memory.editMemory")} onclick={() => { editingId = item.id; editingContent = item.content; }}><SiyuanIcon name="iconEdit" size={14} /></button><button type="button" class="icon-action danger" title={translate("ai.memory.deleteMemory")} aria-label={translate("ai.memory.deleteMemory")} onclick={() => void remove(item)}><SiyuanIcon name="iconTrashcan" size={14} /></button></div>{/if}
         </article>
       {/each}
     </div>
   {/if}
 
-  <p class="storage-note">记忆以结构化 JSON 分文件保存在插件本地数据目录中。旧版记忆文档不会读取、迁移或删除。</p>
+  <p class="storage-note">{translate("ai.memory.memoriesAreStoredInSeparateJsonFilesInPluginStorage")}</p>
 </section>
 
 <style>

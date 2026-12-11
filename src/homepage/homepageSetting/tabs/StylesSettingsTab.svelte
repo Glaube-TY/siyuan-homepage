@@ -309,16 +309,16 @@
 {:else}
 <AdvancedFeatureLock
     title={t("settings.nav.styles")}
-    subtitle="自定义主页页脚、鼠标样式、点击特效和飘落动画，让主页更有个人风格。"
+    subtitle={t("settings.styles.premiumSubtitle")}
     icon="style"
     features={[
-        "自定义页脚内容和主页展示",
-        "鼠标指针、轨迹和点击特效",
-        "主页或全局背景图片",
-        "飘落动画与全局装饰效果",
-        "打造更个性化的思源主页"
+        t("ai.settings.customFooterAndHomepageAppearance"),
+        t("ai.settings.pointerTrailAndClickEffects"),
+        t("ai.settings.homepageOrGlobalBackgroundImage"),
+        t("ai.settings.fallingEffectsAndPageDecorations"),
+        t("ai.settings.personalizeTheSiyuanHomepage")
     ]}
-    highlights={["个性化主页", "背景图片", "鼠标特效", "飘落动画"]}
+    highlights={[t("ai.settings.homepageCustomization"), t("ai.settings.backgroundImages"), t("ai.settings.pointerEffects"), t("ai.settings.fallingEffects")]}
 />
 {/if}
 

@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { onDestroy, onMount } from "svelte";
   import { showMessage } from "siyuan";
   import { runSelectionAiAction } from "../../services/selection-ai/selection-ai-runner";
   import {
-    SELECTION_AI_ACTION_LABELS,
-    SELECTION_AI_ACTION_TOOLTIPS,
+    getSelectionAiActionLabel,
+    getSelectionAiActionTooltip,
+    getSelectionAiSkillLabel,
   } from "../../services/selection-ai/selection-ai-defaults";
   import { mdToHtml } from "@/components/tools/mdToHtml";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
@@ -39,10 +42,10 @@
     }
     return settings.skills.find((s) => s.builtInAction === request.action) ?? null;
   })();
-  $: actionLabel = currentSkill?.name ?? SELECTION_AI_ACTION_LABELS[request.action];
+  $: actionLabel = currentSkill ? getSelectionAiSkillLabel(currentSkill) : getSelectionAiActionLabel(request.action);
   $: actionTip =
     currentSkill?.builtin && currentSkill.builtInAction
-      ? SELECTION_AI_ACTION_TOOLTIPS[currentSkill.builtInAction] ?? ""
+      ? getSelectionAiActionTooltip(currentSkill.builtInAction)
       : "";
   $: popupStyle = buildPopupStyle(anchorRect, manualPosition);
   $: resultHtml = mdToHtml(resultText || "");
@@ -72,7 +75,7 @@
   async function generate(): Promise<void> {
     if (!advancedEnabled) {
       loading = false;
-      errorMessage = "编辑器工具栏 AI 是会员专属功能，请在「主页设置」→「会员服务」中开通后使用。";
+      errorMessage = translate("ai.selection.enableMembershipUnderHomepageSettingsMembershipToUseSelection");
       return;
     }
 
@@ -110,9 +113,9 @@
 
     try {
       await writeTextToClipboard(text);
-      showMessage("已复制", 2000);
+      showMessage(translate("mobile.ai.copied"), 2000);
     } catch {
-      showMessage("复制失败", 3000);
+      showMessage(translate("widget.tasks.couldNotCopy"), 3000);
     }
   }
 
@@ -218,7 +221,7 @@
       <span class="brand-icon"><SiyuanIcon name="iconNotebrain" size={18} /></span>
       <span>{actionLabel}</span>
     </div>
-    <button type="button" class="icon-btn" title="关闭" on:click={closePopup}>×</button>
+    <button type="button" class="icon-btn" title={translate("common.close")} on:click={closePopup}>×</button>
   </div>
 
   {#if actionTip || request.context.truncated}
@@ -227,30 +230,30 @@
         <span>{actionTip}</span>
       {/if}
       {#if request.context.truncated}
-        <span class="warning">选中文字较长，已截断后发送</span>
+        <span class="warning">{translate("ai.selection.longSelectionTruncatedBeforeSending")}</span>
       {/if}
     </div>
   {/if}
 
   <div class="popup-body">
     {#if loading && !resultText}
-      <div class="loading">生成中...</div>
+      <div class="loading">{translate("ai.selection.generating")}</div>
     {:else if errorMessage}
       <div class="error">
-        <div>生成失败：{errorMessage}</div>
+        <div>{translate("ai.selection.couldNotGenerate")}{errorMessage}</div>
       </div>
     {:else}
       <div class="shp-selection-ai-markdown-content">{@html resultHtml}</div>
       {#if outputTruncated}
-        <div class="warning inline">结果较长，已按设置截断显示。</div>
+        <div class="warning inline">{translate("ai.selection.theResultWasTruncatedToTheDisplayLimit")}</div>
       {/if}
     {/if}
   </div>
 
   <div class="popup-actions">
-    <button type="button" class="action-btn" disabled={!resultText.trim()} on:click={copyResult}>复制</button>
-    <button type="button" class="action-btn" disabled={loading} on:click={generate}>重新生成</button>
-    <button type="button" class="action-btn muted" on:click={closePopup}>关闭</button>
+    <button type="button" class="action-btn" disabled={!resultText.trim()} on:click={copyResult}>{translate("ai.chat.copy")}</button>
+    <button type="button" class="action-btn" disabled={loading} on:click={generate}>{translate("ai.chat.regenerate")}</button>
+    <button type="button" class="action-btn muted" on:click={closePopup}>{translate("common.close")}</button>
   </div>
 </div>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  const translate = useI18n().t;
   import { useI18n } from "@/i18n/svelteI18n";
   import { createEventDispatcher, onMount, onDestroy } from "svelte";
   import { closeOnMobileBack } from "@/libs/mobileDialogNavigation";
@@ -26,7 +27,7 @@
 
   export let value: string = "";
   export let disabled: boolean = false;
-  export let placeholder: string = "输入问题，按 Enter 发送";
+  export let placeholder: string = translate("ai.chat.askAQuestionPressEnterToSend");
   export let selectedMode: ChatMode = "whole_kb";
   export let asking: boolean = false;
   export let modelOptions: ChatModelOption[] = [];
@@ -298,7 +299,7 @@
   }
 
   $: currentModeLabel = modeSelectorLocked
-    ? "特定文档上下文"
+    ? translate("ai.chat.selectedDocuments")
     : visibleChatModes.find((m) => m.id === selectedMode)?.label ||
       CHAT_MODES.find((m) => m.id === selectedMode)?.label ||
       selectedMode;
@@ -306,19 +307,19 @@
   $: hasValidSelectedModel = modelOptions.length > 0 && !!matchedModelOption;
   $: currentModelLabel = (() => {
     if (matchedModelOption) return matchedModelOption.label;
-    if (modelOptions.length > 0) return "请选择模型";
-    return "暂无可用模型";
+    if (modelOptions.length > 0) return translate("ai.chat.chooseAModel");
+    return translate("ai.chat.noModelsAvailable");
   })();
   $: modelButtonTitle = (() => {
-    if (matchedModelOption) return `当前模型：${matchedModelOption.label}`;
-    if (modelOptions.length > 0) return "请选择模型";
-    return "暂无可用模型，请先在设置中添加并启用模型";
+    if (matchedModelOption) return translate("ai.chat.currentModel", { value: String(matchedModelOption.label) });
+    if (modelOptions.length > 0) return translate("ai.chat.chooseAModel");
+    return translate("ai.chat.noModelsAvailableAddAndEnableOneInSettings");
   })();
   $: mobileWebAccessLabel = webAccessMode === "required"
-    ? "必须联网"
+    ? translate("ai.chat.requireWebSearch")
     : webAccessMode === "smart"
-      ? "智能搜索"
-      : "关闭搜索";
+      ? translate("ai.chat.smartSearch")
+      : translate("ai.chat.searchOff");
   $: if (asking) {
     showModeMenu = false;
     showModelMenu = false;
@@ -584,7 +585,7 @@
       selectedMode = mode;
       dispatch("modeChange", mode);
     } else {
-      showMessage(`「${CHAT_MODES.find(m => m.id === mode)?.label}」功能暂未开放`);
+      showMessage(translate("ai.chat.isUnavailable", { value: (CHAT_MODES.find(m => m.id === mode)?.label) ?? "" }));
     }
     showModeMenu = false;
     showModelMenu = false;
@@ -702,10 +703,10 @@
         editingQuickPromptText = "";
         await loadQuickPrompts();
       } else {
-        quickPromptError = "保存失败";
+        quickPromptError = translate("ai.chat.couldNotSave");
       }
     } catch {
-      quickPromptError = "保存失败";
+      quickPromptError = translate("ai.chat.couldNotSave");
     }
     quickPromptSaving = false;
   }
@@ -713,8 +714,8 @@
   async function handleDeleteQuickPrompt(item: QuickPromptItem) {
     if (!quickPromptsDocId) return;
     const confirmed = await confirmDialogBoolean({
-      title: "删除提示语",
-      content: "确定删除这条提示语？",
+      title: translate("ai.chat.deletePrompt"),
+      content: translate("ai.chat.deleteThisPrompt"),
     });
     if (!confirmed) return;
     quickPromptSaving = true;
@@ -724,10 +725,10 @@
       if (ok) {
         await loadQuickPrompts();
       } else {
-        quickPromptError = "删除失败";
+        quickPromptError = translate("ai.chat.couldNotDelete");
       }
     } catch {
-      quickPromptError = "删除失败";
+      quickPromptError = translate("ai.chat.couldNotDelete");
     }
     quickPromptSaving = false;
   }
@@ -743,10 +744,10 @@
       if (newId) {
         await loadQuickPrompts();
       } else {
-        quickPromptError = "新增失败";
+        quickPromptError = translate("ai.chat.couldNotAddPrompt");
       }
     } catch {
-      quickPromptError = "新增失败";
+      quickPromptError = translate("ai.chat.couldNotAddPrompt");
     }
     quickPromptSaving = false;
   }
@@ -761,10 +762,10 @@
         newQuickPromptText = "";
         await loadQuickPrompts();
       } else {
-        quickPromptError = "新增失败";
+        quickPromptError = translate("ai.chat.couldNotAddPrompt");
       }
     } catch {
-      quickPromptError = "新增失败";
+      quickPromptError = translate("ai.chat.couldNotAddPrompt");
     }
     quickPromptSaving = false;
   }
@@ -841,7 +842,7 @@
           class="mode-button"
           on:click={toggleModeMenu}
           disabled={asking || modeSelectorLocked}
-          title={modeSelectorLocked ? "已选择特定文档，本轮将基于这些文档回答；清除文档后可切换检索范围" : "选择资料引用范围"}
+          title={modeSelectorLocked ? translate("ai.chat.thisAnswerWillUseTheSelectedDocumentsRemoveThemTo") : translate("ai.chat.chooseASearchScope")}
         >
           <span class="mode-icon"><SiyuanIcon name="iconLink" size={14} /></span>
           <span class="mode-label">{currentModeLabel}</span>
@@ -862,7 +863,7 @@
               >
                 <span class="option-label">{mode.label}</span>
                 {#if !mode.available}
-                  <span class="option-badge">未开放</span>
+                  <span class="option-badge">{translate("ai.chat.unavailable")}</span>
                 {/if}
               </button>
             {/each}
@@ -880,21 +881,21 @@
             class:web-required={webAccessMode === "required"}
             on:click={toggleWebAccessMode}
             disabled={asking}
-            title={webAccessMode === "off" ? "联网搜索：关闭搜索" : webAccessMode === "smart" ? "联网搜索：智能搜索" : "联网搜索：必须联网"}
-            aria-label={webAccessMode === "off" ? "联网搜索：关闭搜索" : webAccessMode === "smart" ? "联网搜索：智能搜索" : "联网搜索：必须联网"}
+            title={webAccessMode === "off" ? translate("ai.chat.webSearchOff") : webAccessMode === "smart" ? translate("ai.chat.webSearchSmart") : translate("ai.chat.webSearchRequired")}
+            aria-label={webAccessMode === "off" ? translate("ai.chat.webSearchOff") : webAccessMode === "smart" ? translate("ai.chat.webSearchSmart") : translate("ai.chat.webSearchRequired")}
           >
             <SiyuanIcon name="iconLanguage" size={14} />
           </button>
           {#if showWebAccessMenu}
             <div class="mode-menu web-access-menu">
               <button type="button" class="mode-option web-access-option" class:selected={webAccessMode === "off"} on:click={() => selectWebAccessMode("off")}>
-                <span class="option-label">关闭搜索</span>
+                <span class="option-label">{translate("workspaces.chart.closeSearch")}</span>
               </button>
               <button type="button" class="mode-option web-access-option" class:selected={webAccessMode === "smart"} on:click={() => selectWebAccessMode("smart")}>
-                <span class="option-label">智能搜索</span>
+                <span class="option-label">{translate("ai.chat.smartSearch")}</span>
               </button>
               <button type="button" class="mode-option web-access-option" class:selected={webAccessMode === "required"} on:click={() => selectWebAccessMode("required")}>
-                <span class="option-label">必须联网</span>
+                <span class="option-label">{translate("ai.chat.requireWebSearch")}</span>
               </button>
             </div>
           {/if}
@@ -908,7 +909,7 @@
           class:active={attachedDocs.length > 0}
           on:click={toggleDocSearch}
           disabled={asking}
-          title="搜索添加文档进行问答"
+          title={translate("ai.chat.findDocumentsToAskAbout")}
         >
           <SiyuanIcon name="iconFile" size={14} />
           {#if attachedDocs.length > 0}
@@ -925,21 +926,21 @@
             class:active={showQuickPrompts}
             on:click={toggleQuickPrompts}
             disabled={asking}
-            title="快捷提示语"
+            title={translate("ai.chat.quickPrompts")}
           >
             <SiyuanIcon name="iconQuote" size={14} />
           </button>
           {#if showQuickPrompts}
             <div class="quick-prompts-menu">
               <div class="quick-prompts-header">
-                <span class="quick-prompts-title">快捷提示语</span>
+                <span class="quick-prompts-title">{translate("ai.chat.quickPrompts")}</span>
                 <button
                   type="button"
                   class="quick-prompts-manage-btn"
                   on:click={toggleQuickPromptManageMode}
                   disabled={quickPromptSaving}
                 >
-                  {quickPromptManageMode ? "完成" : "管理"}
+                  {quickPromptManageMode ? translate("mobile.done") : translate("workspaces.habits.manage")}
                 </button>
               </div>
 
@@ -948,9 +949,9 @@
               {/if}
 
               {#if quickPromptsLoading}
-                <div class="quick-prompts-hint">加载中…</div>
+                <div class="quick-prompts-hint">{translate("ai.chat.loading")}</div>
               {:else if quickPromptItems.length === 0 && !quickPromptManageMode}
-                <div class="quick-prompts-hint">暂无提示语</div>
+                <div class="quick-prompts-hint">{translate("ai.chat.noPromptsYet")}</div>
               {:else}
                 <div class="quick-prompts-list">
                   {#each quickPromptItems as item}
@@ -968,13 +969,13 @@
                             class="quick-prompts-edit-save"
                             on:click={() => saveEditQuickPrompt(item)}
                             disabled={quickPromptSaving || !editingQuickPromptText.trim()}
-                          >保存</button>
+                          >{translate("common.save")}</button>
                           <button
                             type="button"
                             class="quick-prompts-edit-cancel"
                             on:click={cancelEditQuickPrompt}
                             disabled={quickPromptSaving}
-                          >取消</button>
+                          >{translate("common.cancel")}</button>
                         </div>
                       </div>
                     {:else}
@@ -994,14 +995,14 @@
                               class="quick-prompts-action-btn"
                               on:click|stopPropagation={() => startEditQuickPrompt(item)}
                               disabled={quickPromptSaving}
-                              title="编辑"
+                              title={translate("workspaces.habits.edit")}
                             >✎</button>
                             <button
                               type="button"
                               class="quick-prompts-action-btn quick-prompts-action-delete"
                               on:click|stopPropagation={() => handleDeleteQuickPrompt(item)}
                               disabled={quickPromptSaving}
-                              title="删除"
+                              title={translate("common.delete")}
                             >×</button>
                           </div>
                         {/if}
@@ -1018,15 +1019,15 @@
                     class="quick-prompts-add-input-btn"
                     on:click={handleAddQuickPromptFromInput}
                     disabled={quickPromptSaving || !inputValue.trim()}
-                    title="把当前输入框内容保存为提示语"
+                    title={translate("ai.chat.saveTheCurrentInputAsAPrompt")}
                   >
-                    添加当前输入为提示语
+                    {translate("ai.chat.saveInputAsAPrompt")}
                   </button>
                   <div class="quick-prompts-new-row">
                     <input
                       type="text"
                       class="quick-prompts-new-input"
-                      placeholder="输入新提示语…"
+                      placeholder={translate("ai.chat.enterANewPrompt")}
                       bind:value={newQuickPromptText}
                       disabled={quickPromptSaving}
                       on:keydown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddNewQuickPrompt(); } }}
@@ -1036,7 +1037,7 @@
                       class="quick-prompts-new-add-btn"
                       on:click={handleAddNewQuickPrompt}
                       disabled={quickPromptSaving || !newQuickPromptText.trim()}
-                    >添加</button>
+                    >{translate("widget.tasks.add")}</button>
                   </div>
                 </div>
               {/if}
@@ -1102,10 +1103,10 @@
               </div>
 
               <section class="mobile-action-section">
-                <div class="mobile-section-title">提问范围</div>
+                <div class="mobile-section-title">{translate("ai.chat.searchScope")}</div>
                 <div class="mobile-choice-grid">
                   {#if modeSelectorLocked}
-                    <button type="button" class="mobile-choice active" disabled>特定文档上下文</button>
+                    <button type="button" class="mobile-choice active" disabled>{translate("ai.chat.selectedDocuments")}</button>
                   {:else}
                     {#each visibleChatModes as mode}
                       <button
@@ -1123,10 +1124,10 @@
               </section>
 
               <section class="mobile-action-section">
-                <div class="mobile-section-title">模型</div>
+                <div class="mobile-section-title">{translate("ai.chat.model")}</div>
                 <div class="mobile-model-list">
                   {#if modelOptions.length === 0}
-                    <div class="mobile-empty">暂无可用模型，请先在设置中添加并启用模型</div>
+                    <div class="mobile-empty">{translate("ai.chat.noModelsAvailableAddAndEnableOneInSettings")}</div>
                   {:else}
                     {#each modelOptions as option (option.key)}
                       <button
@@ -1148,41 +1149,41 @@
               <section class="mobile-action-section compact">
                 <button type="button" class="mobile-action-row" on:click={handleMobileDocSearch}>
                   <SiyuanIcon name="iconFile" size={16} />
-                  <span>添加文档</span>
+                  <span>{translate("ai.chat.addDocuments")}</span>
                   {#if attachedDocs.length > 0}
                     <b>{attachedDocs.length}</b>
                   {/if}
                 </button>
                 <button type="button" class="mobile-action-row" class:active={thinkingMode === "on"} on:click={handleMobileThinkingToggle}>
                   <SiyuanIcon name="iconSparkles" size={16} />
-                  <span>深度思考</span>
-                  <em>{thinkingMode === "on" ? "已开启" : "已关闭"}</em>
+                  <span>{translate("ai.chat.deepReasoning")}</span>
+                  <em>{thinkingMode === "on" ? translate("ai.chat.on") : translate("mobile.off")}</em>
                 </button>
                 {#if webSearchEnabled}
                   <div class="mobile-web-group">
-                    <div class="mobile-section-title">联网搜索：{mobileWebAccessLabel}</div>
+                    <div class="mobile-section-title">{translate("ai.chat.webSearch")}{mobileWebAccessLabel}</div>
                     <div class="mobile-choice-grid">
-                      <button type="button" class="mobile-choice" class:active={webAccessMode === "off"} on:click={() => handleMobileWebAccessSelect("off")}>关闭</button>
-                      <button type="button" class="mobile-choice" class:active={webAccessMode === "smart"} on:click={() => handleMobileWebAccessSelect("smart")}>智能</button>
-                      <button type="button" class="mobile-choice" class:active={webAccessMode === "required"} on:click={() => handleMobileWebAccessSelect("required")}>必须联网</button>
+                      <button type="button" class="mobile-choice" class:active={webAccessMode === "off"} on:click={() => handleMobileWebAccessSelect("off")}>{translate("common.close")}</button>
+                      <button type="button" class="mobile-choice" class:active={webAccessMode === "smart"} on:click={() => handleMobileWebAccessSelect("smart")}>{translate("workspaces.diary.smart")}</button>
+                      <button type="button" class="mobile-choice" class:active={webAccessMode === "required"} on:click={() => handleMobileWebAccessSelect("required")}>{translate("ai.chat.requireWebSearch")}</button>
                     </div>
                   </div>
                 {/if}
                 {#if canCompress}
                   <button type="button" class="mobile-action-row" on:click={handleMobileCompressAction}>
                     <SiyuanIcon name="iconRefresh" size={16} />
-                    <span>{latestCompactionSnapshot ? "更新上下文压缩" : "压缩上下文"}</span>
+                    <span>{latestCompactionSnapshot ? translate("ai.chat.updateCompactedContext") : translate("ai.chat.compactContext")}</span>
                   </button>
                 {/if}
               </section>
 
               {#if quickPromptsEnabled && quickPromptsDocId}
                 <section class="mobile-action-section">
-                  <div class="mobile-section-title">快捷提示</div>
+                  <div class="mobile-section-title">{translate("ai.chat.quickPrompts2")}</div>
                   {#if quickPromptsLoading}
-                    <div class="mobile-empty">加载中...</div>
+                    <div class="mobile-empty">{translate("mobile.loading")}</div>
                   {:else if quickPromptItems.length === 0}
-                    <div class="mobile-empty">暂无提示语</div>
+                    <div class="mobile-empty">{translate("ai.chat.noPromptsYet")}</div>
                   {:else}
                     <div class="mobile-quick-list">
                       {#each quickPromptItems as item}
@@ -1207,7 +1208,7 @@
         class:active={thinkingMode === "on"}
         on:click={toggleThinkingMode}
         disabled={asking}
-        title="开启模型深度思考。"
+        title={translate("ai.chat.enableDeepReasoningForTheModel")}
       >
         <SiyuanIcon name="iconSparkles" size={14} />
       </button>
@@ -1221,7 +1222,7 @@
         {#if showModelMenu}
           <div class="model-menu">
             {#if modelOptions.length === 0}
-              <div class="model-empty">暂无可用模型，请先在设置中添加并启用模型</div>
+              <div class="model-empty">{translate("ai.chat.noModelsAvailableAddAndEnableOneInSettings")}</div>
             {:else}
               {#each modelOptions as option (option.key)}
                 <button
@@ -1250,10 +1251,10 @@
         {@const windowTokens = hasUsage ? contextUsage.maxContextTokens : 128000}
         {@const effectiveInputBudget = hasUsage ? contextUsage.budget?.effectiveInputBudget ?? windowTokens : 128000}
         {@const estTokens = hasUsage ? contextUsage.estimatedTokens : 0}
-        {@const windowSourceLabel = hasUsage && contextUsage.maxContextSource === "model_config" ? "模型配置" : "默认估算窗口"}
+        {@const windowSourceLabel = hasUsage && contextUsage.maxContextSource === "model_config" ? translate("ai.chat.modelSetting") : translate("ai.chat.defaultEstimate")}
         {@const promptBreakdown = hasUsage ? contextUsage.breakdown.prompt : undefined}
         {@const displayPct = pct > 100 ? "100+" : String(pct)}
-        {@const ariaLabel = `上下文使用约 ${pct}%，状态 ${usageLevel}`}
+        {@const ariaLabel = translate("ai.chat.contextUsageAboutStatus", { value: String(pct), detail: String(usageLevel) })}
         <div
           role="button"
           tabindex="0"
@@ -1295,30 +1296,30 @@
             on:click|stopPropagation
             on:keydown
             role="dialog"
-            aria-label="上下文管理"
+            aria-label={translate("ai.chat.contextManagement")}
             tabindex="-1"
           >
             <span class="popover-header">
-              <span class="popover-title">上下文管理</span>
+              <span class="popover-title">{translate("ai.chat.contextManagement")}</span>
               <span class="popover-badge" class:warn={usageLevel === "warn"} class:critical={usageLevel === "critical"}>{usageLevel}</span>
             </span>
             <span class="popover-grid">
-              <span class="popover-grid-label">上下文使用</span>
+              <span class="popover-grid-label">{translate("ai.chat.contextUsage")}</span>
               <span class="popover-grid-value">{displayPct}%</span>
-              <span class="popover-grid-label">有效输入预算</span>
+              <span class="popover-grid-label">{translate("ai.chat.effectiveInputBudget")}</span>
               <span class="popover-grid-value">{estTokens.toLocaleString()} / {effectiveInputBudget.toLocaleString()}</span>
-              <span class="popover-grid-label">模型总窗口</span>
+              <span class="popover-grid-label">{translate("ai.chat.modelContextWindow")}</span>
               <span class="popover-grid-value">{windowTokens.toLocaleString()} token</span>
-              <span class="popover-grid-label">状态</span>
+              <span class="popover-grid-label">{translate("workspaces.diary.status")}</span>
               <span class="popover-grid-value">{windowSourceLabel}</span>
-              <span class="popover-grid-label">估算范围</span>
+              <span class="popover-grid-label">{translate("ai.chat.estimateIncludes")}</span>
               <span class="popover-grid-value">
                 {contextUsage?.estimateKind === "full_provider_prompt"
-                  ? "完整 Provider Prompt"
-                  : "会话上下文估算（发送前补齐系统提示和工具）"}
+                  ? translate("ai.chat.fullProviderPrompt")
+                  : translate("ai.chat.estimatedConversationContextSystemPromptAndToolsAreAddedOn")}
               </span>
               {#if pressureSource}
-                <span class="popover-grid-label">主要压力来源</span>
+                <span class="popover-grid-label">{translate("ai.chat.largestContributors")}</span>
                 <span class="popover-grid-value">{pressureSourceLabel}</span>
               {/if}
               {#if promptBreakdown}
@@ -1326,18 +1327,18 @@
                 <span class="popover-grid-value">{promptBreakdown.systemPrompt.toLocaleString()} token</span>
                 <span class="popover-grid-label">Context Instructions</span>
                 <span class="popover-grid-value">{promptBreakdown.contextInstructions.toLocaleString()} token</span>
-                <span class="popover-grid-label">历史 / 工具 / 观察</span>
+                <span class="popover-grid-label">{translate("ai.chat.historyToolsObservations")}</span>
                 <span class="popover-grid-value">{promptBreakdown.conversationTokens.toLocaleString()} / {promptBreakdown.toolDefinitionTokens.toLocaleString()} / {promptBreakdown.runtimeObservationTokens.toLocaleString()}</span>
               {/if}
               {#if latestCompactionSnapshot && !latestCompactionSnapshot.stale}
-                <span class="popover-grid-label">压缩状态</span>
-                <span class="popover-grid-value">覆盖到第 {latestCompactionSnapshot.coveredThroughTurnIndex} 轮</span>
+                <span class="popover-grid-label">{translate("ai.chat.compactionStatus")}</span>
+                <span class="popover-grid-value">{translate("ai.chat.coversTurn")} {latestCompactionSnapshot.coveredThroughTurnIndex} {translate("widget.time.sessions2")}</span>
               {/if}
             </span>
             <span class="popover-divider"></span>
             {#if latestCompactionSnapshot && !latestCompactionSnapshot.stale}
               <span class="popover-compression-detail">
-                快照约 {latestCompactionSnapshot.estimatedTokens ?? 0} token，最近更新于 {new Date(latestCompactionSnapshot.createdAt).toLocaleString()}
+                {translate("ai.chat.snapshot")} {latestCompactionSnapshot.estimatedTokens ?? 0} {translate("ai.chat.tokensUpdated")} {new Date(latestCompactionSnapshot.createdAt).toLocaleString()}
               </span>
               <div class="popover-actions">
                 <button type="button" class="popover-btn primary" class:highlight={usageLevel === "warn" || usageLevel === "critical"} on:click|stopPropagation={handleCompressAction} disabled={!canCompress}>
@@ -1345,7 +1346,7 @@
                 </button>
               </div>
             {:else}
-              <span class="popover-info">完整对话始终保留；压缩只生成结构化快照，最近完整对话保留原文。</span>
+              <span class="popover-info">{translate("ai.chat.fullHistoryIsKeptCompactionCreatesASeparateSnapshotAnd")}</span>
               {#if compressDisabledReason}
                 <span class="popover-warning">{compressDisabledReason}</span>
               {/if}
@@ -1366,7 +1367,7 @@
           <button
             type="button"
             class="send-icon-btn stop"
-            aria-label="停止"
+            aria-label={translate("widget.time.stop")}
             on:click={handleStop}
           >
             ■
@@ -1385,7 +1386,7 @@
       {:else}
         {#if asking}
           <Button
-            label="停止"
+            label={translate("widget.time.stop")}
             disabled={false}
             on:click={handleStop}
           />
@@ -1410,21 +1411,21 @@
               class="doc-quick-add-btn"
               on:click={addCurrentDoc}
               disabled={asking || currentDocAlreadyAttached}
-              title={currentDocAlreadyAttached ? "当前文档已添加" : "将当前打开的文档添加到附件"}
+              title={currentDocAlreadyAttached ? translate("ai.chat.currentDocumentAlreadyAttached") : translate("ai.chat.attachTheOpenDocument")}
             >
               <SiyuanIcon name="iconFile" size={12} />
-              <span>{currentDocAlreadyAttached ? "当前文档已添加" : "添加当前文档"}</span>
+              <span>{currentDocAlreadyAttached ? translate("ai.chat.currentDocumentAlreadyAttached") : translate("ai.chat.attachCurrentDocument")}</span>
             </button>
           </div>
           <input
             type="text"
             class="doc-search-input"
-            placeholder="搜索文档标题或路径..."
+            placeholder={translate("ai.chat.searchDocumentTitlesOrPaths")}
             bind:value={docSearchQuery}
             on:input={handleDocSearchInput}
           />
           {#if docSearchLoading}
-            <div class="doc-search-hint">搜索中...</div>
+            <div class="doc-search-hint">{translate("workspaces.favorites.searching")}</div>
           {:else if visibleDocSearchResults.length > 0}
             <div class="doc-search-results">
               {#each visibleDocSearchResults as result (result.docId)}
@@ -1433,15 +1434,15 @@
                   class="doc-search-item"
                   on:click={() => addDocFromSearch(result)}
                 >
-                  <span class="doc-item-title">{result.title || "无标题"}</span>
-                  <span class="doc-item-path">{result.path} <span class="doc-item-source">{result.matchSource === "siyuan_kernel_search" ? "全文搜索" : result.matchSource === "title_catalog_search" ? "标题匹配" : "混合检索"}</span></span>
+                  <span class="doc-item-title">{result.title || translate("workspaces.favorites.untitled")}</span>
+                  <span class="doc-item-path">{result.path} <span class="doc-item-source">{result.matchSource === "siyuan_kernel_search" ? translate("ai.chat.fullTextSearch") : result.matchSource === "title_catalog_search" ? translate("ai.chat.titleMatch") : translate("ai.chat.hybridSearch")}</span></span>
                 </button>
               {/each}
             </div>
           {:else if docSearchQuery.trim() && docSearchResults.length > 0}
-            <div class="doc-search-hint">匹配文档已全部添加</div>
+            <div class="doc-search-hint">{translate("ai.chat.allMatchingDocumentsAreAttached")}</div>
           {:else if docSearchQuery.trim()}
-            <div class="doc-search-hint">未找到匹配文档</div>
+            <div class="doc-search-hint">{translate("workspaces.favorites.noMatchingDocuments")}</div>
           {/if}
         </div>
       </div>

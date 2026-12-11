@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { onDestroy, tick } from "svelte";
   import Sortable from "sortablejs";
 
@@ -93,7 +95,7 @@
 <div class="doc-block-list-editor">
   <div class="items-header">
     <h3 class="group-title">{title}</h3>
-    <button type="button" class="b3-button b3-button--text" on:click={onRefresh}>刷新</button>
+    <button type="button" class="b3-button b3-button--text" on:click={onRefresh}>{translate("widget.news.refresh")}</button>
   </div>
 
   <div class="add-row">
@@ -103,31 +105,31 @@
       {placeholder}
       bind:value={newText}
     ></textarea>
-    <button type="button" class="b3-button" disabled={!newText.trim()} on:click={handleAdd}>添加</button>
+    <button type="button" class="b3-button" disabled={!newText.trim()} on:click={handleAdd}>{translate("widget.tasks.add")}</button>
   </div>
 
   {#if loading}
-    <div class="hint">加载中…</div>
+    <div class="hint">{translate("ai.chat.loading")}</div>
   {:else if items.length === 0}
     <div class="hint">{emptyHint}</div>
   {:else}
     <ul class="items-list" bind:this={listEl}>
       {#each items as item (item.id)}
         <li class="item-row" data-id={item.id}>
-          <span class="drag-handle {dragHandleClass}" title="拖动排序">⋮⋮</span>
+          <span class="drag-handle {dragHandleClass}" title={translate("settings.dragToReorder")}>⋮⋮</span>
           {#if editingId === item.id}
             <div class="item-edit">
               <textarea class="b3-text-field" rows="2" bind:value={editingText}></textarea>
               <div class="item-actions">
-                <button type="button" class="b3-button b3-button--text" on:click={saveEdit}>保存</button>
-                <button type="button" class="b3-button b3-button--text" on:click={cancelEdit}>取消</button>
+                <button type="button" class="b3-button b3-button--text" on:click={saveEdit}>{translate("common.save")}</button>
+                <button type="button" class="b3-button b3-button--text" on:click={cancelEdit}>{translate("common.cancel")}</button>
               </div>
             </div>
           {:else}
             <span class="item-text">{item.text}</span>
             <div class="item-actions">
-              <button type="button" class="b3-button b3-button--text" on:click={() => startEdit(item)}>编辑</button>
-              <button type="button" class="b3-button b3-button--text" on:click={() => handleDelete(item.id)}>删除</button>
+              <button type="button" class="b3-button b3-button--text" on:click={() => startEdit(item)}>{translate("workspaces.habits.edit")}</button>
+              <button type="button" class="b3-button b3-button--text" on:click={() => handleDelete(item.id)}>{translate("common.delete")}</button>
             </div>
           {/if}
         </li>

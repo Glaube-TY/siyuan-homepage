@@ -1,3 +1,5 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
+import type { StaticMessageKey } from "@/i18n/createI18n";
 import type {
   SelectionAiAction,
   SelectionAiBuiltInAction,
@@ -20,12 +22,28 @@ export const SELECTION_AI_ACTION_LABELS: Record<SelectionAiAction, string> = {
   polish: "润色",
 };
 
-export const SELECTION_AI_ACTION_TOOLTIPS: Record<SelectionAiAction, string> = {
-  ask: "在 AI 知识库侧边栏中基于选区继续提问",
-  explain: "解释当前选中的文字",
-  translate: "翻译当前选中的文字",
-  polish: "润色当前选中的文字",
+const ACTION_MESSAGES: Record<SelectionAiAction, { label: StaticMessageKey; tooltip: StaticMessageKey }> = {
+  ask: { label: "ai.selection.ask", tooltip: "ai.selection.askFromSelection" },
+  explain: { label: "ai.selection.explain", tooltip: "ai.selection.explainSelection" },
+  translate: { label: "ai.selection.translate", tooltip: "ai.selection.translateSelection" },
+  polish: { label: "ai.selection.polish", tooltip: "ai.selection.polishSelection" },
 };
+
+export function getSelectionAiActionLabel(action: SelectionAiAction): string {
+  return getHostI18n().t(ACTION_MESSAGES[action].label);
+}
+
+export function getSelectionAiActionTooltip(action: SelectionAiAction): string {
+  return getHostI18n().t(ACTION_MESSAGES[action].tooltip);
+}
+
+export function getSelectionAiSkillLabel(skill: SelectionAiSkill): string {
+  const action = skill.builtInAction;
+  if (skill.builtin && action && skill.name === SELECTION_AI_ACTION_LABELS[action]) {
+    return getSelectionAiActionLabel(action);
+  }
+  return skill.name;
+}
 
 interface BuiltInSkillDefaults {
   promptTemplate: string;

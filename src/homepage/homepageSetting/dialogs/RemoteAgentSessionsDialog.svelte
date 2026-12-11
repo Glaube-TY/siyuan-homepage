@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const translate = useI18n().t;
     import { onMount } from "svelte";
     import { showMessage } from "siyuan";
     import { confirmDialogBoolean, safeConfirmContent } from "@/libs/dialog";
@@ -41,7 +43,7 @@
                 ? item.key as RemoteSession["key"]
                 : { provider: "unknown", accountId: "", chatId: "" },
             conversationId: String(item.conversationId ?? ""),
-            title: typeof item.title === "string" && item.title.trim() ? item.title : "远程对话",
+            title: typeof item.title === "string" && item.title.trim() ? item.title : translate("robot.remoteConversations"),
             active: item.active === true,
             messages: Array.isArray(item.messages)
                 ? item.messages.filter((entry): entry is RemoteSession["messages"][number] => (
@@ -66,7 +68,7 @@
             sessions = (await withTimeout(client.getSessions(), 12_000)).map(parseSession);
             ensureSelection(preferActive);
         } catch (error) {
-            loadError = error instanceof Error ? error.message : "会话加载失败";
+            loadError = error instanceof Error ? error.message : translate("robot.couldNotLoadConversations");
         } finally {
             loading = false;
         }
@@ -78,7 +80,7 @@
             return await Promise.race([
                 task,
                 new Promise<T>((_resolve, reject) => {
-                    timer = setTimeout(() => reject(new Error("会话加载超时，请稍后刷新")), timeoutMs);
+                    timer = setTimeout(() => reject(new Error(translate("robot.loadingTimedOutRefreshAndTryAgain"))), timeoutMs);
                 }),
             ]);
         } finally {
@@ -131,7 +133,7 @@
         try {
             await client.resetSession(session.key);
             await refresh(true);
-            showMessage("已新建默认对话", 1600);
+            showMessage(translate("robot.defaultConversationCreated"), 1600);
         } finally {
             busy = false;
         }
@@ -143,7 +145,7 @@
         try {
             await client.activateSession(session.key, session.conversationId);
             await refresh(true);
-            showMessage("默认对话已切换", 1600);
+            showMessage(translate("robot.defaultConversationChanged"), 1600);
         } finally {
             busy = false;
         }
@@ -164,10 +166,8 @@
     async function deleteConversation(session: RemoteSession): Promise<void> {
         if (busy) return;
         const confirmed = await confirmDialogBoolean({
-            title: "删除远程对话",
-            content: safeConfirmContent(
-                "确认删除“", session.title, "”？\n聊天记录和该对话上下文将无法恢复。",
-            ),
+            title: translate("robot.deleteRemoteConversation"),
+            content: safeConfirmContent(translate("robot.deleteRemoteConversationQuestion", { title: session.title })),
             width: "min(520px, calc(100vw - 32px))",
         });
         if (!confirmed) return;
@@ -175,19 +175,19 @@
         try {
             await client.deleteSession(session.conversationId);
             await refresh(true);
-            showMessage("远程对话已删除", 1600);
+            showMessage(translate("robot.remoteConversationDeleted"), 1600);
         } finally {
             busy = false;
         }
     }
 
     function providerLabel(provider: string): string {
-        return provider === "wechat" ? "微信" : provider === "feishu" ? "飞书" : provider === "qq" ? "QQ" : provider;
+        return provider === "wechat" ? translate("robot.wechat") : provider === "feishu" ? translate("notifications.center.feishu") : provider === "qq" ? "QQ" : provider;
     }
 
     function maskIdentity(value: string): string {
         const normalized = value.trim();
-        if (!normalized) return "未知";
+        if (!normalized) return translate("widget.media.unknown");
         if (normalized.length <= 12) return normalized;
         return `${normalized.slice(0, 5)}…${normalized.slice(-6)}`;
     }
@@ -203,35 +203,35 @@
 <div class="remote-agent-manager">
     <div class="remote-agent-toolbar">
         <label>
-            <span>渠道</span>
+            <span>{translate("robot.channel")}</span>
             <select class="b3-select fn__flex-center" bind:value={providerFilter} onchange={handleProviderChanged}>
-                <option value="all">全部渠道</option>
+                <option value="all">{translate("robot.allChannels")}</option>
                 {#each providerOptions() as provider}
                     <option value={provider}>{providerLabel(provider)}</option>
                 {/each}
             </select>
         </label>
         <label>
-            <span>机器人账号</span>
+            <span>{translate("robot.robotAccount")}</span>
             <select class="b3-select fn__flex-center" bind:value={accountFilter} onchange={handleAccountChanged}>
-                <option value="all">全部机器人账号</option>
+                <option value="all">{translate("robot.allRobotAccounts")}</option>
                 {#each accountOptions() as accountId}
                     <option value={accountId}>{maskIdentity(accountId)}</option>
                 {/each}
             </select>
         </label>
-        <span class="remote-agent-count">{visibleSessions().length} 个对话</span>
-        <button class="b3-button b3-button--text" disabled={loading} onclick={() => refresh()}>刷新</button>
+        <span class="remote-agent-count">{visibleSessions().length} {translate("robot.conversations")}</span>
+        <button class="b3-button b3-button--text" disabled={loading} onclick={() => refresh()}>{translate("widget.news.refresh")}</button>
     </div>
 
     <div class="remote-agent-layout">
         <aside class="remote-agent-sidebar">
             {#if loading}
-                <div class="remote-agent-empty">加载中…</div>
+                <div class="remote-agent-empty">{translate("ai.chat.loading")}</div>
             {:else if loadError}
                 <div class="remote-agent-empty remote-agent-empty--error">{loadError}</div>
             {:else if visibleSessions().length === 0}
-                <div class="remote-agent-empty">暂无对话</div>
+                <div class="remote-agent-empty">{translate("robot.noConversations")}</div>
             {:else}
                 {#each visibleSessions() as session (session.conversationId)}
                     <button class:remote-agent-conversation--selected={session.conversationId === selectedId}
@@ -239,7 +239,7 @@
                         <span class="remote-agent-conversation__title">{session.title}</span>
                         <span class="remote-agent-conversation__meta">
                             {formatTime(session.lastActivityAt)}
-                            {#if session.active}<i>默认</i>{/if}
+                            {#if session.active}<i>{translate("settings.default")}</i>{/if}
                         </span>
                     </button>
                 {/each}
@@ -250,29 +250,29 @@
             {#if currentSession}
                 <header class="remote-agent-detail__header">
                     <div class="remote-agent-title-row">
-                        <input class="b3-text-field" value={currentSession.title} aria-label="对话名称" disabled={busy}
+                        <input class="b3-text-field" value={currentSession.title} aria-label={translate("robot.conversationName")} disabled={busy}
                             onchange={(event) => renameConversation(currentSession, event.currentTarget.value)} />
-                        {#if currentSession.active}<span class="remote-agent-default">默认对话</span>{/if}
+                        {#if currentSession.active}<span class="remote-agent-default">{translate("robot.defaultConversation")}</span>{/if}
                     </div>
                     <div class="remote-agent-actions">
                         {#if !currentSession.active}
                             <button class="b3-button b3-button--text" disabled={busy}
-                                onclick={() => activateConversation(currentSession)}>设为默认</button>
+                                onclick={() => activateConversation(currentSession)}>{translate("robot.setAsDefault")}</button>
                         {/if}
-                        <button class="b3-button" disabled={busy} onclick={() => createConversation(currentSession)}>新建对话</button>
+                        <button class="b3-button" disabled={busy} onclick={() => createConversation(currentSession)}>{translate("robot.newConversation")}</button>
                         <button class="b3-button b3-button--cancel" disabled={busy}
-                            onclick={() => deleteConversation(currentSession)}>删除</button>
+                            onclick={() => deleteConversation(currentSession)}>{translate("common.delete")}</button>
                     </div>
                     <small>{providerLabel(currentSession.key.provider)} · {maskIdentity(currentSession.key.accountId)} · {formatTime(currentSession.lastActivityAt)}</small>
                 </header>
 
                 <div class="remote-agent-messages">
                     {#if currentSession.messages.length === 0}
-                        <div class="remote-agent-empty">空白对话</div>
+                        <div class="remote-agent-empty">{translate("robot.emptyConversation")}</div>
                     {:else}
                         {#each currentSession.messages as message, index (`${message.createdAt}-${index}`)}
                             <article class="remote-agent-message remote-agent-message--{message.role}">
-                                <small>{message.role === "user" ? "用户" : "Agent"} · {formatTime(message.createdAt)}</small>
+                                <small>{message.role === "user" ? translate("robot.user") : "Agent"} · {formatTime(message.createdAt)}</small>
                                 <p>{message.content}</p>
                             </article>
                         {/each}
@@ -281,14 +281,14 @@
 
                 {#if currentSession.toolCalls.length > 0}
                     <details class="remote-agent-tools">
-                        <summary>执行记录（{currentSession.toolCalls.length}）</summary>
+                        <summary>{translate("robot.runs")}{currentSession.toolCalls.length}）</summary>
                         {#each currentSession.toolCalls as tool, index (`${tool.createdAt}-${tool.toolName}-${index}`)}
                             <span>{tool.toolName}{tool.action ? `.${tool.action}` : ""}{tool.summary ? `：${tool.summary}` : ""}</span>
                         {/each}
                     </details>
                 {/if}
             {:else}
-                <div class="remote-agent-empty remote-agent-empty--detail">选择一个对话</div>
+                <div class="remote-agent-empty remote-agent-empty--detail">{translate("robot.selectAConversation")}</div>
             {/if}
         </main>
     </div>

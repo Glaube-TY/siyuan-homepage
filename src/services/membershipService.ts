@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 /**
  * 会员激活/同步/连接公共网络层
  *
@@ -136,100 +137,100 @@ export function membershipMessage(
 ): string {
     switch (code) {
         case "REDEMPTION_CODE_NOT_FOUND":
-            return "兑换码不存在、输入错误或已经失效，请检查后重试。";
+            return getHostI18n().t("membership.theCodeWasNotFoundOrHasExpiredCheck");
         case "CODE_BOUND_TO_OTHER_USER":
-            return "该兑换码已被其他账号使用，请使用购买时对应的账号兑换。";
+            return getHostI18n().t("membership.thisCodeIsBoundToAnotherAccountUseThe");
         case "CODE_REPLACED_BY_NEWER_CODE":
-            return "该兑换码已被后续兑换码替代，请使用最近一次兑换码找回会员状态。";
+            return getHostI18n().t("membership.useYourMostRecentCodeToRecoverMembership");
         case "MEMBERSHIP_REVOKED":
-            return "当前账号的会员授权已被管理员清理，请使用新的兑换码或联系管理员。";
+            return getHostI18n().t("membership.anAdministratorRevokedThisMembershipUseANewCode");
         case "MEMBERSHIP_ALREADY_LIFETIME":
-            return "当前账号已经是永久会员，本次兑换码未被使用。";
+            return getHostI18n().t("membership.thisAccountHasLifetimeMembershipThisCodeWasNot");
         case "BOUND_LICENSE_UNAVAILABLE":
-            return "该找回兑换码对应的会员授权已被清理，请使用新的兑换码或联系作者。";
+            return getHostI18n().t("membership.theMembershipLinkedToThisCodeWasRevokedUse");
         case "ACTIVE_MEMBERSHIP_NOT_FOUND":
-            return "服务器中未找到当前账号的有效会员。如已购买，请输入兑换码激活或联系作者。";
+            return getHostI18n().t("membership.noActiveMembershipFoundEnterARedemptionCodeOr");
         case "RECOVERY_LICENSE_UNAVAILABLE":
-            return "服务器中未找到当前账号的有效会员。如已购买，请输入兑换码激活或联系作者。";
+            return getHostI18n().t("membership.noActiveMembershipFoundEnterARedemptionCodeOr");
         case "INVALID_LICENSE":
             switch (options?.context) {
                 case "registration":
-                    return "本地 SH 授权验证失败，无法登记到会员服务器。";
+                    return getHostI18n().t("membership.couldNotVerifyTheLocalShCodeForRegistration");
                 case "sync":
-                    return "当前本地会员授权验证失败，无法同步服务器状态。";
+                    return getHostI18n().t("membership.couldNotVerifyTheLocalMembershipForSync");
                 case "recovery":
-                    return "服务器返回的会员授权未通过本地验证，请稍后重试或联系作者。";
+                    return getHostI18n().t("membership.theRecoveredLicenseFailedVerificationRetryOrContactSupport");
                 case "redeem":
-                    return "服务器返回的会员授权未通过本地验证，请保留当前兑换码并联系作者，不要重新购买。";
+                    return getHostI18n().t("membership.theLicenseFailedVerificationKeepYourCodeAndContact");
                 default:
-                    return "本地 SH 授权验证失败，无法登记到会员服务器。";
+                    return getHostI18n().t("membership.couldNotVerifyTheLocalShCodeForRegistration");
             }
         case "LICENSE_EXPIRED":
             switch (options?.context) {
                 case "registration":
-                    return "当前本地 SH 已过期，无法登记到会员服务器。";
+                    return getHostI18n().t("membership.theLocalShCodeExpiredBeforeRegistration");
                 case "sync":
-                    return "当前本地会员授权已过期，无法同步服务器状态。";
+                    return getHostI18n().t("membership.theLocalMembershipExpiredAndCannotSync");
                 case "recovery":
-                    return "服务器返回的会员授权已过期，请使用新的兑换码或联系作者。";
+                    return getHostI18n().t("membership.theRecoveredLicenseExpiredUseANewCodeOr");
                 case "redeem":
-                    return "服务器返回的会员授权已过期，请保留当前兑换码并联系作者，不要重新购买。";
+                    return getHostI18n().t("membership.theReturnedLicenseExpiredKeepYourCodeAndContact");
                 default:
-                    return "当前本地 SH 已过期，无法登记到会员服务器。";
+                    return getHostI18n().t("membership.theLocalShCodeExpiredBeforeRegistration");
             }
         case "LICENSE_NOT_ACTIVE":
             switch (options?.context) {
                 case "registration":
                 case "sync":
-                    return "该本地 SH 在服务器中已不是当前有效授权，请点击刷新会员状态获取服务器当前授权。";
+                    return getHostI18n().t("membership.theLocalShCodeIsNoLongerActiveOn");
                 case "recovery":
-                    return "服务器返回的会员授权已不是当前有效授权，请使用新的兑换码或联系作者。";
+                    return getHostI18n().t("membership.theReturnedLicenseIsNoLongerActiveUseA");
                 case "redeem":
-                    return "服务器返回的会员授权已不是当前有效授权，请保留当前兑换码并联系作者，不要重新购买。";
+                    return getHostI18n().t("membership.theLicenseIsInactiveKeepYourCodeAndContact");
                 default:
-                    return "该本地 SH 在服务器中已不是当前有效授权，请点击刷新会员状态获取服务器当前授权。";
+                    return getHostI18n().t("membership.error.localLicenseNotActive");
             }
         case "SERVER_MEMBERSHIP_ALREADY_EXISTS":
-            return "服务器已有当前账号的会员授权，请点击刷新会员状态。";
+            return getHostI18n().t("membership.error.serverLicenseExists");
         case "RESTORE_RESTART_PENDING":
-            return "激活服务器正在恢复数据并重启，请稍后重试。";
+            return getHostI18n().t("membership.error.serviceRecovering");
         case "DATABASE_PERSIST_RESTORE_FAILED":
-            return "激活服务器数据库暂时不可用，请稍后联系作者。";
+            return getHostI18n().t("membership.error.databaseUnavailable");
         case "INVALID_REDEMPTION_CODE_FORMAT":
-            return "兑换码格式不正确，请检查复制内容。";
+            return getHostI18n().t("membership.error.invalidRedemptionFormat");
         case "REDEMPTION_CODE_ALREADY_REDEEMED":
-            return "该兑换码已经被使用，请使用当前账号最近一次兑换码找回，或点击刷新/恢复会员状态。";
+            return getHostI18n().t("membership.error.redemptionAlreadyUsed");
         case "INVALID_USER_CODE":
-            return "当前账号识别信息无效，请重新登录思源后重试。";
+            return getHostI18n().t("membership.error.invalidUser");
         case "SIGNING_KEY_UNAVAILABLE":
-            return "激活服务暂未完成配置，请联系作者。";
+            return getHostI18n().t("membership.error.signingUnavailable");
         case "DATABASE_WRITE_BLOCKED":
         case "DATABASE_PERSIST_FAILED":
             return options?.context === "redeem" || !options?.context
-                ? "激活服务器正在维护，请稍后重试。本次不要购买新兑换码。"
-                : "激活服务器正在维护，请稍后重试。";
+                ? getHostI18n().t("membership.activationIsUnderMaintenanceKeepYourCurrentCodeAnd")
+                : getHostI18n().t("membership.activationIsUnderMaintenanceRetryLater");
         case "RATE_LIMITED":
             return options?.retryAfter
-                ? `请求过于频繁，请在 ${formatRetryAfter(options.retryAfter)} 秒后重试。`
-                : "请求过于频繁，请稍后重试。";
+                ? getHostI18n().t("membership.tooManyRequestsRetryInSeconds", { value: String(formatRetryAfter(options.retryAfter)) })
+                : getHostI18n().t("membership.tooManyRequestsTryAgainLater");
         case "TIMEOUT":
         case "NETWORK_ERROR":
             switch (options?.context) {
                 case "registration":
-                    return "暂时无法连接会员服务器，本地授权仍可离线使用。";
+                    return getHostI18n().t("membership.couldNotReachTheServerTheLocalLicenseWorks");
                 case "recovery":
                 case "sync":
-                    return "暂时无法连接激活服务器，本地会员不会受到影响，请稍后重试。";
+                    return getHostI18n().t("membership.couldNotReachTheActivationServerYourLocalMembership");
                 case "connection_test":
-                    return "连接超时或地址错误。";
+                    return getHostI18n().t("membership.connectionTimedOutOrTheAddressIsInvalid");
                 default:
-                    return "暂时无法连接激活服务器。若刚才已经提交兑换，请稍后重新输入同一兑换码找回，不要购买新兑换码。";
+                    return getHostI18n().t("membership.couldNotReachTheServerIfYouSubmittedA");
             }
         case "SERVER_PROTOCOL_ERROR":
-            return "服务器响应格式异常，请稍后重试。";
+            return getHostI18n().t("membership.invalidServerResponseTryAgainLater");
         case "INTERNAL_ERROR":
         default:
-            return "激活服务器出现内部错误，请稍后重试。";
+            return getHostI18n().t("membership.theActivationServerEncounteredAnErrorTryAgainLater");
     }
 }
 
@@ -526,7 +527,7 @@ export async function testServiceConnection(): Promise<ServiceStatusResult> {
             }
             return {
                 status: "incompatible",
-                message: "该地址不是兼容的会员激活服务器。",
+                message: getHostI18n().t("membership.incompatibleActivationServer"),
             };
         }
 
@@ -552,7 +553,7 @@ export async function testServiceConnection(): Promise<ServiceStatusResult> {
         if (!isPlainObject(data) || data.code !== 0 || !isPlainObject(data.data)) {
             return {
                 status: "incompatible",
-                message: "该地址不是兼容的会员激活服务器。",
+                message: getHostI18n().t("membership.incompatibleActivationServer"),
             };
         }
 
@@ -572,7 +573,7 @@ export async function testServiceConnection(): Promise<ServiceStatusResult> {
         ) {
             return {
                 status: "incompatible",
-                message: "该地址不是兼容的会员激活服务器。",
+                message: getHostI18n().t("membership.incompatibleActivationServer"),
             };
         }
 
@@ -606,7 +607,7 @@ export async function testServiceConnection(): Promise<ServiceStatusResult> {
         if (!hasAllRequiredPlans || supportedPlans.includes("quarter")) {
             return {
                 status: "incompatible",
-                message: "该地址不是兼容的会员激活服务器。",
+                message: getHostI18n().t("membership.incompatibleActivationServer"),
                 details,
             };
         }
@@ -620,7 +621,7 @@ export async function testServiceConnection(): Promise<ServiceStatusResult> {
         ) {
             return {
                 status: "incompatible",
-                message: "该地址不是兼容的会员激活服务器。",
+                message: getHostI18n().t("membership.incompatibleActivationServer"),
                 details,
             };
         }
@@ -629,49 +630,49 @@ export async function testServiceConnection(): Promise<ServiceStatusResult> {
         if (payload.restoreRestartPending) {
             return {
                 status: "not_ready",
-                message: "激活服务器正在恢复数据并重启，请稍后重试。",
+                message: getHostI18n().t("membership.theServiceIsRestoringDataAndRestartingTryLater2"),
                 details,
             };
         }
         if (!payload.databaseReadable) {
             return {
                 status: "not_ready",
-                message: "激活服务器数据库暂时不可用，请联系作者。",
+                message: getHostI18n().t("membership.theActivationDatabaseIsUnavailableContactSupport"),
                 details,
             };
         }
         if (payload.databaseWriteBlocked) {
             return {
                 status: "not_ready",
-                message: "激活服务器数据库已进入保护状态，请稍后联系作者。",
+                message: getHostI18n().t("membership.theActivationDatabaseIsProtectedContactSupport"),
                 details,
             };
         }
         if (!payload.canIssueLicense) {
             return {
                 status: "not_ready",
-                message: "服务器在线，但尚未配置兼容的 SH 私钥。",
+                message: getHostI18n().t("membership.theServerIsOnlineButHasNoCompatibleSh"),
                 details,
             };
         }
         if (!payload.ready) {
             return {
                 status: "not_ready",
-                message: "激活服务器暂未就绪，请稍后重试。",
+                message: getHostI18n().t("membership.activationServiceIsNotReadyTryLater"),
                 details,
             };
         }
         if (!payload.online) {
             return {
                 status: "unreachable",
-                message: "服务器当前不在线。",
+                message: getHostI18n().t("membership.theServerIsOffline"),
                 details,
             };
         }
 
         return {
             status: "ok",
-            message: "连接正常，可兑换、同步、恢复会员和登记已有 SH。",
+            message: getHostI18n().t("membership.connectedRedemptionSyncRecoveryAndShRegistrationAreAvailable"),
             details,
         };
     } catch (error) {
@@ -679,18 +680,18 @@ export async function testServiceConnection(): Promise<ServiceStatusResult> {
             if (error.code === "TIMEOUT" || error.code === "NETWORK_ERROR") {
                 return {
                     status: "unreachable",
-                    message: "连接超时或地址错误。",
+                    message: getHostI18n().t("membership.connectionTimedOutOrTheAddressIsInvalid"),
                 };
             }
             // 协议解析类错误统一归类为不兼容，避免被误解为网络断开
             return {
                 status: "incompatible",
-                message: "该地址不是兼容的会员激活服务器。",
+                message: getHostI18n().t("membership.incompatibleActivationServer"),
             };
         }
         return {
             status: "unreachable",
-            message: "连接超时或地址错误。",
+            message: getHostI18n().t("membership.connectionTimedOutOrTheAddressIsInvalid"),
         };
     }
 }
@@ -943,7 +944,7 @@ function isBoolean(value: unknown): value is boolean {
 }
 
 function registrationProtocolError(
-    message = "服务器返回的登记结果格式异常。",
+    message = getHostI18n().t("membership.theServerReturnedAnInvalidRegistrationResponse"),
 ): MembershipServiceError {
     return new MembershipServiceError({
         code: "SERVER_PROTOCOL_ERROR",
@@ -1007,19 +1008,19 @@ export async function registerExistingSignedLicense(
     const alreadyRegistered = payload.alreadyRegistered;
 
     if (!isBoolean(registered) || !isBoolean(alreadyRegistered)) {
-        throw registrationProtocolError("服务器返回的登记状态字段类型不正确。");
+        throw registrationProtocolError(getHostI18n().t("membership.theServerReturnedAnInvalidRegistrationStatus"));
     }
 
     if (registered === alreadyRegistered) {
-        throw registrationProtocolError("服务器返回的登记状态互相矛盾。");
+        throw registrationProtocolError(getHostI18n().t("membership.theServerReturnedConflictingRegistrationStatuses"));
     }
 
     // 服务器返回的会员字段仅做协议校验，不用于改写本地授权。
     if (!isNonNegativeInteger(payload.durationDays)) {
-        throw registrationProtocolError("服务器返回的有效天数无效。");
+        throw registrationProtocolError(getHostI18n().t("membership.theServerReturnedAnInvalidLicenseDuration"));
     }
     if (!isValidCalendarDate(payload.issuedDate, "yyyymmdd")) {
-        throw registrationProtocolError("服务器返回的签发日期无效。");
+        throw registrationProtocolError(getHostI18n().t("membership.theServerReturnedAnInvalidIssueDate"));
     }
 
     return {

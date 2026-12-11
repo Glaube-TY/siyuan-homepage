@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import type { KbChatProviderConfig } from "../../../types/settings";
   import { MODEL_PROVIDER_PRESETS } from "../../../constants/model-provider-presets";
   import { normalizeId, getProviderModelCount } from "../../../services/settings/chat-provider-config";
@@ -27,23 +29,23 @@
 <div class="provider-list">
   <div class="add-provider">
     <select bind:value={selectedPresetId} on:change={handlePresetChange} class="preset-select">
-      <option value="">添加供应商...</option>
+      <option value="">{translate("ai.providers.addProvider")}</option>
       {#each MODEL_PROVIDER_PRESETS as preset}
         <option value={preset.id} disabled={preset.id !== "openai-compatible" && isPresetAdded(preset.id)}>
-          {preset.label}{preset.id !== "openai-compatible" && isPresetAdded(preset.id) ? "（已添加）" : preset.id === "openai-compatible" && isPresetAdded(preset.id) ? "（可重复添加）" : ""}
+          {preset.label}{preset.id !== "openai-compatible" && isPresetAdded(preset.id) ? translate("ai.providers.added") : preset.id === "openai-compatible" && isPresetAdded(preset.id) ? translate("ai.providers.canBeAddedAgain") : ""}
         </option>
       {/each}
     </select>
   </div>
 
   <div class="list-header">
-    <span class="list-title">供应商列表</span>
+    <span class="list-title">{translate("ai.providers.providers")}</span>
   </div>
 
   <div class="provider-items">
     {#if providers.length === 0}
       <div class="empty-state">
-        还没有模型供应商，请从上方添加。
+        {translate("ai.providers.addAModelProviderToGetStarted")}
       </div>
     {:else}
       {#each providers as provider, providerIndex (`${providerIndex}-${normalizeId(provider.id)}`)}
@@ -56,14 +58,14 @@
         >
           <div class="provider-info">
             <span class="provider-name">{provider.name}</span>
-            <span class="model-count">{getProviderModelCount(provider)} 个模型</span>
+            <span class="model-count">{getProviderModelCount(provider)} {translate("ai.providers.models")}</span>
           </div>
           <div class="provider-badges">
             {#if isCurrentProvider(provider.id)}
-              <span class="badge current">当前使用</span>
+              <span class="badge current">{translate("widget.media.inUse")}</span>
             {/if}
             {#if provider.enabled === false}
-              <span class="badge disabled">已禁用</span>
+              <span class="badge disabled">{translate("ai.providers.disabled")}</span>
             {/if}
           </div>
         </button>

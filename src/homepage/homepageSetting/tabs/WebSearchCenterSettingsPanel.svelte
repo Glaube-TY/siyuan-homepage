@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const translate = useI18n().t;
     import { onDestroy, onMount } from "svelte";
     import type { KbSettings, WebSearchSettings } from "@/features/kb/types/settings";
     import { DEFAULT_KB_SETTINGS } from "@/features/kb/constants/default-settings";
@@ -26,7 +28,7 @@
             settingsLoaded = true;
         } catch (reason) {
             error = true;
-            message = reason instanceof Error ? reason.message : "联网搜索设置加载失败。";
+            message = reason instanceof Error ? reason.message : translate("ai.settings.couldNotLoadWebSearchSettings");
         } finally {
             loading = false;
         }
@@ -37,7 +39,7 @@
         const signature = webSearchSignature(settings.webSearch);
         if (signature === lastSavedSignature) return;
         if (autoSaveTimer) clearTimeout(autoSaveTimer);
-        message = "等待自动保存...";
+        message = translate("ai.settings.waitingToAutosave");
         error = false;
         autoSaveTimer = setTimeout(() => {
             autoSaveTimer = null;
@@ -50,7 +52,7 @@
             .catch(() => undefined)
             .then(async () => {
                 if (!settingsLoaded || signature === lastSavedSignature) return;
-                message = "自动保存中...";
+                message = translate("ai.settings.autosaving");
                 error = false;
                 let saveSucceeded = false;
                 try {
@@ -59,11 +61,11 @@
                     if (webSearchSignature(settings.webSearch) === signature) {
                         settings = { ...settings, webSearch: mergedSettings.webSearch };
                     }
-                    message = "已自动保存";
+                    message = translate("ai.settings.savedAutomatically");
                     saveSucceeded = true;
                 } catch (reason) {
                     error = true;
-                    message = reason instanceof Error ? reason.message : "联网搜索设置自动保存失败。";
+                    message = reason instanceof Error ? reason.message : translate("ai.settings.couldNotAutosaveWebSearchSettings");
                 }
                 if (saveSucceeded && webSearchSignature(settings.webSearch) !== lastSavedSignature) {
                     scheduleAutoSave();
@@ -81,13 +83,13 @@
 </script>
 
 {#if loading}
-    <div class="web-search-center-loading">加载联网搜索设置...</div>
+    <div class="web-search-center-loading">{translate("ai.search.loadingWebSearchSettings")}</div>
 {:else}
     <div class="web-search-center">
         <div class="web-search-center-header">
             <div>
-                <h3>全局联网搜索</h3>
-                <p>AI 知识库、Robot 和其他 Agent 入口共用这里的联网搜索设置。</p>
+                <h3>{translate("ai.search.globalWebSearch")}</h3>
+                <p>{translate("ai.search.sharedByAiKnowledgeBaseRobotAssistantAndOtherAgent")}</p>
             </div>
             <div class="web-search-center-actions" aria-live="polite">
                 {#if message}

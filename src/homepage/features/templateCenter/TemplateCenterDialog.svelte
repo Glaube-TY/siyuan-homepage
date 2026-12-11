@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const translate = useI18n().t;
     import { onMount } from "svelte";
     import { showMessage } from "siyuan";
     import {
@@ -63,7 +65,7 @@
         try {
             selectedPreview = await buildUserLayoutTemplatePreview(plugin, template);
         } catch (error) {
-            previewError = error instanceof Error ? error.message : "加载布局模板预览失败";
+            previewError = error instanceof Error ? error.message : translate("shell.feedback.couldNotLoadLayoutPreview");
             selectedPreview = null;
         } finally {
             loadingPreview = false;
@@ -82,8 +84,8 @@
         try {
             await refreshTemplateCenterState({ keepSelection: false });
         } catch (error: any) {
-            loadError = error?.message || "加载失败";
-            showMessage(`模板中心加载失败: ${loadError}`, 5000, "error");
+            loadError = error?.message || translate("shell.feedback.couldNotLoad");
+            showMessage(translate("settings.templates.couldNotLoadLayoutTemplates", { loadError: (loadError) ?? "" }), 5000, "error");
         } finally {
             loading = false;
         }
@@ -132,7 +134,7 @@
 
     function openSaveLayoutPanel() {
         if (!advancedEnabled) {
-            showMessage("主页模板暂不可用，请先开通会员。", 3000, "info");
+            showMessage(translate("settings.templates.layoutTemplatesRequireMembership"), 3000, "info");
             return;
         }
         detailMode = "saveLayout";
@@ -147,11 +149,11 @@
     async function handleSaveLayoutTemplate() {
         if (savingLayoutTemplate) return;
         if (!advancedEnabled) {
-            showMessage("主页模板暂不可用，请先开通会员。", 3000, "info");
+            showMessage(translate("settings.templates.layoutTemplatesRequireMembership"), 3000, "info");
             return;
         }
         if (!layoutTemplateName.trim()) {
-            showMessage("请输入模板名称", 3000, "info");
+            showMessage(translate("settings.templates.enterATemplateName"), 3000, "info");
             return;
         }
         savingLayoutTemplate = true;
@@ -161,7 +163,7 @@
                 name: layoutTemplateName.trim(),
                 description: layoutTemplateDescription.trim() || undefined,
             });
-            showMessage("自定义布局模板已保存", 3000, "info");
+            showMessage(translate("settings.templates.layoutTemplateSaved"), 3000, "info");
             layoutTemplateName = "";
             layoutTemplateDescription = "";
             detailMode = "template";
@@ -169,10 +171,10 @@
             try {
                 await refreshTemplateCenterState({ keepSelection: true });
             } catch {
-                showMessage("模板已提交，但界面刷新失败，请重新打开或刷新页面。", 7000, "error");
+                showMessage(translate("settings.templates.savedReopenOrRefreshThePageToSeeTheTemplate"), 7000, "error");
             }
         } catch (error: any) {
-            showMessage(error?.message || "保存布局模板失败", 5000, "error");
+            showMessage(error?.message || translate("settings.templates.couldNotSaveLayoutTemplate"), 5000, "error");
         } finally {
             savingLayoutTemplate = false;
         }
@@ -183,7 +185,7 @@
         if (!selectedTemplate) return;
 
         if (!advancedEnabled) {
-            showMessage("主页模板暂不可用，请先开通会员。", 3000, "info");
+            showMessage(translate("settings.templates.layoutTemplatesRequireMembership"), 3000, "info");
             return;
         }
         if (!userLayoutAvailabilityMap[selectedTemplate.id]?.available) return;
@@ -198,27 +200,27 @@
         try {
             const result = await applyUserLayoutTemplateToCurrentDevice(plugin, selectedTemplate.id);
             if (result.success) {
-                showMessage("布局模板已应用", 3000, "info");
+                showMessage(translate("settings.templates.layoutTemplateApplied"), 3000, "info");
                 if (result.warning) showMessage(result.warning, 6000, "info");
                 if (result.skippedWidgetIds.length > 0) {
-                    showMessage(`已跳过 ${result.skippedWidgetIds.length} 个已不存在的组件`, 5000, "info");
+                    showMessage(translate("settings.templates.skippedWidgetsThatNoLongerExist", { length: (result.skippedWidgetIds.length) ?? "" }), 5000, "info");
                 }
                 try {
                     window.dispatchEvent(new CustomEvent("homepage-template-layout-changed"));
                     window.dispatchEvent(new CustomEvent("homepage-settings-saved"));
                     await refreshTemplateCenterState({ keepSelection: true });
                 } catch {
-                    showMessage("布局已提交，但模板中心刷新失败，请重新打开或刷新页面。", 7000, "error");
+                    showMessage(translate("settings.templates.appliedReopenOrRefreshThePageToUpdateTheTemplate"), 7000, "error");
                 }
             } else {
                 if (result.manualCheckRequired || result.uncertainWidgetIds?.length) {
-                    const ids = result.uncertainWidgetIds?.join("、") || "未知";
-                    showMessage(`部分组件状态无法确认，请人工检查：${ids}`, 8000, "error");
+                    const ids = result.uncertainWidgetIds?.join("、") || translate("widget.media.unknown");
+                    showMessage(translate("settings.templates.checkTheseWidgetsManuallyBecauseTheirStateIsUnknown", { ids: (ids) ?? "" }), 8000, "error");
                 }
-                showMessage(result.reason || "布局模板应用失败", 5000, "error");
+                showMessage(result.reason || translate("settings.templates.couldNotApplyLayoutTemplate"), 5000, "error");
             }
         } catch (error: any) {
-            showMessage(error?.message || "布局模板应用失败", 5000, "error");
+            showMessage(error?.message || translate("settings.templates.couldNotApplyLayoutTemplate"), 5000, "error");
         } finally {
             applyingUserLayout = false;
         }
@@ -227,7 +229,7 @@
     async function handleDeleteUserLayoutTemplate() {
         if (!selectedTemplate || deletingUserLayout) return;
         if (!advancedEnabled) {
-            showMessage("主页模板暂不可用，请先开通会员。", 3000, "info");
+            showMessage(translate("settings.templates.layoutTemplatesRequireMembership"), 3000, "info");
             return;
         }
         showDeleteUserLayoutConfirm = true;
@@ -242,18 +244,18 @@
             const deletedId = selectedTemplate.id;
             const success = await deleteUserLayoutTemplate(plugin, deletedId);
             if (success) {
-                showMessage("布局模板已删除", 3000, "info");
+                showMessage(translate("settings.templates.layoutTemplateDeleted"), 3000, "info");
                 selectedTemplate = null;
                 try {
                     await refreshTemplateCenterState({ keepSelection: false });
                 } catch {
-                    showMessage("模板已提交，但界面刷新失败，请重新打开或刷新页面。", 7000, "error");
+                    showMessage(translate("settings.templates.savedReopenOrRefreshThePageToSeeTheTemplate"), 7000, "error");
                 }
             } else {
-                showMessage("删除布局模板失败", 3000, "error");
+                showMessage(translate("settings.templates.couldNotDeleteLayoutTemplate"), 3000, "error");
             }
         } catch (error: any) {
-            showMessage(error?.message || "删除布局模板失败", 5000, "error");
+            showMessage(error?.message || translate("settings.templates.couldNotDeleteLayoutTemplate"), 5000, "error");
         } finally {
             deletingUserLayout = false;
         }
@@ -262,19 +264,19 @@
     async function handleUpdateUserLayoutTemplate() {
         if (!selectedTemplate || updatingLayoutTemplate) return;
         if (!advancedEnabled) {
-            showMessage("主页模板暂不可用，请先开通会员。", 3000, "info");
+            showMessage(translate("settings.templates.layoutTemplatesRequireMembership"), 3000, "info");
             return;
         }
         showUpdateConfirm = true;
     }
 
     function getApplyButtonText(): string {
-        if (detailMode === "saveLayout") return "正在保存";
-        if (applyingUserLayout) return "添加中...";
-        const targetLabel = currentTargetType === "section" ? "当前分栏" : "当前主页";
-        if (!selectedTemplate) return `添加到${targetLabel}`;
-        if (!advancedEnabled) return "暂不可用";
-        return userLayoutAvailabilityMap[selectedTemplate.id]?.available ? `添加到${targetLabel}` : "暂不可添加";
+        if (detailMode === "saveLayout") return translate("shell.feedback.saving");
+        if (applyingUserLayout) return translate("shell.feedback.adding");
+        const targetLabel = currentTargetType === "section" ? translate("ai.permission.currentSection") : translate("settings.templates.currentHomepage");
+        if (!selectedTemplate) return translate("shell.feedback.addTo", { value: String(targetLabel) });
+        if (!advancedEnabled) return translate("shell.feedback.unavailable");
+        return userLayoutAvailabilityMap[selectedTemplate.id]?.available ? translate("shell.feedback.addTo", { value: String(targetLabel) }) : translate("shell.feedback.cannotAdd");
     }
 
     function isApplyDisabled(): boolean {
@@ -297,18 +299,18 @@
         try {
             const updated = await updateUserLayoutTemplateFromCurrentDevice(plugin, selectedTemplate.id);
             if (updated) {
-                showMessage("布局模板已更新", 3000, "info");
+                showMessage(translate("settings.templates.layoutTemplateUpdated"), 3000, "info");
                 selectedTemplate = updated;
                 try {
                     await refreshTemplateCenterState({ keepSelection: true });
                 } catch {
-                    showMessage("模板已提交，但界面刷新失败，请重新打开或刷新页面。", 7000, "error");
+                    showMessage(translate("settings.templates.savedReopenOrRefreshThePageToSeeTheTemplate"), 7000, "error");
                 }
             } else {
-                showMessage("布局模板更新失败", 3000, "error");
+                showMessage(translate("settings.templates.couldNotUpdateLayoutTemplate"), 3000, "error");
             }
         } catch (error: any) {
-            showMessage(error?.message || "布局模板更新失败", 5000, "error");
+            showMessage(error?.message || translate("settings.templates.couldNotUpdateLayoutTemplate"), 5000, "error");
         } finally {
             updatingLayoutTemplate = false;
         }
@@ -318,44 +320,44 @@
 {#if loading}
     <div class="loading-container">
         <div class="loading-spinner"></div>
-        <span>正在加载模板中心...</span>
+        <span>{translate("settings.templates.loadingLayoutTemplates")}</span>
     </div>
 {:else if loadError}
     <div class="error-container">
-        <span>加载失败: {loadError}</span>
+        <span>{translate("settings.templates.couldNotLoad")} {loadError}</span>
     </div>
 {:else if !advancedEnabled}
     <div class="template-center vip-template-gate">
         <div class="vip-gate-panel">
             <div class="vip-gate-title-line">
-                <h2 class="vip-gate-title">布局模板</h2>
+                <h2 class="vip-gate-title">{translate("shell.button.templateCenter")}</h2>
                 <PremiumMark size={16} />
             </div>
             <p class="vip-gate-desc">
-                将当前主页或活动分栏中的普通组件布局保存为模板，并可追加到多个布局。
+                {translate("settings.templates.saveRegularWidgetsFromTheHomepageOrActiveSectionAs")}
             </p>
 
             <div class="vip-gate-grid">
                 <div class="vip-gate-item">
-                    <h3>保存布局方案</h3>
-                    <p>保存当前主页或活动分栏中的普通组件排列。</p>
+                    <h3>{translate("settings.templates.saveLayout")}</h3>
+                    <p>{translate("settings.templates.saveTheArrangementOfWidgetsInThisHomepageOrSection")}</p>
                 </div>
                 <div class="vip-gate-item">
-                    <h3>重复添加</h3>
-                    <p>同一模板可以添加到多个主页或分栏，每次都会创建独立组件实例。</p>
+                    <h3>{translate("settings.templates.reuseTemplates")}</h3>
+                    <p>{translate("settings.templates.applyATemplateToSeveralLayoutsEachUseCreatesSeparate")}</p>
                 </div>
                 <div class="vip-gate-item">
-                    <h3>安全追加</h3>
-                    <p>新组件追加到当前布局末尾，不清空已有组件。</p>
+                    <h3>{translate("settings.templates.appendWidgets")}</h3>
+                    <p>{translate("settings.templates.addsNewWidgetsAtTheEndAndKeepsExistingWidgets")}</p>
                 </div>
                 <div class="vip-gate-item">
-                    <h3>只改布局</h3>
-                    <p>保存组件实例配置副本，不复制任务、项目、记账等共享业务数据，也不会影响侧边栏和移动端主页。</p>
+                    <h3>{translate("settings.templates.layoutOnly")}</h3>
+                    <p>{translate("settings.templates.copiesIndividualWidgetSettingsSharedDataTheSidebarAndMobile")}</p>
                 </div>
             </div>
 
             <p class="vip-gate-note">
-                开通会员后可使用保存、预览、更新、应用和删除布局模板等完整能力。
+                {translate("settings.templates.membershipUnlocksSavingPreviewingUpdatingApplyingAndDeletingTemplates")}
             </p>
         </div>
     </div>
@@ -364,14 +366,14 @@
         <!-- 顶部说明卡 -->
         <div class="info-card">
             <div class="info-row">
-                <span class="info-label">当前每行组件数：</span>
-                <span class="info-value">{currentColumns ?? "未知"}</span>
+                <span class="info-label">{translate("settings.templates.widgetsPerRow")}</span>
+                <span class="info-value">{currentColumns ?? translate("widget.media.unknown")}</span>
             </div>
             <div class="info-tips">
-                <p>模板只保存当前主页或活动分栏中的普通组件布局和组件实例配置副本。</p>
-                <p>新组件追加到当前布局末尾，不清空已有组件；同一模板可添加到多个布局。</p>
-                <p>不复制任务、项目、记账等共享业务数据。</p>
-                <p>不影响其他分栏、侧边栏和移动端主页。</p>
+                <p>{translate("settings.templates.templatesStoreTheCurrentHomepageOrSectionLayoutAndWidget")}</p>
+                <p>{translate("settings.templates.applyATemplateToAppendWidgetsYouCanReuseThe")}</p>
+                <p>{translate("settings.templates.sharedDataSuchAsTasksProjectsAndTransactionsIsExcluded")}</p>
+                <p>{translate("settings.templates.otherSectionsTheSidebarAndMobileHomepageAreUnaffected")}</p>
             </div>
         </div>
 
@@ -391,29 +393,29 @@
                                 <div class="template-list-header">
                                     <span class="template-list-name">{t.name}</span>
                                     {#if isLegacyUserLayoutTemplate(t)}
-                                        <span class="custom-badge legacy-badge">旧版布局模板</span>
+                                        <span class="custom-badge legacy-badge">{translate("settings.templates.legacyLayoutTemplates")}</span>
                                     {:else}
-                                        <span class="custom-badge">自定义</span>
+                                        <span class="custom-badge">{translate("mobile.custom")}</span>
                                     {/if}
                                 </div>
                                 {#if t.description}
                                     <div class="template-list-desc">{t.description}</div>
                                 {/if}
                                 <div class="template-list-meta">
-                                    <span>{t.columns} 列</span>
+                                    <span>{t.columns} {translate("widget.common.columns")}</span>
                                 </div>
                                 <div class="template-list-status">
                                     {#if userLayoutAvailabilityMap[t.id]?.available}
-                                        <span class="status-available">{userLayoutAvailabilityMap[t.id]?.reason || "可应用"}</span>
+                                        <span class="status-available">{userLayoutAvailabilityMap[t.id]?.reason || translate("settings.templates.compatible")}</span>
                                     {:else}
-                                        <span class="status-unavailable">{userLayoutAvailabilityMap[t.id]?.reason || "暂不可应用"}</span>
+                                        <span class="status-unavailable">{userLayoutAvailabilityMap[t.id]?.reason || translate("settings.templates.unavailable")}</span>
                                     {/if}
                                 </div>
                             </button>
                         {/each}
                     {:else}
                         <div class="template-list-section-hint">
-                            <p>还没有自定义布局模板，可以保存当前布局作为模板。</p>
+                            <p>{translate("settings.templates.noCustomTemplatesYetSaveTheCurrentLayoutToCreate")}</p>
                         </div>
                     {/if}
                 </div>
@@ -426,7 +428,7 @@
                         disabled={savingLayoutTemplate}
                         onclick={openSaveLayoutPanel}
                     >
-                        {currentTargetType === "section" ? "保存当前分栏模板" : "保存当前主页模板"}
+                        {currentTargetType === "section" ? translate("settings.templates.saveCurrentSectionAsTemplate") : translate("settings.templates.saveCurrentHomepageAsTemplate")}
                     </button>
                 </div>
             </div>
@@ -436,29 +438,29 @@
                 {#if detailMode === "saveLayout"}
                     <div class="detail-header">
                         <div class="detail-title-row">
-                            <h3 class="detail-title">{currentTargetType === "section" ? "保存当前分栏模板" : "保存当前主页模板"}</h3>
+                            <h3 class="detail-title">{currentTargetType === "section" ? translate("settings.templates.saveCurrentSectionAsTemplate") : translate("settings.templates.saveCurrentHomepageAsTemplate")}</h3>
                         </div>
-                        <p class="detail-desc">模板保存当前分栏（或主页）的组件分布、尺寸、样式和组件实例配置副本，不复制共享业务数据。应用时新组件追加到末尾，不清空已有组件。</p>
+                        <p class="detail-desc">{translate("settings.templates.savesWidgetPlacementSizeStyleAndInstanceSettingsFromThe")}</p>
                     </div>
 
                     <div class="save-form standalone-save-form">
                         <div class="form-group">
-                            <label class="form-label" for="layout-template-name">模板名称</label>
+                            <label class="form-label" for="layout-template-name">{translate("settings.templates.templateName")}</label>
                             <input
                                 type="text"
                                 id="layout-template-name"
                                 class="form-input"
                                 bind:value={layoutTemplateName}
-                                placeholder="请输入模板名称"
+                                placeholder={translate("settings.templates.enterATemplateName")}
                             />
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="layout-template-desc">描述（可选）</label>
+                            <label class="form-label" for="layout-template-desc">{translate("settings.templates.descriptionOptional")}</label>
                             <textarea
                                 id="layout-template-desc"
                                 class="form-input form-textarea"
                                 bind:value={layoutTemplateDescription}
-                                placeholder="请输入描述"
+                                placeholder={translate("settings.templates.enterADescription")}
                             ></textarea>
                         </div>
                         <div class="form-actions">
@@ -468,7 +470,7 @@
                                 disabled={savingLayoutTemplate}
                                 onclick={cancelSaveLayoutPanel}
                             >
-                                取消
+                                {translate("common.cancel")}
                             </button>
                             <button
                                 type="button"
@@ -476,7 +478,7 @@
                                 disabled={savingLayoutTemplate}
                                 onclick={handleSaveLayoutTemplate}
                             >
-                                {savingLayoutTemplate ? "保存中..." : "保存"}
+                                {savingLayoutTemplate ? translate("workspaces.review.saving") : translate("common.save")}
                             </button>
                         </div>
                     </div>
@@ -487,9 +489,9 @@
                         <div class="detail-title-row">
                             <h3 class="detail-title">{t.name}</h3>
                             {#if isLegacyUserLayoutTemplate(t)}
-                                <span class="custom-badge legacy-badge">旧版布局模板</span>
+                                <span class="custom-badge legacy-badge">{translate("settings.templates.legacyLayoutTemplates")}</span>
                             {:else}
-                                <span class="custom-badge">自定义</span>
+                                <span class="custom-badge">{translate("mobile.custom")}</span>
                             {/if}
                         </div>
                         {#if t.description}
@@ -499,63 +501,63 @@
 
                     <div class="detail-info">
                         <div class="detail-info-row">
-                            <span class="detail-info-label">模板类型：</span>
+                            <span class="detail-info-label">{translate("settings.templates.templateType")}</span>
                             <span class="detail-info-value">
-                                {isLegacyUserLayoutTemplate(t) ? "旧版布局模板" : "自定义布局模板"}
+                                {isLegacyUserLayoutTemplate(t) ? translate("settings.templates.legacyLayoutTemplates") : translate("settings.templates.customLayoutTemplate")}
                             </span>
                         </div>
                         <div class="detail-info-row">
-                            <span class="detail-info-label">保存时列数：</span>
+                            <span class="detail-info-label">{translate("settings.templates.savedColumnCount")}</span>
                             <span class="detail-info-value">{t.columns}</span>
                         </div>
                         <div class="detail-info-row">
-                            <span class="detail-info-label">当前列数：</span>
-                            <span class="detail-info-value">{currentColumns ?? "未知"}</span>
+                            <span class="detail-info-label">{translate("settings.templates.currentColumnCount")}</span>
+                            <span class="detail-info-value">{currentColumns ?? translate("widget.media.unknown")}</span>
                         </div>
                         <div class="detail-info-row">
-                            <span class="detail-info-label">兼容状态：</span>
+                            <span class="detail-info-label">{translate("settings.templates.compatibility")}</span>
                             {#if userLayoutAvailabilityMap[t.id]?.available}
-                                <span class="status-available">{userLayoutAvailabilityMap[t.id]?.reason || "当前列数支持"}</span>
+                                <span class="status-available">{userLayoutAvailabilityMap[t.id]?.reason || translate("settings.templates.compatibleWithTheCurrentColumns")}</span>
                             {:else}
                                 <span class="status-unavailable">
-                                    {userLayoutAvailabilityMap[t.id]?.reason || "暂不可应用"}
+                                    {userLayoutAvailabilityMap[t.id]?.reason || translate("settings.templates.unavailable")}
                                 </span>
                             {/if}
                         </div>
                         <div class="detail-info-row">
-                            <span class="detail-info-label">包含组件：</span>
-                            <span class="detail-info-value">{t.layoutItems.length} 个</span>
+                            <span class="detail-info-label">{translate("settings.templates.includes")}</span>
+                            <span class="detail-info-value">{t.layoutItems.length} {translate("ai.mcp.items")}</span>
                         </div>
                         {#if isLegacyUserLayoutTemplate(t) && availability}
                             <div class="detail-info-row">
-                                <span class="detail-info-label">当前可恢复：</span>
-                                <span class="detail-info-value">{availability.recoverableCount ?? 0} 个</span>
+                                <span class="detail-info-label">{translate("settings.templates.canRestore")}</span>
+                                <span class="detail-info-value">{availability.recoverableCount ?? 0} {translate("ai.mcp.items")}</span>
                             </div>
                             <div class="detail-info-row">
-                                <span class="detail-info-label">当前会跳过：</span>
-                                <span class="detail-info-value">{availability.skippedCount ?? 0} 个</span>
+                                <span class="detail-info-label">{translate("settings.templates.willSkip")}</span>
+                                <span class="detail-info-value">{availability.skippedCount ?? 0} {translate("ai.mcp.items")}</span>
                             </div>
                         {/if}
                     </div>
 
-                    <p class="template-light-note">该模板只保存普通组件布局和组件实例配置副本，不复制任务、项目、记账等共享业务数据。新组件将追加到当前布局末尾。</p>
-                    <p class="template-light-note">同一模板可重复添加到不同分栏，彼此不绑定。</p>
-                    <p class="template-light-note">旧模板如预览不准，可用当前布局更新一次。</p>
+                    <p class="template-light-note">{translate("settings.templates.thisTemplateStoresWidgetLayoutAndSettingsExcludingSharedData")}</p>
+                    <p class="template-light-note">{translate("settings.templates.reuseTheTemplateInOtherSectionsEachCopyIsIndependent")}</p>
+                    <p class="template-light-note">{translate("settings.templates.updateALegacyTemplateFromTheCurrentLayoutIfIts")}</p>
 
                     {#if loadingPreview}
                         <div class="layout-preview-section">
-                            <h4 class="detail-section-title">布局预览</h4>
-                            <p class="template-light-note">正在加载预览...</p>
+                            <h4 class="detail-section-title">{translate("settings.templates.layoutPreview")}</h4>
+                            <p class="template-light-note">{translate("settings.templates.loadingPreview")}</p>
                         </div>
                     {:else if previewError}
                         <div class="layout-preview-section">
-                            <h4 class="detail-section-title">布局预览</h4>
-                            <p class="template-light-note warning-text">预览加载失败：{previewError}</p>
+                            <h4 class="detail-section-title">{translate("settings.templates.layoutPreview")}</h4>
+                            <p class="template-light-note warning-text">{translate("settings.templates.couldNotLoadPreview")}{previewError}</p>
                         </div>
                     {:else if selectedPreview}
                         {#if selectedPreview.items.length > 0}
                             <div class="layout-preview-section">
-                                <h4 class="detail-section-title">布局预览</h4>
+                                <h4 class="detail-section-title">{translate("settings.templates.layoutPreview")}</h4>
                                 <div class="layout-preview">
                                     <div
                                         class="layout-preview-grid"
@@ -571,10 +573,10 @@
                                             >
                                                 {item.displayName}
                                                 {#if item.missing}
-                                                    <span class="missing-tag">已不存在</span>
-                                                    <span class="missing-tag">应用时跳过</span>
+                                                    <span class="missing-tag">{translate("settings.templates.removed")}</span>
+                                                    <span class="missing-tag">{translate("settings.templates.skippedWhenApplied")}</span>
                                                 {:else if item.placeholder}
-                                                    <span class="missing-tag">空占位</span>
+                                                    <span class="missing-tag">{translate("settings.templates.emptySlot")}</span>
                                                 {/if}
                                             </div>
                                         {/each}
@@ -582,7 +584,7 @@
                                 </div>
                             </div>
                         {:else}
-                            <p class="template-light-note">该模板暂无组件。</p>
+                            <p class="template-light-note">{translate("settings.templates.thisTemplateHasNoWidgets")}</p>
                         {/if}
                     {/if}
 
@@ -593,7 +595,7 @@
                             disabled={updatingLayoutTemplate}
                             onclick={handleUpdateUserLayoutTemplate}
                         >
-                            {updatingLayoutTemplate ? "更新中..." : "用当前布局更新此模板"}
+                            {updatingLayoutTemplate ? translate("settings.templates.updating") : translate("settings.templates.updateTemplateFromCurrentLayout")}
                         </button>
                         <button
                             type="button"
@@ -601,11 +603,11 @@
                             disabled={deletingUserLayout}
                             onclick={handleDeleteUserLayoutTemplate}
                         >
-                            {deletingUserLayout ? "删除中..." : "删除模板"}
+                            {deletingUserLayout ? translate("settings.templates.deleting") : translate("settings.templates.deleteTemplate")}
                         </button>
                     </div>
                 {:else}
-                    <div class="empty-detail">请选择或保存一个布局模板。</div>
+                    <div class="empty-detail">{translate("settings.templates.selectOrSaveALayoutTemplate")}</div>
                 {/if}
             </div>
         </div>
@@ -628,23 +630,23 @@
     <div class="confirm-overlay">
         <div class="confirm-dialog">
             <div class="confirm-header">
-                <h2>确认应用布局模板</h2>
+                <h2>{translate("settings.templates.applyLayoutTemplate")}</h2>
             </div>
             <div class="confirm-body">
-                <p>确定要应用布局模板 <strong>{selectedTemplate?.name ?? ""}</strong> 吗？</p>
+                <p>{translate("settings.templates.applyLayoutTemplate2")} <strong>{selectedTemplate?.name ?? ""}</strong> {translate("settings.templates.details")}</p>
                 <div class="confirm-tips">
-                    <p>本次只向{currentTargetType === "section" ? "当前分栏" : "当前主页"}追加普通组件，不清空已有组件；</p>
-                    <p>不复制任务、项目、记账等共享业务数据；</p>
-                    <p>不影响其他分栏、侧边栏和移动端；</p>
-                    <p>同一模板可添加到多个布局。</p>
+                    <p>{translate("settings.templates.target")}{currentTargetType === "section" ? translate("ai.permission.currentSection") : translate("settings.templates.currentHomepage")}{translate("settings.templates.newWidgetsWillBeAppendedExistingWidgetsAreKept")}</p>
+                    <p>{translate("settings.templates.sharedTasksProjectsAndTransactionsAreExcluded")}</p>
+                    <p>{translate("settings.templates.otherSectionsSidebarAndMobileHomepageAreUnaffected")}</p>
+                    <p>{translate("settings.templates.youCanApplyTheSameTemplateToSeveralLayouts")}</p>
                 </div>
             </div>
             <div class="confirm-footer">
                 <button class="b3-button b3-button--text" onclick={() => showApplyUserLayoutConfirm = false}>
-                    取消
+                    {translate("common.cancel")}
                 </button>
                 <button class="b3-button apply-btn" onclick={confirmApplyUserLayout}>
-                    确认应用
+                    {translate("settings.templates.applyTemplate")}
                 </button>
             </div>
         </div>
@@ -656,18 +658,18 @@
     <div class="confirm-overlay">
         <div class="confirm-dialog">
             <div class="confirm-header">
-                <h2>确认删除布局模板</h2>
+                <h2>{translate("settings.templates.deleteLayoutTemplate")}</h2>
             </div>
             <div class="confirm-body">
-                <p>确定要删除布局模板 <strong>{selectedTemplate?.name ?? ""}</strong> 吗？</p>
-                <p class="warning-text">此操作不可恢复。不会删除任何组件或布局。</p>
+                <p>{translate("settings.templates.deleteLayoutTemplate2")} <strong>{selectedTemplate?.name ?? ""}</strong> {translate("settings.templates.details")}</p>
+                <p class="warning-text">{translate("settings.templates.thisCannotBeUndoneExistingWidgetsAndLayoutsAreKept")}</p>
             </div>
             <div class="confirm-footer">
                 <button class="b3-button b3-button--text" onclick={() => showDeleteUserLayoutConfirm = false}>
-                    取消
+                    {translate("common.cancel")}
                 </button>
                 <button class="b3-button b3-button--outline" onclick={confirmDeleteUserLayoutTemplate}>
-                    确认删除
+                    {translate("mobile.confirmDeletion")}
                 </button>
             </div>
         </div>
@@ -679,22 +681,22 @@
     <div class="confirm-overlay">
         <div class="confirm-dialog">
             <div class="confirm-header">
-                <h2>确认更新模板</h2>
+                <h2>{translate("settings.templates.updateTemplate")}</h2>
             </div>
             <div class="confirm-body">
-                <p>确定要用{currentTargetType === "section" ? "当前分栏" : "当前主页"}的布局更新模板 <strong>{selectedTemplate?.name ?? ""}</strong> 吗？</p>
+                <p>{translate("settings.templates.use")}{currentTargetType === "section" ? translate("ai.permission.currentSection") : translate("settings.templates.currentHomepage")}{translate("settings.templates.toUpdateTemplate")} <strong>{selectedTemplate?.name ?? ""}</strong> {translate("settings.templates.details")}</p>
                 <div class="confirm-tips">
-                    <p>这会用{currentTargetType === "section" ? "当前分栏" : "当前主页"}的普通组件分布、尺寸和样式覆盖当前模板；</p>
-                    <p>不复制任务、项目、记账等共享业务数据；</p>
-                    <p>不影响侧边栏和移动端。</p>
+                    <p>{translate("settings.templates.source")}{currentTargetType === "section" ? translate("ai.permission.currentSection") : translate("settings.templates.currentHomepage")}{translate("settings.templates.thisReplacesTheSavedPlacementSizeAndStyleOfRegular")}</p>
+                    <p>{translate("settings.templates.sharedTasksProjectsAndTransactionsAreExcluded")}</p>
+                    <p>{translate("settings.templates.sidebarAndMobileLayoutsAreUnaffected")}</p>
                 </div>
             </div>
             <div class="confirm-footer">
                 <button class="b3-button b3-button--text" onclick={() => showUpdateConfirm = false}>
-                    取消
+                    {translate("common.cancel")}
                 </button>
                 <button class="b3-button b3-button--outline" onclick={confirmUpdateUserLayoutTemplate}>
-                    确认更新
+                    {translate("settings.templates.updateTemplate2")}
                 </button>
             </div>
         </div>

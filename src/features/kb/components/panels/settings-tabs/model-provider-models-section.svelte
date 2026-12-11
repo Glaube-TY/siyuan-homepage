@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import type { KbChatProviderConfig, KbChatModelConfig, ProviderNativeAgentCompatibility } from "../../../types/settings";
   import type { ModelConnectionTestResult, ProviderNativeAgentCompatibilityTestResult } from "../../../services/qa/model-connection-test";
   import {
@@ -76,7 +78,7 @@
 
 <div class="models-section">
   <div class="section-header">
-    <h4>模型列表</h4>
+    <h4>{translate("ai.providers.models2")}</h4>
     <div class="section-header-actions">
       <button
         type="button"
@@ -85,21 +87,21 @@
         disabled={!canRefreshModels(provider)}
         title={getRefreshButtonTitle(provider)}
       >
-        刷新模型列表
+        {translate("ai.providers.refreshModelList")}
       </button>
       <button type="button" class="settings-btn primary" on:click={() => onAddModel(provider.id)}>
-        添加模型
+        {translate("ai.providers.addModel")}
       </button>
     </div>
   </div>
   <div class="models-hint">
-    测试连接会向对应模型发送一次简短请求，远程模型可能产生少量调用费用。
+    {translate("ai.providers.sendsAShortRequestToTheSelectedModelRemoteProviders")}
   </div>
   <div class="models-hint">
-    模型更新较快，可点击刷新从服务商拉取当前账号可用模型；也可以手动填写模型 ID。
+    {translate("ai.providers.refreshTheListFromTheProviderOrEnterAModel")}
   </div>
   <div class="models-hint models-hint-warning">
-    模型列表可刷新，不代表一定能用于 Agent；建议再运行 Agent 工具调用兼容性测试。
+    {translate("ai.providers.runTheAgentTestToCheckToolCallSupport")}
   </div>
   {#if refreshMessage}
     <div class="refresh-message">{refreshMessage}</div>
@@ -111,11 +113,11 @@
   {/if}
   {#if provider.models.length === 0}
     <div class="models-empty-state">
-      <p>暂无模型，请点击"添加模型"或"刷新模型列表"。</p>
+      <p>{translate("ai.providers.noModelsYetAddAModelOrRefreshTheList")}</p>
     </div>
   {:else if !hasUsableChatModel(provider)}
     <div class="no-models-warning">
-      当前提供商还没有可用聊天模型，请刷新模型列表或手动填写模型 ID。
+      {translate("ai.providers.refreshTheListOrEnterAnIdToAddA")}
     </div>
   {/if}
 
@@ -128,7 +130,7 @@
         <div class="model-main-fields">
           <div class="model-field">
             <label>
-              <span>模型 ID</span>
+              <span>{translate("ai.providers.modelId")}</span>
               <input
                 type="text"
                 value={model.id}
@@ -142,7 +144,7 @@
           </div>
           <div class="model-field">
             <label>
-              <span>显示名称</span>
+              <span>{translate("ai.providers.displayName")}</span>
               <input
                 type="text"
                 value={model.name}
@@ -158,9 +160,9 @@
             <label>
               <span>Temperature</span>
               {#if tempStrategy === "omit"}
-                <span class="temperature-hint">该模型使用服务商默认温度。</span>
+                <span class="temperature-hint">{translate("ai.providers.usesTheProviderSDefaultTemperature")}</span>
               {:else if tempStrategy === "fixed"}
-                <span class="temperature-hint">该模型固定为 {resolvedCp?.fixedTemperature}</span>
+                <span class="temperature-hint">{translate("ai.providers.usesAFixedValueOf")} {resolvedCp?.fixedTemperature}</span>
               {/if}
               <input
                 type="number"
@@ -182,13 +184,13 @@
         </div>
         {#if model.notRecommendedForAgent}
           <div class="model-warning-badge">
-            当前模型更适合纯回答或长思考，不太推荐用于 Agent 模式。
+            {translate("ai.providers.suitableForDirectAnswersOrExtendedReasoningUseAnotherModel")}
           </div>
         {/if}
         <div class="model-token-fields">
-          <div class="model-field" title="单次响应的最大输出 Token 数，不填则使用服务商默认">
+          <div class="model-field" title={translate("ai.providers.maxOutputTokensPerResponseLeaveBlankForTheProvider")}>
             <label>
-              <span>输出上限 Max Tokens</span>
+              <span>{translate("ai.providers.maxOutputTokens")}</span>
               <input
                 type="number"
                 value={model.maxTokens || ""}
@@ -200,13 +202,13 @@
                       : undefined,
                   })}
                 class="form-input"
-                placeholder="不限制/使用服务商默认"
+                placeholder={translate("ai.providers.providerDefault")}
               />
             </label>
           </div>
-          <div class="model-field" title="输入+输出的总 Token 窗口，用于上下文用量估算和自动压缩触发；留空使用默认估算窗口">
+          <div class="model-field" title={translate("ai.providers.totalInputAndOutputTokensUsedForEstimatesAndAutomatic")}>
             <label>
-              <span>上下文窗口 Token 数</span>
+              <span>{translate("ai.providers.contextWindowTokens")}</span>
               <input
                 type="number"
                 value={model.contextWindowTokens || ""}
@@ -218,7 +220,7 @@
                       : undefined,
                   })}
                 class="form-input"
-                placeholder="留空使用默认估算窗口"
+                placeholder={translate("ai.providers.leaveBlankToUseTheDefaultEstimate")}
               />
             </label>
           </div>
@@ -234,7 +236,7 @@
                   enabled: e.currentTarget.checked,
                 })}
             />
-            <span>启用</span>
+            <span>{translate("notifications.center.enable")}</span>
           </label>
 
           <button
@@ -244,7 +246,7 @@
             title={getSelectModelTitle(provider, model)}
             on:click={() => onSelectModel(provider.id, model.id)}
           >
-            {isCurrentModel(provider.id, model.id) ? "当前使用" : "设为当前"}
+            {isCurrentModel(provider.id, model.id) ? translate("widget.media.inUse") : translate("ai.providers.setAsCurrent")}
           </button>
 
           <button
@@ -257,7 +259,7 @@
             title={getTestModelTitle(provider, model)}
             on:click={() => onTestModel(provider.id, model.id)}
           >
-            {isTestingModel(provider.id, model.id) ? "测试中..." : "测试连接"}
+            {isTestingModel(provider.id, model.id) ? translate("ai.providers.testing") : translate("ai.providers.testConnection")}
           </button>
 
           <button
@@ -271,7 +273,7 @@
             title={getTestNativeAgentTitle(provider, model)}
             on:click={() => onTestNativeAgent(provider.id, model.id)}
           >
-            {isTestingNativeAgent(provider.id, model.id) ? "测试中..." : "测试 Agent"}
+            {isTestingNativeAgent(provider.id, model.id) ? translate("ai.providers.testing") : translate("ai.providers.testAgent")}
           </button>
 
           <button
@@ -279,7 +281,7 @@
             class="settings-btn danger"
             on:click={() => onRemoveModel(provider.id, modelIndex)}
           >
-            删除
+            {translate("common.delete")}
           </button>
         </div>
 
@@ -299,7 +301,7 @@
         <!-- Agent 工具调用兼容性测试结果 -->
         {#if isTestingNativeAgent(provider.id, model.id)}
           <div class="test-result testing">
-            正在测试 Agent 工具调用，请稍候……
+            {translate("ai.providers.testingAgentToolCalls")}
           </div>
         {:else if nativeAgentTestResults[modelKey]}
           {@const cpResult = nativeAgentTestResults[modelKey]}

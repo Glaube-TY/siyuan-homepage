@@ -1,3 +1,5 @@
+import { bindPluginI18n, getHostI18n } from "@/i18n/pluginI18n";
+import { normalizeLocale } from "@/i18n/createI18n";
 import type { RobotKernelHost } from "../kernel/kernel-host";
 import { createKernelHttpPort } from "../kernel/kernel-http-port";
 import {
@@ -437,6 +439,19 @@ export class RobotKernelRuntime {
         conf.system && typeof conf.system === "object"
           ? (conf.system as Record<string, unknown>)
           : {};
+      const locale = normalizeLocale(conf.lang);
+      if (locale === "zh-CN" && getHostI18n().language !== locale) {
+        const catalog = await this.host.siyuanGetFile("/data/plugins/siyuan-homepage/i18n/zh_CN.json").catch(() => null);
+        if (typeof catalog === "string") {
+          try {
+            bindPluginI18n(this, locale, JSON.parse(catalog));
+          } catch {
+            bindPluginI18n(this, "en", undefined);
+          }
+        }
+      } else if (locale !== "zh-CN") {
+        bindPluginI18n(this, locale, undefined);
+      }
       const deviceId = typeof system.id === "string" ? system.id.trim() : "";
       const container =
         typeof system.container === "string" ? system.container.trim() : "";

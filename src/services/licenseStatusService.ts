@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 /**
  * 会员授权状态同步服务
  *
@@ -128,20 +129,20 @@ export async function syncLicenseStatus(
 
     const payload = unwrapSuccessData(data, response.status);
     if (typeof payload.status !== "string") {
-        throw syncProtocolError("服务器返回的 status 字段类型不正确。");
+        throw syncProtocolError(getHostI18n().t("membership.theServerReturnedAnInvalidStatusType"));
     }
     const status = payload.status;
     const validStatuses = ["active", "revoked", "expired", "unmanaged"];
     if (!validStatuses.includes(status)) {
-        throw syncProtocolError("服务器返回的 status 字段值无效。");
+        throw syncProtocolError(getHostI18n().t("membership.theServerReturnedAnUnknownMembershipStatus"));
     }
 
     if (status === "active") {
         if (!isValidSH(payload?.license)) {
-            throw syncProtocolError("服务器返回 active 状态但未提供有效 SH 激活码。");
+            throw syncProtocolError(getHostI18n().t("membership.theServerReportedAnActiveMembershipWithoutAValid"));
         }
         if (typeof payload?.changed !== "boolean") {
-            throw syncProtocolError("服务器返回的 changed 字段类型不正确。");
+            throw syncProtocolError(getHostI18n().t("membership.theServerReturnedAnInvalidChangedField"));
         }
 
         const serverLicense = payload.license.trim();
@@ -149,7 +150,7 @@ export async function syncLicenseStatus(
         const actuallyChanged = serverLicense !== localLicense;
 
         if (payload.changed !== actuallyChanged) {
-            throw syncProtocolError("服务器返回的 changed 字段与授权实际变化不一致。");
+            throw syncProtocolError(getHostI18n().t("membership.theServerSChangeFlagDidNotMatchThe"));
         }
 
         const activeFields = parseActiveMembershipProtocolFields(payload, response.status);
@@ -163,32 +164,32 @@ export async function syncLicenseStatus(
 
     if (status === "revoked") {
         if (typeof payload?.clearLocalLicense !== "boolean") {
-            throw syncProtocolError("服务器返回的 clearLocalLicense 字段类型不正确。");
+            throw syncProtocolError(getHostI18n().t("membership.theServerReturnedAnInvalidClearlocallicenseField"));
         }
         return {
             status: "revoked",
             clearLocalLicense: payload.clearLocalLicense,
-            message: "服务器已取消当前会员授权，但未要求清除本地凭据。",
+            message: getHostI18n().t("membership.theServerRevokedThisMembershipAndDidNotRequest"),
         };
     }
 
     if (status === "expired") {
         return {
             status: "expired",
-            message: "服务器中未找到当前有效会员，本地授权将继续按自身有效期处理。",
+            message: getHostI18n().t("membership.noActiveMembershipWasFoundOnTheServerThe"),
         };
     }
 
     if (status === "unmanaged") {
         return {
             status: "unmanaged",
-            message: "当前 SH 尚未由服务器管理，本地离线会员不会受到影响。",
+            message: getHostI18n().t("membership.theServerDoesNotManageThisShCodeThe"),
         };
     }
 
     throw new MembershipServiceError({
         code: "SERVER_PROTOCOL_ERROR",
-        message: "服务器返回了无法识别的会员状态。",
+        message: getHostI18n().t("membership.theServerReturnedAnUnknownMembershipStatus2"),
         httpStatus: response.status,
     });
 }

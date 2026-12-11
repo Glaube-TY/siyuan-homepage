@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 /**
  * 会员兑换码服务
  *
@@ -89,7 +90,7 @@ function isValidSH(value: unknown): value is string {
     return isNonEmptyString(value) && value.trim().startsWith("SH.");
 }
 
-function protocolError(message = "服务器返回的兑换结果格式异常。"): MembershipServiceError {
+function protocolError(message = getHostI18n().t("membership.theServerReturnedAnInvalidRedemptionResponse")): MembershipServiceError {
     return new MembershipServiceError({
         code: "SERVER_PROTOCOL_ERROR",
         message,
@@ -103,74 +104,74 @@ function parseRedeemPayload(payload: any): RedeemResponse {
 
     const license = payload.license;
     if (!isValidSH(license)) {
-        throw protocolError("服务器返回的授权不是有效的 SH 激活码。");
+        throw protocolError(getHostI18n().t("membership.theServerReturnedAnInvalidShActivationCode"));
     }
 
     const planKey = payload.planKey;
     if (!isNonEmptyString(planKey) || !ALLOWED_PLAN_KEYS.has(planKey)) {
-        throw protocolError("服务器返回的套餐标识无效。");
+        throw protocolError(getHostI18n().t("membership.theServerReturnedAnInvalidPlanId"));
     }
 
     const planName = payload.planName;
     if (!isNonEmptyString(planName)) {
-        throw protocolError("服务器返回的套餐名称无效。");
+        throw protocolError(getHostI18n().t("membership.theServerReturnedAnInvalidPlanName"));
     }
 
     if (!isNonNegativeInteger(payload.durationDays)) {
-        throw protocolError("服务器返回的有效天数无效。");
+        throw protocolError(getHostI18n().t("membership.theServerReturnedAnInvalidLicenseDuration"));
     }
 
     if (typeof payload.isLifetime !== "boolean") {
-        throw protocolError("服务器返回的永久会员标识无效。");
+        throw protocolError(getHostI18n().t("membership.theServerReturnedAnInvalidLifetimeStatus"));
     }
 
     if (payload.isLifetime !== (payload.durationDays === 0)) {
-        throw protocolError("服务器返回的永久会员标识与有效天数不一致。");
+        throw protocolError(getHostI18n().t("membership.lifetimeStatusDidNotMatchTheLicenseDuration"));
     }
 
     if (typeof payload.isRenewal !== "boolean") {
-        throw protocolError("服务器返回的续费标识无效。");
+        throw protocolError(getHostI18n().t("membership.theServerReturnedAnInvalidRenewalFlag"));
     }
 
     if (typeof payload.reused !== "boolean") {
-        throw protocolError("服务器返回的重复兑换标识无效。");
+        throw protocolError(getHostI18n().t("membership.theServerReturnedAnInvalidDuplicateRedemptionFlag"));
     }
 
     if (payload.reused === true) {
         // 重复找回只校验当前状态一致性，不根据历史 planKey 强制判断会员类型
         if (payload.addedDays !== 0) {
-            throw protocolError("重复找回响应的新增天数必须为 0。");
+            throw protocolError(getHostI18n().t("membership.recoveringAUsedCodeMustAddZeroDays"));
         }
         if (payload.isRenewal !== false) {
-            throw protocolError("重复找回响应不能标记为续费。");
+            throw protocolError(getHostI18n().t("membership.aRecoveryResponseCannotReportARenewal"));
         }
     } else {
         // 正常兑换时，历史 planKey 与当前状态应一致
         if (planKey === "lifetime") {
             if (!payload.isLifetime) {
-                throw protocolError("永久套餐响应必须标记为永久会员。");
+                throw protocolError(getHostI18n().t("membership.aLifetimePlanMustBeMarkedAsLifetime"));
             }
         } else {
             if (payload.isLifetime) {
-                throw protocolError("非永久套餐响应不能标记为永久会员。");
+                throw protocolError(getHostI18n().t("membership.aFixedTermPlanCannotBeMarkedAsLifetime"));
             }
         }
     }
 
     if (!isNonNegativeInteger(payload.addedDays)) {
-        throw protocolError("服务器返回的新增天数无效。");
+        throw protocolError(getHostI18n().t("membership.theServerReturnedAnInvalidNumberOfAddedDays"));
     }
 
     if (!isNonNegativeInteger(payload.previousRemainingDays)) {
-        throw protocolError("服务器返回的兑换前剩余天数无效。");
+        throw protocolError(getHostI18n().t("membership.theServerReturnedAnInvalidPreviousRemainingDuration"));
     }
 
     if (!isValidIssuedDate(payload.issuedDate)) {
-        throw protocolError("服务器返回的签发日期无效。");
+        throw protocolError(getHostI18n().t("membership.theServerReturnedAnInvalidIssueDate"));
     }
 
     if (!isValidIsoDate(payload.redeemedAt)) {
-        throw protocolError("服务器返回的兑换时间无效。");
+        throw protocolError(getHostI18n().t("membership.theServerReturnedAnInvalidRedemptionTimestamp"));
     }
 
     return {

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { createEventDispatcher, onDestroy, tick } from "svelte";
   import ChatMessageItem from "./chat-message-item.svelte";
   import { kbSessionStore } from "../../stores/kb-session-store";
@@ -16,8 +18,8 @@
   export let assistantAvatar: KbChatAvatarSettings = { kind: "default" };
   export let readOnly: boolean = false;
 
-  export let emptyTitle: string = "开始对话";
-  export let emptyDescription: string = "读取当前文档后，即可开始提问";
+  export let emptyTitle: string = translate("ai.chat.startAConversation");
+  export let emptyDescription: string = translate("ai.chat.openADocumentToStartAskingQuestions");
   export let preferEmptyCopy: boolean = false;
 
   // 根据样式推导空态文案与图标（default 保持原有 props）
@@ -25,9 +27,9 @@
     Exclude<KbChatAppearanceStyle, "default">,
     { title: string; desc: string; icon: string | null }
   > = {
-    minimal: { title: "有什么可以帮你？", desc: "随时提问，我会基于你的知识库作答。", icon: null },
-    prose: { title: "开始整理你的知识库", desc: "输入问题，探索知识之间的关联。", icon: null },
-    card: { title: "今天想聊点什么？", desc: "我可以帮你整理思路、查找资料或撰写内容。", icon: "iconNotebrain" },
+    minimal: { title: translate("ai.chat.howCanIHelp"), desc: translate("ai.chat.askAQuestionAboutYourKnowledgeBase"), icon: null },
+    prose: { title: translate("ai.chat.organizeYourKnowledgeBase"), desc: translate("ai.chat.exploreConnectionsInYourNotes"), icon: null },
+    card: { title: translate("ai.chat.whatWouldYouLikeToDiscuss"), desc: translate("ai.chat.organizeIdeasFindSourcesOrDraftContent"), icon: "iconNotebrain" },
   };
 
   $: displayEmptyTitle = preferEmptyCopy || chatAppearanceStyle === "default"
@@ -413,9 +415,9 @@
   </div>
 
   {#if messages.length > 0 && visibleTurnNavItems.length >= 2}
-    <nav class="conversation-jump-rail" aria-label="对话轮次">
+    <nav class="conversation-jump-rail" aria-label={translate("ai.chat.conversationTurns")}>
       {#each visibleTurnNavItems as item (item.messageId)}
-        {@const jumpLabel = `跳到第 ${item.index} 轮，${item.preview}`}
+        {@const jumpLabel = translate("ai.chat.jumpToTurn", { value: String(item.index), detail: String(item.preview) })}
         <button
           type="button"
           class="jump-item"

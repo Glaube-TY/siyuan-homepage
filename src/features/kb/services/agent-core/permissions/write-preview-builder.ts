@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { NativeTool } from "../tools/native-tool";
 import type { ToolPermissionPreview } from "./tool-preview";
 import { isDangerousCommand } from "../../agent-workbench/mcp/mcp-safety";
@@ -97,7 +98,7 @@ function redactSensitiveObject(
   if (typeof value === "number" || typeof value === "boolean") return value;
   if (Array.isArray(value)) {
     const out = value.slice(0, maxArray).map((item) => redactSensitiveObject(item, { ...options, depth: depth + 1 }));
-    if (value.length > maxArray) out.push(`...还有 ${value.length - maxArray} 项`);
+    if (value.length > maxArray) out.push(getHostI18n().t("ai.chat.andMore", { value: String(value.length - maxArray) }));
     return out;
   }
   if (typeof value === "object") {
@@ -139,14 +140,14 @@ function formatIdList(value: unknown, max = 5): string {
   if (!Array.isArray(value)) return "";
   const ids = value.map((item) => typeof item === "string" ? item : "").filter(Boolean);
   const head = ids.slice(0, max).map((id) => sanitizePreviewText(id, 80)).join("、");
-  return ids.length > max ? `${head}、...还有 ${ids.length - max} 项` : head;
+  return ids.length > max ? getHostI18n().t("ai.chat.andMore2", { value: String(head), detail: String(ids.length - max) }) : head;
 }
 
 function formatTitleList(value: unknown, max = 5): string {
   if (!Array.isArray(value)) return "";
   const titles = value.map((item) => typeof item === "string" ? item : "").filter(Boolean);
   const head = titles.slice(0, max).map((title) => sanitizePreviewText(title, 80)).join("、");
-  return titles.length > max ? `${head}、...还有 ${titles.length - max} 项` : head;
+  return titles.length > max ? getHostI18n().t("ai.chat.andMore2", { value: String(head), detail: String(titles.length - max) }) : head;
 }
 
 function makePreview(params: {
@@ -165,14 +166,14 @@ function makePreview(params: {
   summary?: string;
 }): ToolPermissionPreview {
   const summary = params.summary ?? [
-    params.operationLabel ? `操作：${params.operationLabel}` : "",
-    params.targetSummary ? `目标：${params.targetSummary}` : "",
-    params.impactSummary ? `影响：${params.impactSummary}` : "",
+    params.operationLabel ? getHostI18n().t("ai.chat.action", { value: String(params.operationLabel) }) : "",
+    params.targetSummary ? getHostI18n().t("ai.chat.target", { value: String(params.targetSummary) }) : "",
+    params.impactSummary ? getHostI18n().t("ai.chat.impact", { value: String(params.impactSummary) }) : "",
   ].filter(Boolean).join("\n");
 
   return {
     toolName: params.tool.name,
-    title: params.title ?? params.tool.title,
+    title: params.title ?? params.operationLabel ?? params.tool.title,
     readOnly: params.readOnly ?? false,
     risk: params.risk ?? "medium",
     argsPreview: params.argsPreview ?? {},
@@ -201,14 +202,14 @@ function buildUpdateAttributeViewCellPreview(tool: NativeTool, args: Record<stri
   const parts: string[] = [];
 
   if (aiSummary) {
-    parts.push(`AI 说明：${aiSummary}`);
+    parts.push(getHostI18n().t("ai.chat.agentNote", { value: String(aiSummary) }));
   }
-  parts.push(`数据库：${databaseId}`);
+  parts.push(getHostI18n().t("ai.chat.database", { value: String(databaseId) }));
 
   // 批量模式
   if (updates.length > 0) {
-    parts.push(`操作：批量更新数据库单元格`);
-    parts.push(`更新数量：${updates.length} 项`);
+    parts.push(getHostI18n().t("ai.chat.actionUpdateMultipleDatabaseCells"));
+    parts.push(getHostI18n().t("ai.chat.cellsToUpdate", { value: String(updates.length) }));
     argsPreview.updateCount = updates.length;
 
     // 显示前 5 条更新预览
@@ -226,43 +227,43 @@ function buildUpdateAttributeViewCellPreview(tool: NativeTool, args: Record<stri
     }
 
     if (updates.length > 5) {
-      parts.push(`...还有 ${updates.length - 5} 项`);
+      parts.push(getHostI18n().t("ai.chat.andMore", { value: String(updates.length - 5) }));
     }
   } else {
     // 单个模式
-    parts.push(`操作：更新数据库单元格`);
+    parts.push(getHostI18n().t("ai.chat.actionUpdateDatabaseCell"));
     argsPreview.rowId = rowId;
     argsPreview.keyId = keyId;
-    parts.push(`条目 ID：${rowId}`);
-    parts.push(`字段 ID：${keyId}`);
+    parts.push(getHostI18n().t("ai.chat.rowId", { value: String(rowId) }));
+    parts.push(getHostI18n().t("ai.chat.fieldId", { value: String(keyId) }));
     if (expectedFieldName) {
       argsPreview.expectedFieldName = expectedFieldName;
-      parts.push(`字段名：${expectedFieldName}`);
+      parts.push(getHostI18n().t("ai.chat.field", { value: String(expectedFieldName) }));
     }
     if (valueTypeHint) {
       argsPreview.valueTypeHint = valueTypeHint;
-      parts.push(`值类型：${valueTypeHint}`);
+      parts.push(getHostI18n().t("ai.chat.valueType", { value: String(valueTypeHint) }));
     }
     const displayValue = sanitizePreviewText(valueText, 160);
     argsPreview.valueText = displayValue;
-    parts.push(`新值：${displayValue}`);
+    parts.push(getHostI18n().t("ai.chat.newValue", { value: String(displayValue) }));
   }
 
   const missing: string[] = [];
-  if (!expectedFieldName && updates.length === 0) missing.push("字段名");
-  if (!Array.isArray(args.expectedTitles) && !args.expectedTitle) missing.push("条目标题");
+  if (!expectedFieldName && updates.length === 0) missing.push(getHostI18n().t("ai.chat.fieldName"));
+  if (!Array.isArray(args.expectedTitles) && !args.expectedTitle) missing.push(getHostI18n().t("ai.chat.rowTitle"));
 
   return makePreview({
     tool,
     risk: "medium",
     argsPreview,
-    operationLabel: updates.length > 0 ? "批量更新数据库单元格" : "更新数据库单元格",
-    targetSummary: expectedFieldName ? `数据库 ${databaseId} / 字段 ${expectedFieldName}` : `数据库 ${databaseId}`,
-    impactSummary: updates.length > 0 ? `更新 ${updates.length} 个单元格，预览前 ${Math.min(5, updates.length)} 条` : `更新条目 ${rowId || "未提供"} 的字段 ${expectedFieldName || keyId || "未提供"}`,
-    missingPreviewReason: missing.length > 0 ? `未提供${missing.join("/")}，请确认 ID 来自读取结果。` : undefined,
+    operationLabel: updates.length > 0 ? getHostI18n().t("ai.chat.updateMultipleDatabaseCells") : getHostI18n().t("ai.chat.updateDatabaseCell"),
+    targetSummary: expectedFieldName ? getHostI18n().t("ai.chat.databaseField", { value: String(databaseId), detail: String(expectedFieldName) }) : getHostI18n().t("ai.chat.database2", { value: String(databaseId) }),
+    impactSummary: updates.length > 0 ? getHostI18n().t("ai.chat.updateCellsPreviewShowsTheFirst", { value: String(updates.length), detail: String(Math.min(5, updates.length)) }) : getHostI18n().t("ai.chat.updateFieldInRow", { value: String(rowId || "未提供"), detail: String(expectedFieldName || keyId || "未提供") }),
+    missingPreviewReason: missing.length > 0 ? getHostI18n().t("ai.chat.missingVerifyTheIdsAgainstTheReadResults", { value: String(missing.join("/")) }) : undefined,
     sections: [
-      { label: "数据库 ID", value: databaseId || "未提供" },
-      { label: updates.length > 0 ? "更新预览" : "单元格", value: parts.join("\n") },
+      { label: getHostI18n().t("ai.permission.databaseId"), value: databaseId || getHostI18n().t("ai.chat.notSpecified") },
+      { label: updates.length > 0 ? getHostI18n().t("ai.permission.updatePreview") : getHostI18n().t("ai.permission.cell"), value: parts.join("\n") },
     ],
     summary: parts.join("\n"),
   });
@@ -276,26 +277,26 @@ function buildAddAttributeViewKeyPreview(tool: NativeTool, args: Record<string, 
   const aiSummary = typeof args.summary === "string" ? args.summary : "";
 
   const argsPreview: Record<string, unknown> = { databaseId, keyName, keyType };
-  const parts: string[] = ["操作：新增数据库字段"];
+  const parts: string[] = [getHostI18n().t("ai.chat.actionAddDatabaseField")];
 
   if (aiSummary) {
-    parts.push(`AI 说明：${aiSummary}`);
+    parts.push(getHostI18n().t("ai.chat.agentNote", { value: String(aiSummary) }));
   }
-  parts.push(`数据库：${databaseId}`);
-  parts.push(`字段名：${keyName}`);
-  parts.push(`字段类型：${keyType}`);
+  parts.push(getHostI18n().t("ai.chat.database", { value: String(databaseId) }));
+  parts.push(getHostI18n().t("ai.chat.field", { value: String(keyName) }));
+  parts.push(getHostI18n().t("ai.chat.fieldType", { value: String(keyType) }));
   if (previousKeyId) {
     argsPreview.previousKeyId = previousKeyId;
-    parts.push(`插入位置：${previousKeyId} 之后`);
+    parts.push(getHostI18n().t("ai.chat.insertAfter", { value: String(previousKeyId) }));
   }
 
   return makePreview({
     tool,
     risk: "medium",
     argsPreview,
-    operationLabel: "新增数据库字段",
-    targetSummary: `数据库 ${databaseId}`,
-    impactSummary: `新增字段 ${keyName || "未提供"}（${keyType}）`,
+    operationLabel: getHostI18n().t("ai.chat.addDatabaseField"),
+    targetSummary: getHostI18n().t("ai.chat.database2", { value: String(databaseId) }),
+    impactSummary: getHostI18n().t("ai.chat.addField", { value: String(keyName || "未提供"), detail: String(keyType) }),
     summary: parts.join("\n"),
   });
 }
@@ -315,47 +316,47 @@ function buildAddAttributeViewRowsPreview(tool: NativeTool, args: Record<string,
   const aiSummary = typeof args.summary === "string" ? args.summary : "";
 
   const argsPreview: Record<string, unknown> = { databaseId };
-  const parts: string[] = ["操作：添加数据库条目"];
+  const parts: string[] = [getHostI18n().t("ai.chat.actionAddDatabaseRows")];
 
   if (aiSummary) {
-    parts.push(`AI 说明：${aiSummary}`);
+    parts.push(getHostI18n().t("ai.chat.agentNote", { value: String(aiSummary) }));
   }
-  parts.push(`数据库：${databaseId}`);
+  parts.push(getHostI18n().t("ai.chat.database", { value: String(databaseId) }));
 
   if (databaseBlockId) {
     argsPreview.databaseBlockId = databaseBlockId;
-    parts.push(`数据库块 ID：${databaseBlockId}`);
+    parts.push(getHostI18n().t("ai.chat.databaseBlockId", { value: String(databaseBlockId) }));
   }
 
   if (blockIds.length > 0) {
     argsPreview.blockIdCount = blockIds.length;
-    parts.push(`绑定块数量：${blockIds.length}`);
+    parts.push(getHostI18n().t("ai.chat.linkedBlocks", { value: String(blockIds.length) }));
   }
 
   if (detachedRows.length > 0) {
     argsPreview.detachedRowCount = detachedRows.length;
-    parts.push(`新增脱离块条目：${detachedRows.length} 条`);
+    parts.push(getHostI18n().t("ai.chat.unlinkedRows", { value: String(detachedRows.length) }));
     // 标题预览，最多 5 条
     const titles = detachedRows
       .slice(0, 5)
       .map((r: any) => typeof r?.title === "string" ? r.title : "")
       .filter(Boolean);
     if (titles.length > 0) {
-      parts.push(`标题预览：${titles.join("、")}`);
+      parts.push(getHostI18n().t("ai.chat.titlePreview", { value: String(titles.join("、")) }));
     }
     // 字段预览
     const firstRow = detachedRows[0];
     if (firstRow && typeof firstRow === "object" && firstRow.values) {
       const fieldNames = Object.keys(firstRow.values);
       if (fieldNames.length > 0) {
-        parts.push(`字段：${fieldNames.join("、")}`);
+        parts.push(getHostI18n().t("ai.chat.fields", { value: String(fieldNames.join("、")) }));
       }
     }
   }
 
   if (viewID) {
     argsPreview.viewID = viewID;
-    parts.push(`视图 ID：${viewID}`);
+    parts.push(getHostI18n().t("ai.chat.viewId", { value: String(viewID) }));
   }
   if (groupID) {
     argsPreview.groupID = groupID;
@@ -370,20 +371,20 @@ function buildAddAttributeViewRowsPreview(tool: NativeTool, args: Record<string,
   if (Object.keys(defaultValues).length > 0) {
     const fieldNames = Object.keys(defaultValues);
     argsPreview.defaultFieldCount = fieldNames.length;
-    parts.push(`默认值字段：${fieldNames.join("、")}`);
+    parts.push(getHostI18n().t("ai.chat.fieldsWithDefaultValues", { value: String(fieldNames.join("、")) }));
   }
 
   return makePreview({
     tool,
     risk: "medium",
     argsPreview,
-    operationLabel: "新增数据库条目",
-    targetSummary: `数据库 ${databaseId}`,
-    impactSummary: `新增 ${blockIdCount + detachedRowCount} 个条目；绑定块 ${blockIdCount} 个，脱离块条目 ${detachedRowCount} 个`,
+    operationLabel: getHostI18n().t("ai.chat.addDatabaseRows"),
+    targetSummary: getHostI18n().t("ai.chat.database2", { value: String(databaseId) }),
+    impactSummary: getHostI18n().t("ai.chat.addRowsLinkedBlocksStandalone", { value: String(blockIdCount + detachedRowCount), detail: String(blockIdCount), context: String(detachedRowCount) }),
     sections: [
-      { label: "条目数量", value: `绑定块 ${blockIds.length} 个，脱离块条目 ${detachedRows.length} 个` },
-      { label: "标题预览", value: detachedRows.length > 0 ? formatTitleList(detachedRows.map((row: any) => row?.title), 5) || "未提供" : "未提供" },
-      { label: "字段名预览", value: Object.keys(defaultValues).length > 0 ? Object.keys(defaultValues).slice(0, 10).join("、") : "未提供" },
+      { label: getHostI18n().t("ai.permission.rows"), value: getHostI18n().t("ai.chat.linkedBlocksStandaloneRows", { value: String(blockIds.length), detail: String(detachedRows.length) }) },
+      { label: getHostI18n().t("ai.permission.titlePreview"), value: detachedRows.length > 0 ? formatTitleList(detachedRows.map((row: any) => row?.title), 5) || getHostI18n().t("ai.chat.notSpecified") : getHostI18n().t("ai.chat.notSpecified") },
+      { label: getHostI18n().t("ai.permission.fieldNamePreview"), value: Object.keys(defaultValues).length > 0 ? Object.keys(defaultValues).slice(0, 10).join("、") : getHostI18n().t("ai.chat.notSpecified") },
     ],
     summary: parts.join("\n"),
   });
@@ -397,29 +398,29 @@ function buildRemoveAttributeViewKeyPreview(tool: NativeTool, args: Record<strin
   const aiSummary = typeof args.summary === "string" ? args.summary : "";
 
   const argsPreview: Record<string, unknown> = { databaseId, keyId, removeRelationDest };
-  const parts: string[] = ["操作：删除数据库字段"];
+  const parts: string[] = [getHostI18n().t("ai.chat.actionDeleteDatabaseField")];
 
   if (aiSummary) {
-    parts.push(`AI 说明：${aiSummary}`);
+    parts.push(getHostI18n().t("ai.chat.agentNote", { value: String(aiSummary) }));
   }
-  parts.push(`数据库：${databaseId}`);
-  parts.push(`字段 ID：${keyId}`);
+  parts.push(getHostI18n().t("ai.chat.database", { value: String(databaseId) }));
+  parts.push(getHostI18n().t("ai.chat.fieldId", { value: String(keyId) }));
   if (expectedKeyName) {
     argsPreview.expectedKeyName = expectedKeyName;
-    parts.push(`字段名：${expectedKeyName}`);
+    parts.push(getHostI18n().t("ai.chat.field", { value: String(expectedKeyName) }));
   }
-  parts.push(`删除关联目标：${removeRelationDest ? "是" : "否"}`);
-  parts.push("警告：删除字段会移除该字段及其所有值。");
+  parts.push(getHostI18n().t("ai.chat.deleteLinkedTargets", { value: String(removeRelationDest ? "是" : "否") }));
+  parts.push(getHostI18n().t("ai.chat.deletingTheFieldRemovesItsValuesFromAllRows"));
 
   return makePreview({
     tool,
     risk: "high",
     argsPreview,
-    operationLabel: "删除数据库字段",
-    targetSummary: expectedKeyName ? `数据库 ${databaseId} / 字段 ${expectedKeyName}` : `数据库 ${databaseId} / 字段 ${keyId}`,
-    impactSummary: "会移除该字段及其所有值。",
-    riskReason: "删除数据库字段不可由 Agent 自动回滚。",
-    warnings: ["删除字段会移除该字段及其所有值。", `是否同时处理关联目标：${removeRelationDest ? "是" : "否"}`],
+    operationLabel: getHostI18n().t("ai.permission.deleteDatabaseField"),
+    targetSummary: expectedKeyName ? getHostI18n().t("ai.chat.databaseField", { value: String(databaseId), detail: String(expectedKeyName) }) : getHostI18n().t("ai.chat.databaseField", { value: String(databaseId), detail: String(keyId) }),
+    impactSummary: getHostI18n().t("ai.chat.removesTheFieldAndAllItsValues"),
+    riskReason: getHostI18n().t("ai.chat.agentCannotUndoThisFieldDeletionAutomatically"),
+    warnings: [getHostI18n().t("ai.chat.deletingTheFieldRemovesItsValuesFromAllRows2"), getHostI18n().t("ai.chat.deleteLinkedTargets2", { value: String(removeRelationDest ? "是" : "否") })],
     summary: parts.join("\n"),
   });
 }
@@ -431,19 +432,19 @@ function buildRemoveAttributeViewRowsPreview(tool: NativeTool, args: Record<stri
   const aiSummary = typeof args.summary === "string" ? args.summary : "";
 
   const argsPreview: Record<string, unknown> = { databaseId, rowCount: rowIds.length };
-  const parts: string[] = ["操作：删除数据库条目"];
+  const parts: string[] = [getHostI18n().t("ai.chat.actionDeleteDatabaseRows")];
 
   if (aiSummary) {
-    parts.push(`AI 说明：${aiSummary}`);
+    parts.push(getHostI18n().t("ai.chat.agentNote", { value: String(aiSummary) }));
   }
-  parts.push(`数据库：${databaseId}`);
-  parts.push(`删除数量：${rowIds.length} 条`);
+  parts.push(getHostI18n().t("ai.chat.database", { value: String(databaseId) }));
+  parts.push(getHostI18n().t("ai.chat.rowsToDelete", { value: String(rowIds.length) }));
 
   // 显示 rowId 预览，最多 5 个
   const rowIdPreview = rowIds.slice(0, 5).map((id) => typeof id === "string" ? id : "").filter(Boolean);
   if (rowIdPreview.length > 0) {
     argsPreview.rowIds = rowIdPreview;
-    parts.push(`条目 ID 预览：${rowIdPreview.join("、")}`);
+    parts.push(getHostI18n().t("ai.chat.rowIds", { value: String(rowIdPreview.join("、")) }));
   }
 
   // 显示标题预览
@@ -451,25 +452,25 @@ function buildRemoveAttributeViewRowsPreview(tool: NativeTool, args: Record<stri
     const titlePreview = expectedTitles.slice(0, 5).filter(Boolean);
     if (titlePreview.length > 0) {
       argsPreview.expectedTitles = titlePreview;
-      parts.push(`标题预览：${titlePreview.join("、")}`);
+      parts.push(getHostI18n().t("ai.chat.titles", { value: String(titlePreview.join("、")) }));
     }
   }
 
-  parts.push("警告：删除条目会移除该条目及其所有字段值。");
+  parts.push(getHostI18n().t("ai.chat.deletingRowsRemovesTheirFieldValues"));
 
   return makePreview({
     tool,
     risk: "high",
     argsPreview,
-    operationLabel: "删除数据库条目",
-    targetSummary: `数据库 ${databaseId}`,
-    impactSummary: `删除 ${rowIds.length} 条条目及其字段值`,
-    riskReason: "删除数据库条目不可由 Agent 自动回滚。",
-    warnings: ["删除条目会移除该条目及其所有字段值。"],
-    missingPreviewReason: expectedTitles.length === 0 && rowIds.length > 0 ? "只提供了 rowId，未提供条目标题，请确认 ID 来自读取结果。" : undefined,
+    operationLabel: getHostI18n().t("ai.permission.deleteDatabaseRows"),
+    targetSummary: getHostI18n().t("ai.chat.database2", { value: String(databaseId) }),
+    impactSummary: getHostI18n().t("ai.chat.deleteRowsAndTheirFieldValues", { value: String(rowIds.length) }),
+    riskReason: getHostI18n().t("ai.chat.agentCannotUndoThisRowDeletionAutomatically"),
+    warnings: [getHostI18n().t("ai.chat.deletingRowsRemovesTheirFieldValues2")],
+    missingPreviewReason: expectedTitles.length === 0 && rowIds.length > 0 ? getHostI18n().t("ai.chat.onlyRowidWasProvidedVerifyItAgainstTheRead") : undefined,
     sections: [
-      { label: "条目 ID", value: formatIdList(rowIds, 5) || "未提供" },
-      { label: "标题预览", value: formatTitleList(expectedTitles, 5) || "未提供" },
+      { label: getHostI18n().t("ai.permission.rowId"), value: formatIdList(rowIds, 5) || getHostI18n().t("ai.chat.notSpecified") },
+      { label: getHostI18n().t("ai.permission.titlePreview"), value: formatTitleList(expectedTitles, 5) || getHostI18n().t("ai.chat.notSpecified") },
     ],
     summary: parts.join("\n"),
   });
@@ -483,29 +484,29 @@ function buildClearAttributeViewCellPreview(tool: NativeTool, args: Record<strin
   const aiSummary = typeof args.summary === "string" ? args.summary : "";
 
   const argsPreview: Record<string, unknown> = { databaseId, rowId, keyId };
-  const parts: string[] = ["操作：清空数据库单元格"];
+  const parts: string[] = [getHostI18n().t("ai.chat.actionClearDatabaseCell")];
 
   if (aiSummary) {
-    parts.push(`AI 说明：${aiSummary}`);
+    parts.push(getHostI18n().t("ai.chat.agentNote", { value: String(aiSummary) }));
   }
-  parts.push(`数据库：${databaseId}`);
-  parts.push(`条目 ID：${rowId}`);
-  parts.push(`字段 ID：${keyId}`);
+  parts.push(getHostI18n().t("ai.chat.database", { value: String(databaseId) }));
+  parts.push(getHostI18n().t("ai.chat.rowId", { value: String(rowId) }));
+  parts.push(getHostI18n().t("ai.chat.fieldId", { value: String(keyId) }));
   if (expectedFieldName) {
     argsPreview.expectedFieldName = expectedFieldName;
-    parts.push(`字段名：${expectedFieldName}`);
+    parts.push(getHostI18n().t("ai.chat.field", { value: String(expectedFieldName) }));
   }
-  parts.push("清空会写入该字段类型的空值/默认空值。");
-  parts.push("警告：清空后该单元格值将被重置。");
+  parts.push(getHostI18n().t("ai.chat.writesTheEmptyValueForThisFieldType"));
+  parts.push(getHostI18n().t("ai.chat.clearingResetsTheCellValue"));
 
   return makePreview({
     tool,
     risk: "medium",
     argsPreview,
-    operationLabel: "清空数据库单元格",
-    targetSummary: expectedFieldName ? `数据库 ${databaseId} / 条目 ${rowId} / 字段 ${expectedFieldName}` : `数据库 ${databaseId} / 条目 ${rowId} / 字段 ${keyId}`,
-    impactSummary: "会写入该字段类型的空值/默认空值，不是删除字段。",
-    riskReason: "清空后该单元格值会被重置。",
+    operationLabel: getHostI18n().t("ai.chat.clearDatabaseCell"),
+    targetSummary: expectedFieldName ? getHostI18n().t("ai.chat.databaseRowField", { value: String(databaseId), detail: String(rowId), context: String(expectedFieldName) }) : getHostI18n().t("ai.chat.databaseRowField", { value: String(databaseId), detail: String(rowId), context: String(keyId) }),
+    impactSummary: getHostI18n().t("ai.chat.resetsTheCellValueWithoutDeletingTheField"),
+    riskReason: getHostI18n().t("ai.chat.clearingResetsTheCellValue2"),
     summary: parts.join("\n"),
   });
 }
@@ -519,21 +520,21 @@ const TASK_DIARY_WRITE_TOOLS = new Set([
 
 function buildSkillInstallPreview(tool: NativeTool, args: Record<string, unknown>): ToolPermissionPreview {
   const source = typeof args.source === "string" ? sanitizePreviewText(args.source, 220) : "";
-  const targetSkillId = typeof args.targetSkillId === "string" ? args.targetSkillId : "(自动生成)";
+  const targetSkillId = typeof args.targetSkillId === "string" ? args.targetSkillId : getHostI18n().t("ai.chat.generated");
   return makePreview({
     tool,
-    title: "安装外部 Skill",
+    title: getHostI18n().t("ai.permission.installExternalSkill"),
     risk: "medium",
     argsPreview: { source, targetSkillId },
-    operationLabel: "安装外部 Skill",
+    operationLabel: getHostI18n().t("ai.permission.installExternalSkill"),
     targetSummary: `notebrain/skills/installed/${targetSkillId}`,
-    impactSummary: "会下载/解压 Skill 包、写入 Notebrain 工作区并更新 skills/index.json。",
-    riskReason: "外部 Skill 会改变可用能力，请确认来源可信。",
+    impactSummary: getHostI18n().t("ai.chat.downloadsAndExtractsTheSkillIntoNotebrainAndUpdates"),
+    riskReason: getHostI18n().t("ai.chat.onlyInstallSkillsFromASourceYouTrust"),
     summary: [
-      `来源：${source}`,
-      `目标：notebrain/skills/installed/${targetSkillId}`,
-      "将下载/解压 Skill 包、写入 notebrain 工作区并更新 skills/index.json。",
-      "如 Skill 需要 API Key 或环境变量，安装后只提示用户配置，不会自动搜索隐私信息。",
+      getHostI18n().t("ai.chat.source", { value: String(source) }),
+      getHostI18n().t("ai.chat.destinationNotebrainSkillsInstalled", { value: String(targetSkillId) }),
+      getHostI18n().t("ai.chat.downloadsAndExtractsTheSkillIntoNotebrainAndUpdates2"),
+      getHostI18n().t("ai.chat.ifTheSkillRequiresAKeyOrEnvironmentVariables"),
     ].join("\n"),
   });
 }
@@ -543,17 +544,17 @@ function buildSkillMaintenancePreview(tool: NativeTool, args: Record<string, unk
   const isReindex = actionHint === "reindex";
   return makePreview({
     tool,
-    title: isReindex ? "重建外部 Skill 索引" : "停用外部 Skill",
+    title: isReindex ? getHostI18n().t("ai.settings.rebuildExternalSkillIndex") : getHostI18n().t("ai.permission.disableExternalSkill"),
     risk: "medium",
     argsPreview: isReindex ? {} : { id },
-    operationLabel: isReindex ? "重建外部 Skill 索引" : "停用外部 Skill",
-    targetSummary: isReindex ? "notebrain/skills/index.json" : `Skill ${id || "未提供"}`,
+    operationLabel: isReindex ? getHostI18n().t("ai.settings.rebuildExternalSkillIndex") : getHostI18n().t("ai.permission.disableExternalSkill"),
+    targetSummary: isReindex ? "notebrain/skills/index.json" : `Skill ${id || getHostI18n().t("ai.chat.notSpecified")}`,
     impactSummary: isReindex
-      ? "会扫描 installed 下的 SKILL.md，并重写 skills/index.json。"
-      : "会把该 Skill 标记为 disabled，不会永久删除文件。",
+      ? getHostI18n().t("ai.chat.scansInstalledSkillMdFilesAndRewritesSkillsIndex")
+      : getHostI18n().t("ai.chat.marksTheSkillDisabledAndKeepsItsFiles"),
     summary: isReindex
-      ? "将扫描 notebrain/skills/installed 下的 SKILL.md，并重写 notebrain/skills/index.json。"
-      : `将把 Skill ${id} 标记为 disabled，不会永久删除文件。`,
+      ? getHostI18n().t("ai.chat.scansNotebrainSkillsInstalledForSkillMdFilesAnd")
+      : getHostI18n().t("ai.chat.marksSkillDisabledAndKeepsItsFiles", { value: String(id) }),
   });
 }
 
@@ -568,22 +569,22 @@ function buildNotebrainFileWritePreview(
   const overwrite = args.overwrite === true || args.createOnly === false;
   return makePreview({
     tool,
-    title: isDelete ? "删除 Notebrain 路径" : "写入 Notebrain 文件",
+    title: isDelete ? getHostI18n().t("ai.permission.deleteNotebrainPath") : getHostI18n().t("ai.permission.writeNotebrainFile"),
     risk: isDelete ? "high" : "medium",
     argsPreview: isDelete ? { path } : { path, chars: content.length },
-    operationLabel: isDelete ? "删除 Notebrain 工作区路径" : "写入 Notebrain 工作区文件",
-    targetSummary: `notebrain 工作区路径：${path || "未提供"}`,
-    impactSummary: isDelete ? "会删除该工作区路径。" : `写入 ${content.length} 字符${overwrite ? "，可能覆盖现有文件" : ""}`,
-    riskReason: isDelete ? "删除文件或目录不可由 Agent 自动回滚。" : undefined,
-    warnings: isDelete ? ["删除 Notebrain 工作区路径为高风险操作。"] : undefined,
+    operationLabel: isDelete ? getHostI18n().t("ai.chat.deleteANotebrainWorkspacePath") : getHostI18n().t("ai.chat.writeToANotebrainFile"),
+    targetSummary: getHostI18n().t("ai.chat.notebrainPath", { value: String(path || "未提供") }),
+    impactSummary: isDelete ? getHostI18n().t("ai.chat.deletesThisWorkspacePath") : getHostI18n().t("ai.chat.writeCharacters", { value: String(content.length), detail: String(overwrite ? "，可能覆盖现有文件" : "") }),
+    riskReason: isDelete ? getHostI18n().t("ai.chat.agentCannotUndoFileAndDirectoryDeletionAutomatically") : undefined,
+    warnings: isDelete ? [getHostI18n().t("ai.chat.deletingAnItemFromTheNotebrainWorkspaceIsA")] : undefined,
     sections: [
-      { label: "工作区路径", value: path || "未提供" },
-      { label: "内容字符数", value: isDelete ? "不适用" : String(content.length) },
-      { label: "覆盖", value: isDelete ? "不适用" : (overwrite ? "可能覆盖" : "按工具参数决定") },
+      { label: getHostI18n().t("ai.permission.workspacePath"), value: path || getHostI18n().t("ai.chat.notSpecified") },
+      { label: getHostI18n().t("ai.permission.contentLength"), value: isDelete ? getHostI18n().t("ai.chat.notApplicable") : String(content.length) },
+      { label: getHostI18n().t("ai.permission.overwrite"), value: isDelete ? getHostI18n().t("ai.chat.notApplicable") : (overwrite ? getHostI18n().t("ai.chat.mayOverwrite") : getHostI18n().t("ai.chat.usesTheToolArguments")) },
     ],
     summary: isDelete
-      ? `将删除 notebrain 工作区内路径：${path}`
-      : `将写入 notebrain 工作区内文件：${path}\n内容长度：${content.length} 字符`,
+      ? getHostI18n().t("ai.chat.deleteThisNotebrainPath", { value: String(path) })
+      : getHostI18n().t("ai.chat.writeCharactersTo", { value: String(path), detail: String(content.length) }),
   });
 }
 
@@ -594,27 +595,27 @@ function buildMcpToolPreview(tool: NativeTool, args: Record<string, unknown>): T
   const argsSummary = redactSensitiveObject(args, { maxDepth: 2, maxArray: 5, maxString: 120 });
   return makePreview({
     tool,
-    title: "调用 MCP 工具",
+    title: getHostI18n().t("ai.permission.callMcpTool"),
     risk: tool.riskLevel ?? "medium",
     argsPreview: {
       serverId,
       toolName: originalName,
       argumentsPreview: argsSummary,
     },
-    operationLabel: "调用外部 MCP 工具",
-    targetSummary: `${serverId || "未知 Server"} / ${originalName}`,
-    impactSummary: "会把脱敏后的参数发送给外部 MCP Server 执行。",
-    riskReason: "外部 MCP annotations 不完全可信，默认按中风险确认。",
-    warnings: ["外部 MCP annotations 不完全可信，默认按中风险确认。"],
+    operationLabel: getHostI18n().t("ai.chat.callExternalMcpTool"),
+    targetSummary: `${serverId || getHostI18n().t("ai.chat.unknownServer")} / ${originalName}`,
+    impactSummary: getHostI18n().t("ai.chat.sendsRedactedArgumentsToTheExternalMcpServer"),
+    riskReason: getHostI18n().t("ai.chat.theExternalMcpToolRequiresMediumRiskConfirmation"),
+    warnings: [getHostI18n().t("ai.chat.theExternalMcpToolRequiresMediumRiskConfirmation")],
     sections: [
-      { label: "MCP Server", value: serverId || "未提供" },
-      { label: "原始工具名", value: originalName },
-      { label: "参数摘要（脱敏）", value: JSON.stringify(argsSummary, null, 2) },
+      { label: "MCP Server", value: serverId || getHostI18n().t("ai.chat.notSpecified") },
+      { label: getHostI18n().t("ai.permission.originalToolName"), value: originalName },
+      { label: getHostI18n().t("ai.permission.argumentSummaryRedacted"), value: JSON.stringify(argsSummary, null, 2) },
     ],
     summary: [
       `MCP Server：${serverId}`,
-      `MCP 工具：${originalName}`,
-      "外部 MCP annotations 不作为完全可信依据，默认按中风险确认。",
+      getHostI18n().t("ai.chat.mcpTool", { value: String(originalName) }),
+      getHostI18n().t("ai.chat.externalMcpAnnotationsDoNotWaiveConfirmation"),
     ].join("\n"),
   });
 }
@@ -642,7 +643,7 @@ function buildMcpManagementPreview(tool: NativeTool, args: Record<string, unknow
       : false;
     return makePreview({
       tool,
-      title: "保存 MCP Server 配置",
+      title: getHostI18n().t("ai.permission.saveMcpServerConfiguration"),
       risk: highRiskCommand ? "high" : "medium",
       argsPreview: {
         id,
@@ -655,28 +656,28 @@ function buildMcpManagementPreview(tool: NativeTool, args: Record<string, unknow
         ...(authType ? { authType, hasBearerToken, hasApiKey, headerKeys } : {}),
         ...(envKeys.length > 0 ? { envKeys } : {}),
       },
-      operationLabel: "保存 MCP Server 配置",
-      targetSummary: `Server ${title || id || "未提供"}`,
-      impactSummary: "会写入 MCP Server 配置；同步后可能暴露新的外部工具。",
-      riskReason: highRiskCommand ? "stdio command/args 被安全策略判定为高危命令。" : "保存配置会改变外部 MCP 工具来源。",
-      warnings: highRiskCommand ? ["stdio command/args 被安全策略判定为高危命令，保存前将被拦截。"] : undefined,
+      operationLabel: getHostI18n().t("ai.permission.saveMcpServerConfiguration"),
+      targetSummary: `Server ${title || id || getHostI18n().t("ai.chat.notSpecified")}`,
+      impactSummary: getHostI18n().t("ai.chat.savesTheServerConfigurationSyncMayExposeNewExternal"),
+      riskReason: highRiskCommand ? getHostI18n().t("ai.chat.aSafetyRuleFlaggedTheStdioCommandOrArguments") : getHostI18n().t("ai.chat.thisChangesTheSourceOfExternalMcpTools"),
+      warnings: highRiskCommand ? [getHostI18n().t("ai.chat.theHighRiskStdioCommandWasBlocked")] : undefined,
       sections: [
-        { label: "Server", value: `id=${id || "未提供"}\ntitle=${title || "未提供"}\nenabled=${enabled}` },
-        { label: "Transport", value: transport || "未提供" },
-        { label: transport === "stdio" ? "stdio command" : "URL endpoint", value: safeEndpoint || "未提供" },
-        ...(safeArgsPreview !== undefined ? [{ label: "Args 预览", value: safeArgsPreview.join("\n") }] : []),
-        { label: "认证", value: `${authType ?? "none"}\nBearer Token：${hasBearerToken ? "已配置" : "无"}\nAPI Key：${hasApiKey ? "已配置" : "无"}\nHeader Keys：${headerKeys.join(", ") || "无"}\nEnv Keys：${envKeys.join(", ") || "无"}` },
+        { label: "Server", value: `id=${id || getHostI18n().t("ai.chat.notSpecified")}\ntitle=${title || getHostI18n().t("ai.chat.notSpecified")}\nenabled=${enabled}` },
+        { label: "Transport", value: transport || getHostI18n().t("ai.chat.notSpecified") },
+        { label: transport === "stdio" ? "stdio command" : "URL endpoint", value: safeEndpoint || getHostI18n().t("ai.chat.notSpecified") },
+        ...(safeArgsPreview !== undefined ? [{ label: getHostI18n().t("ai.permission.argumentPreview"), value: safeArgsPreview.join("\n") }] : []),
+        { label: getHostI18n().t("ai.permission.authentication"), value: `${authType ?? "none"}\nBearer Token：${hasBearerToken ? getHostI18n().t("widget.media.configured") : getHostI18n().t("widget.tasks.none")}\nAPI Key：${hasApiKey ? getHostI18n().t("widget.media.configured") : getHostI18n().t("widget.tasks.none")}\nHeader Keys：${headerKeys.join(", ") || getHostI18n().t("widget.tasks.none")}\nEnv Keys：${envKeys.join(", ") || getHostI18n().t("widget.tasks.none")}` },
       ],
       summary: [
         `Server：${title || id}`,
-        `传输：${transport}`,
-        safeEndpoint ? `入口：${safeEndpoint}` : "入口：未提供",
-        authType && authType !== "none" ? `认证：${authType}` : "认证：无",
-        hasBearerToken ? "已包含 Bearer Token" : "",
-        hasApiKey ? "已包含 API Key" : "",
-        headerKeys.length > 0 ? `附加 Header：${headerKeys.join(", ")}` : "",
-        envKeys.length > 0 ? `环境变量：${envKeys.join(", ")}` : "",
-        "将写入 notebrain/mcp/servers.json。保存后仍需要同步 tools/list 才会暴露工具。",
+        getHostI18n().t("ai.chat.transport", { value: String(transport) }),
+        safeEndpoint ? getHostI18n().t("ai.chat.endpoint", { value: String(safeEndpoint) }) : getHostI18n().t("ai.chat.endpointNotSpecified"),
+        authType && authType !== "none" ? getHostI18n().t("ai.chat.authentication", { value: String(authType) }) : getHostI18n().t("ai.chat.authenticationNone"),
+        hasBearerToken ? getHostI18n().t("ai.chat.includesBearerToken") : "",
+        hasApiKey ? getHostI18n().t("ai.chat.includesApiKey") : "",
+        headerKeys.length > 0 ? getHostI18n().t("ai.chat.extraHeaders", { value: String(headerKeys.join(", ")) }) : "",
+        envKeys.length > 0 ? getHostI18n().t("ai.chat.environmentVariables", { value: String(envKeys.join(", ")) }) : "",
+        getHostI18n().t("ai.chat.writesNotebrainMcpServersJsonSyncToolsListBefore"),
       ].filter(Boolean).join("\n"),
     });
   }
@@ -688,54 +689,54 @@ function buildMcpManagementPreview(tool: NativeTool, args: Record<string, unknow
     const isDisposable = serverId.startsWith("nb-agent-temp-mcp-");
     return makePreview({
       tool,
-      title: "删除 MCP Server 配置",
+      title: getHostI18n().t("ai.permission.deleteMcpServerConfiguration"),
       risk: isDisposable ? "medium" : "high",
       argsPreview: {
         serverId,
         ...(title !== undefined ? { title } : {}),
         ...(transport !== undefined ? { transport } : {}),
       },
-      operationLabel: "删除 MCP Server 配置",
+      operationLabel: getHostI18n().t("ai.permission.deleteMcpServerConfiguration"),
       targetSummary: `Server ${serverId}`,
-      impactSummary: "会从配置中永久删除该 Server，已同步的工具索引不会自动清理。",
-      riskReason: isDisposable ? undefined : "删除非测试 Server 可能影响现有工作流。",
+      impactSummary: getHostI18n().t("ai.chat.permanentlyRemovesTheServerConfigurationAndLeavesTheSynced"),
+      riskReason: isDisposable ? undefined : getHostI18n().t("ai.chat.deletingARegularServerMayDisruptWorkflows"),
       warnings: isDisposable
         ? undefined
-        : ["注意：这不是测试 Server，删除后可能影响现有工具索引。", "如需清理残留工具索引，删除后请调用 mcp_manage.cleanup_stale_tools。"],
+        : [getHostI18n().t("ai.chat.deletingARegularServerCanAffectTheExistingTool"), getHostI18n().t("ai.chat.useMcpManageCleanupStaleToolsToClearStale")],
       sections: [
-        { label: "Server ID", value: serverId || "未提供" },
+        { label: "Server ID", value: serverId || getHostI18n().t("ai.chat.notSpecified") },
         ...(title !== undefined ? [{ label: "Title", value: title }] : []),
         ...(transport !== undefined ? [{ label: "Transport", value: transport }] : []),
-        { label: "类型", value: isDisposable ? "disposable 测试 Server" : "普通 Server" },
+        { label: getHostI18n().t("widget.viz.type"), value: isDisposable ? getHostI18n().t("ai.chat.disposableTestServer") : getHostI18n().t("ai.chat.regularServer") },
       ],
       summary: [
-        `Server ID：${serverId || "未提供"}`,
+        `Server ID：${serverId || getHostI18n().t("ai.chat.notSpecified")}`,
         title ? `Title：${title}` : "",
         transport ? `Transport：${transport}` : "",
-        isDisposable ? "删除对象为本轮 disposable 测试 Server。" : "警告：这不是本轮 disposable 测试 Server，删除需谨慎！",
-        "删除后如需清理残留工具索引，请调用 mcp_manage.cleanup_stale_tools。",
+        isDisposable ? getHostI18n().t("ai.chat.thisIsADisposableServerCreatedForTheCurrent") : getHostI18n().t("ai.chat.thisIsARegularServerVerifyTheImpactBefore"),
+        getHostI18n().t("ai.chat.useMcpManageCleanupStaleToolsToClearStale2"),
       ].filter(Boolean).join("\n"),
     });
   }
 
-  const serverId = typeof args.serverId === "string" && args.serverId.trim() ? args.serverId.trim() : "(全部已启用)";
+  const serverId = typeof args.serverId === "string" && args.serverId.trim() ? args.serverId.trim() : getHostI18n().t("ai.chat.allEnabled");
   return makePreview({
     tool,
-    title: "同步 MCP 工具索引",
+    title: getHostI18n().t("ai.permission.syncMcpToolIndex"),
     risk: "medium",
     argsPreview: { serverId },
-    operationLabel: "同步 MCP 工具索引",
+    operationLabel: getHostI18n().t("ai.permission.syncMcpToolIndex"),
     targetSummary: `Server ${serverId}`,
-    impactSummary: "会调用 tools/list 并重写 notebrain/mcp/tool-index.json。",
-    riskReason: "同步会改变本轮之后可见的 MCP 工具索引。",
+    impactSummary: getHostI18n().t("ai.chat.callsToolsListAndRewritesNotebrainMcpToolIndex"),
+    riskReason: getHostI18n().t("ai.chat.syncChangesWhichMcpToolsAreVisibleInLater"),
     sections: [
-      { label: "目标 Server", value: serverId },
-      { label: "影响", value: "会连接外部 MCP Server，调用 tools/list，并重写 tool-index。" },
+      { label: getHostI18n().t("ai.permission.targetServer"), value: serverId },
+      { label: getHostI18n().t("ai.permission.impact2"), value: getHostI18n().t("ai.chat.connectsToTheMcpServerToUpdateItsTool") },
     ],
     summary: [
-      `目标 Server：${serverId}`,
-      "将连接外部 MCP Server，调用 tools/list，并重写 notebrain/mcp/tool-index.json。",
-      "同步工具不会直接调用具体 MCP 工具。",
+      getHostI18n().t("ai.chat.targetServer", { value: String(serverId) }),
+      getHostI18n().t("ai.chat.connectsToTheExternalMcpServerCallsToolsList"),
+      getHostI18n().t("ai.chat.syncDoesNotCallIndividualTools"),
     ].join("\n"),
   });
 }
@@ -748,10 +749,10 @@ function buildManageDiaryStructurePreview(tool: NativeTool, args: Record<string,
       tool,
       risk: "medium",
       argsPreview: { operation },
-      operationLabel: "创建今日记录",
-      targetSummary: "今日日记",
-      impactSummary: "如不存在，将按强化日记设置创建。",
-      summary: "将确保今日日记存在；如不存在，将按强化日记设置创建。",
+      operationLabel: getHostI18n().t("ai.chat.createTodaySEntry"),
+      targetSummary: getHostI18n().t("ai.chat.todaySDiary"),
+      impactSummary: getHostI18n().t("ai.chat.createsTheDiaryFromEnhancedDiarySettingsIfIt"),
+      summary: getHostI18n().t("ai.chat.ensuresTodaySDiaryExistsUsesEnhancedDiarySettings"),
     });
   }
 
@@ -760,27 +761,27 @@ function buildManageDiaryStructurePreview(tool: NativeTool, args: Record<string,
   const docId = typeof args.docId === "string" ? args.docId : undefined;
 
   const argsPreview: Record<string, unknown> = { operation, period };
-  const parts: string[] = [`操作：补充模板`, `周期：${period}`];
+  const parts: string[] = [getHostI18n().t("ai.chat.actionCompleteTemplate"), getHostI18n().t("ai.chat.period", { value: String(period) })];
 
   if (date) {
     argsPreview.date = date;
-    parts.push(`日期：${date}`);
+    parts.push(getHostI18n().t("ai.chat.date", { value: String(date) }));
   } else {
-    parts.push("日期：默认今天");
+    parts.push(getHostI18n().t("ai.chat.dateTodayByDefault"));
   }
   if (docId) {
     argsPreview.docId = docId;
-    parts.push(`文档：${docId}`);
+    parts.push(getHostI18n().t("ai.chat.document", { value: String(docId) }));
   }
-  parts.push("模板来自强化日记设置，不接受 AI 模板正文。");
+  parts.push(getHostI18n().t("ai.chat.usesTheTemplateInEnhancedDiarySettings"));
 
   return makePreview({
     tool,
     risk: "medium",
     argsPreview,
-    operationLabel: "补全模板",
-    targetSummary: docId ? `文档 ${docId}` : `${period} / ${date ?? "默认今天"}`,
-    impactSummary: "会按强化日记设置补全模板，不接受 AI 模板正文。",
+    operationLabel: getHostI18n().t("ai.chat.completeTheTemplate"),
+    targetSummary: docId ? getHostI18n().t("ai.chat.document2", { value: String(docId) }) : `${period} / ${date ?? getHostI18n().t("ai.chat.todayByDefault")}`,
+    impactSummary: getHostI18n().t("ai.chat.completesTheTemplateUsingEnhancedDiarySettings"),
     summary: parts.join("\n"),
   });
 }
@@ -793,7 +794,7 @@ function buildManageDiaryReviewPreview(tool: NativeTool, args: Record<string, un
   const fields = Array.isArray(args.fields) ? args.fields : [];
 
   const argsPreview: Record<string, unknown> = { operation, docId, period };
-  const parts: string[] = [`文档：${docId}`, `周期：${period}`];
+  const parts: string[] = [getHostI18n().t("ai.chat.document", { value: String(docId) }), getHostI18n().t("ai.chat.period", { value: String(period) })];
 
   switch (operation) {
     case "save_content": {
@@ -809,36 +810,36 @@ function buildManageDiaryReviewPreview(tool: NativeTool, args: Record<string, un
         }
       }
       argsPreview.fieldCount = fieldCount;
-      argsPreview.fields = `(${fieldCount} 个字段)`;
-      parts.push(`字段数量：${fieldCount}`);
-      if (labels.length > 0) parts.push(`字段：${labels.join("、")}`);
+      argsPreview.fields = getHostI18n().t("ai.chat.fields2", { value: String(fieldCount) });
+      parts.push(getHostI18n().t("ai.chat.fieldCount", { value: String(fieldCount) }));
+      if (labels.length > 0) parts.push(getHostI18n().t("ai.chat.fields", { value: String(labels.join("、")) }));
       const allContent = contentParts.join("\n");
       if (allContent) {
-        parts.push(`内容字符数：${allContent.length}`);
-        parts.push(`内容预览：${sanitizePreviewText(allContent, 200)}`);
+        parts.push(getHostI18n().t("ai.chat.contentLengthCharacters", { value: String(allContent.length) }));
+        parts.push(getHostI18n().t("ai.chat.contentPreview", { value: String(sanitizePreviewText(allContent, 200)) }));
       }
       break;
     }
     case "set_status": {
       if (status) {
         argsPreview.status = status;
-        const statusLabel = status === "completed" ? "完成" : status === "pending" ? "未完成" : "跳过";
-        parts.push(`状态：${statusLabel}`);
+        const statusLabel = status === "completed" ? getHostI18n().t("ai.chat.complete") : status === "pending" ? getHostI18n().t("ai.chat.incomplete2") : getHostI18n().t("workspaces.countdown.skip");
+        parts.push(getHostI18n().t("ai.chat.status", { value: String(statusLabel) }));
       }
       break;
     }
     default:
-      parts.push(`未知操作：${operation}`);
+      parts.push(getHostI18n().t("ai.chat.unknownAction", { value: String(operation) }));
   }
 
-  const operationLabel = operation === "save_content" ? "保存复盘" : operation === "set_status" ? "标记复盘状态" : `未知操作：${operation}`;
+  const operationLabel = operation === "save_content" ? getHostI18n().t("ai.chat.saveReview") : operation === "set_status" ? getHostI18n().t("ai.chat.setReviewStatus") : getHostI18n().t("ai.chat.unknownAction", { value: String(operation) });
   return makePreview({
     tool,
     risk: "medium",
     argsPreview,
     operationLabel,
-    targetSummary: `文档 ${docId || "未提供"} / 周期 ${period || "未提供"}`,
-    impactSummary: operation === "save_content" ? `保存 ${fields.length} 个字段` : "更新复盘状态",
+    targetSummary: getHostI18n().t("ai.chat.documentPeriod", { value: String(docId || "未提供"), detail: String(period || "未提供") }),
+    impactSummary: operation === "save_content" ? getHostI18n().t("ai.chat.saveFields", { value: String(fields.length) }) : getHostI18n().t("ai.chat.updateReviewStatus"),
     summary: parts.join("\n"),
   });
 }
@@ -869,76 +870,76 @@ function buildManageDiaryTaskPreview(tool: NativeTool, args: Record<string, unkn
       const taskname = typeof task?.taskname === "string" ? task.taskname : "";
       createTaskName = sanitizePreviewText(taskname, 160);
       argsPreview.taskname = taskname.length > 80 ? `${taskname.slice(0, 77)}...` : taskname;
-      parts.push(`新增任务：${createTaskName || "未提供任务名"}`);
-      if (typeof task?.priority === "number") parts.push(`优先级：${priorityLabel(task.priority)}`);
-      if (typeof task?.startDate === "string") parts.push(`开始：${task.startDate}`);
-      if (typeof task?.deadline === "string") parts.push(`截止：${task.deadline}`);
-      if (typeof task?.recurrence === "string") parts.push(`重复：${sanitizePreviewText(task.recurrence, 120)}`);
-      if (typeof task?.reminder === "string") parts.push(`提醒：${sanitizePreviewText(task.reminder, 120)}`);
-      if (typeof task?.location === "string") parts.push(`地点：${sanitizePreviewText(task.location, 120)}`);
-      if (Array.isArray(task?.tags) && task.tags.length > 0) parts.push(`标签：${formatTitleList(task.tags, 8)}`);
-      sections.push({ label: "任务详情", value: parts.join("\n") });
+      parts.push(getHostI18n().t("ai.chat.addTask", { value: String(createTaskName || "未提供任务名") }));
+      if (typeof task?.priority === "number") parts.push(getHostI18n().t("ai.chat.priority", { value: String(priorityLabel(task.priority)) }));
+      if (typeof task?.startDate === "string") parts.push(getHostI18n().t("ai.chat.start", { value: String(task.startDate) }));
+      if (typeof task?.deadline === "string") parts.push(getHostI18n().t("ai.chat.deadline", { value: String(task.deadline) }));
+      if (typeof task?.recurrence === "string") parts.push(getHostI18n().t("ai.chat.repeat", { value: String(sanitizePreviewText(task.recurrence, 120)) }));
+      if (typeof task?.reminder === "string") parts.push(getHostI18n().t("ai.chat.reminder", { value: String(sanitizePreviewText(task.reminder, 120)) }));
+      if (typeof task?.location === "string") parts.push(getHostI18n().t("ai.chat.location", { value: String(sanitizePreviewText(task.location, 120)) }));
+      if (Array.isArray(task?.tags) && task.tags.length > 0) parts.push(getHostI18n().t("ai.chat.tags", { value: String(formatTitleList(task.tags, 8)) }));
+      sections.push({ label: getHostI18n().t("workspaces.diary.taskDetails"), value: parts.join("\n") });
       break;
     }
     case "migrate": {
       if (blockId) argsPreview.blockId = blockId;
       if (taskId) argsPreview.taskId = taskId;
-      parts.push(`迁移任务 ${blockId || taskId} 到今日日记`);
-      parts.push("将按强化日记工作台的迁移任务流程执行。");
+      parts.push(getHostI18n().t("ai.chat.moveTaskToTodaySDiary", { value: String(blockId || taskId) }));
+      parts.push(getHostI18n().t("ai.chat.movesTheTaskUsingTheEnhancedDiaryWorkflow"));
       break;
     }
     case "set_status": {
       if (blockId) argsPreview.blockId = blockId;
       if (taskId) argsPreview.taskId = taskId;
       argsPreview.completed = completed;
-      parts.push(completed ? "标记任务完成" : "标记任务未完成");
+      parts.push(completed ? getHostI18n().t("ai.chat.markTaskComplete") : getHostI18n().t("ai.chat.markTaskIncomplete"));
       break;
     }
     case "update": {
       if (blockId) argsPreview.blockId = blockId;
       if (taskId) argsPreview.taskId = taskId;
       const fields = task ? Object.keys(task).join("、") : "";
-      if (fields) parts.push(`更新字段：${fields}`);
-      if (typeof task?.priority === "number") parts.push(`优先级：${priorityLabel(task.priority)}`);
-      if (clearFields.length > 0) parts.push(`清空字段：${clearFields.join("、")}`);
-      if (!fields && clearFields.length === 0) parts.push("无变更");
+      if (fields) parts.push(getHostI18n().t("ai.chat.updateFields", { value: String(fields) }));
+      if (typeof task?.priority === "number") parts.push(getHostI18n().t("ai.chat.priority", { value: String(priorityLabel(task.priority)) }));
+      if (clearFields.length > 0) parts.push(getHostI18n().t("ai.chat.clearFields", { value: String(clearFields.join("、")) }));
+      if (!fields && clearFields.length === 0) parts.push(getHostI18n().t("ai.chat.noChanges"));
       break;
     }
     case "postpone": {
       if (blockId) argsPreview.blockId = blockId;
       if (taskId) argsPreview.taskId = taskId;
       argsPreview.postponeTo = postponeTo;
-      parts.push(`推迟任务到${postponeTo === "next_week" ? "下周" : "明天"}`);
+      parts.push(getHostI18n().t("ai.chat.postponeTaskTo", { value: String(postponeTo === "next_week" ? "下周" : "明天") }));
       break;
     }
     case "delete": {
       if (blockId) argsPreview.blockId = blockId;
       if (taskId) argsPreview.taskId = taskId;
       argsPreview.deleteMode = deleteMode;
-      parts.push(`删除任务（${deleteMode === "log" ? "记录日志后删除" : "直接删除"}）`);
+      parts.push(getHostI18n().t("ai.chat.deleteTask", { value: String(deleteMode === "log" ? "记录日志后删除" : "直接删除") }));
       break;
     }
     default:
-      parts.push(`未知操作：${operation}`);
+      parts.push(getHostI18n().t("ai.chat.unknownAction", { value: String(operation) }));
   }
 
   const operationLabels: Record<string, string> = {
-    create: "创建任务",
-    migrate: "迁移任务",
-    set_status: "标记任务状态",
-    update: "更新任务",
-    postpone: "延期任务",
-    delete: "删除任务",
+    create: getHostI18n().t("workspaces.diary.createTask"),
+    migrate: getHostI18n().t("ai.chat.moveTask"),
+    set_status: getHostI18n().t("ai.chat.setTaskStatus"),
+    update: getHostI18n().t("ai.chat.updateTask"),
+    postpone: getHostI18n().t("ai.chat.postponeTask"),
+    delete: getHostI18n().t("workspaces.diary.deleteTask"),
   };
   return makePreview({
     tool,
     risk: operation === "delete" ? "high" : "medium",
     argsPreview,
-    operationLabel: operationLabels[operation] ?? `未知操作：${operation}`,
-    targetSummary: createTaskName || (blockId || taskId ? `任务 ${blockId || taskId}` : "日记任务"),
+    operationLabel: operationLabels[operation] ?? getHostI18n().t("ai.chat.unknownAction", { value: String(operation) }),
+    targetSummary: createTaskName || (blockId || taskId ? getHostI18n().t("ai.chat.task", { value: String(blockId || taskId) }) : getHostI18n().t("ai.chat.diaryTask")),
     impactSummary: parts.join("；"),
-    riskReason: operation === "delete" ? "删除任务不可由 Agent 自动回滚。" : undefined,
-    warnings: operation === "delete" ? ["删除类日记操作为高风险。"] : undefined,
+    riskReason: operation === "delete" ? getHostI18n().t("ai.chat.agentCannotUndoTaskDeletionAutomatically") : undefined,
+    warnings: operation === "delete" ? [getHostI18n().t("ai.chat.deletingDiaryContentIsAHighRiskAction")] : undefined,
     sections,
     summary: parts.join("\n"),
   });
@@ -949,7 +950,7 @@ function buildManageDiaryRecordPreview(tool: NativeTool, args: Record<string, un
   const target = args.target && typeof args.target === "object" ? args.target as Record<string, unknown> : undefined;
   const recordId = typeof target?.recordId === "string" ? target.recordId : undefined;
   const headingBlockId = typeof target?.headingBlockId === "string" ? target.headingBlockId : undefined;
-  const date = typeof target?.date === "string" ? target.date : "默认今天";
+  const date = typeof target?.date === "string" ? target.date : getHostI18n().t("ai.chat.todayByDefault");
   const categoryTitle = typeof args.categoryTitle === "string" ? args.categoryTitle : undefined;
   const content = typeof args.content === "string" ? args.content : undefined;
 
@@ -960,12 +961,12 @@ function buildManageDiaryRecordPreview(tool: NativeTool, args: Record<string, un
     case "add": {
       if (categoryTitle) {
         argsPreview.categoryTitle = categoryTitle;
-        parts.push(`分类：${categoryTitle}`);
+        parts.push(getHostI18n().t("ai.chat.category", { value: String(categoryTitle) }));
       }
       if (content) {
-        argsPreview.content = `(${content.length} 字)`;
-        parts.push(`内容字符数：${content.length}`);
-        parts.push(`内容预览：${sanitizePreviewText(content, 200)}`);
+        argsPreview.content = getHostI18n().t("ai.chat.characters", { value: String(content.length) });
+        parts.push(getHostI18n().t("ai.chat.contentLengthCharacters", { value: String(content.length) }));
+        parts.push(getHostI18n().t("ai.chat.contentPreview", { value: String(sanitizePreviewText(content, 200)) }));
       }
       break;
     }
@@ -973,11 +974,11 @@ function buildManageDiaryRecordPreview(tool: NativeTool, args: Record<string, un
       if (recordId) argsPreview.recordId = recordId;
       if (headingBlockId) argsPreview.headingBlockId = headingBlockId;
       argsPreview.date = date;
-      parts.push(`修改记录 ${recordId || headingBlockId}（${date}）`);
+      parts.push(getHostI18n().t("ai.chat.updateEntry", { value: String(recordId || headingBlockId), detail: String(date) }));
       if (content) {
-        argsPreview.content = `(${content.length} 字)`;
-        parts.push(`内容字符数：${content.length}`);
-        parts.push(`新内容预览：${sanitizePreviewText(content, 200)}`);
+        argsPreview.content = getHostI18n().t("ai.chat.characters", { value: String(content.length) });
+        parts.push(getHostI18n().t("ai.chat.contentLengthCharacters", { value: String(content.length) }));
+        parts.push(getHostI18n().t("ai.chat.newContentPreview", { value: String(sanitizePreviewText(content, 200)) }));
       }
       break;
     }
@@ -985,27 +986,27 @@ function buildManageDiaryRecordPreview(tool: NativeTool, args: Record<string, un
       if (recordId) argsPreview.recordId = recordId;
       if (headingBlockId) argsPreview.headingBlockId = headingBlockId;
       argsPreview.date = date;
-      parts.push(`删除记录 ${recordId || headingBlockId}（${date}）`);
+      parts.push(getHostI18n().t("ai.chat.deleteEntry", { value: String(recordId || headingBlockId), detail: String(date) }));
       break;
     }
     default:
-      parts.push(`未知操作：${operation}`);
+      parts.push(getHostI18n().t("ai.chat.unknownAction", { value: String(operation) }));
   }
 
   const recordOperationLabels: Record<string, string> = {
-    add: "新增记录",
-    update: "更新记录",
-    delete: "删除记录",
+    add: getHostI18n().t("ai.chat.addDiaryEntry"),
+    update: getHostI18n().t("ai.chat.updateDiaryEntry"),
+    delete: getHostI18n().t("ai.chat.deleteDiaryEntry"),
   };
   return makePreview({
     tool,
     risk: operation === "delete" ? "high" : "medium",
     argsPreview,
-    operationLabel: recordOperationLabels[operation] ?? `未知操作：${operation}`,
-    targetSummary: `日期 ${date}${categoryTitle ? ` / 分类 ${categoryTitle}` : ""}`,
+    operationLabel: recordOperationLabels[operation] ?? getHostI18n().t("ai.chat.unknownAction", { value: String(operation) }),
+    targetSummary: getHostI18n().t("ai.chat.date2", { value: String(date), detail: String(categoryTitle ? ` / 分类 ${categoryTitle}` : "") }),
     impactSummary: parts.join("；"),
-    riskReason: operation === "delete" ? "删除记录不可由 Agent 自动回滚。" : undefined,
-    warnings: operation === "delete" ? ["删除类日记操作为高风险。"] : undefined,
+    riskReason: operation === "delete" ? getHostI18n().t("ai.chat.agentCannotUndoEntryDeletionAutomatically") : undefined,
+    warnings: operation === "delete" ? [getHostI18n().t("ai.chat.deletingDiaryContentIsAHighRiskAction")] : undefined,
     summary: parts.join("\n"),
   });
 }
@@ -1025,15 +1026,15 @@ function buildGenericTaskDiaryWritePreview(tool: NativeTool, args: Record<string
 
   if (taskname) {
     argsPreview.taskname = taskname.length > 80 ? `${taskname.slice(0, 77)}...` : taskname;
-    parts.push(`任务：${argsPreview.taskname}`);
+    parts.push(getHostI18n().t("ai.chat.task2", { value: String(argsPreview.taskname) }));
   }
   if (period) {
     argsPreview.period = period;
-    parts.push(`周期：${period}`);
+    parts.push(getHostI18n().t("ai.chat.period", { value: String(period) }));
   }
   if (docId) {
     argsPreview.docId = docId;
-    parts.push(`文档：${docId}`);
+    parts.push(getHostI18n().t("ai.chat.document", { value: String(docId) }));
   }
   if (blockId) {
     argsPreview.blockId = blockId;
@@ -1043,16 +1044,16 @@ function buildGenericTaskDiaryWritePreview(tool: NativeTool, args: Record<string
   }
   if (completed !== undefined) {
     argsPreview.completed = completed;
-    parts.push(completed ? "标记完成" : "标记未完成");
+    parts.push(completed ? getHostI18n().t("ai.chat.markComplete") : getHostI18n().t("ai.chat.markIncomplete"));
   }
   if (categoryTitle) {
     argsPreview.categoryTitle = categoryTitle;
-    parts.push(`分类：${categoryTitle}`);
+    parts.push(getHostI18n().t("ai.chat.category", { value: String(categoryTitle) }));
   }
   if (content) {
-    argsPreview.content = `(${content.length} 字)`;
-    parts.push(`内容字符数：${content.length}`);
-    parts.push(`内容预览：${sanitizePreviewText(content, 200)}`);
+    argsPreview.content = getHostI18n().t("ai.chat.characters", { value: String(content.length) });
+    parts.push(getHostI18n().t("ai.chat.contentLengthCharacters", { value: String(content.length) }));
+    parts.push(getHostI18n().t("ai.chat.contentPreview", { value: String(sanitizePreviewText(content, 200)) }));
   }
 
   return makePreview({
@@ -1060,26 +1061,26 @@ function buildGenericTaskDiaryWritePreview(tool: NativeTool, args: Record<string
     risk: "medium",
     argsPreview,
     operationLabel: tool.title,
-    targetSummary: docId || blockId || taskId || period || "日记",
+    targetSummary: docId || blockId || taskId || period || getHostI18n().t("workspaces.diary.diary"),
     impactSummary: parts.join("；"),
     summary: parts.length > 0 ? parts.join("\n") : undefined,
   });
 }
 
 const SIYUAN_ACTION_PREVIEW_TITLES: Record<string, string> = {
-  siyuan_block_attr: "块属性管理",
-  siyuan_block_ref: "块引用管理",
-  siyuan_block_state: "块状态修改",
-  siyuan_doc_transform: "文档结构转换",
-  siyuan_database_view: "数据库视图修改",
-  siyuan_notebook_manage: "笔记本管理",
-  siyuan_doc_tree: "文档树管理",
-  siyuan_tag_manage: "标签管理",
-  siyuan_bookmark_manage: "书签管理",
-  siyuan_asset_manage: "资源管理",
-  siyuan_workspace_file: "受限工作区文件操作",
-  siyuan_riff_deck: "闪卡卡包管理",
-  siyuan_riff_card: "闪卡管理",
+  siyuan_block_attr: getHostI18n().t("ai.chat.manageBlockAttributes"),
+  siyuan_block_ref: getHostI18n().t("ai.chat.manageBlockReferences"),
+  siyuan_block_state: getHostI18n().t("ai.chat.changeBlockState"),
+  siyuan_doc_transform: getHostI18n().t("ai.chat.convertDocumentStructure"),
+  siyuan_database_view: getHostI18n().t("ai.chat.updateDatabaseView"),
+  siyuan_notebook_manage: getHostI18n().t("ai.chat.manageNotebooks"),
+  siyuan_doc_tree: getHostI18n().t("ai.chat.manageTheDocumentTree"),
+  siyuan_tag_manage: getHostI18n().t("ai.chat.manageTags"),
+  siyuan_bookmark_manage: getHostI18n().t("ai.chat.manageBookmarks"),
+  siyuan_asset_manage: getHostI18n().t("ai.chat.manageAssets"),
+  siyuan_workspace_file: getHostI18n().t("ai.chat.restrictedWorkspaceFiles"),
+  siyuan_riff_deck: getHostI18n().t("ai.chat.manageFlashcardDecks"),
+  siyuan_riff_card: getHostI18n().t("ai.chat.manageFlashcards"),
 };
 
 const HIGH_RISK_SIYUAN_ACTIONS = new Set([
@@ -1121,7 +1122,7 @@ function joinTargetLines(args: Record<string, unknown>): string {
       lines.push(`${key}: ${String(value)}`);
     }
   }
-  return lines.length > 0 ? lines.join("\n") : "目标由工具参数指定，请确认 ID/路径来自真实工具结果或用户明确输入。";
+  return lines.length > 0 ? lines.join("\n") : getHostI18n().t("ai.chat.verifyThatTheTargetIdOrPathCameFrom");
 }
 
 function buildSiyuanActionPreview(tool: NativeTool, args: Record<string, unknown>): ToolPermissionPreview {
@@ -1135,49 +1136,49 @@ function buildSiyuanActionPreview(tool: NativeTool, args: Record<string, unknown
   const impactLines: string[] = [];
 
   if (tool.name === "siyuan_workspace_file") {
-    impactLines.push("仅允许访问白名单工作区目录；路径守卫会拒绝敏感目录和系统路径。");
+    impactLines.push(getHostI18n().t("ai.chat.onlyApprovedWorkspaceDirectoriesAreAllowedSensitiveDirectoriesAnd"));
   }
   if (tool.name === "siyuan_block_ref") {
-    impactLines.push("引用迁移会改变块引用关系，请确认 fromID/toID/refIDs 均真实。");
+    impactLines.push(getHostI18n().t("ai.chat.movingReferencesChangesBlockLinksVerifyFromidToidAnd"));
   }
   if (tool.name === "siyuan_doc_transform" || tool.name === "siyuan_doc_tree") {
-    impactLines.push("会改变文档树或文档结构，可能影响文档组织。");
+    impactLines.push(getHostI18n().t("ai.chat.thisChangesTheDocumentTreeOrStructureAndMay"));
   }
   if (tool.name === "siyuan_database_view") {
-    impactLines.push("会修改数据库视图结构、排序、布局或分组，建议已先读取 schema/view。");
+    impactLines.push(getHostI18n().t("ai.chat.thisChangesTheDatabaseViewSortLayoutOrGrouping"));
   }
   if (tool.name === "siyuan_asset_manage") {
     if (action === "rename") {
       const assetPath = typeof args.path === "string" ? args.path : "";
       const newName = typeof args.newName === "string" ? args.newName : "";
       const extension = getSiyuanAssetExtension(assetPath);
-      impactLines.push(`重命名资源显示名称：${getSiyuanAssetDisplayName(assetPath) || "未识别"} → ${newName || "未提供"}；原扩展名 ${extension || "无"} 由 Kernel 保留，实际 Asset Path 将由 Kernel 重新生成。`);
+      impactLines.push(getHostI18n().t("ai.chat.renameAssetFromToTheKernelKeepsTheExtension", { value: String(getSiyuanAssetDisplayName(assetPath) || "未识别"), detail: String(newName || "未提供"), context: String(extension || "无") }));
     } else if (action === "set_annotation") {
       if (args.clear === true) {
-        impactLines.push("清除 PDF 标注。");
+        impactLines.push(getHostI18n().t("ai.chat.clearPdfAnnotations"));
       } else {
         const annotation = args.annotation && typeof args.annotation === "object" && !Array.isArray(args.annotation)
           ? args.annotation as Record<string, unknown>
           : {};
         const ids = Object.keys(annotation);
-        impactLines.push(`设置 PDF 标注，共 ${ids.length} 个标注${ids.length > 0 ? `；标注 ID：${formatIdList(ids)}` : ""}。`);
+        impactLines.push(getHostI18n().t("ai.chat.setPdfAnnotations", { value: String(ids.length), detail: String(ids.length > 0 ? `；标注 ID：${formatIdList(ids)}` : "") }));
       }
     } else {
-      impactLines.push("会修改资源元信息、OCR、索引或删除未使用资源。");
+      impactLines.push(getHostI18n().t("ai.chat.mayChangeMetadataOcrOrIndexingOrDeleteUnused"));
     }
   }
   if (tool.name === "siyuan_riff_card") {
     const riffAction = typeof args.action === "string" ? args.action : "";
     if (["due_cards", "tree_due_cards", "notebook_due_cards", "list_cards", "tree_cards", "notebook_cards", "cards_by_block_ids"].includes(riffAction)) {
-      impactLines.push("只读查询，不改变任何数据。");
+      impactLines.push(getHostI18n().t("ai.chat.readOnlyQuery"));
     } else if (riffAction === "add_cards") {
-      impactLines.push(`添加 ${Array.isArray(args.blockIDs) ? (args.blockIDs as unknown[]).length : "?"} 张闪卡到 Deck${args.deckID ? ` ${String(args.deckID).slice(0, 20)}` : ""}。`);
+      impactLines.push(getHostI18n().t("ai.chat.addFlashcardsToDeck", { value: String(Array.isArray(args.blockIDs) ? (args.blockIDs as unknown[]).length : "?"), detail: String(args.deckID ? ` ${String(args.deckID).slice(0, 20)}` : "") }));
     } else if (riffAction === "remove_cards") {
-      impactLines.push(`从 Deck${args.deckID ? ` ${String(args.deckID).slice(0, 20)}` : ""} 移除 ${Array.isArray(args.blockIDs) ? (args.blockIDs as unknown[]).length : "?"} 张闪卡。`);
+      impactLines.push(getHostI18n().t("ai.chat.removeFlashcardsFromDeck", { value: String(args.deckID ? ` ${String(args.deckID).slice(0, 20)}` : ""), detail: String(Array.isArray(args.blockIDs) ? (args.blockIDs as unknown[]).length : "?") }));
     } else if (riffAction === "review") {
-      impactLines.push(`复习闪卡 ${args.cardID ? String(args.cardID).slice(0, 20) : "?"}，评价 ${args.rating ?? "?"}，Deck ${args.deckID ? String(args.deckID).slice(0, 20) : "?"}。`);
+      impactLines.push(getHostI18n().t("ai.chat.reviewCardInDeckWithRating", { value: String(args.cardID ? String(args.cardID).slice(0, 20) : "?"), detail: String(args.rating ?? "?"), context: String(args.deckID ? String(args.deckID).slice(0, 20) : "?") }));
     } else if (riffAction === "skip") {
-      impactLines.push(`跳过闪卡 ${args.cardID ? String(args.cardID).slice(0, 20) : "?"}，Deck ${args.deckID ? String(args.deckID).slice(0, 20) : "?"}。`);
+      impactLines.push(getHostI18n().t("ai.chat.skipCardInDeck", { value: String(args.cardID ? String(args.cardID).slice(0, 20) : "?"), detail: String(args.deckID ? String(args.deckID).slice(0, 20) : "?") }));
     } else if (riffAction === "reset") {
       const resetType = typeof args.resetType === "string" ? args.resetType : "?";
       const id = typeof args.id === "string" ? args.id : "?";
@@ -1185,40 +1186,40 @@ function buildSiyuanActionPreview(tool: NativeTool, args: Record<string, unknown
         ? (typeof args.id === "string" && args.id ? args.id : (typeof args.deckID === "string" && args.deckID ? args.deckID : "?"))
         : (typeof args.deckID === "string" && args.deckID ? args.deckID : "?");
       const blockCount = Array.isArray(args.blockIDs) ? (args.blockIDs as unknown[]).length : 0;
-      const blockSummary = blockCount > 0 ? `共 ${blockCount} 张卡片` : "重置该目标全部卡片";
-      impactLines.push(`重置闪卡：类型 ${resetType}，目标 ID ${id.slice(0, 20)}，Deck ${deckID.slice(0, 20)}，${blockSummary}。`);
+      const blockSummary = blockCount > 0 ? getHostI18n().t("ai.chat.cards", { value: String(blockCount) }) : getHostI18n().t("ai.chat.resetAllCardsInThisTarget");
+      impactLines.push(getHostI18n().t("ai.chat.resetFlashcardsTypeTargetDeck", { value: String(resetType), detail: String(id.slice(0, 20)), context: String(deckID.slice(0, 20)), status: String(blockSummary) }));
     } else if (riffAction === "set_due_time") {
       const cardDues = Array.isArray(args.cardDues) ? args.cardDues as Record<string, unknown>[] : [];
       const previewItems = cardDues.slice(0, 3).map((cd) => `${typeof cd.id === "string" ? cd.id.slice(0, 12) : "?"}=${cd.due ?? "?"}`).join("、");
-      impactLines.push(`设到期时间：共 ${cardDues.length} 张卡片${cardDues.length > 0 ? `，前 ${Math.min(3, cardDues.length)} 项：${previewItems}` : ""}。`);
+      impactLines.push(getHostI18n().t("ai.chat.setTheDueDateForFlashcards", { value: String(cardDues.length), detail: String(cardDues.length > 0 ? `，前 ${Math.min(3, cardDues.length)} 项：${previewItems}` : "") }));
     } else if (riffAction === "move_cards") {
       const fromDeckID = typeof args.fromDeckID === "string" ? args.fromDeckID.slice(0, 20) : "?";
       const toDeckID = typeof args.toDeckID === "string" ? args.toDeckID.slice(0, 20) : "?";
       const count = Array.isArray(args.blockIDs) ? (args.blockIDs as unknown[]).length : "?";
-      impactLines.push(`将 ${count} 张闪卡从 Deck ${fromDeckID} 移动到 Deck ${toDeckID}，会改变闪卡归属。`);
+      impactLines.push(getHostI18n().t("ai.chat.moveCardsFromDeckToDeck", { value: String(count), detail: String(fromDeckID), context: String(toDeckID) }));
     }
     if (!["due_cards", "tree_due_cards", "notebook_due_cards", "list_cards", "tree_cards", "notebook_cards", "cards_by_block_ids"].includes(riffAction)) {
-      impactLines.push("执行后应以工具结果为准，拒绝/取消/失败时不能声称成功。");
+      impactLines.push(getHostI18n().t("ai.chat.checkTheToolResultForTheOutcomeARejected"));
     }
   } else if (tool.name === "siyuan_riff_deck") {
-    impactLines.push("会改变闪卡卡包结构，执行后应以工具结果为准。");
+    impactLines.push(getHostI18n().t("ai.chat.changesTheDeckStructureCheckTheToolResult"));
   }
   if (tool.name === "siyuan_tag_manage" || tool.name === "siyuan_bookmark_manage") {
-    impactLines.push("会改变标签/书签组织信息，删除后可能影响资料组织。");
+    impactLines.push(getHostI18n().t("ai.chat.changesTagOrBookmarkOrganizationDeletionMayAffectHow"));
   }
   if (tool.name === "siyuan_notebook_manage" && action === "set_icon") {
     if (args.icon === "") {
-      impactLines.push("清除笔记本图标。");
+      impactLines.push(getHostI18n().t("ai.chat.clearTheNotebookIcon"));
     } else if (typeof args.icon === "string") {
-      impactLines.push(`设置笔记本图标：${args.icon}。`);
+      impactLines.push(getHostI18n().t("ai.chat.setNotebookIcon", { value: String(args.icon) }));
     }
   }
   if (impactLines.length === 0) {
-    impactLines.push("该操作会写入思源数据或状态；用户拒绝、取消或失败时不能声称成功。");
+    impactLines.push(getHostI18n().t("ai.chat.thisChangesSiyuanDataOrStateVerifyTheTool"));
   }
 
   const operationLabel = tool.name === "siyuan_asset_manage" && action === "set_annotation"
-    ? (args.clear === true ? "清除 PDF 标注" : "设置 PDF 标注")
+    ? (args.clear === true ? getHostI18n().t("ai.chat.clearPdfAnnotations2") : getHostI18n().t("ai.chat.setPdfAnnotations2"))
     : action;
   const argsPreview: Record<string, unknown> = { action };
   for (const key of ["id", "notebook", "icon", "path", "newName", "label", "deckID", "cardID", "avID", "viewID"]) {
@@ -1239,19 +1240,19 @@ function buildSiyuanActionPreview(tool: NativeTool, args: Record<string, unknown
     readOnly: false,
     risk: isHighRisk ? "high" : "medium",
     argsPreview,
-    summary: [`操作：${operationLabel}`, `目标：${targetLines.split("\n")[0]}`, `影响：${impactLines[0]}`].join("\n"),
+    summary: [getHostI18n().t("ai.chat.action", { value: String(operationLabel) }), getHostI18n().t("ai.chat.target", { value: String(targetLines.split("\n")[0]) }), getHostI18n().t("ai.chat.impact", { value: String(impactLines[0]) })].join("\n"),
     operationLabel,
     targetSummary: targetLines.split("\n")[0],
     impactSummary: impactLines.join("；"),
-    riskReason: isHighRisk ? "该动作会修改或删除思源数据/结构，系统不会自动回滚。" : undefined,
-    warnings: isHighRisk ? ["高风险思源动作，请确认目标 ID/路径来自读取结果。"] : undefined,
+    riskReason: isHighRisk ? getHostI18n().t("ai.chat.changesOrDeletesSiyuanDataAutomaticRollbackIsUnavailable") : undefined,
+    warnings: isHighRisk ? [getHostI18n().t("ai.chat.highRiskActionVerifyTheTargetIdOrPath")] : undefined,
     missingPreviewReason: /目标由工具参数指定|: [A-Za-z0-9_-]{8,}/.test(targetLines) && !/(title|name|path|label|oldLabel|newLabel):/i.test(targetLines)
-      ? "目标缺少标题或路径说明，请确认 ID 来自读取结果。"
+      ? getHostI18n().t("ai.chat.noTargetTitleOrPathWasSuppliedVerifyThe")
       : undefined,
     sections: [
-      { label: "操作", value: operationLabel },
-      { label: "目标", value: targetLines },
-      { label: "影响", value: impactLines.join("\n") },
+      { label: getHostI18n().t("ai.settings.actions"), value: operationLabel },
+      { label: getHostI18n().t("workspaces.habits.goal"), value: targetLines },
+      { label: getHostI18n().t("ai.permission.impact2"), value: impactLines.join("\n") },
     ],
   };
 }
@@ -1301,7 +1302,7 @@ function buildWebHttpPostPreview(tool: NativeTool, args: Record<string, unknown>
   const maxChars = typeof args.maxChars === "number" ? args.maxChars : undefined;
 
   const safeHeaders = redactHeadersForPreview(headers);
-  const bodyType = jsonBody !== undefined ? "jsonBody" : (textBody !== undefined ? "textBody" : "无");
+  const bodyType = jsonBody !== undefined ? "jsonBody" : (textBody !== undefined ? "textBody" : getHostI18n().t("widget.tasks.none"));
   let bodyPreview = "";
   let bodyCharCount = 0;
 
@@ -1329,26 +1330,26 @@ function buildWebHttpPostPreview(tool: NativeTool, args: Record<string, unknown>
   }
 
   const sections: Array<{ label: string; value: string }> = [
-    { label: "请求方法", value: "POST" },
+    { label: getHostI18n().t("ai.permission.httpMethod"), value: "POST" },
     { label: "URL", value: urlDisplay },
   ];
 
   if (Object.keys(safeHeaders).length > 0) {
-    sections.push({ label: "Headers（脱敏）", value: JSON.stringify(safeHeaders, null, 2) });
+    sections.push({ label: getHostI18n().t("ai.permission.headersRedacted"), value: JSON.stringify(safeHeaders, null, 2) });
   }
 
-  sections.push({ label: "Body 类型", value: bodyType });
-  sections.push({ label: "Body 字符数", value: String(bodyCharCount) });
+  sections.push({ label: getHostI18n().t("ai.permission.bodyType"), value: bodyType });
+  sections.push({ label: getHostI18n().t("ai.permission.bodyLength"), value: String(bodyCharCount) });
   if (bodyPreview) {
-    sections.push({ label: "Body 预览（脱敏）", value: bodyPreview });
+    sections.push({ label: getHostI18n().t("ai.permission.bodyPreviewRedacted"), value: bodyPreview });
   }
 
-  if (timeoutMs) sections.push({ label: "超时", value: `${timeoutMs}ms` });
-  sections.push({ label: "响应模式", value: responseMode });
-  if (maxChars) sections.push({ label: "响应截断", value: `${maxChars} 字符` });
+  if (timeoutMs) sections.push({ label: getHostI18n().t("notifications.center.timeout"), value: `${timeoutMs}ms` });
+  sections.push({ label: getHostI18n().t("ai.permission.responseMode"), value: responseMode });
+  if (maxChars) sections.push({ label: getHostI18n().t("ai.permission.responseTruncation"), value: getHostI18n().t("ai.tools.characters", { value: String(maxChars) }) });
   sections.push({
-    label: "风险说明",
-    value: "POST 请求会向外部服务器发送数据，可能产生副作用。请确认 URL、headers 和 body 正确无误。",
+    label: getHostI18n().t("ai.permission.risks"),
+    value: getHostI18n().t("ai.chat.thisPostSendsDataToAnExternalServerVerify"),
   });
 
   const argsPreview: Record<string, unknown> = {
@@ -1364,12 +1365,12 @@ function buildWebHttpPostPreview(tool: NativeTool, args: Record<string, unknown>
     readOnly: false,
     risk: "medium",
     argsPreview,
-    summary: `HTTP POST → ${urlDisplay}（${bodyType}，${bodyCharCount} 字符）`,
-    operationLabel: "发送 HTTP POST 请求",
+    summary: getHostI18n().t("ai.chat.postCharacters", { value: String(urlDisplay), detail: String(bodyType), context: String(bodyCharCount) }),
+    operationLabel: getHostI18n().t("ai.chat.sendHttpPost"),
     targetSummary: urlDisplay,
-    impactSummary: `会向外部服务器发送 ${bodyType}，${bodyCharCount} 字符。`,
-    riskReason: "会向外部服务器发送数据，可能产生副作用。",
-    warnings: ["请确认 URL、headers 和 body 正确无误；敏感字段已在预览中脱敏。"],
+    impactSummary: getHostI18n().t("ai.chat.sendsCharactersTo", { value: String(bodyType), detail: String(bodyCharCount) }),
+    riskReason: getHostI18n().t("ai.chat.thisSendsDataToAnExternalServerAndMay"),
+    warnings: [getHostI18n().t("ai.chat.verifyTheUrlHeadersAndBodySensitiveFieldsAre")],
     sections,
   };
 }
@@ -1382,54 +1383,54 @@ function buildHomepageManagePreview(
   if (action === "update_settings" || action === "update_buttons") {
     return buildHomepageSettingsPreview(tool, args, action);
   }
-  const surface = args.surface === "mobile-homepage" ? "移动主页" : "桌面主页";
+  const surface = args.surface === "mobile-homepage" ? getHostI18n().t("mobile.mobileHomepage") : getHostI18n().t("ai.chat.desktopHomepage");
   const widgetId = typeof args.widgetId === "string" ? sanitizePreviewText(args.widgetId, 80) : "";
   const widgetType = typeof args.expectedLabel === "string" ? sanitizePreviewText(args.expectedLabel, 80)
     : typeof args.widgetType === "string" ? sanitizePreviewText(args.widgetType, 80)
     : typeof args.expectedType === "string" ? sanitizePreviewText(args.expectedType, 80) : "";
   const labels: Record<string, string> = {
-    add_widget: "添加主页组件", update_widget: "修改组件展示配置", update_widget_style: "修改组件样式", move_widget: "移动主页组件",
-    remove_widget: "移除主页组件", update_layout: "修改主页布局", create_section: "创建主页分栏",
-    rename_section: "重命名主页分栏", reorder_sections: "调整主页分栏顺序", remove_section: "删除主页分栏",
-    set_section_mode: "切换主页分栏模式", set_active_section: "设置活动主页分栏",
+    add_widget: getHostI18n().t("ai.chat.addHomepageWidget"), update_widget: getHostI18n().t("ai.chat.changeWidgetContentSettings"), update_widget_style: getHostI18n().t("ai.chat.changeWidgetAppearance"), move_widget: getHostI18n().t("ai.chat.moveHomepageWidget"),
+    remove_widget: getHostI18n().t("ai.chat.removeHomepageWidget"), update_layout: getHostI18n().t("ai.chat.changeHomepageLayout"), create_section: getHostI18n().t("ai.chat.createHomepageSection"),
+    rename_section: getHostI18n().t("ai.chat.renameHomepageSection"), reorder_sections: getHostI18n().t("ai.chat.reorderHomepageSections"), remove_section: getHostI18n().t("ai.chat.deleteHomepageSection"),
+    set_section_mode: getHostI18n().t("ai.chat.changeSectionMode"), set_active_section: getHostI18n().t("ai.chat.setActiveSection"),
   };
   const warnings: string[] = [];
-  if (action === "remove_widget") warnings.push("将从主页移除组件实例配置，但不会删除对应业务数据。");
-  if (action === "remove_section") warnings.push("将删除分栏结构；分栏内组件不会删除，并会按现有规则合并到相邻分栏。");
+  if (action === "remove_widget") warnings.push(getHostI18n().t("ai.chat.removesTheWidgetInstanceAndKeepsItsBusinessData"));
+  if (action === "remove_section") warnings.push(getHostI18n().t("ai.chat.removesTheSectionAndMovesItsWidgetsToA"));
 
   const safePatch = action === "update_widget" || action === "update_widget_style" ? redactSensitiveObject(args.patch) : undefined;
   const stylePatch = action === "update_widget_style" && args.patch && typeof args.patch === "object"
     ? args.patch as Record<string, unknown>
     : {};
   const safeExpectedValues = action === "update_widget" ? redactSensitiveObject(args.expectedValues) : undefined;
-  const target = widgetId ? `${widgetType || "组件"}（${widgetId}）` : widgetType || String(args.sectionId ?? surface);
+  const target = widgetId ? `${widgetType || getHostI18n().t("shell.widget.generic")}（${widgetId}）` : widgetType || String(args.sectionId ?? surface);
   const sections = [
-    { label: "操作范围", value: surface },
-    ...(widgetType ? [{ label: "组件类型", value: widgetType }] : []),
-    ...(widgetId ? [{ label: "组件 ID", value: widgetId }] : []),
-    ...(args.sectionId ? [{ label: "分栏", value: sanitizePreviewText(args.sectionId, 80) }] : []),
-    ...(typeof args.expectedIndex === "number" ? [{ label: "当前位置", value: String(args.expectedIndex) }] : []),
-    ...(args.expectedSectionId !== undefined ? [{ label: "当前分栏", value: String(args.expectedSectionId ?? "未分栏") }] : []),
-    ...(typeof args.position === "number" ? [{ label: "插入位置", value: String(args.position) }] : []),
-    ...(typeof args.targetIndex === "number" ? [{ label: "目标位置", value: String(args.targetIndex) }] : []),
-    ...(args.targetSectionId !== undefined || stylePatch.targetSectionId !== undefined ? [{ label: "目标分栏", value: String(args.targetSectionId ?? stylePatch.targetSectionId) }] : []),
-    ...(typeof args.expectedWidgetCount === "number" ? [{ label: "分栏组件数", value: String(args.expectedWidgetCount) }] : []),
-    ...(args.expectedReceivingSectionId !== undefined ? [{ label: "接收分栏", value: String(args.expectedReceivingSectionId ?? "无") }] : []),
-    ...(typeof args.expectedWidgetLayoutNumber === "number" ? [{ label: "当前列数", value: String(args.expectedWidgetLayoutNumber) }] : []),
-    ...(typeof args.widgetLayoutNumber === "number" ? [{ label: "新列数", value: String(args.widgetLayoutNumber) }] : []),
-    ...(typeof args.expectedWidgetGap === "number" ? [{ label: "当前间距", value: String(args.expectedWidgetGap) }] : []),
-    ...(typeof args.widgetGap === "number" ? [{ label: "新间距", value: String(args.widgetGap) }] : []),
-    ...(safeExpectedValues ? [{ label: "当前值（脱敏）", value: JSON.stringify(safeExpectedValues, null, 2) }] : []),
-    ...(safePatch ? [{ label: "新值（脱敏）", value: JSON.stringify(safePatch, null, 2) }] : []),
+    { label: getHostI18n().t("ai.permission.scope"), value: surface },
+    ...(widgetType ? [{ label: getHostI18n().t("ai.permission.widgetType"), value: widgetType }] : []),
+    ...(widgetId ? [{ label: getHostI18n().t("ai.permission.widgetId"), value: widgetId }] : []),
+    ...(args.sectionId ? [{ label: getHostI18n().t("ai.permission.section"), value: sanitizePreviewText(args.sectionId, 80) }] : []),
+    ...(typeof args.expectedIndex === "number" ? [{ label: getHostI18n().t("ai.permission.currentPosition"), value: String(args.expectedIndex) }] : []),
+    ...(args.expectedSectionId !== undefined ? [{ label: getHostI18n().t("ai.permission.currentSection"), value: String(args.expectedSectionId ?? getHostI18n().t("ai.chat.noSection")) }] : []),
+    ...(typeof args.position === "number" ? [{ label: getHostI18n().t("ai.permission.insertPosition"), value: String(args.position) }] : []),
+    ...(typeof args.targetIndex === "number" ? [{ label: getHostI18n().t("ai.permission.destinationPosition"), value: String(args.targetIndex) }] : []),
+    ...(args.targetSectionId !== undefined || stylePatch.targetSectionId !== undefined ? [{ label: getHostI18n().t("ai.permission.destinationSection"), value: String(args.targetSectionId ?? stylePatch.targetSectionId) }] : []),
+    ...(typeof args.expectedWidgetCount === "number" ? [{ label: getHostI18n().t("ai.permission.widgetsInSection"), value: String(args.expectedWidgetCount) }] : []),
+    ...(args.expectedReceivingSectionId !== undefined ? [{ label: getHostI18n().t("ai.permission.receivingSection"), value: String(args.expectedReceivingSectionId ?? getHostI18n().t("widget.tasks.none")) }] : []),
+    ...(typeof args.expectedWidgetLayoutNumber === "number" ? [{ label: getHostI18n().t("ai.permission.currentColumnCount"), value: String(args.expectedWidgetLayoutNumber) }] : []),
+    ...(typeof args.widgetLayoutNumber === "number" ? [{ label: getHostI18n().t("ai.permission.newColumnCount"), value: String(args.widgetLayoutNumber) }] : []),
+    ...(typeof args.expectedWidgetGap === "number" ? [{ label: getHostI18n().t("ai.permission.currentSpacing"), value: String(args.expectedWidgetGap) }] : []),
+    ...(typeof args.widgetGap === "number" ? [{ label: getHostI18n().t("ai.permission.newSpacing"), value: String(args.widgetGap) }] : []),
+    ...(safeExpectedValues ? [{ label: getHostI18n().t("ai.permission.currentValueRedacted"), value: JSON.stringify(safeExpectedValues, null, 2) }] : []),
+    ...(safePatch ? [{ label: getHostI18n().t("ai.permission.newValueRedacted"), value: JSON.stringify(safePatch, null, 2) }] : []),
   ];
   return makePreview({
     tool,
     risk: action === "remove_widget" || action === "remove_section" ? "high" : "medium",
-    argsPreview: { action, surface: args.surface ?? "自动", widgetType, widgetId, sectionId: compactPreviewValue(args.sectionId), targetIndex: args.targetIndex },
-    operationLabel: labels[action] ?? "修改主页",
+    argsPreview: { action, surface: args.surface ?? getHostI18n().t("workspaces.countdown.automatic"), widgetType, widgetId, sectionId: compactPreviewValue(args.sectionId), targetIndex: args.targetIndex },
+    operationLabel: labels[action] ?? getHostI18n().t("ai.chat.editHomepage"),
     targetSummary: target || surface,
-    impactSummary: action === "update_widget" ? "仅修改组件 adapter 白名单内的展示配置。" : action === "update_widget_style" ? "将修改组件尺寸、外观或分栏归属。" : "将更新当前真实主页数据。",
-    riskReason: action.startsWith("remove_") ? "会改变主页结构，请确认目标和 revision 正确。" : "会改变主页布局或组件配置。",
+    impactSummary: action === "update_widget" ? getHostI18n().t("ai.chat.changesOnlyDisplaySettingsAllowedByTheWidgetAdapter") : action === "update_widget_style" ? getHostI18n().t("ai.chat.changesWidgetSizeAppearanceOrSection") : getHostI18n().t("ai.chat.updatesTheCurrentHomepageData"),
+    riskReason: action.startsWith("remove_") ? getHostI18n().t("ai.chat.thisChangesTheHomepageStructureVerifyTheTargetAnd") : getHostI18n().t("ai.chat.changesTheHomepageLayoutOrWidgetSettings"),
     warnings,
     sections,
   });
@@ -1442,24 +1443,24 @@ function buildHomepageSettingsPreview(
 ): ToolPermissionPreview {
   if (action === "update_buttons") {
     const ops = Array.isArray(args.ops) ? args.ops : [];
-    const opLabels: Record<string, string> = { toggle: "切换按钮显示", rename: "重命名按钮", remove: "删除按钮", reorder: "调整按钮顺序" };
+    const opLabels: Record<string, string> = { toggle: getHostI18n().t("ai.chat.toggleButtonVisibility"), rename: getHostI18n().t("ai.chat.renameButton"), remove: getHostI18n().t("ai.chat.deleteButton"), reorder: getHostI18n().t("ai.chat.reorderButtons") };
     return makePreview({
       tool,
       risk: "medium",
       argsPreview: { action, expectedViewRevision: args.expectedViewRevision, ops: redactSensitiveObject(ops) },
-      operationLabel: "修改快捷按钮",
-      targetSummary: "桌面主页快捷按钮",
-      impactSummary: "将显隐、删除、重命名或排序主页快捷按钮，并热刷新已打开的主页。",
-      riskReason: "内置核心按钮只允许切换显示；reorder 必须包含全部现有按钮。",
+      operationLabel: getHostI18n().t("ai.chat.changeShortcuts"),
+      targetSummary: getHostI18n().t("ai.chat.desktopHomepageShortcuts"),
+      impactSummary: getHostI18n().t("ai.chat.changesOrReordersShortcutsAndRefreshesOpenHomepages"),
+      riskReason: getHostI18n().t("ai.chat.builtInCoreButtonsSupportVisibilityChangesOnlyReorder"),
       sections: [
-        ...(typeof args.expectedViewRevision === "number" ? [{ label: "预期 view revision", value: String(args.expectedViewRevision) }] : []),
+        ...(typeof args.expectedViewRevision === "number" ? [{ label: getHostI18n().t("ai.permission.expectedViewRevision"), value: String(args.expectedViewRevision) }] : []),
         ...ops.map((op, index) => {
           const raw = op && typeof op === "object" ? op as Record<string, unknown> : {};
-          return { label: `操作 ${index + 1}`, value: `${opLabels[String(raw.op)] ?? String(raw.op)}${raw.label ? `：${sanitizePreviewText(String(raw.label), 40)}` : ""}${raw.id !== undefined ? `（id ${raw.id}）` : ""}` };
+          return { label: getHostI18n().t("ai.permission.run", { value: index + 1 }), value: `${opLabels[String(raw.op)] ?? String(raw.op)}${raw.label ? `：${sanitizePreviewText(String(raw.label), 40)}` : ""}${raw.id !== undefined ? `（id ${raw.id}）` : ""}` };
         }),
       ],
       warnings: ops.some((op) => op && typeof op === "object" && (op as Record<string, unknown>).op === "remove")
-        ? ["删除的是主页快捷按钮，不会删除任何笔记或组件。" ]
+        ? [getHostI18n().t("ai.chat.deletesTheShortcutOnlyNotesAndWidgetsAreKept") ]
         : undefined,
     });
   }
@@ -1468,10 +1469,10 @@ function buildHomepageSettingsPreview(
       tool,
       risk: "low",
       argsPreview: { action },
-      operationLabel: action === "list_buttons" ? "查看快捷按钮" : "查看主页设置",
-      targetSummary: action === "list_buttons" ? "桌面主页快捷按钮" : "桌面主页设置",
-      impactSummary: "只读取主页设置，不会修改任何数据。",
-      riskReason: "只读操作。",
+      operationLabel: action === "list_buttons" ? getHostI18n().t("ai.chat.viewShortcuts") : getHostI18n().t("ai.chat.viewHomepageSettings"),
+      targetSummary: action === "list_buttons" ? getHostI18n().t("ai.chat.desktopHomepageShortcuts") : getHostI18n().t("ai.chat.desktopHomepageSettings"),
+      impactSummary: getHostI18n().t("ai.chat.readsHomepageSettings"),
+      riskReason: getHostI18n().t("ai.chat.readOnly"),
       sections: [],
     });
   }
@@ -1487,13 +1488,13 @@ function buildHomepageSettingsPreview(
     tool,
     risk: "medium",
     argsPreview: { action, expectedViewRevision: args.expectedViewRevision, patch: redactSensitiveObject(patch) },
-    operationLabel: "修改主页设置",
-    targetSummary: "桌面主页设置",
-    impactSummary: "将更新桌面主页横幅、标题、页脚、背景、特效或状态语设置，并热刷新已打开的主页。",
-    riskReason: "仅允许白名单字段；需要高级功能的字段在权益缺失时会被拒绝。",
-    warnings: unknownFields.length > 0 ? [`以下字段不在 Agent 白名单中，将写入失败：${unknownFields.join("、")}`] : undefined,
+    operationLabel: getHostI18n().t("ai.chat.editHomepageSettings"),
+    targetSummary: getHostI18n().t("ai.chat.desktopHomepageSettings"),
+    impactSummary: getHostI18n().t("ai.chat.updatesDesktopBannerTitleFooterBackgroundEffectsOrGreeting"),
+    riskReason: getHostI18n().t("ai.chat.onlyApprovedSettingsCanBeChangedAdvancedSettingsRequire"),
+    warnings: unknownFields.length > 0 ? [getHostI18n().t("ai.chat.fieldsOutsideTheAgentAllowlist", { value: String(unknownFields.join("、")) })] : undefined,
     sections: [
-      ...(typeof args.expectedViewRevision === "number" ? [{ label: "预期 view revision", value: String(args.expectedViewRevision) }] : []),
+      ...(typeof args.expectedViewRevision === "number" ? [{ label: getHostI18n().t("ai.permission.expectedViewRevision"), value: String(args.expectedViewRevision) }] : []),
       ...updatedFields,
     ],
   });
@@ -1540,10 +1541,10 @@ function buildHomepageComponentsPreview(
     tool,
     risk: "medium",
     argsPreview: { action, ...(redactSensitiveObject(args) as Record<string, unknown>) },
-    operationLabel: `主页组件操作：${action}`,
-    targetSummary: "主页组件",
-    impactSummary: "将更新主页组件或其业务数据。",
-    riskReason: "组件写操作，请确认目标与 revision 正确。",
+    operationLabel: getHostI18n().t("ai.chat.homepageWidgetAction", { value: String(action) }),
+    targetSummary: getHostI18n().t("ai.permission.homepageWidget"),
+    impactSummary: getHostI18n().t("ai.chat.updatesTheWidgetOrItsBusinessData"),
+    riskReason: getHostI18n().t("ai.chat.thisChangesWidgetDataVerifyTheTargetAndRevision"),
     sections: [],
   });
 }
@@ -1557,7 +1558,7 @@ function withHomepageComponentsIdentity(
   return {
     ...preview,
     toolName: "homepage_components",
-    title: tool.title ?? "主页组件",
+    title: tool.title ?? getHostI18n().t("ai.permission.homepageWidget"),
     argsPreview: { ...(preview.argsPreview ?? {}), action },
   };
 }
@@ -1566,91 +1567,91 @@ function buildHomepageComponentPreview(tool: NativeTool, args: Record<string, un
   if (tool.name === "homepage_music") {
     const playback = ["play", "pause", "resume", "next", "previous", "seek", "set_volume"].includes(action);
     const deletePlaylist = action === "delete_playlist";
-    const labels: Record<string, string> = { create_playlist: "创建云端歌单", rename_playlist: "重命名云端歌单", delete_playlist: "删除云端歌单", add_to_playlist: "歌曲加入云端歌单", remove_from_playlist: "歌曲移出云端歌单", favorite: "收藏云端歌曲", unfavorite: "取消收藏云端歌曲", play: "播放歌曲", pause: "暂停播放", resume: "恢复播放", next: "下一首", previous: "上一首", seek: "跳转播放位置", set_volume: "设置音量" };
-    const target = String(args.trackId ?? args.playlistId ?? args.name ?? "当前播放器");
-    return makePreview({ tool, risk: deletePlaylist ? "high" : playback ? "low" : "medium", operationLabel: labels[action] ?? "更新音乐数据", targetSummary: sanitizePreviewText(target, 120), impactSummary: playback ? "将控制已挂载的真实播放器；运行时不存在时不会自动创建。" : "将更新云端服务器的歌单或收藏数据。", argsPreview: redactSensitiveObject(args) as Record<string, unknown>, sections: [
-      ...(args.name ? [{ label: "歌单名称", value: sanitizePreviewText(args.name, 120) }] : []),
+    const labels: Record<string, string> = { create_playlist: getHostI18n().t("ai.chat.createServerPlaylist"), rename_playlist: getHostI18n().t("ai.chat.renameServerPlaylist"), delete_playlist: getHostI18n().t("ai.chat.deleteServerPlaylist"), add_to_playlist: getHostI18n().t("ai.chat.addSongToServerPlaylist"), remove_from_playlist: getHostI18n().t("ai.chat.removeSongFromServerPlaylist"), favorite: getHostI18n().t("ai.chat.saveServerSongToFavorites"), unfavorite: getHostI18n().t("ai.chat.removeServerSongFromFavorites"), play: getHostI18n().t("ai.chat.playSong"), pause: getHostI18n().t("ai.chat.pause"), resume: getHostI18n().t("ai.chat.resume"), next: getHostI18n().t("mobile.music.nextTrack"), previous: getHostI18n().t("mobile.music.previousTrack"), seek: getHostI18n().t("ai.chat.seek"), set_volume: getHostI18n().t("ai.chat.setVolume") };
+    const target = String(args.trackId ?? args.playlistId ?? args.name ?? getHostI18n().t("ai.chat.currentPlayer"));
+    return makePreview({ tool, risk: deletePlaylist ? "high" : playback ? "low" : "medium", operationLabel: labels[action] ?? getHostI18n().t("ai.chat.updateMusicData"), targetSummary: sanitizePreviewText(target, 120), impactSummary: playback ? getHostI18n().t("ai.chat.controlsAnOpenPlayerAnInactivePlayerIsNot") : getHostI18n().t("ai.chat.updatesAPlaylistOrFavoritesOnTheServer"), argsPreview: redactSensitiveObject(args) as Record<string, unknown>, sections: [
+      ...(args.name ? [{ label: getHostI18n().t("ai.permission.playlistName"), value: sanitizePreviewText(args.name, 120) }] : []),
       ...(args.playlistId ? [{ label: "Playlist ID", value: sanitizePreviewText(args.playlistId, 120) }] : []),
       ...(args.trackId ? [{ label: "Track ID", value: sanitizePreviewText(args.trackId, 120) }] : []),
-      ...(typeof args.volume === "number" ? [{ label: "音量", value: String(args.volume) }] : []),
-      ...(typeof args.seconds === "number" ? [{ label: "跳转到", value: `${args.seconds} 秒` }] : []),
-    ], warnings: deletePlaylist ? ["将永久删除服务器歌单。"] : undefined });
+      ...(typeof args.volume === "number" ? [{ label: getHostI18n().t("widget.media.volume"), value: String(args.volume) }] : []),
+      ...(typeof args.seconds === "number" ? [{ label: getHostI18n().t("ai.permission.goTo"), value: getHostI18n().t("ai.chat.seconds", { value: String(args.seconds) }) }] : []),
+    ], warnings: deletePlaylist ? [getHostI18n().t("ai.chat.permanentlyDeletesTheServerPlaylist")] : undefined });
   }
   if (tool.name === "homepage_review") {
     const plan = args.plan && typeof args.plan === "object" ? args.plan as Record<string, unknown> : args;
     const remove = action === "remove";
-    return makePreview({ tool, risk: remove ? "high" : "medium", operationLabel: remove ? "移除插件复习计划" : action === "schedule" ? "安排复习" : "更新复习计划", targetSummary: sanitizePreviewText(args.targetId ?? "复习目标", 120), impactSummary: remove ? "移除的是插件复习计划，不会删除思源文档 / 块。" : "将更新插件复习索引并记录复习日志。", argsPreview: redactSensitiveObject(args) as Record<string, unknown>, sections: [
-      ...(args.targetType ? [{ label: "目标类型", value: String(args.targetType) }] : []),
-      ...(plan.nextDate ? [{ label: "下次复习", value: String(plan.nextDate) }] : []),
-      ...(plan.plan ? [{ label: "计划", value: String(plan.plan) }] : []),
-    ], warnings: remove ? ["移除的是插件复习计划，不会删除思源文档 / 块。"] : undefined });
+    return makePreview({ tool, risk: remove ? "high" : "medium", operationLabel: remove ? getHostI18n().t("ai.chat.removeReviewPlan") : action === "schedule" ? getHostI18n().t("ai.chat.scheduleReview") : getHostI18n().t("ai.chat.updateReviewPlan"), targetSummary: sanitizePreviewText(args.targetId ?? getHostI18n().t("ai.chat.reviewTarget"), 120), impactSummary: remove ? getHostI18n().t("ai.chat.removesOnlyThePluginReviewPlanTheSiyuanDocument") : getHostI18n().t("ai.chat.updatesTheReviewIndexAndAddsAReviewLog"), argsPreview: redactSensitiveObject(args) as Record<string, unknown>, sections: [
+      ...(args.targetType ? [{ label: getHostI18n().t("workspaces.habits.goalType"), value: String(args.targetType) }] : []),
+      ...(plan.nextDate ? [{ label: getHostI18n().t("workspaces.review.nextReview"), value: String(plan.nextDate) }] : []),
+      ...(plan.plan ? [{ label: getHostI18n().t("workspaces.diary.plan"), value: String(plan.plan) }] : []),
+    ], warnings: remove ? [getHostI18n().t("ai.chat.removesOnlyThePluginReviewPlanTheSiyuanDocument")] : undefined });
   }
   if (tool.name === "homepage_favorites") {
     const deleteGroup = action === "delete_group";
     const remove = action === "remove";
-    const warnings = deleteGroup ? [`分组下 ${args.expectedItemCount ?? 0} 个收藏将转入未分组，不会删除收藏文档。`] : remove ? ["只会取消收藏，不会删除思源文档。"] : undefined;
-    return makePreview({ tool, risk: deleteGroup ? "high" : "medium", operationLabel: deleteGroup ? "删除收藏分组" : remove ? "取消收藏" : "更新收藏", targetSummary: sanitizePreviewText(args.docId ?? args.groupId ?? args.name ?? "收藏数据", 120), impactSummary: deleteGroup ? "将删除分组，其收藏转入未分组。" : "将更新正式收藏索引。", argsPreview: redactSensitiveObject(args) as Record<string, unknown>, sections: deleteGroup ? [{ label: "转入未分组", value: String(args.expectedItemCount ?? 0) }] : [], warnings });
+    const warnings = deleteGroup ? [getHostI18n().t("ai.chat.movesFavoritesToUngroupedTheirSiyuanDocumentsAreKept", { value: String(args.expectedItemCount ?? 0) })] : remove ? [getHostI18n().t("ai.chat.removesTheFavoriteTheSiyuanDocumentIsKept")] : undefined;
+    return makePreview({ tool, risk: deleteGroup ? "high" : "medium", operationLabel: deleteGroup ? getHostI18n().t("ai.chat.deleteFavoritesGroup") : remove ? getHostI18n().t("ai.chat.removeFavorite") : getHostI18n().t("ai.chat.updateFavorites"), targetSummary: sanitizePreviewText(args.docId ?? args.groupId ?? args.name ?? getHostI18n().t("ai.chat.favorites"), 120), impactSummary: deleteGroup ? getHostI18n().t("ai.chat.deletesTheGroupAndMovesItsFavoritesToUngrouped") : getHostI18n().t("ai.chat.updatesTheFavoritesIndex"), argsPreview: redactSensitiveObject(args) as Record<string, unknown>, sections: deleteGroup ? [{ label: getHostI18n().t("ai.permission.moveToUngrouped"), value: String(args.expectedItemCount ?? 0) }] : [], warnings });
   }
   if (tool.name === "homepage_anniversary") {
     const patch = args.patch && typeof args.patch === "object" ? args.patch as Record<string, unknown> : {};
     const values = action === "update" || action === "update_category" ? patch : args;
     const permanent = action === "delete_permanently";
     const deleteCategory = action === "delete_category";
-    const labels: Record<string, string> = { add: "新增纪念日", update: "修改纪念日", archive: "归档纪念日", restore: "恢复纪念日", delete_permanently: "永久删除纪念日", create_category: "创建纪念日分类", update_category: "修改纪念日分类", archive_category: "归档纪念日分类", delete_category: "删除纪念日分类" };
-    const target = String(args.eventId ?? args.categoryId ?? values.name ?? "纪念日数据");
-    const warnings = permanent ? ["这是永久删除，不是归档。"] : deleteCategory ? [`该分类下有 ${args.expectedEventCount ?? 0} 个事件，将移动到${args.moveToCategoryId ? `分类 ${args.moveToCategoryId}` : "未分组"}。`] : undefined;
-    return makePreview({ tool, risk: permanent || deleteCategory ? "high" : "medium", operationLabel: labels[action] ?? "更新纪念日", targetSummary: sanitizePreviewText(target, 120), impactSummary: permanent ? "将永久删除事件且无法恢复。" : deleteCategory ? "将删除分类并移动其事件。" : "将写入正式纪念日数据。", argsPreview: redactSensitiveObject({ ...args, patch: values }) as Record<string, unknown>, sections: [
-      ...(values.name ? [{ label: "名称", value: sanitizePreviewText(values.name, 120) }] : []),
-      ...(values.date ? [{ label: "日期", value: String(values.date) }] : []),
-      ...(values.kind ? [{ label: "类型", value: String(values.kind) }] : []),
-      ...(deleteCategory ? [{ label: "受影响事件", value: String(args.expectedEventCount ?? 0) }, { label: "移动目标", value: String(args.moveToCategoryId ?? "未分组") }] : []),
+    const labels: Record<string, string> = { add: getHostI18n().t("ai.chat.addCountdownEvent"), update: getHostI18n().t("ai.chat.editCountdownEvent"), archive: getHostI18n().t("ai.chat.archiveCountdownEvent"), restore: getHostI18n().t("ai.chat.restoreCountdownEvent"), delete_permanently: getHostI18n().t("ai.chat.permanentlyDeleteCountdownEvent"), create_category: getHostI18n().t("ai.chat.createCountdownCategory"), update_category: getHostI18n().t("ai.chat.updateCountdownCategory"), archive_category: getHostI18n().t("ai.chat.archiveCountdownCategory"), delete_category: getHostI18n().t("ai.chat.deleteCountdownCategory") };
+    const target = String(args.eventId ?? args.categoryId ?? values.name ?? getHostI18n().t("ai.chat.countdownEvents"));
+    const warnings = permanent ? [getHostI18n().t("ai.chat.thisPermanentlyDeletesTheEvent")] : deleteCategory ? [getHostI18n().t("ai.chat.movesEventsTo", { value: String(args.expectedEventCount ?? 0), detail: String(args.moveToCategoryId ? `分类 ${args.moveToCategoryId}` : "未分组") })] : undefined;
+    return makePreview({ tool, risk: permanent || deleteCategory ? "high" : "medium", operationLabel: labels[action] ?? getHostI18n().t("ai.chat.updateCountdownEvent"), targetSummary: sanitizePreviewText(target, 120), impactSummary: permanent ? getHostI18n().t("ai.chat.permanentlyDeletesTheEventItCannotBeRecovered") : deleteCategory ? getHostI18n().t("ai.chat.deletesTheCategoryAndMovesItsEvents") : getHostI18n().t("ai.chat.writesCountdownData"), argsPreview: redactSensitiveObject({ ...args, patch: values }) as Record<string, unknown>, sections: [
+      ...(values.name ? [{ label: getHostI18n().t("workspaces.habits.name"), value: sanitizePreviewText(values.name, 120) }] : []),
+      ...(values.date ? [{ label: getHostI18n().t("widget.tasks.date"), value: String(values.date) }] : []),
+      ...(values.kind ? [{ label: getHostI18n().t("widget.viz.type"), value: String(values.kind) }] : []),
+      ...(deleteCategory ? [{ label: getHostI18n().t("ai.permission.eventsAffected"), value: String(args.expectedEventCount ?? 0) }, { label: getHostI18n().t("ai.permission.destination"), value: String(args.moveToCategoryId ?? getHostI18n().t("widget.time.ungrouped")) }] : []),
     ], warnings });
   }
   if (tool.name === "homepage_fixed_assets") {
     const values = action === "update" && args.patch && typeof args.patch === "object" ? args.patch as Record<string, unknown> : args;
-    const target = String(args.assetId ?? values.name ?? "固定资产");
+    const target = String(args.assetId ?? values.name ?? getHostI18n().t("widget.fixedAssets.title"));
     return makePreview({
       tool,
       risk: action === "archive" ? "high" : "medium",
-      operationLabel: action === "add" ? "新增固定资产" : action === "update" ? "修改固定资产" : "归档固定资产",
+      operationLabel: action === "add" ? getHostI18n().t("ai.chat.addFixedAsset") : action === "update" ? getHostI18n().t("ai.chat.editFixedAsset") : getHostI18n().t("ai.chat.archiveFixedAsset"),
       targetSummary: sanitizePreviewText(target, 120),
-      impactSummary: action === "archive" ? "将归档目标，不会永久删除。" : "将写入正式固定资产数据。",
+      impactSummary: action === "archive" ? getHostI18n().t("ai.chat.archivesTheRecordSoItCanBeRestoredLater") : getHostI18n().t("ai.chat.writesFixedAssetsData"),
       argsPreview: redactSensitiveObject({ ...args, patch: values }) as Record<string, unknown>,
       sections: [
-        ...(values.name ? [{ label: "名称", value: sanitizePreviewText(values.name, 120) }] : []),
-        ...(typeof values.purchasePrice === "number" ? [{ label: "购买价", value: String(values.purchasePrice) }] : []),
-        ...(typeof values.extraCost === "number" ? [{ label: "额外成本", value: String(values.extraCost) }] : []),
-        ...(values.purchaseDate ? [{ label: "购买日期", value: String(values.purchaseDate) }] : []),
-        ...(values.category ? [{ label: "分类", value: String(values.category) }] : []),
+        ...(values.name ? [{ label: getHostI18n().t("workspaces.habits.name"), value: sanitizePreviewText(values.name, 120) }] : []),
+        ...(typeof values.purchasePrice === "number" ? [{ label: getHostI18n().t("ai.permission.purchasePrice"), value: String(values.purchasePrice) }] : []),
+        ...(typeof values.extraCost === "number" ? [{ label: getHostI18n().t("ai.permission.extraCost"), value: String(values.extraCost) }] : []),
+        ...(values.purchaseDate ? [{ label: getHostI18n().t("workspaces.money.purchaseDate"), value: String(values.purchaseDate) }] : []),
+        ...(values.category ? [{ label: getHostI18n().t("workspaces.review.category2"), value: String(values.category) }] : []),
       ],
-      warnings: action === "archive" ? ["这是归档操作，不是永久删除。"] : undefined,
+      warnings: action === "archive" ? [getHostI18n().t("ai.chat.archivesTheRecord")] : undefined,
     });
   }
   if (tool.name === "homepage_accounting") {
-    const labels: Record<string, string> = { add_record: "新增记账流水", update_record: "修改记账流水", archive_record: "归档记账流水", add_account: "新增资产账户", update_account: "修改资产账户", archive_account: "归档资产账户" };
+    const labels: Record<string, string> = { add_record: getHostI18n().t("ai.chat.addTransaction"), update_record: getHostI18n().t("ai.chat.editTransaction"), archive_record: getHostI18n().t("ai.chat.archiveTransaction"), add_account: getHostI18n().t("ai.chat.addAccount"), update_account: getHostI18n().t("ai.chat.editAccount"), archive_account: getHostI18n().t("ai.chat.archiveAccount") };
     const patch = args.patch && typeof args.patch === "object" ? args.patch as Record<string, unknown> : {};
     const values = action === "update_record" || action === "update_account" ? patch : args;
-    const direction = values.direction === "income" ? "收入" : values.direction === "transfer" ? "转账" : "支出";
+    const direction = values.direction === "income" ? getHostI18n().t("workspaces.money.income") : values.direction === "transfer" ? getHostI18n().t("workspaces.money.transfer") : getHostI18n().t("ai.chat.expense");
     const amount = typeof values.amount === "number" ? `${values.amount} ${values.currency ?? "CNY"}` : "";
-    const target = String(args.recordId ?? args.accountId ?? values.title ?? values.name ?? "记账数据");
+    const target = String(args.recordId ?? args.accountId ?? values.title ?? values.name ?? getHostI18n().t("ai.chat.accounting"));
     const sections = [
-      ...(values.direction ? [{ label: "类型", value: direction }] : []),
-      ...(amount ? [{ label: "金额", value: amount }] : []),
-      ...(values.date ? [{ label: "日期", value: String(values.date) }] : []),
-      ...(values.categoryPrimary ? [{ label: "分类", value: String(values.categoryPrimary) }] : []),
-      ...(values.account ? [{ label: "账户", value: String(values.account) }] : []),
-      ...(values.title ? [{ label: "标题", value: sanitizePreviewText(values.title, 120) }] : []),
+      ...(values.direction ? [{ label: getHostI18n().t("widget.viz.type"), value: direction }] : []),
+      ...(amount ? [{ label: getHostI18n().t("ai.permission.amount"), value: amount }] : []),
+      ...(values.date ? [{ label: getHostI18n().t("widget.tasks.date"), value: String(values.date) }] : []),
+      ...(values.categoryPrimary ? [{ label: getHostI18n().t("workspaces.review.category2"), value: String(values.categoryPrimary) }] : []),
+      ...(values.account ? [{ label: getHostI18n().t("workspaces.money.accounts"), value: String(values.account) }] : []),
+      ...(values.title ? [{ label: getHostI18n().t("widget.viz.heading"), value: sanitizePreviewText(values.title, 120) }] : []),
     ];
-    return makePreview({ tool, risk: action === "archive_record" || action === "archive_account" ? "high" : "medium", operationLabel: labels[action] ?? "更新记账数据", targetSummary: sanitizePreviewText(target, 120), impactSummary: action.startsWith("archive_") ? "将归档目标，不会永久删除。" : "将写入正式记账数据。", argsPreview: redactSensitiveObject({ ...args, patch: values }) as Record<string, unknown>, sections, warnings: action.startsWith("archive_") ? ["这是归档操作，不是永久删除。"] : undefined });
+    return makePreview({ tool, risk: action === "archive_record" || action === "archive_account" ? "high" : "medium", operationLabel: labels[action] ?? getHostI18n().t("ai.chat.updateAccountingData"), targetSummary: sanitizePreviewText(target, 120), impactSummary: action.startsWith("archive_") ? getHostI18n().t("ai.chat.archivesTheRecordSoItCanBeRestoredLater") : getHostI18n().t("ai.chat.writesAccountingData"), argsPreview: redactSensitiveObject({ ...args, patch: values }) as Record<string, unknown>, sections, warnings: action.startsWith("archive_") ? [getHostI18n().t("ai.chat.archivesTheRecord")] : undefined });
   }
   if (tool.name === "homepage_quick_note" && action === "write") {
     const content = typeof args.content === "string" ? sanitizePreviewText(args.content, 300) : "";
-    return makePreview({ tool, operationLabel: "写入快速笔记", targetSummary: "当前已配置的快速笔记目标", impactSummary: `将按用户当前设置追加 ${content.length} 个字符。`, argsPreview: { content: content ? `(${content.length} 字符)` : "" }, sections: [{ label: "内容预览", value: content }], warnings: ["写入位置和时间戳沿用当前正式设置。"] });
+    return makePreview({ tool, operationLabel: getHostI18n().t("ai.chat.appendQuickNote"), targetSummary: getHostI18n().t("ai.chat.configuredQuickNoteDestination"), impactSummary: getHostI18n().t("ai.chat.appendsCharactersUsingYourSettings", { value: String(content.length) }), argsPreview: { content: content ? getHostI18n().t("ai.chat.characters2", { value: String(content.length) }) : "" }, sections: [{ label: getHostI18n().t("ai.permission.contentPreview"), value: content }], warnings: [getHostI18n().t("ai.chat.usesTheConfiguredDestinationAndTimestampFormat")] });
   }
   if (tool.name === "homepage_focus" && action === "record_session") {
-    return makePreview({ tool, operationLabel: "补记专注会话", targetSummary: `${args.startedAt ?? ""} 至 ${args.endedAt ?? ""}`, impactSummary: `实际专注 ${args.actualFocusSeconds ?? 0} 秒，状态 ${args.status ?? ""}。`, argsPreview: { startedAt: args.startedAt, endedAt: args.endedAt, actualFocusSeconds: args.actualFocusSeconds, status: args.status }, sections: [{ label: "计划时长", value: `${args.plannedSeconds ?? 0} 秒` }, { label: "实际时长", value: `${args.actualFocusSeconds ?? 0} 秒` }, { label: "状态", value: String(args.status ?? "") }] });
+    return makePreview({ tool, operationLabel: getHostI18n().t("ai.chat.logFocusSession"), targetSummary: getHostI18n().t("ai.chat.to", { value: String(args.startedAt ?? ""), detail: String(args.endedAt ?? "") }), impactSummary: getHostI18n().t("ai.chat.focusedForSecondsStatus", { value: String(args.actualFocusSeconds ?? 0), detail: String(args.status ?? "") }), argsPreview: { startedAt: args.startedAt, endedAt: args.endedAt, actualFocusSeconds: args.actualFocusSeconds, status: args.status }, sections: [{ label: getHostI18n().t("ai.permission.plannedDuration"), value: getHostI18n().t("ai.chat.seconds", { value: String(args.plannedSeconds ?? 0) }) }, { label: getHostI18n().t("ai.permission.actualDuration"), value: getHostI18n().t("ai.chat.seconds", { value: String(args.actualFocusSeconds ?? 0) }) }, { label: getHostI18n().t("workspaces.diary.status"), value: String(args.status ?? "") }] });
   }
-  return makePreview({ tool, operationLabel: "更新主页组件业务数据", targetSummary: tool.title, argsPreview: redactSensitiveObject(args) as Record<string, unknown> });
+  return makePreview({ tool, operationLabel: getHostI18n().t("ai.chat.updateWidgetData"), targetSummary: tool.title, argsPreview: redactSensitiveObject(args) as Record<string, unknown> });
 }
 
 export function buildToolPermissionPreview(tool: NativeTool, args: Record<string, unknown>): ToolPermissionPreview {
@@ -1695,11 +1696,11 @@ export function buildToolPermissionPreview(tool: NativeTool, args: Record<string
       tool,
       risk: "high",
       argsPreview: { action, id },
-      operationLabel: "永久遗忘一条记忆",
-      targetSummary: id ? `记忆 ${id}` : "未识别的记忆",
-      impactSummary: "删除后所有 Agent 入口都不再使用这条记忆。",
-      riskReason: "这是不可恢复的全局删除操作。",
-      summary: `将从记忆中枢永久删除 ${id || "一条记忆"}。`,
+      operationLabel: getHostI18n().t("ai.chat.permanentlyForgetAMemory"),
+      targetSummary: id ? getHostI18n().t("ai.chat.memory", { value: String(id) }) : getHostI18n().t("ai.chat.memoryNotIdentified"),
+      impactSummary: getHostI18n().t("ai.chat.removesThisMemoryFromAllAgentEntryPoints"),
+      riskReason: getHostI18n().t("ai.chat.thisGlobalDeletionCannotBeUndone"),
+      summary: getHostI18n().t("ai.chat.permanentlyDeleteFromTheMemoryCenter", { value: String(id || "一条记忆") }),
     });
   }
 
@@ -1749,8 +1750,8 @@ export function buildToolPermissionPreview(tool: NativeTool, args: Record<string
       argsPreview: { action, args: safeArgs },
       operationLabel: action,
       targetSummary: tool.title,
-      impactSummary: `将执行 ${action} 并写入对应业务数据。`,
-      sections: [{ label: "参数详情", value: JSON.stringify(safeArgs, null, 2) }],
+      impactSummary: getHostI18n().t("ai.chat.runAndSaveTheResultingData", { value: String(action) }),
+      sections: [{ label: getHostI18n().t("ai.permission.arguments"), value: JSON.stringify(safeArgs, null, 2) }],
     });
   }
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { onMount } from "svelte";
   import { getNotificationDeviceId } from "@/features/notification-center";
   import { createAutomationJobId, AUTOMATION_DEFAULT_BUDGET, type AutomationJobDefinition, type AutomationReplyTarget } from "@/features/agent-platform/automation/automation-job-contract";
@@ -78,15 +80,15 @@
   }
 
   function providerLabel(provider: string): string {
-    return provider === "wechat" ? "微信" : provider === "feishu" ? "飞书" : provider === "qq" ? "QQ" : provider;
+    return provider === "wechat" ? translate("robot.wechat") : provider === "feishu" ? translate("notifications.center.feishu") : provider === "qq" ? "QQ" : provider;
   }
 
   function buildReplyTarget(): AutomationReplyTarget | undefined {
     if (targetChannel === "none") return undefined;
     if (targetChannel === "kb" && conversationMode === "new") return { kind: "kb-conversation", conversationMode: "new" };
-    if (targetsLoading) throw new Error("正在读取接收会话，请稍候。");
-    if (replyTargetsFailed) throw new Error("无法读取接收会话，请重新打开编辑器。");
-    if (!selectedTarget) throw new Error("请选择接收结果的会话。");
+    if (targetsLoading) throw new Error(translate("ai.automation.loadingDestinationConversations"));
+    if (replyTargetsFailed) throw new Error(translate("ai.automation.couldNotLoadDestinationConversationsReopenTheEditor"));
+    if (!selectedTarget) throw new Error(translate("ai.automation.chooseAConversationForTheResult"));
     if (targetChannel === "kb") {
       return { kind: "kb-conversation", conversationMode: "existing", conversationId: selectedTarget.conversationId };
     }
@@ -146,8 +148,8 @@
           const conversationId = typeof item.conversationId === "string" ? item.conversationId : "";
           if (!conversationId || !accountId || !chatId || provider !== activeRobotProvider) continue;
           const routeRef = encodeAutomationRobotRoute({ provider: provider as "wechat" | "feishu" | "qq", accountId, chatId, ...(senderId ? { senderId } : {}) });
-          const title = typeof item.title === "string" && item.title.trim() ? item.title.trim() : "机器人会话";
-          const label = `${item.active === true ? "默认 · " : ""}${providerLabel(provider)} · ${title}`;
+          const title = typeof item.title === "string" && item.title.trim() ? item.title.trim() : translate("ai.automation.robotConversation");
+          const label = `${item.active === true ? translate("ai.automation.default") : ""}${providerLabel(provider)} · ${title}`;
           const updatedAt = typeof item.lastActivityAt === "number" ? item.lastActivityAt : typeof item.createdAt === "number" ? item.createdAt : 0;
           nextRobotTargets.push({ value: conversationId, conversationId, routeRef, label, searchText: `${label} ${conversationId}`.toLocaleLowerCase(), updatedAt });
         }
@@ -161,11 +163,11 @@
   }
 
   async function save(): Promise<void> {
-    if (!name.trim() || !content.trim()) { error = "请填写名称和执行目标。"; return; }
+    if (!name.trim() || !content.trim()) { error = translate("ai.automation.enterANameAndRunTarget"); return; }
     saving = true; error = "";
     try {
       const current = initialJob ? await automationJobStore.getJob(initialJob.jobId) : undefined;
-      if (initialJob && (!current || current.revision !== initialJob.revision)) throw new Error("任务已发生变化，请关闭后重新编辑。");
+      if (initialJob && (!current || current.revision !== initialJob.revision)) throw new Error(translate("ai.automation.theJobChangedCloseTheEditorAndReopenIt"));
       const source = current ?? initialCopy;
       const now = Date.now();
       const timeZone = source?.trigger.timeZone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Shanghai");
@@ -206,45 +208,45 @@
 
 <form class="editor" onsubmit={(event) => { event.preventDefault(); void save(); }}>
   <div class="form-grid">
-    <label><span>名称</span><input class="b3-text-field" bind:value={name} placeholder="如：每天早报" /></label>
-    <label><span>任务类型</span><select class="b3-select" bind:value={kind} onchange={() => { if (kind === "monitor") triggerKind = "sensor"; }}><option value="agent">定时 Agent</option><option value="monitor">心跳任务</option></select></label>
-    <label><span>触发方式</span><select class="b3-select" bind:value={triggerKind} disabled={kind === "monitor"}><option value="once">仅一次</option><option value="daily">每天</option><option value="weekly">每周</option><option value="monthly">每月</option><option value="interval">按间隔</option>{#if kind === "monitor"}<option value="sensor">数据变化</option>{/if}</select></label>
-    {#if triggerKind === "once"}<label><span>执行时间</span><input class="b3-text-field" type="datetime-local" bind:value={onceAt} /></label>{/if}
-    {#if triggerKind === "daily" || triggerKind === "weekly" || triggerKind === "monthly"}<label><span>执行时间</span><input class="b3-text-field" type="time" bind:value={dailyTime} /></label>{/if}
-    {#if triggerKind === "weekly"}<label><span>星期（1-7，逗号分隔）</span><input class="b3-text-field" bind:value={weeklyDays} /></label>{/if}
-    {#if triggerKind === "monthly"}<label><span>日期（1-31，逗号分隔）</span><input class="b3-text-field" bind:value={monthlyDays} /></label>{/if}
-    {#if triggerKind === "interval" || triggerKind === "sensor"}<label><span>检查间隔（分钟）</span><input class="b3-text-field" type="number" min="1" max="10080" bind:value={intervalMinutes} /></label>{/if}
-    {#if triggerKind === "sensor"}<label><span>心跳检测器</span><select class="b3-select" bind:value={sensorId}>{#each sensors as sensor}<option value={sensor.id}>{sensor.label}</option>{/each}</select></label>{/if}
-    <label class="wide"><span>执行目标</span><textarea class="b3-text-field" rows="5" bind:value={content}></textarea></label>
+    <label><span>{translate("workspaces.habits.name")}</span><input class="b3-text-field" bind:value={name} placeholder={translate("ai.automation.eGMorningBriefing")} /></label>
+    <label><span>{translate("ai.automation.jobType")}</span><select class="b3-select" bind:value={kind} onchange={() => { if (kind === "monitor") triggerKind = "sensor"; }}><option value="agent">{translate("ai.automation.scheduledAgent")}</option><option value="monitor">{translate("ai.automation.heartbeat")}</option></select></label>
+    <label><span>{translate("ai.automation.trigger")}</span><select class="b3-select" bind:value={triggerKind} disabled={kind === "monitor"}><option value="once">{translate("ai.automation.once")}</option><option value="daily">{translate("workspaces.habits.daily")}</option><option value="weekly">{translate("workspaces.calendar.weekly")}</option><option value="monthly">{translate("ai.automation.monthly")}</option><option value="interval">{translate("ai.automation.onAnInterval")}</option>{#if kind === "monitor"}<option value="sensor">{translate("ai.automation.onDataChanges")}</option>{/if}</select></label>
+    {#if triggerKind === "once"}<label><span>{translate("ai.automation.runTime")}</span><input class="b3-text-field" type="datetime-local" bind:value={onceAt} /></label>{/if}
+    {#if triggerKind === "daily" || triggerKind === "weekly" || triggerKind === "monthly"}<label><span>{translate("ai.automation.runTime")}</span><input class="b3-text-field" type="time" bind:value={dailyTime} /></label>{/if}
+    {#if triggerKind === "weekly"}<label><span>{translate("ai.automation.weekdays17CommaSeparated")}</span><input class="b3-text-field" bind:value={weeklyDays} /></label>{/if}
+    {#if triggerKind === "monthly"}<label><span>{translate("ai.automation.monthDays131CommaSeparated")}</span><input class="b3-text-field" bind:value={monthlyDays} /></label>{/if}
+    {#if triggerKind === "interval" || triggerKind === "sensor"}<label><span>{translate("ai.automation.checkIntervalMinutes")}</span><input class="b3-text-field" type="number" min="1" max="10080" bind:value={intervalMinutes} /></label>{/if}
+    {#if triggerKind === "sensor"}<label><span>{translate("ai.automation.heartbeatSensor")}</span><select class="b3-select" bind:value={sensorId}>{#each sensors as sensor}<option value={sensor.id}>{sensor.label}</option>{/each}</select></label>{/if}
+    <label class="wide"><span>{translate("ai.automation.runTarget")}</span><textarea class="b3-text-field" rows="5" bind:value={content}></textarea></label>
     <fieldset class="target-panel wide">
-      <legend>结果发送到</legend>
-      <div class="segmented" role="group" aria-label="发送渠道">
-        <button type="button" class:active={targetChannel === "none"} onclick={() => setTargetChannel("none")}>仅运行记录</button>
-        <button type="button" class:active={targetChannel === "kb"} onclick={() => setTargetChannel("kb")}>本地 AI</button>
-        <button type="button" class:active={targetChannel === "robot"} onclick={() => setTargetChannel("robot")}>机器人</button>
+      <legend>{translate("ai.automation.sendResultTo")}</legend>
+      <div class="segmented" role="group" aria-label={translate("ai.automation.deliveryChannel")}>
+        <button type="button" class:active={targetChannel === "none"} onclick={() => setTargetChannel("none")}>{translate("ai.automation.runHistoryOnly")}</button>
+        <button type="button" class:active={targetChannel === "kb"} onclick={() => setTargetChannel("kb")}>{translate("ai.automation.localAi")}</button>
+        <button type="button" class:active={targetChannel === "robot"} onclick={() => setTargetChannel("robot")}>{translate("ai.automation.robot")}</button>
       </div>
       {#if targetChannel !== "none"}
-        <div class="segmented mode" role="group" aria-label="会话方式">
-          <button type="button" class:active={conversationMode === "new"} onclick={() => { conversationMode = "new"; targetSearch = ""; }}>每次新建对话</button>
-          <button type="button" class:active={conversationMode === "existing"} onclick={() => conversationMode = "existing"}>选择已有对话</button>
+        <div class="segmented mode" role="group" aria-label={translate("ai.automation.conversationMode")}>
+          <button type="button" class:active={conversationMode === "new"} onclick={() => { conversationMode = "new"; targetSearch = ""; }}>{translate("ai.automation.createAConversationEachRun")}</button>
+          <button type="button" class:active={conversationMode === "existing"} onclick={() => conversationMode = "existing"}>{translate("ai.automation.useAnExistingConversation")}</button>
         </div>
         {#if needsReplyTarget}
           {#if targetsLoading}
-            <div class="target-empty" role="status">正在读取会话…</div>
+            <div class="target-empty" role="status">{translate("ai.automation.loadingConversations")}</div>
           {:else if replyTargetsFailed}
-            <div class="target-empty" role="status">无法读取会话，请重新打开编辑器。</div>
+            <div class="target-empty" role="status">{translate("ai.automation.couldNotLoadConversationsReopenTheEditor")}</div>
           {:else if targetChannel === "robot" && !activeRobotProvider}
-            <div class="target-empty">请先在机器人助手中启用默认渠道</div>
+            <div class="target-empty">{translate("ai.automation.enableADefaultChannelInRobotAssistantFirst")}</div>
           {:else if targetChannel === "robot" && robotTargets.length === 0}
-            <div class="target-empty">当前默认机器人还没有可用会话</div>
+            <div class="target-empty">{translate("ai.automation.noConversationsForTheDefaultRobot")}</div>
           {:else}
             <label class="target-search">
-              <span>搜索{targetChannel === "robot" ? "机器人" : "本地"}对话</span>
-              <input class="b3-text-field" type="search" bind:value={targetSearch} placeholder="输入标题或会话 ID" />
+              <span>{translate("workspaces.favorites.search")}{targetChannel === "robot" ? translate("ai.automation.robot") : translate("widget.media.local")}{translate("ai.automation.conversation")}</span>
+              <input class="b3-text-field" type="search" bind:value={targetSearch} placeholder={translate("ai.automation.enterATitleOrConversationId")} />
             </label>
-            <div class="target-list" role="listbox" aria-label="选择对话">
+            <div class="target-list" role="listbox" aria-label={translate("ai.automation.selectAConversation")}>
               {#if visibleTargets.length === 0}
-                <div class="target-empty">没有找到可用对话</div>
+                <div class="target-empty">{translate("ai.automation.noConversationsAvailable")}</div>
               {:else}
                 {#each visibleTargets as option (option.value)}
                   <button
@@ -265,7 +267,7 @@
     </fieldset>
   </div>
   {#if error}<div class="error" role="alert">{error}</div>{/if}
-  <footer><button type="button" class="b3-button b3-button--cancel" onclick={onCancel}>取消</button><button type="submit" class="b3-button b3-button--text" disabled={saving || (needsReplyTarget && targetsLoading)}>{saving ? "保存中…" : initialJob ? "保存修改" : "创建任务"}</button></footer>
+  <footer><button type="button" class="b3-button b3-button--cancel" onclick={onCancel}>{translate("common.cancel")}</button><button type="submit" class="b3-button b3-button--text" disabled={saving || (needsReplyTarget && targetsLoading)}>{saving ? translate("widget.common.saving") : initialJob ? translate("ai.automation.saveChanges") : translate("workspaces.diary.createTask")}</button></footer>
 </form>
 
 <style>

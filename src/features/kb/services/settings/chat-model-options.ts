@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 /**
  * 聊天模型选项构建 helper
  * 从 KbSettings.chatProviders 中构建输入框可选择的模型列表
@@ -48,7 +49,7 @@ export function buildChatModelOptions(settings: KbSettings): ChatModelOption[] {
         providerType: String(provider.type ?? "").trim() || "unknown",
         modelName,
         label: `${providerName} / ${modelName}`,
-        description: `模型 ID：${modelId}`,
+        description: getHostI18n().t("ai.providers.modelId2", { modelId: (modelId) ?? "" }),
         contextWindowTokens: model.contextWindowTokens,
       });
     }

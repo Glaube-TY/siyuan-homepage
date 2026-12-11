@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { onMount } from "svelte";
   import type {
     KbSettings,
@@ -61,7 +63,7 @@
     // other call paths must not invoke the native detection logic.
     if (!envStatus.isPcElectron) {
       runtimeReport = null;
-      statusMessage = "当前环境不支持运行时工具检测，需在 PC/Electron 桌面端执行。";
+      statusMessage = translate("ai.settings.runtimeDetectionRequiresElectronDesktop");
       pushAgentDebugEvent("RUNTIME_TOOLS_DETECTION_SKIPPED", {
         platformLabel: envStatus.platformLabel,
         reasonCode: envStatus.reasonCode,
@@ -72,14 +74,14 @@
     // runtimeTools.enabled must be true to detect
     if (!runtimeTools.enabled) {
       runtimeReport = null;
-      statusMessage = "运行时工具检测已关闭。";
+      statusMessage = translate("ai.settings.runtimeDetectionIsOff");
       return;
     }
     // Detection only serves local command tool or MCP stdio.
     // If neither is active, detection is meaningless.
     if (!commandEnabled && !mcpEnabled) {
       runtimeReport = null;
-      statusMessage = "当前未启用本地命令工具或 MCP Client，运行时工具检测暂不生效。";
+      statusMessage = translate("ai.settings.enableLocalCommandsOrMcpClientToDetectTools");
       return;
     }
     detecting = true;
@@ -144,14 +146,14 @@
     const key = newOverrideKey.trim().toLowerCase();
     const value = newOverrideValue.trim();
     if (!key || !value) {
-      statusMessage = "命令名和完整路径不能为空。";
+      statusMessage = translate("ai.settings.enterACommandNameAndFullPath");
       return;
     }
     const nextCommandOverrides = { ...runtimeTools.commandOverrides, [key]: value };
     if (runtimeTools.commandOverrides[key]) {
-      statusMessage = `已更新「${key}」的覆盖路径。`;
+      statusMessage = translate("ai.settings.updatedThePathOverrideFor", { value: String(key) });
     } else {
-      statusMessage = `已添加「${key}」的覆盖路径。`;
+      statusMessage = translate("ai.settings.addedAPathOverrideFor", { value: String(key) });
     }
     const nextRuntimeTools = { ...runtimeTools, commandOverrides: nextCommandOverrides };
     patchRuntimeTools({ commandOverrides: nextCommandOverrides });
@@ -161,7 +163,7 @@
     if (envStatus.isPcElectron) {
       void runDetection(nextRuntimeTools);
     } else {
-      statusMessage = `${statusMessage} 配置已保存，但当前环境不能检测和执行，需在 PC/Electron 生效。`;
+      statusMessage = translate("ai.settings.savedDetectionAndExecutionRequireElectronDesktop", { value: String(statusMessage) });
     }
   }
 
@@ -170,33 +172,33 @@
     delete next[key];
     const nextRuntimeTools = { ...runtimeTools, commandOverrides: next };
     patchRuntimeTools({ commandOverrides: next });
-    statusMessage = `已移除「${key}」的覆盖路径。`;
+    statusMessage = translate("ai.settings.removedThePathOverrideFor", { value: String(key) });
     if (envStatus.isPcElectron) {
       void runDetection(nextRuntimeTools);
     } else {
-      statusMessage = `${statusMessage} 当前环境不能检测和执行，需在 PC/Electron 生效。`;
+      statusMessage = translate("ai.settings.requiresElectronDesktopForDetectionAndExecution", { value: String(statusMessage) });
     }
   }
 
   function addExtraPath() {
     const dir = newExtraPath.trim();
     if (!dir) {
-      statusMessage = "目录路径不能为空。";
+      statusMessage = translate("ai.settings.enterADirectory");
       return;
     }
     if (runtimeTools.extraPathDirs.includes(dir)) {
-      statusMessage = "该目录已存在，未重复添加。";
+      statusMessage = translate("ai.settings.thisDirectoryIsAlreadyInTheList");
       return;
     }
     const nextExtraPathDirs = [...runtimeTools.extraPathDirs, dir];
     const nextRuntimeTools = { ...runtimeTools, extraPathDirs: nextExtraPathDirs };
-    statusMessage = `已添加额外 PATH 目录：${dir}`;
+    statusMessage = translate("ai.settings.addedPathDirectory", { value: String(dir) });
     patchRuntimeTools({ extraPathDirs: nextExtraPathDirs });
     newExtraPath = "";
     if (envStatus.isPcElectron) {
       void runDetection(nextRuntimeTools);
     } else {
-      statusMessage = `${statusMessage} 配置已保存，但当前环境不能检测和执行，需在 PC/Electron 生效。`;
+      statusMessage = translate("ai.settings.savedDetectionAndExecutionRequireElectronDesktop", { value: String(statusMessage) });
     }
   }
 
@@ -205,11 +207,11 @@
     next.splice(index, 1);
     const nextRuntimeTools = { ...runtimeTools, extraPathDirs: next };
     patchRuntimeTools({ extraPathDirs: next });
-    statusMessage = "已移除额外 PATH 目录。";
+    statusMessage = translate("ai.settings.pathDirectoryRemoved");
     if (envStatus.isPcElectron) {
       void runDetection(nextRuntimeTools);
     } else {
-      statusMessage = `${statusMessage} 当前环境不能检测和执行，需在 PC/Electron 生效。`;
+      statusMessage = translate("ai.settings.requiresElectronDesktopForDetectionAndExecution", { value: String(statusMessage) });
     }
   }
 
@@ -220,19 +222,19 @@
   <div class="sandbox-status-bar">
     <span class="status-row">
       <span class:status-ok={envStatus.isPcElectron} class:status-warn={!envStatus.isPcElectron} class="status-dot"></span>
-      {envStatus.isPcElectron ? "PC/Electron 可用" : envStatus.message || "当前环境不可执行本地命令"}
+      {envStatus.isPcElectron ? translate("ai.settings.availableOnElectronDesktop") : envStatus.message || translate("ai.settings.localCommandsAreUnavailableOnThisDevice")}
     </span>
     {#if resolvedRoot}
       <code class="path-value inline">{resolvedRoot}</code>
     {/if}
   </div>
-  <p class="sandbox-short-note">限制 AI 的本地命令、文件写入和网络访问。当前不是系统级沙箱，命令仍可能读取系统信息或访问用户有权限的路径。cwd 限制在 {NOTEBRAIN_WORKSPACE_LOGICAL_ROOT}。</p>
+  <p class="sandbox-short-note">{translate("ai.settings.restrictsLocalCommandsFileWritesAndNetworkAccessInsideThe")} {NOTEBRAIN_WORKSPACE_LOGICAL_ROOT}。</p>
 
   <section class="settings-section">
     <div class="setting-row master-row">
       <div class="setting-text">
-        <span class="setting-title">启用沙箱环境</span>
-        <span class="setting-desc">总开关。关闭后本页所有沙箱相关设置暂不生效，不注册沙箱工具，不进行环境检测。</span>
+        <span class="setting-title">{translate("ai.settings.enableSandbox")}</span>
+        <span class="setting-desc">{translate("ai.settings.whenDisabledSandboxSettingsToolsAndRuntimeDetectionAreInactive")}</span>
       </div>
       <label class="switch">
         <input
@@ -246,17 +248,17 @@
   </section>
 
   {#if !workspace.enabled}
-    <p class="sandbox-short-note">沙箱环境已关闭。启用后可配置本地命令执行、文件工具和运行时工具检测。</p>
+    <p class="sandbox-short-note">{translate("ai.settings.enableTheSandboxToConfigureLocalCommandsFileToolsAnd")}</p>
   {:else}
   <section class="settings-section">
     <div class="section-header">
-      <h2 class="section-title">基础开关</h2>
+      <h2 class="section-title">{translate("ai.settings.basicControls")}</h2>
     </div>
 
     <div class="setting-row">
       <div class="setting-text">
-        <span class="setting-title">启用本地命令工具</span>
-        <span class="setting-desc">关闭后 `notebrain_file.run_command` 不会注册给 Agent。</span>
+        <span class="setting-title">{translate("ai.settings.enableTheLocalCommandTool")}</span>
+        <span class="setting-desc">{translate("ai.settings.whenDisabledAgentCannotUseNotebrainFileRunCommand")}</span>
       </div>
       <label class="switch">
         <input
@@ -270,8 +272,8 @@
 
     <div class="setting-row">
       <div class="setting-text">
-        <span class="setting-title">启用文件写入/删除工具</span>
-        <span class="setting-desc">关闭后 `notebrain_file.write_file` 和 `notebrain_file.delete_path` 不会注册。读取/列目录不受影响。`skill_manage.install` 内部写入不受此开关控制。</span>
+        <span class="setting-title">{translate("ai.settings.enableFileWritesAndDeletions")}</span>
+        <span class="setting-desc">{translate("ai.settings.whenDisabledWriteFileAndDeletePathAreUnavailableReads")}</span>
       </div>
       <label class="switch">
         <input
@@ -285,8 +287,8 @@
 
     <div class="setting-row">
       <div class="setting-text">
-        <span class="setting-title">严格工作区模式</span>
-        <span class="setting-desc">拒绝系统信息、绝对路径、父级路径、PowerShell、管道/重定向和危险删除等命令（推荐开启）。</span>
+        <span class="setting-title">{translate("ai.settings.strictWorkspaceMode")}</span>
+        <span class="setting-desc">{translate("ai.settings.blocksSystemInformationAbsolutePathsParentPathsPowershellPipesRedirection")}</span>
       </div>
       <label class="switch">
         <input
@@ -300,7 +302,7 @@
 
     <div class="form-grid">
       <label class="field-row">
-        <span class="field-label">默认超时</span>
+        <span class="field-label">{translate("ai.settings.defaultTimeout")}</span>
         <input
           type="number"
           min="5000"
@@ -311,11 +313,11 @@
             defaultCommandTimeoutMs: toNumber(event.currentTarget.value, workspace.defaultCommandTimeoutMs),
           })}
         />
-        <span class="field-hint">毫秒，保存时限制在 5000-600000。{!commandEnabled ? '仅在启用本地命令工具后生效。' : ''}</span>
+        <span class="field-hint">{translate("ai.settings.millisecondsValuesAreLimitedTo5000600000On")}{!commandEnabled ? translate("ai.settings.appliesWhenTheLocalCommandToolIsEnabled") : ''}</span>
       </label>
 
       <label class="field-row">
-        <span class="field-label">最大输出</span>
+        <span class="field-label">{translate("ai.settings.maxOutput")}</span>
         <input
           type="number"
           min="2000"
@@ -326,28 +328,28 @@
             maxCommandOutputChars: toNumber(event.currentTarget.value, workspace.maxCommandOutputChars),
           })}
         />
-        <span class="field-hint">字符数，stdout/stderr 都会按该上限截断。{!commandEnabled ? '仅在启用本地命令工具后生效。' : ''}</span>
+        <span class="field-hint">{translate("ai.settings.characterLimitForEachOfStdoutAndStderr")}{!commandEnabled ? translate("ai.settings.appliesWhenTheLocalCommandToolIsEnabled") : ''}</span>
       </label>
 
       <label class="field-row">
-        <span class="field-label">默认权限</span>
+        <span class="field-label">{translate("ai.settings.defaultPermission")}</span>
         <select
           value={workspace.commandDefaultAction}
           on:change={(event) => updateDefaultAction(event.currentTarget.value)}
         >
-          <option value="ask">ask - 执行前确认</option>
-          <option value="allow">allow - 命中规则时免确认</option>
-          <option value="deny">deny - 默认拒绝</option>
+          <option value="ask">{translate("ai.settings.askConfirmFirst")}</option>
+          <option value="allow">{translate("ai.settings.allowSkipConfirmationOnMatch")}</option>
+          <option value="deny">{translate("ai.settings.denyBlockByDefault")}</option>
         </select>
-        <span class="field-hint">deny 规则优先于 allow，allow 优先于 ask。{!commandEnabled ? '仅在启用本地命令工具后生效。' : ''}</span>
+        <span class="field-hint">{translate("ai.settings.rulesAreEvaluatedInThisOrderDenyAllowAsk")}{!commandEnabled ? translate("ai.settings.appliesWhenTheLocalCommandToolIsEnabled") : ''}</span>
       </label>
     </div>
   </section>
 
   <section class="settings-section">
     <div class="section-header">
-      <h2 class="section-title">命令权限规则</h2>
-      <p class="section-description">每行一个模式，支持 `*` 通配和普通子串匹配。规则只改变确认策略，不放宽工作区限制。{!commandEnabled ? '仅在启用本地命令工具后生效。' : ''}</p>
+      <h2 class="section-title">{translate("ai.settings.commandPermissionRules")}</h2>
+      <p class="section-description">{translate("ai.settings.enterAPatternPerLineUseOrASubstringRules")}{!commandEnabled ? translate("ai.settings.appliesWhenTheLocalCommandToolIsEnabled") : ''}</p>
     </div>
 
     <div class="rules-grid">
@@ -386,14 +388,14 @@
 
   <section class="settings-section">
     <div class="section-header">
-      <h2 class="section-title">网络与高级权限</h2>
-      <p class="section-description">控制本地命令的网络访问和高级系统能力。默认保守。注意：这不是 OS 级网络隔离，只是启发式风险标记。{!commandEnabled ? '仅在启用本地命令工具后生效。' : ''}</p>
+      <h2 class="section-title">{translate("ai.settings.networkAndAdvancedPermissions")}</h2>
+      <p class="section-description">{translate("ai.settings.theseChecksControlNetworkAndSystemCapabilitiesInsideTheApp")}{!commandEnabled ? translate("ai.settings.appliesWhenTheLocalCommandToolIsEnabled") : ''}</p>
     </div>
 
     <div class="setting-row">
       <div class="setting-text">
-        <span class="setting-title">允许命令访问网络</span>
-        <span class="setting-desc">开启后允许 curl/wget/iwr 等网络命令。默认关闭；严格模式关闭该权限时，网络命令会被拒绝。</span>
+        <span class="setting-title">{translate("ai.settings.allowCommandsToUseTheNetwork")}</span>
+        <span class="setting-desc">{translate("ai.settings.allowsCurlWgetAndIwrOffByDefaultStrictMode")}</span>
       </div>
       <label class="switch">
         <input
@@ -407,8 +409,8 @@
 
     <div class="setting-row">
       <div class="setting-text">
-        <span class="setting-title">允许系统信息命令</span>
-        <span class="setting-desc">开启后允许 systeminfo/wmic/ipconfig/whoami 等读取系统信息的命令。默认关闭，严格模式下这些命令会被拒绝。</span>
+        <span class="setting-title">{translate("ai.settings.allowSystemInformationCommands")}</span>
+        <span class="setting-desc">{translate("ai.settings.allowsSysteminfoWmicIpconfigAndWhoamiOffByDefaultStrict")}</span>
       </div>
       <label class="switch">
         <input
@@ -422,8 +424,8 @@
 
     <div class="setting-row">
       <div class="setting-text">
-        <span class="setting-title">允许绝对路径</span>
-        <span class="setting-desc">开启后允许命令中包含绝对路径（如 C:\、/home、/etc 等）。默认关闭，严格模式下绝对路径会被拒绝。</span>
+        <span class="setting-title">{translate("ai.settings.allowAbsolutePaths")}</span>
+        <span class="setting-desc">{translate("ai.settings.allowsPathsSuchAsCHomeAndEtcOffBy")}</span>
       </div>
       <label class="switch">
         <input
@@ -438,8 +440,8 @@
 
   <section class="settings-section">
     <div class="section-header">
-      <h2 class="section-title">本机运行时工具</h2>
-      <p class="section-description">MCP stdio 和本地命令执行依赖的本机命令检测。可手动指定命令完整路径或添加额外 PATH 目录。</p>
+      <h2 class="section-title">{translate("ai.settings.localRuntimeTools")}</h2>
+      <p class="section-description">{translate("ai.settings.detectsCommandsForMcpStdioAndLocalToolsSpecifyA")}</p>
     </div>
 
     {#if statusMessage}
@@ -448,8 +450,8 @@
 
     <div class="setting-row">
       <div class="setting-text">
-        <span class="setting-title">启用运行时工具检测</span>
-        <span class="setting-desc">关闭后不进行命令检测，MCP stdio 和命令执行仍可运行但不会自动解析命令路径。</span>
+        <span class="setting-title">{translate("ai.settings.enableRuntimeToolDetection")}</span>
+        <span class="setting-desc">{translate("ai.settings.mcpStdioAndCommandExecutionStillWorkWhenDisabledThe")}</span>
       </div>
       <label class="switch">
         <input
@@ -463,8 +465,8 @@
 
     <div class="setting-row">
       <div class="setting-text">
-        <span class="setting-title">暴露给 AI</span>
-        <span class="setting-desc">仅当本地命令工具或 MCP Client 启用时，才会进入 Agent 上下文。{!commandEnabled && !mcpEnabled ? '当前本地命令和 MCP 均关闭，该开关无实际效果。' : ''}</span>
+        <span class="setting-title">{translate("ai.settings.showToolsToAi")}</span>
+        <span class="setting-desc">{translate("ai.settings.requiresTheLocalCommandToolOrMcpClient")}{!commandEnabled && !mcpEnabled ? translate("ai.settings.enableLocalCommandsOrMcpClientToUseThisSetting") : ''}</span>
       </div>
       <label class="switch">
         <input
@@ -484,9 +486,9 @@
 
       <div class="rt-section">
         <div class="rt-section-header">
-          <span class="rt-section-title">自动检测结果</span>
+          <span class="rt-section-title">{translate("ai.settings.detectedTools")}</span>
           <button type="button" class="secondary-btn" on:click={() => runDetection()} disabled={detecting || !envStatus.isPcElectron}>
-            {detecting ? "检测中…" : (!envStatus.isPcElectron ? "当前环境不支持" : "重新检测")}
+            {detecting ? translate("ai.settings.detecting") : (!envStatus.isPcElectron ? translate("ai.settings.unavailableOnThisDevice") : translate("ai.settings.detectAgain"))}
           </button>
         </div>
         {#if runtimeReport}
@@ -498,7 +500,7 @@
                   <div class="rt-card-header">
                     <span class="rt-tool-name">{toolName}</span>
                     <span class="rt-badge" class:rt-badge-ok={det.available} class:rt-badge-fail={!det.available}>
-                      {det.available ? "可用" : "未找到"}
+                      {det.available ? translate("ai.settings.available") : translate("widget.media.notFound")}
                     </span>
                   </div>
                   {#if det.resolvedPath}
@@ -507,51 +509,51 @@
                   {#if det.warning}
                     <span class="rt-warning">{det.warning}</span>
                   {/if}
-                  <span class="rt-meta">来源: {det.source === "user_override" ? "手动指定" : det.source === "auto_detected" ? "自动检测" : "未找到"}</span>
+                  <span class="rt-meta">{translate("ai.settings.source")} {det.source === "user_override" ? translate("ai.settings.manual") : det.source === "auto_detected" ? translate("ai.settings.autoDetected") : translate("widget.media.notFound")}</span>
                 </div>
               {/if}
             {/each}
           </div>
         {:else}
-          <p class="muted">点击"重新检测"扫描本机命令。</p>
+          <p class="muted">{translate("ai.settings.selectDetectAgainToScanForLocalCommands")}</p>
         {/if}
       </div>
 
       <div class="rt-section">
-        <span class="rt-section-title">手动命令覆盖</span>
-        <p class="field-hint">指定命令的完整路径，优先级高于自动检测。例如: npx → C:\APP\nodejs\npx.cmd</p>
+        <span class="rt-section-title">{translate("ai.settings.commandPathOverrides")}</span>
+        <p class="field-hint">{translate("ai.settings.aFullPathTakesPriorityOverDetectionExampleNpxC")}</p>
         {#if !envStatus.isPcElectron}
-          <p class="field-hint env-warning">配置可保存，但当前环境不能检测和执行。</p>
+          <p class="field-hint env-warning">{translate("ai.settings.detectionAndExecutionAreUnavailableHereYouCanStillSave")}</p>
         {/if}
         {#each Object.entries(runtimeTools.commandOverrides) as [key, value] (key)}
           <div class="rt-override-row">
             <code class="rt-override-key">{key}</code>
             <code class="rt-override-value">{value}</code>
-            <button type="button" class="danger-btn-sm" on:click={() => removeCommandOverride(key)}>移除</button>
+            <button type="button" class="danger-btn-sm" on:click={() => removeCommandOverride(key)}>{translate("widget.media.remove")}</button>
           </div>
         {/each}
         <div class="rt-add-row">
-          <input type="text" bind:value={newOverrideKey} placeholder="命令名 (如 npx)" class="rt-input-sm" />
-          <input type="text" bind:value={newOverrideValue} placeholder="完整路径 (如 C:\APP\nodejs\npx.cmd)" class="rt-input-lg" />
-          <button type="button" class="secondary-btn" on:click={addCommandOverride}>添加</button>
+          <input type="text" bind:value={newOverrideKey} placeholder={translate("ai.settings.commandNameEGNpx")} class="rt-input-sm" />
+          <input type="text" bind:value={newOverrideValue} placeholder={translate("ai.settings.fullPathEGCAppNodejsNpxCmd")} class="rt-input-lg" />
+          <button type="button" class="secondary-btn" on:click={addCommandOverride}>{translate("widget.tasks.add")}</button>
         </div>
       </div>
 
       <div class="rt-section">
-        <span class="rt-section-title">额外 PATH 目录</span>
-        <p class="field-hint">这些目录会在命令查找时加入 PATH 前缀。适用于命令不在系统 PATH 中的场景。</p>
+        <span class="rt-section-title">{translate("ai.settings.extraPathDirectories")}</span>
+        <p class="field-hint">{translate("ai.settings.useTheseDirectoriesToFindCommandsOutsideTheSystemPath")}</p>
         {#if !envStatus.isPcElectron}
-          <p class="field-hint env-warning">配置可保存，但当前环境不能检测和执行。</p>
+          <p class="field-hint env-warning">{translate("ai.settings.detectionAndExecutionAreUnavailableHereYouCanStillSave")}</p>
         {/if}
         {#each runtimeTools.extraPathDirs as dir, i (i)}
           <div class="rt-override-row">
             <code class="rt-override-value" style="flex:1">{dir}</code>
-            <button type="button" class="danger-btn-sm" on:click={() => removeExtraPath(i)}>移除</button>
+            <button type="button" class="danger-btn-sm" on:click={() => removeExtraPath(i)}>{translate("widget.media.remove")}</button>
           </div>
         {/each}
         <div class="rt-add-row">
-          <input type="text" bind:value={newExtraPath} placeholder="目录路径 (如 C:\APP\nodejs)" class="rt-input-lg" />
-          <button type="button" class="secondary-btn" on:click={addExtraPath}>添加</button>
+          <input type="text" bind:value={newExtraPath} placeholder={translate("ai.settings.directoryPathEGCAppNodejs")} class="rt-input-lg" />
+          <button type="button" class="secondary-btn" on:click={addExtraPath}>{translate("widget.tasks.add")}</button>
         </div>
       </div>
     {/if}

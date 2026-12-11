@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { getHPathByID, lsNotebooks } from "@/api";
 import type { DocContentEditDisplayItem } from "./doc-content-edit-types";
 
@@ -35,7 +36,7 @@ export function blockDisplayItem(
   notebookName?: string,
 ): DocContentEditDisplayItem {
   const content = (block.content || block.markdown || "").trim();
-  const title = content.split("\n")[0]?.slice(0, 100) || "未命名内容";
+  const title = content.split("\n")[0]?.slice(0, 100) || getHostI18n().t("workspaces.diary.untitledContent");
   const kind: DocContentEditDisplayItem["kind"] = block.type === "d"
     ? "文档"
     : block.type === "av"

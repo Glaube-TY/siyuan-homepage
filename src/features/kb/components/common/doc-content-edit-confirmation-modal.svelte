@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import { createEventDispatcher } from "svelte";
   import {
     getDocContentEditConfirmation,
@@ -28,14 +30,14 @@
   $: createAction = confirmation?.action === "create_doc" || confirmation?.action === "insert_block";
   $: resolvedDialogTitle = confirmation?.presentation?.heading
     || (confirmation?.visualCompare?.type === "block_diff" ? confirmation.visualCompare.diff.title : "")
-    || (deleteAction ? "确认删除" : createAction ? "确认添加" : "确认内容变更");
+    || (deleteAction ? "确认删除" : createAction ? "确认添加" : translate("ai.permission.confirmChange"));
   $: resolvedConfirmLabel = confirming
-    ? "确认中..."
+    ? translate("ai.permission.confirming")
     : deleteAction
       ? "确认删除"
       : createAction
         ? "确认添加"
-        : "确认执行";
+        : translate("ai.permission.confirm");
   $: createDestinationLabel = confirmation?.presentation?.destination?.label
     ?? confirmation?.target.title
     ?? "目标位置";
@@ -57,10 +59,10 @@
       if (result) {
         confirmation = result;
       } else {
-        error = "确认信息不存在或已过期。";
+        error = translate("ai.permission.confirmationUnavailableOrExpired");
       }
     } catch (e) {
-      error = "读取确认信息失败。";
+      error = translate("ai.permission.couldNotLoadTheConfirmation");
     } finally {
       loading = false;
     }
@@ -69,7 +71,7 @@
   async function handleConfirm() {
     if (!confirmationId) return;
     if (confirmation && confirmation.action !== "update_block" && confirmation.action !== "insert_block" && confirmation.action !== "delete_blocks" && confirmation.action !== "move_block" && confirmation.action !== "create_doc" && confirmation.action !== "rename_doc" && confirmation.action !== "delete_doc" && confirmation.action !== "replace_doc_content") {
-      error = "该操作暂未接入执行。";
+      error = translate("ai.permission.thisActionCannotBeExecutedYet");
       return;
     }
     confirming = true;
@@ -102,6 +104,14 @@
       leftScrollEl.scrollTop = rightScrollEl.scrollTop;
     }
   }
+
+  const kindLabels = {
+    文档: translate("widget.viz.document"),
+    内容块: translate("ai.permission.contentBlock"),
+    笔记本: translate("widget.viz.notebook"),
+    数据库: translate("ai.permission.database"),
+    其他: translate("workspaces.money.otherCategory"),
+  };
 
   function getKindClass(kind: string): string {
     switch (kind) {
@@ -137,7 +147,7 @@
     if (!confirmation || !isDeleteAction()) return [];
     return [{
       kind: confirmation.action === "delete_doc" ? "文档" : "内容块",
-      title: confirmation.target.title || "未命名内容",
+      title: confirmation.target.title || translate("workspaces.diary.untitledContent"),
       notebookName: confirmation.target.notebookName,
       path: confirmation.target.displayPath,
       createdAt: formatSiyuanTimestamp(confirmation.target.createdAt),
@@ -172,7 +182,7 @@
 
       <div class="confirm-body">
         {#if loading}
-          <div class="loading-text">加载中...</div>
+          <div class="loading-text">{translate("mobile.loading")}</div>
         {:else if error}
           <div class="error-text">{error}</div>
         {:else if confirmation}
@@ -198,8 +208,8 @@
                   </div>
                 {/if}
                 <div>
-                  {#if formatSiyuanTimestamp(confirmation.target.createdAt)}<small>创建于 {formatSiyuanTimestamp(confirmation.target.createdAt)}</small>{/if}
-                  {#if formatSiyuanTimestamp(confirmation.target.updatedAt)}<small>更新于 {formatSiyuanTimestamp(confirmation.target.updatedAt)}</small>{/if}
+                  {#if formatSiyuanTimestamp(confirmation.target.createdAt)}<small>{translate("widget.docs.created")} {formatSiyuanTimestamp(confirmation.target.createdAt)}</small>{/if}
+                  {#if formatSiyuanTimestamp(confirmation.target.updatedAt)}<small>{translate("widget.docs.updated")} {formatSiyuanTimestamp(confirmation.target.updatedAt)}</small>{/if}
                 </div>
               </div>
             {/if}
@@ -211,16 +221,16 @@
               <div class="operation-heading">
                 <span class="operation-marker operation-marker-delete" aria-hidden="true">!</span>
                 <div>
-                  <strong>即将删除</strong>
-                  <p>{confirmation.presentation?.description ?? "请确认以下内容是否为你要删除的目标。"}</p>
+                  <strong>{translate("ai.permission.pendingDeletion")}</strong>
+                  <p>{confirmation.presentation?.description ?? translate("ai.permission.verifyThatTheseAreTheItemsYouWantToDelete")}</p>
                 </div>
               </div>
-              <div class="section-caption">删除对象</div>
+              <div class="section-caption">{translate("ai.permission.itemsToDelete")}</div>
               <div class="operation-items">
                 {#each displayItems() as item}
                   {@const segments = pathSegments(item.notebookName, item.path)}
                   <article class="operation-item">
-                    <span class="item-kind">{item.kind}</span>
+                    <span class="item-kind">{kindLabels[item.kind]}</span>
                     <div class="item-main">
                       <div class="item-title">{item.title}</div>
                       {#if segments.length > 0}
@@ -236,28 +246,28 @@
                       {/if}
                       {#if item.createdAt || item.updatedAt}
                         <div class="item-time">
-                          {#if item.createdAt}<span>创建于 {item.createdAt}</span>{/if}
-                          {#if item.updatedAt}<span>更新于 {item.updatedAt}</span>{/if}
+                          {#if item.createdAt}<span>{translate("widget.docs.created")} {item.createdAt}</span>{/if}
+                          {#if item.updatedAt}<span>{translate("widget.docs.updated")} {item.updatedAt}</span>{/if}
                         </div>
                       {/if}
                     </div>
                   </article>
                 {/each}
               </div>
-              <div class="delete-note">删除后请通过思源的历史或快照机制恢复，请再次核对路径和内容。</div>
+              <div class="delete-note">{translate("ai.permission.verifyThePathAndContentToRecoverDeletedContentUse")}</div>
             </section>
           {:else if isCreateAction()}
             <section class="operation-panel operation-panel-create">
               <div class="operation-heading">
                 <span class="operation-marker operation-marker-create" aria-hidden="true">+</span>
                 <div>
-                  <strong>即将添加</strong>
-                  <p>{confirmation.presentation?.description ?? "请确认添加位置与内容。"}</p>
+                  <strong>{translate("ai.permission.pendingAddition")}</strong>
+                  <p>{confirmation.presentation?.description ?? translate("ai.permission.verifyTheDestinationAndContent")}</p>
                 </div>
               </div>
               <dl class="create-details">
                 <div class="create-detail-row">
-                  <dt>添加到</dt>
+                  <dt>{translate("ai.permission.addTo")}</dt>
                   <dd>
                     <strong>{createDestinationLabel}</strong>
                     {#if pathSegments(confirmation.target.notebookName ?? createDestinationLabel, confirmation.presentation?.destination?.path).length > 0}
@@ -274,13 +284,13 @@
                   </dd>
                 </div>
                 <div class="create-detail-row">
-                  <dt>添加方式</dt>
-                  <dd><strong>{confirmation.presentation?.method ?? "写入新内容"}</strong></dd>
+                  <dt>{translate("ai.permission.insertMethod")}</dt>
+                  <dd><strong>{confirmation.presentation?.method ?? translate("ai.permission.writeNewContent")}</strong></dd>
                 </div>
               </dl>
               {#if confirmation.presentation?.addedContent}
                 <div class="added-content">
-                  <div class="added-content-title">写入内容</div>
+                  <div class="added-content-title">{translate("ai.permission.contentToWrite")}</div>
                   <pre>{confirmation.presentation.addedContent}</pre>
                 </div>
               {/if}
@@ -299,8 +309,8 @@
                   </div>
                 {/if}
                 <div>
-                  {#if formatSiyuanTimestamp(confirmation.target.createdAt)}<small>创建于 {formatSiyuanTimestamp(confirmation.target.createdAt)}</small>{/if}
-                  {#if formatSiyuanTimestamp(confirmation.target.updatedAt)}<small>更新于 {formatSiyuanTimestamp(confirmation.target.updatedAt)}</small>{/if}
+                  {#if formatSiyuanTimestamp(confirmation.target.createdAt)}<small>{translate("widget.docs.created")} {formatSiyuanTimestamp(confirmation.target.createdAt)}</small>{/if}
+                  {#if formatSiyuanTimestamp(confirmation.target.updatedAt)}<small>{translate("widget.docs.updated")} {formatSiyuanTimestamp(confirmation.target.updatedAt)}</small>{/if}
                 </div>
               </div>
             {/if}
@@ -308,7 +318,7 @@
               {@const compare = confirmation.visualCompare.sideBySide}
               <div class="side-by-side-container">
                 <div class="side-by-side-panel">
-                  <div class="side-by-side-title">修改前</div>
+                  <div class="side-by-side-title">{translate("ai.permission.before")}</div>
                   <div
                     class="side-by-side-content"
                     bind:this={leftScrollEl}
@@ -321,12 +331,12 @@
                       </div>
                     {/each}
                     {#if compare.truncated}
-                      <div class="truncated-hint">内容已截断</div>
+                      <div class="truncated-hint">{translate("ai.permission.contentTruncated")}</div>
                     {/if}
                   </div>
                 </div>
                 <div class="side-by-side-panel">
-                  <div class="side-by-side-title">修改后</div>
+                  <div class="side-by-side-title">{translate("ai.permission.after")}</div>
                   <div
                     class="side-by-side-content"
                     bind:this={rightScrollEl}
@@ -339,7 +349,7 @@
                       </div>
                     {/each}
                     {#if compare.truncated}
-                      <div class="truncated-hint">内容已截断</div>
+                      <div class="truncated-hint">{translate("ai.permission.contentTruncated")}</div>
                     {/if}
                   </div>
                 </div>
@@ -367,7 +377,7 @@
               </div>
             {/if}
           {:else}
-            <div class="no-compare-hint">无对比数据</div>
+            <div class="no-compare-hint">{translate("ai.permission.noChangesToCompare")}</div>
           {/if}
         {/if}
       </div>
@@ -380,7 +390,7 @@
             on:click={handleCancel}
             disabled={confirming}
           >
-            取消本次确认
+            {translate("ai.permission.cancelThisAction")}
           </button>
           <button
             type="button"
@@ -397,7 +407,7 @@
             class="confirm-btn confirm-btn-secondary"
             on:click={handleClose}
           >
-            关闭
+            {translate("common.close")}
           </button>
         {/if}
       </div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  const translate = useI18n().t;
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
   import type { KbSettings } from "../../../types/settings";
   import type { WebSearchResult } from "../../../services/agent-workbench/tools/web-search/web-search-provider";
@@ -46,8 +48,8 @@
 
   // ── Provider options ──
   const providerOptions = [
-    { value: "anysearch", label: "AnySearch（推荐）" },
-    { value: "custom_json", label: "自定义接口" },
+    { value: "anysearch", label: translate("ai.search.anysearchRecommended") },
+    { value: "custom_json", label: translate("ai.search.customEndpoint") },
     { value: "tavily", label: "Tavily" },
   ] as const;
 
@@ -79,24 +81,24 @@
         })(),
       });
       const lines = [
-        `路由: ${response.route} / ${response.provider}`,
-        `时间范围: ${response.freshness}；主题: ${response.topic}`,
-        `检索时间: ${response.searchedAt}`,
+        translate("ai.settings.route", { value: String(response.route), detail: String(response.provider) }),
+        translate("ai.settings.timeRangeTopic", { value: String(response.freshness), detail: String(response.topic) }),
+        translate("ai.settings.searchTime", { value: String(response.searchedAt) }),
         ...(response.originalQuery && response.executedQuery && response.originalQuery !== response.executedQuery
-          ? [`原始查询: ${response.originalQuery}`, `实际查询: ${response.executedQuery}`]
+          ? [translate("ai.settings.originalQuery", { value: String(response.originalQuery) }), translate("ai.settings.effectiveQuery", { value: String(response.executedQuery) })]
           : []),
-        `警告: ${response.warnings.length > 0 ? response.warnings.join(", ") : "无"}`,
-        `fallbackReason: ${response.fallbackReason ?? "无"}`,
+        translate("ai.settings.warning", { value: String(response.warnings.length > 0 ? response.warnings.join(", ") : "无") }),
+        `fallbackReason: ${response.fallbackReason ?? translate("widget.tasks.none")}`,
         "",
         ...(response.results.length > 0
           ? response.results.map((r: WebSearchResult, i: number) => [
               `${i + 1}. ${r.title}`,
               `   URL: ${r.url}`,
-              `   摘要: ${r.snippet ?? "(无)"}`,
-              ...(r.publishedAt ? [`   发布时间: ${r.publishedAt}`] : []),
+              translate("ai.settings.summary", { value: String(r.snippet ?? "(无)") }),
+              ...(r.publishedAt ? [translate("ai.settings.published", { value: String(r.publishedAt) })] : []),
               ...(r.score !== undefined ? [`   score: ${r.score}`] : []),
             ].join("\n"))
-          : ["搜索未返回可用来源。"]),
+          : [translate("ai.settings.noUsableSourcesFound")]),
       ];
       testSearchResult = lines.join("\n");
     } catch (e: unknown) {
@@ -132,12 +134,12 @@
       }
       const converted = cleanHtmlToMarkdown(html, testReadUrl.trim(), ws.readPageMaxChars);
       testReadResult = [
-        `标题: ${converted.title ?? "(无)"}`,
-        `Markdown 长度: ${converted.markdownChars} 字符`,
-        `截断: ${converted.truncated ? "是" : "否"}`,
-        `链接数: ${converted.links.length}`,
+        translate("ai.settings.title", { value: String(converted.title ?? "(无)") }),
+        translate("ai.settings.markdownLengthCharacters", { value: String(converted.markdownChars) }),
+        translate("ai.settings.truncated", { value: String(converted.truncated ? "是" : "否") }),
+        translate("ai.settings.linkCount", { value: String(converted.links.length) }),
         "",
-        "--- 前 2000 字 ---",
+        translate("ai.settings.first2000Characters"),
         converted.markdown.slice(0, 2000),
       ].join("\n");
     } catch (e: unknown) {
@@ -152,12 +154,12 @@
 <div class="web-search-settings-tab" on:input={notifySettingsChanged} on:change={notifySettingsChanged}>
   <!-- 基础配置 -->
   <section class="settings-group">
-    <h3 class="group-title">基础配置</h3>
+    <h3 class="group-title">{translate("widget.viz.generalSettings")}</h3>
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">启用联网搜索</div>
-        <div class="setting-desc">开启后 AI 知识库、机器人助手及支持 Web Capability 的 Agent 可使用联网搜索。</div>
+        <div class="setting-title">{translate("ai.search.enableWebSearch")}</div>
+        <div class="setting-desc">{translate("ai.search.allowsAiKnowledgeBaseRobotAssistantAndAgentsWithThe")}</div>
       </div>
       <div class="setting-control setting-control--switch">
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={ws.enabled} />
@@ -166,8 +168,8 @@
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">优先使用官方原生搜索</div>
-        <div class="setting-desc">当前模型和官方端点支持时优先走原生搜索；OpenRouter、DeepSeek 和自定义代理自动使用 fallback。</div>
+        <div class="setting-title">{translate("ai.search.preferNativeProviderSearch")}</div>
+        <div class="setting-desc">{translate("ai.search.usesNativeSearchOnSupportedOfficialModelsAndEndpointsOpenrouter")}</div>
       </div>
       <div class="setting-control setting-control--switch">
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={ws.nativeSearchEnabled} />
@@ -176,8 +178,8 @@
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">备用搜索提供商</div>
-        <div class="setting-desc">当前模型的原生联网搜索不可用或失败时使用。</div>
+        <div class="setting-title">{translate("ai.search.fallbackSearchProvider")}</div>
+        <div class="setting-desc">{translate("ai.search.usedWhenTheSelectedModelLacksNativeSearchOrIts")}</div>
       </div>
       <div class="setting-control">
         <select class="b3-select fn__block" bind:value={ws.provider}>
@@ -191,13 +193,13 @@
 
   <!-- Provider 配置 -->
   <section class="settings-group">
-    <h3 class="group-title">Provider 配置</h3>
+    <h3 class="group-title">{translate("ai.search.providerSettings")}</h3>
 
     {#if ws.provider === "anysearch"}
       <div class="setting-row">
         <div class="setting-copy">
-          <div class="setting-title">API Key（可选）</div>
-          <div class="setting-desc">填写后使用 Bearer 认证，留空允许匿名搜索</div>
+          <div class="setting-title">{translate("ai.search.apiKeyOptional")}</div>
+          <div class="setting-desc">{translate("ai.search.usesBearerAuthenticationLeaveBlankForAnonymousSearches")}</div>
         </div>
         <div class="setting-control">
           <div class="api-key-field">
@@ -205,44 +207,44 @@
               type={showAnySearchApiKey ? "text" : "password"}
               class="b3-text-field fn__block api-key-input"
               bind:value={ws.apiKey}
-              placeholder="留空允许匿名搜索"
+              placeholder={translate("ai.search.leaveBlankForAnonymousSearch")}
             />
             <button
               type="button"
               class="api-key-visibility-button"
-              title={showAnySearchApiKey ? "隐藏 API Key" : "显示 API Key"}
-              aria-label={showAnySearchApiKey ? "隐藏 API Key" : "显示 API Key"}
+              title={showAnySearchApiKey ? translate("ai.providers.hideApiKey") : translate("ai.providers.showApiKey")}
+              aria-label={showAnySearchApiKey ? translate("ai.providers.hideApiKey") : translate("ai.providers.showApiKey")}
               on:click={() => (showAnySearchApiKey = !showAnySearchApiKey)}
             >
               <SiyuanIcon name={showAnySearchApiKey ? "iconEye" : "iconEyeoff"} size={16} />
             </button>
           </div>
-          <div class="secret-storage-hint">联网搜索 API Key 会在本地加密保存。</div>
+          <div class="secret-storage-hint">{translate("ai.search.theWebSearchApiKeyIsEncryptedOnThisDevice")}</div>
           {#if webSearchDecryptFailed}
-            <span class="input-hint decrypt-warning">已保存的密钥无法解密，请重新填写。自动保存前不会自动删除旧密文。</span>
+            <span class="input-hint decrypt-warning">{translate("ai.search.couldNotDecryptTheSavedKeyReEnterItThe")}</span>
             <button
               type="button"
               class="clear-secret-btn"
-              title="清空已保存的密钥（自动保存后生效）"
+              title={translate("ai.search.clearSavedKeyOnAutosave")}
               on:click={handleClearWebSearchApiKey}
             >
               <SiyuanIcon name="iconTrashcan" size={12} />
-              <span>清空已保存密钥</span>
+              <span>{translate("ai.providers.clearSavedKey")}</span>
             </button>
           {/if}
           {#if webSearchClearRequested}
-            <span class="input-hint clear-success">已标记清空，自动保存后生效。</span>
+            <span class="input-hint clear-success">{translate("ai.search.theKeyWillBeClearedOnAutosave")}</span>
           {/if}
-          <a href="https://anysearch.com" target="_blank" rel="noopener noreferrer" class="link">打开 AnySearch / 申请 API Key</a>
+          <a href="https://anysearch.com" target="_blank" rel="noopener noreferrer" class="link">{translate("ai.search.openAnysearchAndRequestAnApiKey")}</a>
         </div>
       </div>
       <div class="setting-row">
         <div class="setting-copy">
-          <div class="setting-title">搜索区域</div>
+          <div class="setting-title">{translate("ai.search.searchRegion")}</div>
         </div>
         <div class="setting-control">
           <select class="b3-select fn__block" bind:value={ws.anySearchZone}>
-            <option value="auto">自动（推荐）</option>
+            <option value="auto">{translate("ai.search.autoRecommended")}</option>
             <option value="cn">cn</option>
             <option value="intl">intl</option>
           </select>
@@ -250,18 +252,18 @@
       </div>
       <div class="setting-row">
         <div class="setting-copy">
-          <div class="setting-title">搜索语言（可选）</div>
-          <div class="setting-desc">留空时不限制首选语言，由搜索服务根据查询处理。</div>
+          <div class="setting-title">{translate("ai.search.searchLanguageOptional")}</div>
+          <div class="setting-desc">{translate("ai.search.leaveBlankToLetTheSearchServiceDecide")}</div>
         </div>
         <div class="setting-control">
-          <input type="text" class="b3-text-field fn__block" bind:value={ws.anySearchLanguage} placeholder="留空自动，例如 zh-CN / en / ja" />
+          <input type="text" class="b3-text-field fn__block" bind:value={ws.anySearchLanguage} placeholder={translate("ai.search.autoIfBlankEGZhCnEnOrJa")} />
         </div>
       </div>
     {:else if ws.provider === "custom_json"}
       <div class="setting-row">
         <div class="setting-copy">
-          <div class="setting-title">搜索端点</div>
-          <div class="setting-desc">自定义搜索接口地址，需返回标准格式数据</div>
+          <div class="setting-title">{translate("ai.search.searchEndpoint")}</div>
+          <div class="setting-desc">{translate("ai.search.theCustomEndpointMustReturnTheStandardResponseFormat")}</div>
         </div>
         <div class="setting-control">
           <input type="text" class="b3-text-field fn__block" bind:value={ws.searchEndpoint} placeholder="https://your-proxy.com/search" />
@@ -271,7 +273,7 @@
       <div class="setting-row">
         <div class="setting-copy">
           <div class="setting-title">API Key</div>
-          <div class="setting-desc">必填</div>
+          <div class="setting-desc">{translate("ai.search.required")}</div>
         </div>
         <div class="setting-control">
           <div class="api-key-field">
@@ -279,35 +281,35 @@
               type={showTavilyApiKey ? "text" : "password"}
               class="b3-text-field fn__block api-key-input"
               bind:value={ws.apiKey}
-              placeholder="必填"
+              placeholder={translate("ai.search.required")}
             />
             <button
               type="button"
               class="api-key-visibility-button"
-              title={showTavilyApiKey ? "隐藏 API Key" : "显示 API Key"}
-              aria-label={showTavilyApiKey ? "隐藏 API Key" : "显示 API Key"}
+              title={showTavilyApiKey ? translate("ai.providers.hideApiKey") : translate("ai.providers.showApiKey")}
+              aria-label={showTavilyApiKey ? translate("ai.providers.hideApiKey") : translate("ai.providers.showApiKey")}
               on:click={() => (showTavilyApiKey = !showTavilyApiKey)}
             >
               <SiyuanIcon name={showTavilyApiKey ? "iconEye" : "iconEyeoff"} size={16} />
             </button>
           </div>
-          <div class="secret-storage-hint">联网搜索 API Key 会在本地加密保存。</div>
+          <div class="secret-storage-hint">{translate("ai.search.theWebSearchApiKeyIsEncryptedOnThisDevice")}</div>
           {#if webSearchDecryptFailed}
-            <span class="input-hint decrypt-warning">已保存的密钥无法解密，请重新填写。自动保存前不会自动删除旧密文。</span>
+            <span class="input-hint decrypt-warning">{translate("ai.search.couldNotDecryptTheSavedKeyReEnterItThe")}</span>
             <button
               type="button"
               class="clear-secret-btn"
-              title="清空已保存的密钥（自动保存后生效）"
+              title={translate("ai.search.clearSavedKeyOnAutosave")}
               on:click={handleClearWebSearchApiKey}
             >
               <SiyuanIcon name="iconTrashcan" size={12} />
-              <span>清空已保存密钥</span>
+              <span>{translate("ai.providers.clearSavedKey")}</span>
             </button>
           {/if}
           {#if webSearchClearRequested}
-            <span class="input-hint clear-success">已标记清空，自动保存后生效。</span>
+            <span class="input-hint clear-success">{translate("ai.search.theKeyWillBeClearedOnAutosave")}</span>
           {/if}
-          <a href="https://tavily.com" target="_blank" rel="noopener noreferrer" class="link">申请 Tavily API Key</a>
+          <a href="https://tavily.com" target="_blank" rel="noopener noreferrer" class="link">{translate("ai.search.getATavilyApiKey")}</a>
         </div>
       </div>
     {/if}
@@ -315,12 +317,12 @@
 
   <!-- 网页读取配置 -->
   <section class="settings-group">
-    <h3 class="group-title">网页读取配置</h3>
+    <h3 class="group-title">{translate("ai.search.webPageReading")}</h3>
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">网页读取代理</div>
-        <div class="setting-desc">通过自建代理读取网页内容（可选），留空则直接请求</div>
+        <div class="setting-title">{translate("ai.search.pageReadingProxy")}</div>
+        <div class="setting-desc">{translate("ai.search.optionalProxyLeaveBlankToFetchPagesDirectly")}</div>
       </div>
       <div class="setting-control">
         <input type="text" class="b3-text-field fn__block" bind:value={ws.readProxyEndpoint} placeholder="https://your-read-proxy.com?url=" />
@@ -329,8 +331,8 @@
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">最大搜索结果数</div>
-        <div class="setting-desc">每次搜索返回的结果数量上限 (1‑10)</div>
+        <div class="setting-title">{translate("ai.search.maxSearchResults")}</div>
+        <div class="setting-desc">{translate("ai.search.resultsPerSearch110")}</div>
       </div>
       <div class="setting-control">
         <input type="number" class="b3-text-field fn__block" bind:value={ws.maxResults} min="1" max="10" />
@@ -339,8 +341,8 @@
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">网页最大字符数</div>
-        <div class="setting-desc">读取网页时截取的字符数 (2000‑30000)</div>
+        <div class="setting-title">{translate("ai.search.maxPageCharacters")}</div>
+        <div class="setting-desc">{translate("ai.search.maxCharactersToRead200030000")}</div>
       </div>
       <div class="setting-control">
         <input type="number" class="b3-text-field fn__block" bind:value={ws.readPageMaxChars} min="2000" max="30000" step="1000" />
@@ -349,8 +351,8 @@
 
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">超时时间</div>
-        <div class="setting-desc">搜索/读取的超时毫秒数 (5000‑60000)</div>
+        <div class="setting-title">{translate("ai.search.timeout")}</div>
+        <div class="setting-desc">{translate("ai.search.searchAndReadingTimeoutInMilliseconds500060000")}</div>
       </div>
       <div class="setting-control">
         <input type="number" class="b3-text-field fn__block" bind:value={ws.timeoutMs} min="5000" max="60000" step="1000" />
@@ -360,43 +362,43 @@
 
   <!-- 测试搜索 -->
   <section class="settings-group">
-    <h3 class="group-title">测试搜索</h3>
+    <h3 class="group-title">{translate("ai.search.testSearch")}</h3>
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">搜索查询</div>
+        <div class="setting-title">{translate("ai.search.query")}</div>
       </div>
       <div class="setting-control">
-        <input type="text" class="b3-text-field fn__block" bind:value={testSearchQuery} placeholder="输入搜索关键词..." />
+        <input type="text" class="b3-text-field fn__block" bind:value={testSearchQuery} placeholder={translate("ai.search.enterASearchTerm")} />
         <div class="test-search-buttons">
           <button class="b3-button b3-button--outline" on:click={handleTestSearch} disabled={testSearchLoading}>
-            {testSearchLoading ? "搜索中..." : "自动路由测试"}
+            {testSearchLoading ? translate("workspaces.favorites.searching") : translate("ai.search.testAutomaticRouting")}
           </button>
           <button class="b3-button b3-button--outline" on:click={handleTestFallbackSearch} disabled={testSearchLoading}>
-            {testSearchLoading ? "搜索中..." : "仅测试备用搜索"}
+            {testSearchLoading ? translate("workspaces.favorites.searching") : translate("ai.search.testFallbackOnly")}
           </button>
         </div>
       </div>
     </div>
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">测试范围与主题</div>
-        <div class="setting-desc">按同一份 web_search 契约自动选择当前模型的 native 或 fallback 路由；未配置模型时直接测试 fallback。</div>
+        <div class="setting-title">{translate("ai.search.timeRangeAndTopic")}</div>
+        <div class="setting-desc">{translate("ai.search.usesTheSameWebSearchRoutingAsAgentWithoutA")}</div>
       </div>
       <div class="setting-control setting-control--test-options">
         <select class="b3-select fn__block" bind:value={testSearchFreshness}>
-          <option value="any">不限时间</option>
-          <option value="realtime">实时</option>
-          <option value="day">最近一天</option>
-          <option value="week">最近一周</option>
-          <option value="month">最近一月</option>
-          <option value="year">最近一年</option>
+          <option value="any">{translate("ai.search.anyTime")}</option>
+          <option value="realtime">{translate("widget.weather.current")}</option>
+          <option value="day">{translate("ai.search.pastDay")}</option>
+          <option value="week">{translate("ai.search.pastWeek")}</option>
+          <option value="month">{translate("ai.search.pastMonth")}</option>
+          <option value="year">{translate("ai.search.pastYear")}</option>
         </select>
         <select class="b3-select fn__block" bind:value={testSearchTopic}>
-          <option value="general">通用</option>
-          <option value="news">新闻</option>
-          <option value="software">软件</option>
-          <option value="academic">学术</option>
-          <option value="finance">金融</option>
+          <option value="general">{translate("ai.search.general")}</option>
+          <option value="news">{translate("ai.search.news")}</option>
+          <option value="software">{translate("ai.search.software")}</option>
+          <option value="academic">{translate("ai.search.academic")}</option>
+          <option value="finance">{translate("ai.search.finance")}</option>
         </select>
       </div>
     </div>
@@ -406,21 +408,21 @@
       </div>
     {/if}
     {#if testSearchError}
-      <p class="test-error">错误: {testSearchError}</p>
+      <p class="test-error">{translate("ai.search.error")} {testSearchError}</p>
     {/if}
   </section>
 
   <!-- 测试网页读取 -->
   <section class="settings-group">
-    <h3 class="group-title">测试网页读取</h3>
+    <h3 class="group-title">{translate("ai.search.testPageReading")}</h3>
     <div class="setting-row">
       <div class="setting-copy">
-        <div class="setting-title">网页 URL</div>
+        <div class="setting-title">{translate("ai.search.pageUrl")}</div>
       </div>
       <div class="setting-control">
-        <input type="text" class="b3-text-field fn__block" bind:value={testReadUrl} placeholder="输入网页 URL..." />
+        <input type="text" class="b3-text-field fn__block" bind:value={testReadUrl} placeholder={translate("ai.search.enterAPageUrl")} />
         <button class="b3-button b3-button--outline" on:click={handleTestRead} disabled={testReadLoading}>
-          {testReadLoading ? "读取中..." : "测试读取"}
+          {testReadLoading ? translate("ai.search.reading") : translate("ai.search.testReading")}
         </button>
       </div>
     </div>
@@ -430,7 +432,7 @@
       </div>
     {/if}
     {#if testReadError}
-      <p class="test-error">错误: {testReadError}</p>
+      <p class="test-error">{translate("ai.search.error")} {testReadError}</p>
     {/if}
   </section>
 </div>

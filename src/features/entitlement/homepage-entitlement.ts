@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { LicenseUserInfo } from "@/components/tools/licenseSy2";
 
 export const HOMEPAGE_ENTITLEMENT_CHANGED_EVENT = "homepage-entitlement-changed";
@@ -49,7 +50,7 @@ function publish(
         && (next.validUntil === null || Date.now() < next.validUntil);
     const normalizedNext = nextAdvanced || next.status !== "granted"
         ? { ...next, advanced: nextAdvanced }
-        : { ...next, status: "denied" as const, advanced: false, degraded: false, reason: "会员授权已过期" };
+        : { ...next, status: "denied" as const, advanced: false, degraded: false, reason: getHostI18n().t("shell.feedback.membershipExpired") };
     const meaningfulChange = previous.status !== normalizedNext.status
         || previousAdvanced !== normalizedNext.advanced
         || previous.validUntil !== normalizedNext.validUntil
@@ -161,7 +162,7 @@ export function getHomepageEntitlementSnapshot(): HomepageEntitlementSnapshot {
             status: "denied",
             advanced: false,
             degraded: false,
-            reason: "会员授权已过期",
+            reason: getHostI18n().t("shell.feedback.membershipExpired"),
         });
     }
     return currentSnapshot;
@@ -190,13 +191,14 @@ export function subscribeHomepageEntitlement(
 
 export function resolveHomepageEntitlementMessage(featureLabel: string): string {
     const snapshot = getHomepageEntitlementSnapshot();
+    const { t } = getHostI18n();
     if (snapshot.status === "pending") {
-        return `正在校验会员状态，暂时无法打开${featureLabel}，请稍后重试。`;
+        return t("membership.checkFeature", { feature: featureLabel });
     }
     if (snapshot.status === "error") {
-        return `会员状态暂时无法确认，${featureLabel}已安全停用并会自动重试。`;
+        return t("membership.featureCheckFailed", { feature: featureLabel });
     }
-    return `${featureLabel}为高级会员专属功能，请在「主页设置」→「会员服务」中开通后使用`;
+    return t("membership.featureRequiresMembership", { feature: featureLabel });
 }
 
 export function resolveLicenseValidUntil(userInfo: LicenseUserInfo): number | null {

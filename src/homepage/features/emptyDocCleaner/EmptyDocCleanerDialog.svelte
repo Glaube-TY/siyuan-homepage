@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const translate = useI18n().t;
     import { onMount, onDestroy, tick } from "svelte";
     import { showMessage, Protyle } from "siyuan";
     import { findEmptyDocuments, deleteEmptyDocuments, type DocItem } from "./emptyDocCleanerService";
@@ -25,8 +27,8 @@
         try {
             emptyDocs = await findEmptyDocuments();
         } catch (error: any) {
-            scanError = error?.message || "扫描失败";
-            showMessage(`扫描空文档失败: ${scanError}`, 5000, "error");
+            scanError = error?.message || translate("shell.feedback.scanFailed");
+            showMessage(translate("settings.emptyDocuments.couldNotScanForEmptyDocuments", { scanError: (scanError) ?? "" }), 5000, "error");
         } finally {
             scanning = false;
         }
@@ -102,20 +104,20 @@
 
             let msg: string;
             if (result.deleted.length === 0) {
-                msg = `未删除文档`;
+                msg = translate("shell.feedback.noDocumentsDeleted");
                 if (result.skipped.length > 0) {
-                    msg += `，跳过 ${result.skipped.length} 个`;
+                    msg += translate("shell.feedback.skipped", { value: String(result.skipped.length) });
                 }
                 if (result.failed.length > 0) {
-                    msg += `，失败 ${result.failed.length} 个`;
+                    msg += translate("shell.feedback.failed", { value: String(result.failed.length) });
                 }
             } else {
-                msg = `已删除 ${result.deleted.length} 个空文档`;
+                msg = translate("shell.feedback.deletedEmptyDocuments", { value: String(result.deleted.length) });
                 if (result.skipped.length > 0) {
-                    msg += `，跳过 ${result.skipped.length} 个`;
+                    msg += translate("shell.feedback.skipped", { value: String(result.skipped.length) });
                 }
                 if (result.failed.length > 0) {
-                    msg += `，失败 ${result.failed.length} 个`;
+                    msg += translate("shell.feedback.failed", { value: String(result.failed.length) });
                 }
             }
             showMessage(msg, 3000, result.failed.length > 0 ? "error" : "info");
@@ -135,7 +137,7 @@
                 }
             }
         } catch (error: any) {
-            showMessage(`删除失败: ${error?.message || "未知错误"}`, 5000, "error");
+            showMessage(translate("settings.emptyDocuments.couldNotDelete", { value: (error?.message || translate("notifications.center.unknownError")) ?? "" }), 5000, "error");
         } finally {
             deleting = false;
         }
@@ -146,9 +148,9 @@
     <div class="cleaner-header">
         <span class="scan-info">
             {#if scanning}
-                正在扫描空文档...
+                {translate("settings.emptyDocuments.scanningForEmptyDocuments")}
             {:else}
-                共找到 {emptyDocs.length} 个空文档
+                {translate("settings.emptyDocuments.found")} {emptyDocs.length} {translate("settings.emptyDocuments.emptyDocuments")}
             {/if}
         </span>
         {#if !scanning && emptyDocs.length > 0}
@@ -158,7 +160,7 @@
                     disabled={deleting}
                     onclick={toggleSelectAll}
                 >
-                    {selectedIds.length === emptyDocs.length ? "取消全选" : "全选"}
+                    {selectedIds.length === emptyDocs.length ? translate("settings.emptyDocuments.deselectAll") : translate("settings.selectAll")}
                 </button>
                 <button
                     class="b3-button b3-button--outline"
@@ -166,18 +168,18 @@
                     onclick={handleDeleteClick}
                 >
                     <svg class="b3-button__icon"><use xlink:href="#iconTrashcan"></use></svg>
-                    删除
+                    {translate("common.delete")}
                 </button>
             </div>
         {/if}
     </div>
 
     {#if scanError}
-        <div class="error-tip">扫描出错: {scanError}</div>
+        <div class="error-tip">{translate("settings.emptyDocuments.scanFailed")} {scanError}</div>
     {:else if scanning}
-        <div class="loading-tip">扫描中...</div>
+        <div class="loading-tip">{translate("settings.emptyDocuments.scanning")}</div>
     {:else if emptyDocs.length === 0}
-        <div class="empty-tip">没有找到空文档，太棒了！</div>
+        <div class="empty-tip">{translate("settings.emptyDocuments.noEmptyDocumentsFound")}</div>
     {:else}
         <div class="main-body">
             <div class="list-panel">
@@ -197,7 +199,7 @@
                                 disabled={deleting}
                                 onclick={() => handleDocClick(doc)}
                             >
-                                📄 {doc.name || "(无标题)"}
+                                📄 {doc.name || translate("widget.docs.untitled")}
                             </button>
                         </div>
                     {/each}
@@ -207,11 +209,11 @@
             <div class="preview-panel">
                 {#if selectedDoc}
                     <div class="protyle-info">
-                        正在预览: {selectedDoc.name || "(无标题)"} (ID: {selectedDoc.id})
+                        {translate("settings.emptyDocuments.preview")} {selectedDoc.name || translate("widget.docs.untitled")} (ID: {selectedDoc.id})
                     </div>
                     <div class="protyle-container" bind:this={protyleContainer}></div>
                 {:else}
-                    <div class="protyle-placeholder">选择左侧文档进行预览</div>
+                    <div class="protyle-placeholder">{translate("settings.emptyDocuments.selectADocumentToPreviewIt")}</div>
                 {/if}
             </div>
         </div>
@@ -223,18 +225,18 @@
         <div class="confirm-dialog">
             <div class="confirm-header">
                 <svg class="confirm-icon"><use xlink:href="#iconTrashcan"></use></svg>
-                <h2>确认删除</h2>
+                <h2>{translate("mobile.confirmDeletion")}</h2>
             </div>
             <div class="confirm-body">
-                确定要删除 <strong>{deleteCount}</strong> 个空文档吗？
-                <span class="warning-text">此操作不可撤销！</span>
+                {translate("settings.emptyDocuments.delete")} <strong>{deleteCount}</strong> {translate("settings.emptyDocuments.emptyDocuments2")}
+                <span class="warning-text">{translate("settings.emptyDocuments.thisCannotBeUndone")}</span>
             </div>
             <div class="confirm-footer">
                 <button class="b3-button b3-button--text" onclick={() => showConfirmDialog = false}>
-                    取消
+                    {translate("common.cancel")}
                 </button>
                 <button class="b3-button b3-button--text" onclick={confirmDelete}>
-                    确认删除
+                    {translate("mobile.confirmDeletion")}
                 </button>
             </div>
         </div>
