@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import PremiumMark from "@/components/utils/shared/PremiumMark.svelte";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
@@ -44,6 +45,7 @@
         onConfirm,
         deviceViewContext,
     }: Props = $props();
+    const { t } = useI18n(() => plugin);
 
     type MobileWidgetContentSubpage =
         | "music-cloud"
@@ -79,7 +81,7 @@
         "review-notify": "复习通知",
         "focus-notify": "番茄钟通知",
     } as Partial<Record<SheetView, string>>)[view]
-        || (selectedContentType ? getMobileWidgetLabel(selectedContentType) : "选择组件"));
+        || (selectedContentType === "latest-docs" ? t("widget.latestDocs.title") : selectedContentType ? getMobileWidgetLabel(selectedContentType) : "选择组件"));
     const widgetsInCategory = $derived(
         MOBILE_WIDGET_CATALOG.filter((item) => {
             if (selectedCategory === "all") return true;
@@ -162,8 +164,8 @@
             <div class="mobile-content-menu">
                 {#each widgetsInCategory as item}
                     <button type="button" class="mobile-content-menu-card" onclick={() => openWidget(item.type)}>
-                        <strong>{item.label}{#if item.requiresAdvanced}<PremiumMark />{/if}</strong>
-                        <span>{item.description}</span>
+                        <strong>{item.type === "latest-docs" ? t("widget.latestDocs.title") : item.label}{#if item.requiresAdvanced}<PremiumMark />{/if}</strong>
+                        <span>{item.type === "latest-docs" ? t("widget.latestDocs.summary") : item.description}</span>
                     </button>
                 {/each}
             </div>

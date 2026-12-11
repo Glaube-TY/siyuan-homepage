@@ -1,5 +1,6 @@
 import { addCustomBlock } from "../../components/utils/widgetBlock/utils/block-creator";
 import { svelteDialog } from "@/libs/dialog";
+import { getPluginI18n } from "@/i18n/pluginI18n";
 import HomepageSetting from "../homepageSetting/homepageSetting.svelte";
 import { globalCommand } from "siyuan";
 import { mount } from "svelte";
@@ -192,7 +193,7 @@ function isMac(): boolean {
 export function createOpenHomepageSetting(plugin: any, options: HomepageSettingOpenOptions = {}) {
     return function OpenHomepageSetting() {
         const dialog = svelteDialog({
-            title: "主页设置",
+            title: getPluginI18n(plugin).t("settings.home.title"),
             width: "auto",
             height: "auto",
             constructor: (containerEl: HTMLElement) => {

@@ -7,6 +7,8 @@ import {
     type RecentDocsSortBy,
 } from "@/components/tools/siyuanComponentDataApi";
 
+export const LATEST_DOCS_DEFAULT_TITLE = "🕒最近文档";
+
 export interface latestDocumentInfo {
     id: string;
     content: string;
@@ -23,18 +25,12 @@ export async function getLatestDocuments(
     latestDocsSortBy?: RecentDocsSortBy,
     limit = RECENT_DOCS_MAX_LIMIT,
 ): Promise<latestDocumentInfo[]> {
-    try {
-        const notebookIds = splitNotebookIds(docNotebookIds);
-        const fallbackSortBy: RecentDocsSortBy = ensureOpenDocs ? "openAt" : "updated";
-        const sortBy = normalizeRecentDocsSortBy(latestDocsSortBy, fallbackSortBy);
-
-        return getRecentDocumentsApi(
-            notebookIds,
-            Boolean(includeBuiltinDocIcon),
-            clampRecentDocsLimit(limit, RECENT_DOCS_MAX_LIMIT),
-            sortBy,
-        ) as Promise<latestDocumentInfo[]>;
-    } catch {
-        return [];
-    }
+    const fallbackSortBy: RecentDocsSortBy = ensureOpenDocs ? "openAt" : "updated";
+    return getRecentDocumentsApi(
+        splitNotebookIds(docNotebookIds),
+        Boolean(includeBuiltinDocIcon),
+        clampRecentDocsLimit(limit, RECENT_DOCS_MAX_LIMIT),
+        normalizeRecentDocsSortBy(latestDocsSortBy, fallbackSortBy),
+        true,
+    );
 }

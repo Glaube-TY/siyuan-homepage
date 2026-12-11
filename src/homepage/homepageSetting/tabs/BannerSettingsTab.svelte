@@ -8,7 +8,9 @@
     import AdvancedFeatureLock from '@/components/utils/widgetBlock/widget/common/AdvancedFeatureLock.svelte';
     import SiyuanIcon from '@/components/utils/shared/SiyuanIcon.svelte';
     import { isPremiumBannerGlobalType } from '@/features/entitlement/homepage-premium-features';
+    import { useI18n } from "@/i18n/svelteI18n";
 
+    const { t } = useI18n();
     let fileInputEl: HTMLInputElement | null = $state(null);
 
     interface Props {
@@ -84,11 +86,12 @@
     }
 </script>
 
-<SettingSection title="横幅开关" focusKey="banner">
-    <SettingRow title="启用横幅图片" description="在主页顶部显示横幅图片">
+<SettingSection title={t("settings.search.banner.section")} focusKey="banner">
+    <SettingRow settingId="homepage.banner.enabled" title={t("settings.search.banner.title")} description={t("settings.search.banner.description")}>
         <input
             type="checkbox"
             class="b3-switch fn__flex-center"
+            aria-label={t("settings.search.banner.title")}
             checked={tempBannerEnabled}
             onchange={(e) => onTempBannerEnabledChange((e.currentTarget as HTMLInputElement).checked)}
         />

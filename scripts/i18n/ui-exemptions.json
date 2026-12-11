@@ -1,0 +1,8 @@
+[
+  {
+    "file": "src/components/utils/widgetBlock/widget/latestDocs/latestDocsSet.svelte",
+    "context": "boundTitle:latestDocsTitle",
+    "key": "最近文档",
+    "reason": "历史默认标题的表单绑定值。按原值保存，显示标题和输入提示由词典提供。"
+  }
+]

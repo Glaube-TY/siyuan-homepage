@@ -3,6 +3,7 @@ import { NOTIFICATION_CENTER_SUB_TABS, type NotificationCenterSubTab } from "./n
 import { ROBOT_ASSISTANT_SUB_TABS, type RobotAssistantSubTab } from "./robotAssistantTabs";
 import { mainTabs, subTabs } from "./tabDefs";
 import type { HomepageSettingMainTab, HomepageSettingSubTab } from "./types";
+import type { I18n } from "@/i18n/createI18n";
 
 export type SettingScope =
     | "all-devices"
@@ -456,11 +457,29 @@ function scoreEntry(entry: SettingSearchEntry, query: string): number {
     return 0;
 }
 
-export function searchHomepageSettings(query: string, limit = 12): SettingSearchResult[] {
+export function searchHomepageSettings(query: string, limit = 12, translate?: I18n["t"]): SettingSearchResult[] {
     const trimmed = query.trim();
     if (!trimmed) return [];
     return SETTINGS_SEARCH_REGISTRY
         .map((entry) => {
+            if (entry.id === "homepage.banner.enabled" && translate) {
+                const localized = {
+                    ...entry,
+                    title: translate("settings.search.banner.title"),
+                    description: translate("settings.search.banner.description"),
+                    section: translate("settings.search.banner.section"),
+                };
+                const mainTabLabel = translate("settings.home.title");
+                const subTabLabel = translate("settings.search.banner.tab");
+                return {
+                    ...localized,
+                    mainTabLabel,
+                    subTabLabel,
+                    scopeLabel: translate("settings.search.banner.scope"),
+                    pathLabel: [mainTabLabel, subTabLabel, localized.section].join(" › "),
+                    score: Math.max(scoreEntry(entry, trimmed), scoreEntry(localized, trimmed)),
+                } satisfies SettingSearchResult;
+            }
             const mainTabLabel = MAIN_TAB_LABELS.get(entry.mainTab) ?? entry.mainTab;
             const subTabLabel = getSubTabLabel(entry);
             return {

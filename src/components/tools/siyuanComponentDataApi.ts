@@ -1756,6 +1756,7 @@ export async function getRecentDocumentsApi(
     includeBuiltinDocIcon = false,
     maxRows = RECENT_DOCS_MAX_LIMIT,
     sortBy: RecentDocsSortBy = "updated",
+    throwOnError = false,
 ): Promise<ComponentDocInfo[]> {
     try {
         const normalizedSortBy = normalizeRecentDocsSortBy(sortBy);
@@ -1769,7 +1770,8 @@ export async function getRecentDocumentsApi(
             ? withBlockFields.filter((doc) => doc.box && notebookIds.includes(doc.box))
             : withBlockFields;
         return hydrateDocInfos(filtered.slice(0, limit), includeBuiltinDocIcon, includeBuiltinDocIcon ? limit : 0);
-    } catch {
+    } catch (error) {
+        if (throwOnError) throw error;
         return [];
     }
 }

@@ -3,6 +3,7 @@
     import { AlertCircle, Check, LoaderCircle, Search, X } from "@lucide/svelte";
     import PremiumMark from "@/components/utils/shared/PremiumMark.svelte";
     import { searchHomepageSettings, type SettingSearchResult, type SettingsSaveStatus } from "../settingsExperience";
+    import { useI18n } from "@/i18n/svelteI18n";
 
     interface Props {
         saveStatus: SettingsSaveStatus;
@@ -12,20 +13,21 @@
     }
 
     let { saveStatus, saveMode = "auto", onSelectResult, onRetrySave }: Props = $props();
+    const { t } = useI18n();
     let query = $state("");
     let inputElement: HTMLInputElement | null = $state(null);
     let open = $state(false);
     let activeIndex = $state(0);
-    let results = $derived(searchHomepageSettings(query));
+    let results = $derived(searchHomepageSettings(query, 12, t));
 
     let statusMeta = $derived.by(() => {
         if (saveStatus === "pending" || saveStatus === "saving") {
-            return { label: "保存中", tone: "working", icon: LoaderCircle } as const;
+            return { label: t("settings.save.working"), tone: "working", icon: LoaderCircle } as const;
         }
-        if (saveStatus === "saved") return { label: "已保存", tone: "success", icon: Check } as const;
-        if (saveStatus === "synced") return { label: "已同步", tone: "success", icon: Check } as const;
-        if (saveStatus === "error") return { label: "保存失败，点击重试", tone: "error", icon: AlertCircle } as const;
-        return { label: "自动保存", tone: "idle", icon: Check } as const;
+        if (saveStatus === "saved") return { label: t("settings.save.saved"), tone: "success", icon: Check } as const;
+        if (saveStatus === "synced") return { label: t("settings.save.synced"), tone: "success", icon: Check } as const;
+        if (saveStatus === "error") return { label: t("settings.save.error"), tone: "error", icon: AlertCircle } as const;
+        return { label: t("settings.save.auto"), tone: "idle", icon: Check } as const;
     });
     let StatusIcon = $derived(statusMeta.icon);
 
@@ -86,16 +88,16 @@
 <div class="settings-command-bar">
     <div class="settings-search" role="search">
         <Search size={16} aria-hidden="true" />
-        <label class="fn__none" for="homepage-settings-search">搜索设置</label>
+        <label class="fn__none" for="homepage-settings-search">{t("settings.search.label")}</label>
         <input
             id="homepage-settings-search"
             bind:this={inputElement}
             bind:value={query}
             type="search"
             role="combobox"
-            placeholder="搜索设置、功能或作用域"
+            placeholder={t("settings.search.placeholder")}
             autocomplete="off"
-            aria-label="搜索全部主页插件设置"
+            aria-label={t("settings.search.aria")}
             aria-autocomplete="list"
             aria-expanded={open && query.trim().length > 0}
             aria-controls="homepage-settings-search-results"
@@ -106,13 +108,13 @@
             onblur={handleBlur}
         />
         {#if query}
-            <button class="settings-search__clear" type="button" aria-label="清空设置搜索" onclick={() => { query = ""; inputElement?.focus(); }}>
+            <button class="settings-search__clear" type="button" aria-label={t("settings.search.clear")} onclick={() => { query = ""; inputElement?.focus(); }}>
                 <X size={14} aria-hidden="true" />
             </button>
         {/if}
 
         {#if open && query.trim().length > 0}
-            <div id="homepage-settings-search-results" class="settings-search-results" role="listbox" aria-label="设置搜索结果">
+            <div id="homepage-settings-search-results" class="settings-search-results" role="listbox" aria-label={t("settings.search.results")}>
                 {#if results.length > 0}
                     {#each results as result, index (result.id)}
                         <button
@@ -138,8 +140,8 @@
                     {/each}
                 {:else}
                     <div class="settings-search-empty">
-                        <strong>没有找到“{query.trim()}”</strong>
-                        <span>可以尝试功能名称，例如“横幅”“机器人”“当前设备”或“通知”。</span>
+                        <strong>{t("settings.search.empty", { query: query.trim() })}</strong>
+                        <span>{t("settings.search.hint")}</span>
                     </div>
                 {/if}
             </div>
@@ -147,7 +149,7 @@
     </div>
 
     {#if saveMode === "manual"}
-    <span class="settings-save-state">在页面内保存</span>
+    <span class="settings-save-state">{t("settings.save.manual")}</span>
     {:else if saveMode === "auto"}
     <button
         type="button"

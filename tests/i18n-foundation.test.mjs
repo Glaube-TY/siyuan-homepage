@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { createI18n, normalizeLocale } from "../src/i18n/createI18n.ts";
+import { checkCatalogs, checkParameterTypes, readCatalog, readProjectCatalogs } from "../scripts/i18n/catalog.mjs";
+import { additionsBeyondBaseline, baselineFor, findVisibleChinese } from "../scripts/i18n/scan-ui.mjs";
+
+const { chinese, english, parameters } = readProjectCatalogs();
+
+test("catalogs preserve matching placeholders and generated parameter types", () => {
+    checkParameterTypes(parameters);
+    assert.throws(() => checkCatalogs({ ...chinese, "settings.search.empty": "{other}" }, english), /Placeholder mismatch/);
+    assert.throws(() => checkCatalogs({ ...chinese, "settings.extra": "试验" }, english), /keys differ/);
+    for (const value of ['""', '"<b>Save</b>"', '"Unescaped {test"', 'false']) {
+        assert.throws(() => readCatalog('{"meta.locale":"en","common.save":' + value + '}', "en"), /invalid/);
+    }
+    assert.throws(
+        () => readCatalog('{"meta.locale":"en","common.save":"Save","common.save":"Apply"}', "en"),
+        /duplicate key/,
+    );
+});
+
+test("normalizes host aliases and uses English for traditional Chinese and Japanese", () => {
+    assert.equal(normalizeLocale("zh_CN"), "zh-CN");
+    assert.equal(normalizeLocale("zh_CHT"), "zh-TW");
+    assert.equal(normalizeLocale("ja_JP"), "ja-JP");
+    assert.equal(normalizeLocale("not a locale"), "en");
+    assert.equal(createI18n("zh_CN", chinese, english).t("widget.latestDocs.title"), "最近文档");
+    for (const locale of ["en_US", "zh-TW", "zh_CHT", "ja", "ja_JP"]) {
+        const translator = createI18n(locale, english, english);
+        assert.equal(translator.language, "en");
+        assert.equal(translator.t("widget.latestDocs.title"), "Recent documents");
+    }
+});
+
+test("interpolation handles reordering, escaped braces and literal user text", () => {
+    const key = "widget.latestDocs.today";
+    const candidate = { ...chinese, [key]: "{author} {{ {time} }}" };
+    const fallback = { ...english, [key]: "{time} by {author}" };
+    const translator = createI18n("zh-CN", candidate, fallback);
+    assert.equal(translator.t(key, { time: "10:15", author: "<user {time}>" }), "<user {time}> { 10:15 }");
+    assert.equal(createI18n("en", english, english).t("settings.search.empty", { query: "{name}" }), "No results for “{name}”");
+});
+
+test("selects plural branches and formats numbers, dates and relative times", () => {
+    const translator = createI18n("en", english, english);
+    const key = "widget.latestDocs.settings.count";
+    for (const [count, result] of [[0, "0 documents"], [1, "1 document"], [2, "2 documents"], [12345, "12,345 documents"]]) {
+        assert.equal(translator.t(key, { count }), result);
+    }
+    assert.equal(createI18n("zh-CN", chinese, english).t(key, { count: 1 }), "1 条");
+    assert.equal(translator.relativeTime(-2, "day"), "2 days ago");
+    const utc = Date.UTC(2026, 11, 11, 11, 30);
+    assert.equal(translator.date(utc, { month: "long", timeZone: "UTC" }), "December");
+    assert.equal(translator.number(1234.5, { maximumFractionDigits: 1 }), "1,234.5");
+});
+
+test("missing and damaged translations fail strictly and fall back once per key in production", () => {
+    const host = { ...chinese, "common.save": "", "common.cancel": [], "settings.search.empty": "{wrong}" };
+    delete host["widget.latestDocs.settings.count.other"];
+    assert.throws(() => createI18n("zh-CN", host, english).t("common.save"), /invalid translation/);
+    const warned = [];
+    const translator = createI18n("zh-CN", host, english, { strict: false, warn: (key) => warned.push(key) });
+    assert.equal(translator.t("common.save"), "Save");
+    assert.equal(translator.t("common.save"), "Save");
+    assert.equal(translator.t("common.cancel"), "Cancel");
+    assert.equal(translator.t("settings.search.empty", { query: "x" }), "No results for “x”");
+    assert.equal(translator.t("widget.latestDocs.settings.count", { count: 1 }), "1 document");
+    assert.deepEqual(warned, ["common.save", "common.cancel", "settings.search.empty", "widget.latestDocs.settings.count"]);
+    assert.equal(createI18n("ja", chinese, english, { strict: false, warn() {} }).t("common.save"), "Save");
+    assert.equal(createI18n("en", null, null, { strict: false, warn() {} }).t("common.save"), "Text unavailable");
+});
+
+test("AST baseline rejects newly displayed text and extra occurrences", () => {
+    const path = "src/demo.svelte";
+    const before = '<script lang="ts">const storageKey = "内部键"; const row = { title: "原标签" };</script><p title="提示">原文字</p>';
+    const original = findVisibleChinese(path, before);
+    assert.deepEqual(original.map((entry) => entry.key).sort(), ["原文字", "原标签", "提示"]);
+    const after = findVisibleChinese(path, before + '<span>{true ? "原文字" : "新文字"}</span>');
+    assert.deepEqual(additionsBeyondBaseline(after, baselineFor(original)).map((entry) => entry.key), ["原文字", "新文字"]);
+});
+
+test("startup binding precedes entry registration and pilot keeps historical title identity", () => {
+    const app = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
+    const start = app.indexOf("async onload()");
+    assert.ok(start >= 0 && app.indexOf("bindPluginI18n(this,", start) < app.indexOf("this.registerMinimalHomepageEntry()", start));
+    const widget = readFileSync(new URL("../src/components/utils/widgetBlock/widget/latestDocs/latestDocs.svelte", import.meta.url), "utf8");
+    assert.match(widget, /classifyWidgetTitle\("latest-docs", title\)/);
+    assert.match(widget, /configuredTitle=\{title\}/);
+    const settings = readFileSync(new URL("../src/homepage/homepageSetting/homepageSetting.svelte", import.meta.url), "utf8");
+    assert.match(settings, /candidate\.dataset\.homepageSettingId === result\.id/);
+});

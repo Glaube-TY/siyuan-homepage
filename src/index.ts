@@ -17,6 +17,7 @@ import {
     type TPluginDataChangeReason,
 } from "siyuan";
 import { setSiyuanRuntimePort } from "@/runtime/siyuan-runtime-port";
+import { bindPluginI18n } from "@/i18n/pluginI18n";
 import { scheduleIdleTask } from "@/utils/runtime/idleTask";
 import { createDeferredAppearanceUpdater } from "@/utils/runtime/deferredAppearance";
 import { createRuntimePerformanceTrace } from "@/utils/performance/runtimePerformance";
@@ -483,6 +484,7 @@ export default class PluginHomepage extends Plugin {
 
     async onload() {
         const startupTrace = createRuntimePerformanceTrace("plugin-startup");
+        bindPluginI18n(this, window.siyuan.config.lang, this.i18n);
         setSiyuanRuntimePort({
             post: (path, payload) => fetchSyncPost(path, payload),
             getFile: (path) => new Promise((resolve, reject) => {

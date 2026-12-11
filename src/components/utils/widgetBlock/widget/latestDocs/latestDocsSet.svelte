@@ -4,6 +4,7 @@
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import { RECENT_DOCS_SORT_OPTIONS, type RecentDocsSortBy } from "@/components/tools/siyuanComponentDataApi";
+    import { useI18n } from "@/i18n/svelteI18n";
 
     interface Props {
         notebooks?: any[];
@@ -33,73 +34,70 @@
         showLatestDocFloatDoc = $bindable(true),
         latestDocsFloatDocShowTime = $bindable(0.1)
     }: Props = $props();
-
-    let limitOptions = [
-        { value: 3, label: "3条" },
-        { value: 5, label: "5条" },
-        { value: 10, label: "10条" },
-        { value: 15, label: "15条" },
-        { value: 20, label: "20条" },
-    ];
+    const { t } = useI18n();
+    const limitOptions = [3, 5, 10, 15, 20];
 </script>
 
 <SettingSection>
-    <SettingRow title="组件标题">
+    <SettingRow title={t("widget.latestDocs.settings.title")}>
         <input
             type="text"
             bind:value={latestDocsTitle}
-            placeholder="最近文档"
+            placeholder={t("widget.latestDocs.title")}
+            aria-label={t("widget.latestDocs.settings.title")}
             class="control-full"
         />
     </SettingRow>
 
     <DocIconPickerRow
-        title="文档前缀"
-        description="设置文档列表前的图标"
+        title={t("widget.latestDocs.settings.icon")}
+        description={t("widget.latestDocs.settings.iconDescription")}
         bind:value={latestDocsPrefix}
         fallback="📄"
-        buttonTitle="点击选择表情"
+        buttonTitle={t("widget.latestDocs.settings.pickIcon")}
     />
 
-    <SettingRow title="内置图标" description="优先使用文档自带图标">
-        <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={useBuiltinDocIcon} />
+    <SettingRow title={t("widget.latestDocs.settings.builtinIcon")} description={t("widget.latestDocs.settings.builtinIconDescription")}>
+        <input type="checkbox" class="b3-switch fn__flex-center" aria-label={t("widget.latestDocs.settings.builtinIcon")} bind:checked={useBuiltinDocIcon} />
     </SettingRow>
 
-    <SettingRow title="显示条目数">
-        <select bind:value={docLimit} class="control-sm">
+    <SettingRow title={t("widget.latestDocs.settings.limit")}>
+        <select bind:value={docLimit} class="control-sm" aria-label={t("widget.latestDocs.settings.limit")}>
             {#each limitOptions as option}
-                <option value={option.value}>{option.label}</option>
+                <option value={option}>{t("widget.latestDocs.settings.count", { count: option })}</option>
             {/each}
         </select>
     </SettingRow>
 
-    <SettingRow title="最近文档类型" description="使用思源官方最近文档接口的四种排序">
-        <select bind:value={latestDocsSortBy} class="control-sm">
+    <SettingRow title={t("widget.latestDocs.settings.sort")} description={t("widget.latestDocs.settings.sortDescription")}>
+        <select bind:value={latestDocsSortBy} class="control-sm" aria-label={t("widget.latestDocs.settings.sort")}>
             {#each RECENT_DOCS_SORT_OPTIONS as option}
-                <option value={option.value}>{option.label}</option>
+                <option value={option.value}>{t(`widget.latestDocs.sort.${option.value}`)}</option>
             {/each}
         </select>
     </SettingRow>
 
-    <SettingRow title="显示文档信息" description="显示更新时间等元信息">
-        <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showLatestDocDetails} />
+    <SettingRow title={t("widget.latestDocs.settings.details")} description={t("widget.latestDocs.settings.detailsDescription")}>
+        <input type="checkbox" class="b3-switch fn__flex-center" aria-label={t("widget.latestDocs.settings.details")} bind:checked={showLatestDocDetails} />
     </SettingRow>
 
     <NotebookMultiSelectRow
-        title="指定笔记本"
+        title={t("widget.latestDocs.settings.notebooks")}
         notebooks={notebooks}
         bind:selected={selectedNotebookIds}
         initialNotebookIds={docNotebookId}
-        placeholder="选择笔记本..."
+        placeholder={t("widget.latestDocs.settings.notebooksPlaceholder")}
+        loadingText={t("common.loading")}
     />
 
-    <SettingRow title="显示预览弹窗" description="悬停时显示文档预览">
-        <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showLatestDocFloatDoc} />
+    <SettingRow title={t("widget.latestDocs.settings.preview")} description={t("widget.latestDocs.settings.previewDescription")}>
+        <input type="checkbox" class="b3-switch fn__flex-center" aria-label={t("widget.latestDocs.settings.preview")} bind:checked={showLatestDocFloatDoc} />
     </SettingRow>
 
-    <SettingRow title="悬停时间" description="悬停多久后显示预览（秒）">
+    <SettingRow title={t("widget.latestDocs.settings.previewDelay")} description={t("widget.latestDocs.settings.previewDelayDescription")}>
         <input
             type="number"
+            aria-label={t("widget.latestDocs.settings.previewDelay")}
             bind:value={latestDocsFloatDocShowTime}
             step="0.1"
             min="0"

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { getLatestDocuments, type latestDocumentInfo } from "./latestDocs";
+    import { getLatestDocuments, LATEST_DOCS_DEFAULT_TITLE, type latestDocumentInfo } from "./latestDocs";
     import { openDocs } from "@/components/tools/openDocs";
     import {
         createFloatingDocPopup,
@@ -14,6 +14,8 @@
         type RecentDocsSortBy,
     } from "@/components/tools/siyuanComponentDataApi";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+    import { classifyWidgetTitle } from "@/homepage/theme/widgetPresentation/titleCompatibility";
+    import { useI18n } from "@/i18n/svelteI18n";
 
     interface Props {
         plugin: any;
@@ -22,11 +24,17 @@
     }
 
     let { plugin, contentTypeJson = "{}", placement = "homepage" }: Props = $props();
+    const i18n = useI18n(() => plugin);
+    const { t } = i18n;
 
     const parsed = $derived(JSON.parse(contentTypeJson));
     const isMobilePlacement = $derived(placement === "mobile");
     const limit = $derived(clampRecentDocsLimit(parsed.data?.[0]?.limit, 5));
-    const title = $derived(parsed.data?.[0]?.latestDocsTitle || "🕒最近文档");
+    const title = $derived(parsed.data?.[0]?.latestDocsTitle || LATEST_DOCS_DEFAULT_TITLE);
+    const defaultDisplayTitle = t("widget.latestDocs.title");
+    const displayTitle = $derived(
+        classifyWidgetTitle("latest-docs", title) === "historical-default" ? defaultDisplayTitle : title,
+    );
     const prefix = $derived(parsed.data?.[0]?.latestDocsPrefix || "📄");
     const latestDocsSortBy = $derived(
         normalizeRecentDocsSortBy(
@@ -51,8 +59,8 @@
     }
 
     // 文档数据源
-    let documentList: latestDocumentInfo[] = [];
     let displayedDocs: latestDocumentInfo[] = $state([]);
+    let loadState = $state<"loading" | "ready" | "error">("loading");
 
     // 组件销毁后丢弃异步 SQL 结果，避免更新已卸载状态
     let isDestroyed = false;
@@ -73,83 +81,74 @@
         }
     }
 
-    // 模拟加载文档数据
-    onMount(() => {
-        isDestroyed = false;
-        getLatestDocuments(
-            parsed.data?.[0]?.docNotebookId,
-            parsed.data?.[0]?.ensureOpenDocs,
-            useBuiltinDocIcon,
-            latestDocsSortBy,
-            limit,
-        ).then((docs) => {
+    async function loadDocuments(): Promise<void> {
+        loadState = "loading";
+        try {
+            const docs = await getLatestDocuments(
+                parsed.data?.[0]?.docNotebookId,
+                parsed.data?.[0]?.ensureOpenDocs,
+                useBuiltinDocIcon,
+                latestDocsSortBy,
+                limit,
+            );
             if (isDestroyed) return;
-            documentList = docs;
-            displayedDocs = documentList.slice(0, limit);
-        });
+            displayedDocs = docs;
+            loadState = "ready";
+        } catch {
+            if (!isDestroyed) loadState = "error";
+        }
+    }
 
+    onMount(() => {
+        void loadDocuments();
         return () => {
             isDestroyed = true;
             clearFloatDocTimeouts();
         };
     });
 
-    // 获取时间差并格式化为“X天前”或“今天”
     function getTimeAgo(updated: string): string {
-        // 空值检查
-        if (!updated || updated.length < 14) {
-            return "未知时间";
-        }
-        const year = parseInt(updated.substring(0, 4));
-        const month = parseInt(updated.substring(4, 6)) - 1;
-        const day = parseInt(updated.substring(6, 8));
-        const hour = parseInt(updated.substring(8, 10));
-        const minute = parseInt(updated.substring(10, 12));
-        const second = parseInt(updated.substring(12, 14));
-        // 检查解析是否有效
-        if (isNaN(year) || isNaN(month) || isNaN(day)) {
-            return "未知时间";
-        }
-        const docDate = new Date(year, month, day, hour, minute, second);
-        const docDateMidnight = new Date(docDate);
-        docDateMidnight.setHours(0, 0, 0, 0);
-        const todayMidnight = new Date();
-        todayMidnight.setHours(0, 0, 0, 0);
-        const diffTime = todayMidnight.getTime() - docDateMidnight.getTime();
-        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-        if (diffDays === 0) {
-            const timeStr = `${updated.substring(8, 10)}:${updated.substring(10, 12)}`;
-            return `今天 ${timeStr}`;
-        } else {
-            return `${diffDays}天前`;
-        }
+        if (!/^\d{14}/.test(updated)) return t("widget.latestDocs.unknownTime");
+        const year = Number(updated.slice(0, 4));
+        const month = Number(updated.slice(4, 6)) - 1;
+        const day = Number(updated.slice(6, 8));
+        const docDate = new Date(year, month, day, Number(updated.slice(8, 10)), Number(updated.slice(10, 12)));
+        if (docDate.getMonth() !== month || docDate.getDate() !== day) return t("widget.latestDocs.unknownTime");
+        const today = new Date();
+        const docDay = Date.UTC(year, month, day);
+        const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+        const difference = (docDay - todayDay) / 86400000;
+        if (difference !== 0) return i18n.relativeTime(difference, "day");
+        const time = i18n.date(docDate, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+        return t("widget.latestDocs.today", { time });
     }
 
     function getDocTime(doc: latestDocumentInfo): string {
         return doc.recentTime || doc.updated || "";
     }
 
-    function getTimeLabel(sortBy: RecentDocsSortBy | undefined): string {
-        switch (sortBy || latestDocsSortBy) {
-            case "viewedAt":
-                return "浏览于";
-            case "openAt":
-                return "打开于";
-            case "closedAt":
-                return "关闭于";
-            case "updated":
-            default:
-                return "修改于";
-        }
+    function getTimeLabel(doc: latestDocumentInfo): string {
+        const sortBy = doc.recentSortBy ?? latestDocsSortBy;
+        return t(`widget.latestDocs.time.${sortBy}`, { time: getTimeAgo(getDocTime(doc)) });
     }
 </script>
+
+{#snippet documentStatus()}
+    {#if loadState === "loading"}
+        {t("common.loading")}
+    {:else if loadState === "error"}
+        {t("widget.latestDocs.error")}
+        <button type="button" class="b3-button b3-button--text" onclick={loadDocuments}>{t("common.retry")}</button>
+    {:else}
+        {t("widget.latestDocs.empty")}
+    {/if}
+{/snippet}
 
 {#if isMobilePlacement}
     <div class="mobile-latest-docs-widget" data-widget-part="root">
         <header class="mobile-latest-docs-header" data-widget-part="header">
             <div>
-                <h3>{title}</h3>
+                <h3>{displayTitle}</h3>
             </div>
             <span class="mobile-latest-docs-count">{displayedDocs.length}</span>
         </header>
@@ -158,7 +157,8 @@
             {#if displayedDocs.length > 0}
                 {#each displayedDocs as doc (doc.id + "-" + doc.updated)}
                     {@const iconResult = getDocIcon(doc)}
-                    <button type="button" class="mobile-doc-row" onclick={() => openDocs(plugin, doc.id, 0)}>
+                    {@const docTitle = doc.content || t("widget.latestDocs.untitled")}
+                    <button type="button" class="mobile-doc-row" aria-label={t("widget.latestDocs.open", { title: docTitle })} onclick={() => openDocs(plugin, doc.id, 0)}>
                         <span class="mobile-doc-icon">
                             {#if iconResult.type === "image"}
                                 <img src={iconResult.value} alt="" />
@@ -167,15 +167,15 @@
                             {/if}
                         </span>
                         <span class="mobile-doc-main">
-                            <strong>{doc.content || "无标题文档"}</strong>
+                            <strong title={docTitle}>{docTitle}</strong>
                             {#if showLatestDocDetails}
-                                <small>{getTimeLabel(doc.recentSortBy)} {getTimeAgo(getDocTime(doc))}</small>
+                                <small>{getTimeLabel(doc)}</small>
                             {/if}
                         </span>
                     </button>
                 {/each}
             {:else}
-                <div class="mobile-doc-empty">暂无文档</div>
+                <div class="mobile-doc-empty" role="status">{@render documentStatus()}</div>
             {/if}
         </div>
     </div>
@@ -184,7 +184,8 @@
         <WidgetSemanticTitle
             widgetType="latest-docs"
             configuredTitle={title}
-            semanticLabel="最近文档"
+            semanticLabel={defaultDisplayTitle}
+            {defaultDisplayTitle}
             fallbackIcon="iconFile"
         />
         <div class="hp-widget-body" data-widget-part="body">
@@ -192,6 +193,7 @@
             {#if displayedDocs.length > 0}
                 {#each displayedDocs as doc (doc.id + "-" + doc.updated)}
                     {@const iconResult = getDocIcon(doc)}
+                    {@const docTitle = doc.content || t("widget.latestDocs.untitled")}
                     <li class="document-item" data-widget-part="item">
                         <div
                             class="document-item-content"
@@ -237,26 +239,26 @@
                             }}
                             role="button"
                             tabindex="0"
-                            aria-label="打开最近文档：{doc.content}"
+                            aria-label={t("widget.latestDocs.open", { title: docTitle })}
                         >
                             {#if iconResult.type === "image"}
                                 <img class="doc-icon-image" src={iconResult.value} alt="" />
                             {:else}
                                 <span class="doc-icon">{iconResult.value}</span>
                             {/if}
-                            <span class="doc-title" data-widget-part="primary" title={doc.content || "(无标题)"}>{doc.content || "(无标题)"}</span>
+                            <span class="doc-title" data-widget-part="primary" title={doc.content || t("widget.latestDocs.untitled")}>{docTitle}</span>
                         </div>
                         {#if showLatestDocDetails}
                             <div class="document-updated-container" data-widget-part="meta">
                                 <span class="document-updated">
-                                    {getTimeLabel(doc.recentSortBy)}：📅{getTimeAgo(getDocTime(doc))}
+                                    {getTimeLabel(doc)}
                                 </span>
                             </div>
                         {/if}
                     </li>
                 {/each}
             {:else}
-                <p data-widget-part="empty">暂无文档</p>
+                <li data-widget-part="empty" role="status">{@render documentStatus()}</li>
             {/if}
         </ul>
         </div>

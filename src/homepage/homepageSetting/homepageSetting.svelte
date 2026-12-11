@@ -70,6 +70,7 @@
     import NotificationCenterSubTabNav from "./layout/NotificationCenterSubTabNav.svelte";
     import RobotAssistantSubTabNav from "./layout/RobotAssistantSubTabNav.svelte";
     import SettingsCommandBar from "./layout/SettingsCommandBar.svelte";
+    import { provideI18n } from "@/i18n/svelteI18n";
     import type { AiKnowledgeBaseSubTab } from "./aiKnowledgeBaseTabs";
     import type { NotificationCenterSubTab } from "./notificationCenterTabs";
     import type { RobotAssistantSubTab } from "./robotAssistantTabs";
@@ -135,6 +136,7 @@
         initialSubTab = "behavior",
         initialFocus,
     }: HomepageSettingProps = $props();
+    provideI18n(() => plugin);
 
     let settingsRootElement: HTMLDivElement | null = $state(null);
     let initialFocusScheduled = false;
@@ -307,6 +309,10 @@
     }
 
     function findSearchResultTarget(result: SettingSearchResult): HTMLElement | null {
+        const matchedRow = Array.from(
+            settingsRootElement?.querySelectorAll<HTMLElement>("[data-homepage-setting-id]") ?? [],
+        ).find((candidate) => candidate.dataset.homepageSettingId === result.id);
+        if (matchedRow) return matchedRow;
         const sections = Array.from(
             settingsRootElement?.querySelectorAll<HTMLElement>("[data-homepage-setting-section]") ?? [],
         );

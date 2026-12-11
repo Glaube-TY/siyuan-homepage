@@ -8,6 +8,7 @@
 
     interface Props {
         title: string;
+        settingId?: string;
         description?: string;
         premium?: boolean;
         children?: import('svelte').Snippet;
@@ -15,6 +16,7 @@
 
     let {
         title,
+        settingId,
         description = "",
         premium = false,
         children
@@ -23,6 +25,7 @@
 
 <div
     class="setting-row"
+    data-homepage-setting-id={settingId}
     data-homepage-setting-title={title}
     tabindex="-1"
 >

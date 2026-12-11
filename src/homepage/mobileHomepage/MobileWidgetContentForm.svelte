@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  import { LATEST_DOCS_DEFAULT_TITLE } from "@/components/utils/widgetBlock/widget/latestDocs/latestDocs";
   import { onMount, onDestroy } from "svelte";
   import { showMessage } from "siyuan";
   import { lsNotebooks } from "@/api";
@@ -141,6 +143,8 @@
   type FormState = Record<string, any>;
   let { plugin, currentBlockId, widgetType, onClose, onConfirm, onOpenSubpage, subpageRevision = 0, deviceViewContext }: Props =
     $props();
+  const { t } = useI18n(() => plugin);
+  const isLatestDocs = $derived(widgetType === "latest-docs");
 
   let form = $state<FormState>({});
   let notebooks = $state<Notebook[]>([]);
@@ -159,7 +163,7 @@
         : "list1",
   );
 
-  const title = $derived(getMobileWidgetLabel(widgetType));
+  const title = $derived(isLatestDocs ? t("widget.latestDocs.title") : getMobileWidgetLabel(widgetType));
   const fields = $derived(getFields(widgetType, form));
 
   const defaultBackgrounds = {
@@ -239,7 +243,7 @@
   function createDefaultForm(type: string): FormState {
     const defaults: Record<string, FormState> = {
       "latest-docs": {
-        latestDocsTitle: "🕒最近文档",
+        latestDocsTitle: LATEST_DOCS_DEFAULT_TITLE,
         latestDocsPrefix: "📄",
         limit: 5,
         docNotebookId: "",
@@ -738,7 +742,7 @@
                 normalizeRecentDocsSortBy(form.latestDocsSortBy) === "openAt",
               latestDocsTitle: normalizeString(
                 form.latestDocsTitle,
-                "🕒最近文档",
+                LATEST_DOCS_DEFAULT_TITLE,
               ),
               latestDocsPrefix: normalizeString(form.latestDocsPrefix, "📄"),
               useBuiltinDocIcon: normalizeBoolean(
@@ -1410,27 +1414,31 @@
     switch (type) {
       case "latest-docs":
         return [
-          titleField("latestDocsTitle", "🕒最近文档"),
-          { key: "latestDocsPrefix", type: "text", label: "文档前缀" },
-          limitField("limit", "显示条数", 20),
+          { ...titleField("latestDocsTitle", t("widget.latestDocs.title")), label: t("widget.latestDocs.settings.title") },
+          { key: "latestDocsPrefix", type: "text", label: t("widget.latestDocs.settings.icon") },
+          limitField("limit", t("widget.latestDocs.settings.limit"), 20),
           {
             key: "latestDocsSortBy",
             type: "select",
-            label: "最近文档类型",
+            label: t("widget.latestDocs.settings.sort"),
             options: RECENT_DOCS_SORT_OPTIONS.map((item) =>
-              option(item.value, item.label),
+              option(item.value, t(`widget.latestDocs.sort.${item.value}`)),
             ),
           },
-          notebookField("docNotebookId"),
+          {
+            ...notebookField("docNotebookId"),
+            label: t("widget.latestDocs.settings.notebooks"),
+            description: t("widget.latestDocs.settings.notebooksDescription"),
+          },
           {
             key: "useBuiltinDocIcon",
             type: "switch",
-            label: "优先使用文档图标",
+            label: t("widget.latestDocs.settings.builtinIconDescription"),
           },
           {
             key: "showLatestDocDetails",
             type: "switch",
-            label: "显示更新时间",
+            label: t("widget.latestDocs.settings.details"),
           },
         ];
       case "favorites":
@@ -2441,13 +2449,15 @@
   }}
 >
   {#if !isReady}
-    <div class="mobile-form-loading">正在读取 {title} 设置...</div>
+    <div class="mobile-form-loading">
+      {#if isLatestDocs}{t("widget.latestDocs.settings.loading", { title })}{:else}正在读取 {title} 设置...{/if}
+    </div>
   {:else}
     <div class="mobile-content-form-body">
       <section class="mobile-form-section">
         <div class="mobile-form-section-title">
           <strong>{title}</strong>
-          <span>移动端精简设置</span>
+          <span>{isLatestDocs ? t("widget.latestDocs.settings.mobile") : "移动端精简设置"}</span>
         </div>
 
         {#each fields as field}
@@ -2499,7 +2509,7 @@
                     <span>{notebook.name}</span>
                   </label>
                 {:else}
-                  <div class="mobile-notebook-empty">没有读取到笔记本</div>
+                  <div class="mobile-notebook-empty">{isLatestDocs ? t("widget.latestDocs.settings.notebooksEmpty") : "没有读取到笔记本"}</div>
                 {/each}
               </div>
             </div>
@@ -2836,11 +2846,15 @@
     </div>
 
     <div class="mobile-form-actions">
-      <button type="button" class="mobile-form-cancel" onclick={onClose}
-        >取消</button
-      >
+      <button type="button" class="mobile-form-cancel" onclick={onClose}>
+        {isLatestDocs ? t("common.cancel") : "取消"}
+      </button>
       <button type="submit" class="mobile-form-confirm" disabled={isSaving}>
-        {isSaving ? "保存中..." : "保存"}
+        {#if isLatestDocs}
+          {isSaving ? t("settings.save.working") : t("common.save")}
+        {:else}
+          {isSaving ? "保存中..." : "保存"}
+        {/if}
       </button>
     </div>
   {/if}

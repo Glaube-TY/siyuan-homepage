@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
+  import { provideI18n, useI18n } from "@/i18n/svelteI18n";
+  import { LATEST_DOCS_DEFAULT_TITLE } from "./widget/latestDocs/latestDocs";
   import WidgetCatalogScope from "./WidgetCatalogScope.svelte";
   import { showMessage } from "siyuan";
   import { checkExistingMusicPlayer } from "./widget/musicPlayer/musicPlayerInstanceGuard";
@@ -116,6 +118,8 @@
     forceInitialContentType = false,
     deviceViewContext,
   }: Props = $props();
+  provideI18n(() => plugin);
+  const { t } = useI18n();
 
   let loadedWidgetConfig: Record<string, any> | null = $state(null);
   let isSaving = $state(false);
@@ -158,7 +162,7 @@
   let selectedNotebookIds: { label: string; value: string }[] = $state([]);
   let docNotebookId: string = $state("");
   let latestDocsSortBy: RecentDocsSortBy = $state("updated");
-  let latestDocsTitle: string = $state("🕒最近文档");
+  let latestDocsTitle: string = $state(LATEST_DOCS_DEFAULT_TITLE);
   let latestDocsPrefix: string = $state("📄");
   let latestDocsUseBuiltinDocIcon: boolean = $state(false);
   let showLatestDocDetails: boolean = $state(true);
@@ -459,7 +463,7 @@
     { value: "favorites", label: "收藏文档" },
     { value: "TaskMan", label: "任务管理" },
     { value: "TaskManPlus", label: "任务管理Plus" },
-    { value: "latest-docs", label: "最近文档" },
+    { value: "latest-docs", label: t("widget.latestDocs.title") },
     { value: "recent-journals", label: "最近日记" },
     { value: "quick-notes", label: "快速笔记" },
     { value: "childDocs", label: "子文档" },
@@ -646,7 +650,7 @@
               };
             })
           : [];
-        latestDocsTitle = parsedData.data?.[0]?.latestDocsTitle || "🕒最近文档";
+        latestDocsTitle = parsedData.data?.[0]?.latestDocsTitle || LATEST_DOCS_DEFAULT_TITLE;
         latestDocsPrefix = parsedData.data?.[0]?.latestDocsPrefix || "📄";
         showLatestDocDetails =
           parsedData.data?.[0]?.showLatestDocDetails ?? true;
