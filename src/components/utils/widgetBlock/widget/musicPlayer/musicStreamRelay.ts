@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { ResolvedPlaybackSource } from "./musicSourceTypes";
 import { createRuntimeUuid } from "@/libs/runtime-id";
 
@@ -30,7 +31,7 @@ export function assertMusicStreamTransportAllowed(
     let streamProtocol = "";
     try { streamProtocol = new URL(streamUrl).protocol; } catch { return; }
     if (streamProtocol === "http:") {
-        throw new Error("当前页面为 HTTPS，HTTP 音频会被系统拦截。请为 NAS 音乐地址配置 HTTPS。" );
+        throw new Error(getHostI18n().t("widget.media.thisHttpsPageBlocksHttpAudioConfigureAn") );
     }
 }
 
@@ -68,7 +69,7 @@ export class DesktopMusicStreamRelay {
     private async ensureServer(): Promise<void> {
         if (this.server?.listening && this.port > 0) return;
         const requireNode = this.nodeRequire || (typeof window !== "undefined" ? window.require : null);
-        if (!requireNode) throw new Error("当前环境无法建立安全的本地音频流转发。" );
+        if (!requireNode) throw new Error(getHostI18n().t("widget.media.aSecureAudioRelayIsUnavailableInThis") );
         const http = requireNode("http");
         this.server = http.createServer((request: any, response: any) => this.handleRequest(requireNode, request, response));
         await new Promise<void>((resolve, reject) => {
@@ -80,7 +81,7 @@ export class DesktopMusicStreamRelay {
         });
         const address = this.server.address();
         this.port = typeof address === "object" && address ? Number(address.port) : 0;
-        if (!(this.port > 0)) throw new Error("本地音频流转发启动失败。" );
+        if (!(this.port > 0)) throw new Error(getHostI18n().t("widget.media.couldNotStartTheLocalAudioRelay") );
         this.server.unref?.();
         this.cleanupTimer = setInterval(() => this.removeExpiredEntries(), 60_000);
     }

@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import ImageSourceSetting from "../../shared/ImageSourceSetting.svelte";
     import { openFocusNotifySettingsDialog } from "@/features/focus-notify";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         focusImageType?: string;
@@ -25,43 +27,43 @@
     }: Props = $props();
 </script>
 
-<SettingSection title="统计数据">
+<SettingSection title={widgetMessage("widget.time.statistics")}>
     <SettingRow
-        title="本地共享"
-        description="番茄钟统计保存在插件本地，并由所有番茄钟组件自动共享。"
+        title={widgetMessage("widget.time.sharedOnThisDevice")}
+        description={widgetMessage("widget.time.focusStatisticsAreStoredLocallyAndSharedBy")}
     />
 </SettingSection>
 
-<SettingSection title="番茄钟通知">
+<SettingSection title={widgetMessage("mobile.catalog.focusAlerts")}>
     <SettingRow
-        title="全局通知规则"
-        description="所有番茄钟组件共享专注结束和休息结束通知规则"
+        title={widgetMessage("widget.time.globalNotificationRules")}
+        description={widgetMessage("widget.time.allFocusWidgetsShareEndOfFocusAnd")}
     >
         <button
             type="button"
             class="b3-button b3-button--text"
             disabled={!advancedEnabled}
             onclick={() => openFocusNotifySettingsDialog(advancedEnabled)}
-        >打开番茄钟通知设置</button>
+        >{widgetMessage("widget.time.openFocusNotificationSettings")}</button>
     </SettingRow>
 </SettingSection>
 
 <ImageSourceSetting
-    title="专注背景"
+    title={widgetMessage("widget.time.focusBackground")}
     bind:source={focusImageType}
     bind:remoteUrl={focusBgImage}
     bind:localDataUrl={focusLocalImage}
-    remotePlaceholder="请输入专注背景图URL"
-    uploadLabel="上传图片"
-    previewAlt="专注背景预览"
+    remotePlaceholder={widgetMessage("widget.time.enterTheFocusBackgroundImageUrl")}
+    uploadLabel={widgetMessage("widget.time.uploadImage")}
+    previewAlt={widgetMessage("widget.time.focusBackgroundPreview")}
 />
 
 <ImageSourceSetting
-    title="休息背景"
+    title={widgetMessage("widget.time.breakBackground")}
     bind:source={breakImageType}
     bind:remoteUrl={breakBgImage}
     bind:localDataUrl={breakLocalImage}
-    remotePlaceholder="请输入休息背景图URL"
-    uploadLabel="上传图片"
-    previewAlt="休息背景预览"
+    remotePlaceholder={widgetMessage("widget.time.enterTheBreakBackgroundImageUrl")}
+    uploadLabel={widgetMessage("widget.time.uploadImage")}
+    previewAlt={widgetMessage("widget.time.breakBackgroundPreview")}
 />

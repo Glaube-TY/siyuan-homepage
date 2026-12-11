@@ -1,9 +1,11 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { getImage } from "@/components/tools/getImage";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         title?: string;
@@ -75,19 +77,19 @@
 </script>
 
 {#snippet fields()}
-    <SettingRow title={embedded ? title : "图片来源"}>
+    <SettingRow title={embedded ? title : widgetMessage("settings.imageSource")}>
         <select
             bind:value={source}
             onchange={handleSourceChange}
             class="control-sm"
         >
-            <option value="remote">远程图片</option>
-            <option value="local">本地图片</option>
+            <option value="remote">{widgetMessage("widget.common.remoteImage")}</option>
+            <option value="local">{widgetMessage("settings.localImage")}</option>
         </select>
     </SettingRow>
 
     {#if source === "remote"}
-        <SettingRow title="图片URL">
+        <SettingRow title={widgetMessage("widget.common.imageUrl")}>
             <input
                 type="text"
                 bind:value={remoteUrl}

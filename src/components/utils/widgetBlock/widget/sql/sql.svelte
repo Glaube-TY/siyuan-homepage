@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { lsNotebooks, requestChecked, SiyuanApiError } from "@/api";
     import { onMount } from "svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
     import { openDocs } from "@/components/tools/openDocs";
+    const { t: widgetMessage, language } = useI18n();
 
     interface Props {
         plugin: any;
@@ -27,7 +29,7 @@
     let notebooksList: any[] = [];
     let sqlStatus = $state<"idle" | "empty_config" | "success_empty" | "success" | "error">("idle");
     let sqlStatusMessage = $state("");
-    const emptyResultTitle = $derived(isMobilePlacement ? "查询成功，暂无匹配结果" : "查询成功，但没有结果");
+    const emptyResultTitle = $derived(isMobilePlacement ? widgetMessage("widget.viz.queryCompleteNoMatchingResults") : widgetMessage("widget.viz.queryCompleteNoResults"));
 
     const hiddenFields = $derived(
         parsed.data?.hiddenFields
@@ -37,47 +39,47 @@
     );
 
     const fieldNameMap = {
-        id: "内容块ID",
-        parent_id: "上级块ID",
-        root_id: "顶层块ID",
-        box: "笔记本",
-        path: "文档路径（机器）",
-        hpath: "文档路径",
-        name: "内容块名称",
-        alias: "内容块别名",
-        memo: "内容块备注",
-        tag: "标签",
-        content: "内容",
-        fcontent: "首子块内容",
-        markdown: "Markdown内容",
-        length: "文本长度",
-        type: "类型",
-        subtype: "子类型",
-        ial: "内联属性",
-        sort: "排序权重",
-        created: "创建时间",
-        updated: "更新时间",
+        id: widgetMessage("widget.viz.blockId"),
+        parent_id: widgetMessage("widget.viz.parentBlockId"),
+        root_id: widgetMessage("widget.viz.rootBlockId"),
+        box: widgetMessage("widget.viz.notebook"),
+        path: widgetMessage("widget.viz.internalPath"),
+        hpath: widgetMessage("widget.viz.documentPath"),
+        name: widgetMessage("widget.viz.blockName"),
+        alias: widgetMessage("widget.viz.blockAlias"),
+        memo: widgetMessage("widget.viz.blockMemo"),
+        tag: widgetMessage("widget.tasks.tags"),
+        content: widgetMessage("widget.viz.content"),
+        fcontent: widgetMessage("widget.viz.firstChildBlock"),
+        markdown: widgetMessage("widget.viz.markdownContent"),
+        length: widgetMessage("widget.viz.textLength"),
+        type: widgetMessage("widget.viz.type"),
+        subtype: widgetMessage("widget.viz.subtype"),
+        ial: widgetMessage("widget.viz.inlineAttributes"),
+        sort: widgetMessage("widget.viz.sortWeight"),
+        created: widgetMessage("widget.docs.created3"),
+        updated: widgetMessage("widget.viz.updated"),
     };
 
     const typeMap = {
-        audio: "音频",
-        av: "属性表",
-        b: "引述",
-        c: "代码",
-        d: "文档",
-        h: "标题",
+        audio: widgetMessage("widget.viz.audio"),
+        av: widgetMessage("widget.viz.attributeView"),
+        b: widgetMessage("widget.docs.quote"),
+        c: widgetMessage("widget.docs.code"),
+        d: widgetMessage("widget.viz.document"),
+        h: widgetMessage("widget.viz.heading"),
         html: "HTML",
-        i: "列表项",
+        i: widgetMessage("widget.viz.listItem"),
         iframe: "iframe",
-        l: "列表",
-        m: "公式",
-        p: "段落",
-        query_embed: "嵌入",
-        s: "超级",
-        t: "表格",
-        tb: "分割线",
-        video: "视频",
-        widget: "挂件",
+        l: widgetMessage("widget.docs.list"),
+        m: widgetMessage("widget.docs.equation"),
+        p: widgetMessage("widget.docs.paragraph"),
+        query_embed: widgetMessage("widget.viz.queryEmbed"),
+        s: widgetMessage("widget.viz.superBlock"),
+        t: widgetMessage("widget.docs.table"),
+        tb: widgetMessage("widget.viz.divider"),
+        video: widgetMessage("widget.viz.video"),
+        widget: widgetMessage("widget.viz.widget"),
     };
 
     function processItem(item: any) {
@@ -124,7 +126,7 @@
         if (!statement) {
             filteredData = [];
             sqlStatus = "empty_config";
-            sqlStatusMessage = "这是用户自定义 SQL 组件，需要在组件设置中填写 SQL 语句；请自行确认 SQL 范围和性能影响。";
+            sqlStatusMessage = widgetMessage("widget.viz.enterYourSqlInWidgetSettingsCheckThe");
             return;
         }
         try {
@@ -132,18 +134,18 @@
             if (result != null && !Array.isArray(result)) {
                 filteredData = [];
                 sqlStatus = "error";
-                sqlStatusMessage = "思源内核返回的结果格式异常。";
+                sqlStatusMessage = widgetMessage("widget.viz.theSiyuanKernelReturnedAnInvalidResultFormat");
                 return;
             }
             filteredData = result?.map(processItem) ?? [];
             sqlStatus = filteredData.length > 0 ? "success" : "success_empty";
-            sqlStatusMessage = !isMobilePlacement && sqlStatus === "success_empty" ? "查询成功，但没有结果。" : "";
+            sqlStatusMessage = !isMobilePlacement && sqlStatus === "success_empty" ? widgetMessage("widget.viz.theQueryRanSuccessfullyAndReturnedNoResults") : "";
         } catch (error) {
             filteredData = [];
             sqlStatus = "error";
             const kernelMessage = error instanceof SiyuanApiError && typeof error.siyuanMsg === "string" ? error.siyuanMsg : "";
             const summary = kernelMessage.replaceAll(statement, "…").split(/\r?\n/, 1)[0].trim().slice(0, 160);
-            sqlStatusMessage = summary || "请检查 SQL 语句和思源内核连接。";
+            sqlStatusMessage = summary || widgetMessage("widget.viz.checkTheSqlStatementAndTheConnectionTo");
         }
     }
 
@@ -166,7 +168,8 @@
         const minute = ts.substring(10, 12);
         const second = ts.substring(12, 14);
 
-        return `${year}年${month}月${day}日 ${hour}:${minute}:${second}`;
+        return language === "zh-CN" ? year + "年" + month + "月" + day + "日 " + hour + ":" + minute + ":" + second
+            : [year, month, day].join("-") + " " + [hour, minute, second].join(":");
     }
 
     function openDocument(id: string) {
@@ -215,7 +218,7 @@
     <WidgetSemanticTitle
         widgetType="sql"
         configuredTitle={sqlTitle}
-        semanticLabel="SQL 查询"
+        semanticLabel={widgetMessage("widget.sql.title")}
         fallbackIcon="iconGraph"
         compact={isMobilePlacement}
         summary={isMobilePlacement ? `${filteredData.length} 条` : undefined}
@@ -260,7 +263,7 @@
             </table>
         {:else}
             <div class="sql-empty-state" class:error={sqlStatus === "error"} role={sqlStatus === "error" ? "alert" : undefined}>
-                <strong>{sqlStatus === "empty_config" ? "未配置 SQL 查询" : sqlStatus === "success_empty" ? emptyResultTitle : sqlStatus === "error" ? "SQL 查询失败" : "暂无结果"}</strong>
+                <strong>{sqlStatus === "empty_config" ? widgetMessage("widget.viz.noSqlQueryConfigured") : sqlStatus === "success_empty" ? emptyResultTitle : sqlStatus === "error" ? widgetMessage("widget.viz.sqlQueryFailed") : widgetMessage("widget.viz.noResults")}</strong>
                 {#if sqlStatusMessage}
                     <span class="sql-status-detail">{sqlStatusMessage}</span>
                 {/if}

@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import { hotSourceCategories } from "./hotSourceCategories";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         hotSource: string;
@@ -11,16 +13,16 @@
 </script>
 
 <SettingSection>
-    <SettingRow title="热搜平台">
+    <SettingRow title={widgetMessage("widget.news.trendingSource")}>
         <select bind:value={hotSource} class="control-md">
             {#each hotSourceCategories as category}
-                <optgroup label={category.category}>
+                <optgroup label={widgetMessage(category.categoryKey)}>
                     {#each category.sources as source}
-                        <option value={source.value}>{source.label}</option>
+                        <option value={source.value}>{"labelKey" in source ? widgetMessage(source.labelKey) : source.label}</option>
                     {/each}
                 </optgroup>
             {/each}
         </select>
     </SettingRow>
 </SettingSection>
-<p>注：若某一热搜来源失效请联系我更新~</p>
+<p>{widgetMessage("widget.news.ifATrendingSourceStopsWorkingReportIt")}</p>

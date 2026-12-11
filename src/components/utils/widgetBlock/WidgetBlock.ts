@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { getPluginI18n } from "@/i18n/pluginI18n";
 import { confirmDialogBoolean, svelteDialog } from "../../../libs/dialog";
 import WidgetBlockStyle from "./styleSetting.svelte";
@@ -250,7 +251,7 @@ export class WidgetBlock {
 
             if (this.runtimeOptions.onFirstContentCommitted) {
                 const committed = await this.runtimeOptions.onFirstContentCommitted(this.id, this.runtimeOptions);
-                if (!committed) throw new Error(this.element.parentElement?.dataset.layoutSaveError || "主页布局写入失败");
+                if (!committed) throw new Error(this.element.parentElement?.dataset.layoutSaveError || getHostI18n().t("widget.common.couldNotSaveHomepageLayout"));
             }
 
             this.updateContent(JSON.stringify(emptyConfig));
@@ -648,7 +649,7 @@ export class WidgetBlock {
                                                                 && typeof normalized.type === "string"
                                                                 && normalized.type.trim().length > 0;
                                                             if (!hasValidType) {
-                                                                throw new Error("组件配置写后校验失败，请重试");
+                                                                throw new Error(getHostI18n().t("widget.common.couldNotVerifyTheSavedWidgetSettingsTry"));
                                                             }
 
                                                             // 仅新组件需要把写后验证通过的组件提交到当前分栏/全局布局。
@@ -663,8 +664,8 @@ export class WidgetBlock {
                                                                     const saveReason = this.element.parentElement?.dataset.layoutSaveError;
                                                                     throw new Error(
                                                                         saveReason
-                                                                            ? `组件内容已保存，但主页布局写入失败：${saveReason}`
-                                                                            : "组件内容已保存，但主页布局写入失败，请重试",
+                                                                            ? getHostI18n().t("widget.common.theWidgetWasSavedButTheLayoutCould", { value1: String(saveReason) })
+                                                                            : getHostI18n().t("widget.common.theWidgetWasSavedButTheLayoutCould2"),
                                                                     );
                                                                 }
                                                             }

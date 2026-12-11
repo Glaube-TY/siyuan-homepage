@@ -1,9 +1,11 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { showMessage } from "siyuan";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import { canUseElectronLocalFileSystem } from "@/components/tools/runtimeEnv";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         sectionTitle?: string;
@@ -15,12 +17,12 @@
     }
 
     let {
-        sectionTitle = "文件夹设置",
-        rowTitle = "文件夹路径",
+        sectionTitle = widgetMessage("widget.common.folderSettings"),
+        rowTitle = widgetMessage("widget.common.folderPath"),
         path = $bindable(""),
-        placeholder = "请选择文件夹",
-        buttonTitle = "选择文件夹",
-        desktopOnlyMessage = "此功能仅在桌面版可用"
+        placeholder = widgetMessage("widget.common.selectFolder"),
+        buttonTitle = widgetMessage("widget.common.chooseFolder"),
+        desktopOnlyMessage = widgetMessage("widget.media.availableOnDesktopOnly")
     }: Props = $props();
 
     async function selectDirectory() {
@@ -38,7 +40,7 @@
                 path = filePaths[0];
             }
         } catch (error) {
-            console.error("选择文件夹时发生错误：", error);
+            console.error("打开文件夹选择失败", error);
         }
     }
 </script>

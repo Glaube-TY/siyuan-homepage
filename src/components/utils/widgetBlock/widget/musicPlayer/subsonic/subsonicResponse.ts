@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { mapSubsonicApiError, SubsonicError } from "./subsonicErrors";
 import type {
     SubsonicAlbum, SubsonicArtist, SubsonicEnvelope, SubsonicExtension,
@@ -25,7 +26,7 @@ function optionalNumber(value: unknown): number | undefined {
 
 function requiredId(value: unknown, entity: string): string {
     const id = value == null ? "" : String(value);
-    if (!id) throw new SubsonicError("server_response_invalid", `NAS 音乐服务器返回的${entity}缺少 ID。` );
+    if (!id) throw new SubsonicError("server_response_invalid", getHostI18n().t("widget.media.theNasServerReturnedAWithoutAnId", { value1: String(entity) }) );
     return id;
 }
 
@@ -40,11 +41,11 @@ export function parseSubsonicEnvelope(body: string | unknown): SubsonicEnvelope 
     let parsed: unknown = body;
     if (typeof body === "string") {
         try { parsed = JSON.parse(body); } catch {
-            throw new SubsonicError("server_response_invalid", "NAS 音乐服务器返回了无法解析的响应。" );
+            throw new SubsonicError("server_response_invalid", getHostI18n().t("widget.media.couldNotParseTheNasMusicServerResponse") );
         }
     }
     const envelope = asRecord(asRecord(parsed)["subsonic-response"]);
-    if (!envelope.status) throw new SubsonicError("server_response_invalid", "NAS 音乐服务器响应缺少 Subsonic 状态。" );
+    if (!envelope.status) throw new SubsonicError("server_response_invalid", getHostI18n().t("widget.media.theNasMusicServerResponseHasNoSubsonic") );
     if (envelope.status !== "ok") {
         const error = asRecord(envelope.error);
         throw mapSubsonicApiError(optionalNumber(error.code), optionalString(error.message));

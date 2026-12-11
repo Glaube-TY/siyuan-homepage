@@ -24,3 +24,13 @@ export function classifyWidgetTitle(widgetType: string, configuredTitle: string)
         ? "historical-default"
         : "custom";
 }
+
+export function projectWidgetTitle(
+    widgetType: string,
+    configuredTitle: string,
+    defaultDisplayTitle?: string,
+): string {
+    return classifyWidgetTitle(widgetType, configuredTitle) === "historical-default"
+        ? defaultDisplayTitle ?? configuredTitle
+        : configuredTitle;
+}

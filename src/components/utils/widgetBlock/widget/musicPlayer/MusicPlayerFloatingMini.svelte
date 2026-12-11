@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import type { MusicPlayerVmStore, MusicPlayerActions } from "./musicPlayerTypes";
     import { getTrackKey } from "./musicPlaybackStatsStore";
     import MusicPlayerIcon from "./MusicPlayerIcon.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         vmStore: MusicPlayerVmStore;
@@ -250,25 +252,25 @@
 <div class="music-floating-bar" class:dragging bind:this={rootEl} style="left:{posX}px;top:{posY}px;{initialized?'':'visibility:hidden'}">
     {#if currentTrack?.coverObjectUrl}<div class="bar-bg-cover" style="background-image:url({currentTrack.coverObjectUrl})"></div>{/if}
     <div class="bar-row bar-info">
-        <div class="bar-drag-handle" role="region" aria-label="拖动移动浮窗" bind:this={handleEl} onpointerdown={onDragStart} onpointermove={onDragMove} onpointerup={onDragEnd} onpointercancel={onDragEnd} onlostpointercapture={onLostPointerCapture}>
+        <div class="bar-drag-handle" role="region" aria-label={widgetMessage("widget.media.dragToMoveTheWindow")} bind:this={handleEl} onpointerdown={onDragStart} onpointermove={onDragMove} onpointerup={onDragEnd} onpointercancel={onDragEnd} onlostpointercapture={onLostPointerCapture}>
             <span class="bar-cover">
                 {#if currentTrack?.coverObjectUrl}<img src={currentTrack.coverObjectUrl} alt="" draggable="false" />{:else}<span class="bar-cover-fallback"><MusicPlayerIcon name="musicNote" size={18} /></span>{/if}
             </span>
             <span class="bar-meta">
-                <span class="bar-title">{currentTrack?.title || currentTrack?.fileName || "无音乐"}</span>
+                <span class="bar-title">{currentTrack?.title || currentTrack?.fileName || widgetMessage("widget.media.noMusic")}</span>
                 <span class="bar-subtitle">{trackSubtitle}</span>
             </span>
         </div>
-        <button class="bar-favorite" class:is-favorite={isHeartFilled} onclick={actions.toggleFavorite} title={isHeartFilled?"取消收藏":"收藏"} data-no-drag><MusicPlayerIcon name={isHeartFilled?"heartFilled":"heart"} size={15} /></button>
+        <button class="bar-favorite" class:is-favorite={isHeartFilled} onclick={actions.toggleFavorite} title={isHeartFilled?widgetMessage("shell.host.unfavoriteDoc"):widgetMessage("widget.docs.favorited")} data-no-drag><MusicPlayerIcon name={isHeartFilled?"heartFilled":"heart"} size={15} /></button>
     </div>
     <div class="bar-row bar-progress" onclick={handleSeek} onkeydown={handleSeekKeydown} role="slider" aria-valuenow={vm.currentTime} aria-valuemin={0} aria-valuemax={vm.duration} tabindex="0"><div class="bar-progress-fill" style="width:{progressPercent}%"></div></div>
     <div class="bar-row bar-controls">
-        <button onclick={actions.prevTrack} title="上一曲" disabled={vm.musicFiles.length===0} data-no-drag><MusicPlayerIcon name="previous" size={16} /></button>
-        <button class="bar-play-btn" onclick={actions.togglePlay} title={vm.isPlaying?"暂停":"播放"} disabled={vm.musicFiles.length===0} data-no-drag><MusicPlayerIcon name={vm.isPlaying?"pause":"play"} size={18} /></button>
-        <button onclick={actions.nextTrack} title="下一曲" disabled={vm.musicFiles.length===0} data-no-drag><MusicPlayerIcon name="next" size={16} /></button>
-        <button onclick={actions.openActiveQueueDialog} title="播放列表" disabled={vm.musicFiles.length===0} data-no-drag><MusicPlayerIcon name="queue" size={16} /></button>
-        <button onclick={actions.openDetailDialog} title="详情" disabled={vm.musicFiles.length===0} data-no-drag><MusicPlayerIcon name="detail" size={16} /></button>
-        <button onclick={actions.toggleMute} title={vm.isMuted?"取消静音":"静音"} data-no-drag><MusicPlayerIcon name={vm.isMuted?"volumeMuted":"volume"} size={16} /></button>
+        <button onclick={actions.prevTrack} title={widgetMessage("widget.media.previousTrack")} disabled={vm.musicFiles.length===0} data-no-drag><MusicPlayerIcon name="previous" size={16} /></button>
+        <button class="bar-play-btn" onclick={actions.togglePlay} title={vm.isPlaying?widgetMessage("widget.time.pause"):widgetMessage("widget.media.play")} disabled={vm.musicFiles.length===0} data-no-drag><MusicPlayerIcon name={vm.isPlaying?"pause":"play"} size={18} /></button>
+        <button onclick={actions.nextTrack} title={widgetMessage("widget.media.nextTrack")} disabled={vm.musicFiles.length===0} data-no-drag><MusicPlayerIcon name="next" size={16} /></button>
+        <button onclick={actions.openActiveQueueDialog} title={widgetMessage("widget.media.playlists")} disabled={vm.musicFiles.length===0} data-no-drag><MusicPlayerIcon name="queue" size={16} /></button>
+        <button onclick={actions.openDetailDialog} title={widgetMessage("widget.media.details")} disabled={vm.musicFiles.length===0} data-no-drag><MusicPlayerIcon name="detail" size={16} /></button>
+        <button onclick={actions.toggleMute} title={vm.isMuted?widgetMessage("widget.media.unmute"):widgetMessage("widget.media.mute")} data-no-drag><MusicPlayerIcon name={vm.isMuted?"volumeMuted":"volume"} size={16} /></button>
     </div>
 </div>
 {/if}

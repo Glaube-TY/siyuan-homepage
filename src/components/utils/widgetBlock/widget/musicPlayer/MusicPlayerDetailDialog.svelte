@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy, untrack } from "svelte";
     import type { MusicPlayerActions, MusicPlayerVmStore, MusicTrack, MusicPlayerSortMode, MusicPlayerSortDirection, MusicPlayerViewMode, MusicPlaylist } from "./musicPlayerTypes";
     import { formatPlaybackTime } from "./musicPlayerUtils";
@@ -14,6 +15,7 @@
     import Laptop from "@lucide/svelte/icons/laptop";
     import Globe2 from "@lucide/svelte/icons/globe-2";
     import Server from "@lucide/svelte/icons/server";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         vmStore: MusicPlayerVmStore;
@@ -154,7 +156,7 @@
         if (currentTrack.sampleRate) {
             parts.push(`${(currentTrack.sampleRate / 1000).toFixed(1)}kHz`);
         } else if (currentTrack.metadataStatus === "loading") {
-            parts.push("解析中");
+            parts.push(widgetMessage("widget.media.parsing"));
         }
         if (currentTrack.bitrate) {
             parts.push(`${Math.round(currentTrack.bitrate / 1000)}kbps`);
@@ -165,11 +167,11 @@
     function getPlayModeAlt(): string {
         switch (vm.playMode) {
             case "repeat":
-                return "单曲循环";
+                return widgetMessage("widget.media.repeatOne");
             case "shuffle":
-                return "随机播放";
+                return widgetMessage("widget.media.shuffle");
             default:
-                return "顺序播放";
+                return widgetMessage("widget.media.playInOrder");
         }
     }
 
@@ -188,48 +190,48 @@
 
     <div class="detail-header">
         <div class="detail-title-group">
-            <h2 class="detail-title">{currentTrack?.title || "无音乐"}</h2>
+            <h2 class="detail-title">{currentTrack?.title || widgetMessage("widget.media.noMusic")}</h2>
             <span class="detail-format">{audioFormatInfo}</span>
         </div>
         {#if cloudProvider && cloudEndpointState}
-            <div class="detail-connection-status" aria-label="音乐服务器连接状态" aria-live="polite">
+            <div class="detail-connection-status" aria-label={widgetMessage("widget.media.musicServerStatus")} aria-live="polite">
                 {#if cloudEndpointState.activeKind === "local"}
-                    <span class="connection-badge active local" title="当前通过本地地址连接">
+                    <span class="connection-badge active local" title={widgetMessage("widget.media.connectedThroughTheLocalAddress")}>
                         <Laptop size={13} strokeWidth={2.2} aria-hidden="true" />
-                        <span>本地</span>
+                        <span>{widgetMessage("widget.media.local")}</span>
                     </span>
                 {:else if cloudEndpointState.activeKind === "remote"}
-                    <span class="connection-badge active remote" title="当前通过远程地址连接">
+                    <span class="connection-badge active remote" title={widgetMessage("widget.media.connectedThroughTheRemoteAddress")}>
                         <Globe2 size={13} strokeWidth={2.2} aria-hidden="true" />
-                        <span>远程</span>
+                        <span>{widgetMessage("widget.media.remote")}</span>
                     </span>
                 {:else}
-                    <span class="connection-badge offline" title="音乐服务器当前未连接">未连接</span>
+                    <span class="connection-badge offline" title={widgetMessage("widget.media.noConnectionToTheMusicServer")}>{widgetMessage("widget.media.disconnected")}</span>
                 {/if}
                 {#if activeCloudHealth?.serverType}
-                    <span class="connection-badge server" title="音乐服务器">
+                    <span class="connection-badge server" title={widgetMessage("widget.media.musicServer")}>
                         <Server size={13} strokeWidth={2.2} aria-hidden="true" />
                         <span>{formatServerName(activeCloudHealth.serverType)}</span>
                     </span>
                 {/if}
-                <span class="connection-badge latency" title={cloudEndpointState.local.safeError || "本地地址延迟"}>
+                <span class="connection-badge latency" title={cloudEndpointState.local.safeError || widgetMessage("widget.media.localLatency")}>
                     <Laptop size={13} strokeWidth={2.2} aria-hidden="true" />
-                    <span>{cloudEndpointState.local.status === "online" ? `${cloudEndpointState.local.latencyMs ?? "—"} ms` : "离线"}</span>
+                    <span>{cloudEndpointState.local.status === "online" ? `${cloudEndpointState.local.latencyMs ?? "—"} ms` : widgetMessage("widget.media.offline")}</span>
                 </span>
                 {#if cloudEndpointState.remote.configured}
-                    <span class="connection-badge latency" title={cloudEndpointState.remote.safeError || "远程地址延迟"}>
+                    <span class="connection-badge latency" title={cloudEndpointState.remote.safeError || widgetMessage("widget.media.remoteLatency")}>
                         <Globe2 size={13} strokeWidth={2.2} aria-hidden="true" />
-                        <span>{cloudEndpointState.remote.status === "online" ? `${cloudEndpointState.remote.latencyMs ?? "—"} ms` : "离线"}</span>
+                        <span>{cloudEndpointState.remote.status === "online" ? `${cloudEndpointState.remote.latencyMs ?? "—"} ms` : widgetMessage("widget.media.offline")}</span>
                     </span>
                 {/if}
             </div>
         {/if}
-        <button class="detail-close" onclick={onClose} title="关闭" aria-label="关闭音乐播放器"><MusicPlayerIcon name="close" size={18} /></button>
+        <button class="detail-close" onclick={onClose} title={widgetMessage("common.close")} aria-label={widgetMessage("widget.media.closeMusicPlayer")}><MusicPlayerIcon name="close" size={18} /></button>
     </div>
 
-    <div class="detail-mobile-tabs" aria-label="详细播放器页面">
-        <button class:active={mobileSection === "now"} onclick={() => mobileSection = "now"}>正在播放</button>
-        <button class:active={mobileSection === "library"} onclick={() => mobileSection = "library"}>音乐库</button>
+    <div class="detail-mobile-tabs" aria-label={widgetMessage("widget.media.fullPlayer")}>
+        <button class:active={mobileSection === "now"} onclick={() => mobileSection = "now"}>{widgetMessage("widget.media.nowPlaying")}</button>
+        <button class:active={mobileSection === "library"} onclick={() => mobileSection = "library"}>{widgetMessage("widget.media.musicLibrary")}</button>
     </div>
 
     <div class="detail-body">
@@ -237,7 +239,7 @@
             {#if vm.showCover}
                 <div class="detail-cover">
                     {#if currentTrack?.coverObjectUrl}
-                        <img src={currentTrack.coverObjectUrl} alt="封面" />
+                        <img src={currentTrack.coverObjectUrl} alt={widgetMessage("widget.media.cover")} />
                     {:else}
                         <div class="cover-fallback"><MusicPlayerIcon name="musicNote" size={80} /></div>
                     {/if}
@@ -245,9 +247,9 @@
             {/if}
 
             <div class="detail-meta">
-                <h3 class="meta-title">{currentTrack?.title || "无音乐"}</h3>
-                <p class="meta-line">{currentTrack?.artist || "未知艺术家"}</p>
-                <p class="meta-line">{currentTrack?.album || "未知专辑"}</p>
+                <h3 class="meta-title">{currentTrack?.title || widgetMessage("widget.media.noMusic")}</h3>
+                <p class="meta-line">{currentTrack?.artist || widgetMessage("widget.media.unknownArtist")}</p>
+                <p class="meta-line">{currentTrack?.album || widgetMessage("widget.media.unknownAlbum")}</p>
             </div>
 
             {#if vm.showLyrics}
@@ -314,7 +316,7 @@
                 />
                 {/if}
             {:else}
-                <div class="detail-library-placeholder"><MusicPlayerIcon name="musicNote" size={32} /><span>正在加载歌曲列表…</span></div>
+                <div class="detail-library-placeholder"><MusicPlayerIcon name="musicNote" size={32} /><span>{widgetMessage("widget.media.loadingTrackList")}</span></div>
             {/if}
         </div>
     </div>
@@ -324,15 +326,15 @@
             <MusicPlayerIcon name={vm.playMode === "repeat" ? "repeatOne" : vm.playMode === "shuffle" ? "shuffle" : "listMusic"} size={16} />
         </button>
 
-        <button class="footer-control" onclick={actions.prevTrack} title="上一曲" disabled={vm.musicFiles.length === 0}>
+        <button class="footer-control" onclick={actions.prevTrack} title={widgetMessage("widget.media.previousTrack")} disabled={vm.musicFiles.length === 0}>
             <MusicPlayerIcon name="previous" size={18} />
         </button>
 
-        <button class="footer-control play" onclick={actions.togglePlay} title={vm.isPlaying ? "暂停" : "播放"} disabled={vm.musicFiles.length === 0}>
+        <button class="footer-control play" onclick={actions.togglePlay} title={vm.isPlaying ? widgetMessage("widget.time.pause") : widgetMessage("widget.media.play")} disabled={vm.musicFiles.length === 0}>
             <MusicPlayerIcon name={vm.isPlaying ? "pause" : "play"} size={20} />
         </button>
 
-        <button class="footer-control" onclick={actions.nextTrack} title="下一曲" disabled={vm.musicFiles.length === 0}>
+        <button class="footer-control" onclick={actions.nextTrack} title={widgetMessage("widget.media.nextTrack")} disabled={vm.musicFiles.length === 0}>
             <MusicPlayerIcon name="next" size={18} />
         </button>
 
@@ -351,12 +353,12 @@
 
         <span class="footer-time">{formatPlaybackTime(vm.currentTime, true)} / {formatPlaybackTime(vm.duration)}</span>
 
-        <button class="footer-queue" onclick={onOpenQueueDialog} title="播放列表" disabled={vm.musicFiles.length === 0}>
+        <button class="footer-queue" onclick={onOpenQueueDialog} title={widgetMessage("widget.media.playlists")} disabled={vm.musicFiles.length === 0}>
             <MusicPlayerIcon name="queue" size={16} />
             {#if vm.activeQueueCount > 0}<span class="footer-queue-badge">{vm.activeQueueCount}</span>{/if}
         </button>
 
-        <button class="footer-mute" onclick={actions.toggleMute} title={vm.isMuted ? "取消静音" : "静音"}>
+        <button class="footer-mute" onclick={actions.toggleMute} title={vm.isMuted ? widgetMessage("widget.media.unmute") : widgetMessage("widget.media.mute")}>
             <MusicPlayerIcon name={vm.isMuted ? "volumeMuted" : "volume"} size={16} />
         </button>
 
@@ -373,7 +375,7 @@
             class="footer-favorite"
             class:is-favorite={isCurrentFavorite()}
             onclick={actions.toggleFavorite}
-            title={isCurrentFavorite() ? "取消收藏" : "收藏"}
+            title={isCurrentFavorite() ? widgetMessage("shell.host.unfavoriteDoc") : widgetMessage("widget.docs.favorited")}
             disabled={!currentTrack}
         >
             <MusicPlayerIcon name={isCurrentFavorite() ? "heartFilled" : "heart"} size={16} />
@@ -383,7 +385,7 @@
             <button
                 class="footer-add"
                 onclick={() => (addMenuOpen = !addMenuOpen)}
-                title="加入歌单"
+                title={widgetMessage("widget.media.addToPlaylist")}
                 disabled={!currentTrack}
             >
                 <MusicPlayerIcon name="queueAdd" size={16} />
@@ -401,17 +403,17 @@
                             {playlist.name}
                         </button>
                     {:else}
-                        <span class="footer-add-menu-empty">暂无歌单</span>
+                        <span class="footer-add-menu-empty">{widgetMessage("widget.media.noPlaylists")}</span>
                     {/each}
                 </div>
             {/if}
         </div>
 
-        <button class="footer-toggle" onclick={actions.toggleShowLyrics} title={vm.showLyrics ? "隐藏歌词" : "显示歌词"}>
-            词
+        <button class="footer-toggle" onclick={actions.toggleShowLyrics} title={vm.showLyrics ? widgetMessage("widget.media.hideLyrics") : widgetMessage("widget.media.showLyrics")}>
+            {widgetMessage("widget.media.lyrics")}
         </button>
-        <button class="footer-toggle" onclick={actions.toggleShowCover} title={vm.showCover ? "隐藏封面" : "显示封面"}>
-            封
+        <button class="footer-toggle" onclick={actions.toggleShowCover} title={vm.showCover ? widgetMessage("widget.media.hideCover") : widgetMessage("widget.media.showCover")}>
+            {widgetMessage("widget.media.cover2")}
         </button>
     </div>
 </div>

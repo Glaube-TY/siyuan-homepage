@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { mount, onDestroy, onMount } from "svelte";
   import { showMessage } from "siyuan";
   import { svelteDialog } from "@/libs/dialog";
@@ -24,6 +25,7 @@
   import { normalizeFocusBinding } from "./focusBinding";
   import { isCompactDesktopWidgetTheme } from "@/homepage/theme/widgetPresentation/runtime";
   import { subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
+  const { t: widgetMessage } = useI18n();
 
   interface Props { plugin: any; contentTypeJson?: string; runtimeContext?: WidgetRuntimeContext; placement?: string }
   let { plugin, contentTypeJson = "{}", runtimeContext = {}, placement }: Props = $props();
@@ -71,8 +73,8 @@
   const timerBackdrop = $derived(isBreak
     ? (breakImageType === "remote" ? breakBgImage : breakLocalImage)
     : (focusImageType === "remote" ? focusBgImage : focusLocalImage));
-  const focusLabel = $derived(isBreak ? "休息" : "专注");
-  const primaryLabel = $derived(isRunning ? "暂停番茄钟" : recordStartedAt !== null ? "继续番茄钟" : "开始番茄钟");
+  const focusLabel = $derived(isBreak ? widgetMessage("widget.time.break") : widgetMessage("widget.time.focus"));
+  const primaryLabel = $derived(isRunning ? widgetMessage("widget.time.pauseFocusTimer") : recordStartedAt !== null ? widgetMessage("widget.time.resumeFocusTimer") : widgetMessage("widget.time.startFocusTimer"));
 
   $effect(() => {
     if (!timerRoot || isMobilePlacement) return;
@@ -156,23 +158,23 @@
   async function completeSegment(endedAt: number): Promise<void> {
     const record = createRecord("completed", endedAt);
     if (!record) return;
-    try { await persist(record); } catch (error) { console.warn("[focus] 会话保存失败，已保留待重试", error); showMessage("番茄钟记录暂未保存，将在稍后重试", 4000); }
+    try { await persist(record); } catch (error) { console.warn("[focus] 会话保存失败，已保留待重试", error); showMessage(widgetMessage("widget.time.theFocusSessionIsWaitingToBeSaved"), 4000); }
     if (record.segmentType === "focus") {
       completedFocusInCycle += 1;
-      showMessage("专注完成，休息一下吧");
+      showMessage(widgetMessage("widget.time.focusSessionCompleteTakeABreak"));
       void sendFocusCompletedNotification({ sessionId: record.id, plannedSeconds: record.plannedSeconds, actualFocusSeconds: record.actualSeconds }).catch((error) => console.warn("[focus] 专注通知失败", error));
       const next: FocusSegmentType = completedFocusInCycle % config.longBreakEvery === 0 ? "long_break" : "short_break";
       reset(next);
       if (config.autoStartBreak) startTimer();
     } else {
-      showMessage("休息结束，准备下一轮专注");
+      showMessage(widgetMessage("widget.time.breakCompleteGetReadyToFocusAgain"));
       void sendBreakCompletedNotification({ cycleId: record.id, breakSeconds: record.actualSeconds }).catch((error) => console.warn("[focus] 休息通知失败", error));
       reset("focus");
       if (config.autoStartFocus) startTimer();
     }
   }
   function formatTime(seconds: number): string { return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`; }
-  function formatDuration(seconds: number): string { const hours = Math.floor(seconds / 3600); const minutes = Math.floor((seconds % 3600) / 60); return hours ? `${hours}小时${minutes}分` : `${minutes}分钟`; }
+  function formatDuration(seconds: number): string { const hours = Math.floor(seconds / 3600); const minutes = Math.floor((seconds % 3600) / 60); return hours ? widgetMessage("widget.time.hMin", { value1: String(hours), value2: String(minutes) }) : widgetMessage("widget.time.min2", { value1: String(minutes) }); }
   async function saveConfig(next: FocusTimerConfig): Promise<void> {
     await stopTimer();
     config = { focusDuration: Math.max(5, Math.min(180, Number(next.focusDuration) || 25)), shortBreakDuration: Math.max(1, Math.min(60, Number(next.shortBreakDuration) || 5)), longBreakDuration: Math.max(5, Math.min(90, Number(next.longBreakDuration) || 15)), longBreakEvery: Math.max(2, Math.min(12, Math.round(Number(next.longBreakEvery) || 4))), autoStartBreak: next.autoStartBreak, autoStartFocus: next.autoStartFocus, timerStyle: next.timerStyle, timerFontSize: Math.max(1, Math.min(10, Number(next.timerFontSize) || 3)), showFocusInfo: next.showFocusInfo };
@@ -190,8 +192,8 @@
   }
   async function saveRuntimeConfig(): Promise<void> {
     const instanceId = resolveWidgetRuntimeInstanceId(runtimeContext.instanceId, content);
-    if (!runtimeContext.deviceViewContext) throw new Error("番茄钟缺少设备视图上下文");
-    if (!instanceId) throw new Error("番茄钟缺少运行实例 ID");
+    if (!runtimeContext.deviceViewContext) throw new Error(widgetMessage("widget.time.theFocusTimerHasNoDeviceViewContext"));
+    if (!instanceId) throw new Error(widgetMessage("widget.time.theFocusTimerHasNoInstanceId"));
     content.data = { ...savedWidgetData, ...$state.snapshot(content.data), ...config };
     if (binding) content.data.focusBinding = { ...binding };
     else delete content.data.focusBinding;
@@ -215,7 +217,7 @@
     let saved = null;
     if (runtimeContext.deviceViewContext) {
       const instanceId = resolveWidgetRuntimeInstanceId(runtimeContext.instanceId, content);
-      if (!instanceId) throw new Error("番茄钟缺少运行实例 ID");
+      if (!instanceId) throw new Error(widgetMessage("widget.time.theFocusTimerHasNoInstanceId"));
       saved = await loadWidgetInstanceConfig(runtimeContext.deviceViewContext, instanceId);
     }
     if (destroyed) return;
@@ -254,13 +256,13 @@
 </script>
 
 {#if !advancedEnabled}
-  <AdvancedFeatureLock compact title="高级番茄钟" subtitle="任务、项目与习惯专注数据中心" icon="vip" />
+  <AdvancedFeatureLock compact title={widgetMessage("widget.time.focusTimer")} subtitle={widgetMessage("widget.time.trackTimeSpentOnTasksProjectsAndHabits")} icon="vip" />
 {:else}
   <div class="timer" class:mobile={isMobilePlacement} bind:this={timerRoot} data-clock-backdrop={timerBackdrop ? "true" : undefined} style:background-image={`url(${timerBackdrop})`}>
     <div class="veil"></div>
     <div class="content">
       {#if binding && segmentType === "focus"}<button class="binding" type="button" onclick={openCenter}>{binding.title}</button>{/if}
-      {#if classicDesktop && !isMobilePlacement}<small class="focus-status" role="status">{focusLabel}{isRunning ? "中" : recordStartedAt !== null ? " · 已暂停" : ""}</small>{/if}
+      {#if classicDesktop && !isMobilePlacement}<small class="focus-status" role="status">{focusLabel}{isRunning ? widgetMessage("widget.time.runningSuffix") : recordStartedAt !== null ? widgetMessage("widget.time.paused") : ""}</small>{/if}
       <div class="display {config.timerStyle}" style:font-size={`${config.timerFontSize}rem`}>
         {#if config.timerStyle === "circular-progress"}
           <svg width={radius * 2 + 18} height={radius * 2 + 18} viewBox={`0 0 ${radius * 2 + 18} ${radius * 2 + 18}`}><circle class="track" cx={radius + 9} cy={radius + 9} r={radius}></circle><circle class="progress" cx={radius + 9} cy={radius + 9} r={radius} style:stroke-dasharray={circumference} style:stroke-dashoffset={circumference * (1 - progress)}></circle>{#if !isMobilePlacement}<text x={radius + 9} y={radius + 12}>{formatTime(timeLeft)}</text>{/if}</svg>
@@ -270,22 +272,22 @@
       <div class="controls">
         {#if isMobilePlacement}
           {#if isRunning}
-            <button type="button" title="暂停" aria-label="暂停番茄钟" onclick={pauseTimer}><Pause size={19} /></button>
+            <button type="button" title={widgetMessage("widget.time.pause")} aria-label={widgetMessage("widget.time.pauseFocusTimer")} onclick={pauseTimer}><Pause size={19} /></button>
           {:else}
-            <button type="button" title="开始或继续" aria-label="开始或继续番茄钟" onclick={startTimer}><Play size={19} /></button>
+            <button type="button" title={widgetMessage("widget.time.startOrResume")} aria-label={widgetMessage("widget.time.startOrResumeFocusTimer")} onclick={startTimer}><Play size={19} /></button>
           {/if}
         {:else if classicDesktop}
           <button class="focus-primary" type="button" title={primaryLabel} aria-label={primaryLabel} onclick={() => isRunning ? pauseTimer() : startTimer()}>
             {#if isRunning}<Pause size={17} />{:else}<Play size={17} />{/if}
           </button>
         {:else}
-          <button type="button" title="开始" aria-label="开始番茄钟" disabled={isRunning} onclick={startTimer}><Play size={17} /></button>
-          <button type="button" title="暂停" aria-label="暂停番茄钟" disabled={!isRunning} onclick={pauseTimer}><Pause size={17} /></button>
+          <button type="button" title={widgetMessage("widget.time.start")} aria-label={widgetMessage("widget.time.startFocusTimer")} disabled={isRunning} onclick={startTimer}><Play size={17} /></button>
+          <button type="button" title={widgetMessage("widget.time.pause")} aria-label={widgetMessage("widget.time.pauseFocusTimer")} disabled={!isRunning} onclick={pauseTimer}><Pause size={17} /></button>
         {/if}
-        <button type="button" title="停止" aria-label="停止番茄钟" onclick={stopTimer}><Square size={isMobilePlacement ? 18 : 16} /></button>
-        <button type="button" title="番茄钟中心" aria-label="打开番茄钟设置" onclick={openCenter}><Settings size={isMobilePlacement ? 19 : 17} /></button>
+        <button type="button" title={widgetMessage("widget.time.stop")} aria-label={widgetMessage("widget.time.stopFocusTimer")} onclick={stopTimer}><Square size={isMobilePlacement ? 18 : 16} /></button>
+        <button type="button" title={widgetMessage("widget.time.focusCenter")} aria-label={widgetMessage("widget.time.openFocusTimerSettings")} onclick={openCenter}><Settings size={isMobilePlacement ? 19 : 17} /></button>
       </div>
-      {#if config.showFocusInfo}<small class="stats">{totalFocusTimes} 轮 · {formatDuration(totalFocusTime)}</small>{/if}
+      {#if config.showFocusInfo}<small class="stats">{totalFocusTimes} {widgetMessage("widget.time.sessions")} {formatDuration(totalFocusTime)}</small>{/if}
     </div>
   </div>
 {/if}

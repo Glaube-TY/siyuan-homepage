@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { run } from 'svelte/legacy';
 
     import { onMount, onDestroy } from "svelte";
@@ -6,6 +7,7 @@
     import Play from "@lucide/svelte/icons/play";
     import Pause from "@lucide/svelte/icons/pause";
     import Square from "@lucide/svelte/icons/square";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -192,7 +194,7 @@
                 role="button"
                 tabindex={isRunning ? 0 : -1}
                 aria-disabled={!isRunning}
-                aria-label={isPaused ? "继续倒计时" : "暂停倒计时"}
+                aria-label={isPaused ? widgetMessage("widget.time.resumeTimer") : widgetMessage("widget.time.pauseTimer")}
                 onkeydown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
@@ -242,7 +244,7 @@
                 onclick={stopCountdown}
                 role="button"
                 tabindex="0"
-                aria-label="停止倒计时"
+                aria-label={widgetMessage("widget.time.stopTimer")}
                 onkeydown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
@@ -281,11 +283,11 @@
                     type="button"
                     onclick={togglePause}
                     disabled={!isRunning}
-                    aria-label={isPaused ? "继续倒计时" : "暂停倒计时"}
+                    aria-label={isPaused ? widgetMessage("widget.time.resumeTimer") : widgetMessage("widget.time.pauseTimer")}
                 >
                     {#if isPaused}<Play size={18} />{:else}<Pause size={18} />{/if}
                 </button>
-                <button type="button" onclick={stopCountdown} aria-label="停止倒计时">
+                <button type="button" onclick={stopCountdown} aria-label={widgetMessage("widget.time.stopTimer")}>
                     <Square size={18} />
                 </button>
             </div>
@@ -293,15 +295,15 @@
     {:else}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="倒计时"
-                subtitle="重要日期倒计时组件，多种样式可选。"
+                title={widgetMessage("widget.countdownTimer.title")}
+                subtitle={widgetMessage("widget.time.countDownToAnImportantTimeInOne")}
                 icon="time"
                 features={[
-                    "重要日期倒计时",
-                    "多种样式展示",
-                    "适合考试、DDL、纪念日"
+                    widgetMessage("widget.time.countdownToASetTime"),
+                    widgetMessage("widget.time.chooseADisplayStyle"),
+                    widgetMessage("widget.time.trackExamsDeadlinesAndAnniversaries")
                 ]}
-                highlights={["倒计时", "多样式", "纪念日"]}
+                highlights={[widgetMessage("widget.countdownTimer.title"), widgetMessage("widget.time.multipleStyles"), widgetMessage("widget.countdown.title")]}
                 compact
             />
         </div>

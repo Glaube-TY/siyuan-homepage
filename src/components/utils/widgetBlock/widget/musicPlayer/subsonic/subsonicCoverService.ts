@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { SubsonicEndpointManager } from "./subsonicEndpointManager";
 import type { SubsonicClient, SubsonicProxy } from "./subsonicClient";
 import { SubsonicError, toSubsonicTransportError } from "./subsonicErrors";
@@ -29,7 +30,7 @@ export class SubsonicCoverService {
         if (cached) { cached.touchedAt = Date.now(); return cached.url; }
         try {
             const objectUrl = await this.endpoints.executeRead(async (ctx) => {
-                if (ctx.signal?.aborted) throw new SubsonicError("request_aborted", "请求已取消。" );
+                if (ctx.signal?.aborted) throw new SubsonicError("request_aborted", getHostI18n().t("widget.media.requestCanceled") );
                 const url = this.client.buildUrl(ctx.baseUrl, "getCoverArt", { id: coverArtId, size });
                 try {
                     const response = this.proxy
@@ -39,9 +40,9 @@ export class SubsonicCoverService {
                             : await (await import("../../../../../../api")).forwardProxyChecked(
                                 url, "GET", {}, [], 10000, "application/octet-stream", undefined, "base64", false,
                             );
-                    if (ctx.signal?.aborted) throw new SubsonicError("request_aborted", "请求已取消。" );
-                    if ([502, 503, 504].includes(response.status)) throw new SubsonicError("server_transient", "封面服务暂时不可用。", { httpStatus: response.status });
-                    if (response.status < 200 || response.status >= 300 || !response.body) throw new SubsonicError("server_error", "封面暂时不可用。", { httpStatus: response.status });
+                    if (ctx.signal?.aborted) throw new SubsonicError("request_aborted", getHostI18n().t("widget.media.requestCanceled") );
+                    if ([502, 503, 504].includes(response.status)) throw new SubsonicError("server_transient", getHostI18n().t("widget.media.theCoverServiceIsTemporarilyUnavailable"), { httpStatus: response.status });
+                    if (response.status < 200 || response.status >= 300 || !response.body) throw new SubsonicError("server_error", getHostI18n().t("widget.media.theCoverIsTemporarilyUnavailable"), { httpStatus: response.status });
                     return base64ToObjectUrl(response.body, response.contentType);
                 } catch (error) { throw toSubsonicTransportError(error, ctx.kind); }
             });

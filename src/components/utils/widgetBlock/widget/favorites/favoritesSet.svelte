@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { showMessage } from "siyuan";
     import { onMount, onDestroy } from "svelte";
     import DocIconPickerRow from "../../shared/DocIconPickerRow.svelte";
@@ -14,6 +15,7 @@
     import { VIRTUAL_UNGROUPED_ID, VIRTUAL_UNGROUPED_NAME } from "@/features/favorites-manager/types";
     import { openFavoritesManagerDialog } from "@/features/favorites-manager/open-favorites-manager";
     import { onFavoritesUpdated } from "@/features/favorites-manager/favorites-events";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         // 收藏文档相关变量
@@ -103,7 +105,7 @@
     function openManager() {
         if (!advancedEnabled) {
             showMessage(
-                "已有分组和组件设置会完整保留，开通或续费后可继续使用。",
+                widgetMessage("widget.docs.yourGroupsAndWidgetSettingsAreKeptRenew"),
                 5000,
                 "info",
             );
@@ -142,30 +144,30 @@
 </script>
 
 <SettingSection>
-    <SettingRow title="组件标题">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.title")}>
         <input
             type="text"
             bind:value={favoritiesTitle}
-            placeholder="输入组件标题"
+            placeholder={widgetMessage("widget.docs.enterAWidgetTitle")}
             class="control-full"
         />
     </SettingRow>
 
     <DocIconPickerRow
-        title="文档前缀"
-        description="设置文档列表前的图标"
+        title={widgetMessage("widget.latestDocs.settings.icon")}
+        description={widgetMessage("widget.latestDocs.settings.iconDescription")}
         bind:value={favoritiesDocPrefix}
         fallback="❤"
-        buttonTitle="点击选择表情"
+        buttonTitle={widgetMessage("widget.docs.chooseEmoji")}
     />
 
-    <SettingRow title="内置图标" description="优先使用文档自带图标">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.builtinIcon")} description={widgetMessage("widget.latestDocs.settings.builtinIconDescription")}>
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={useBuiltinDocIcon} />
     </SettingRow>
 
     <SettingRow
-        title="排序方式"
-        description="自动排序按所选规则；选择自定义排序后，可在组件中拖动文档"
+        title={widgetMessage("widget.docs.sortBy")}
+        description={widgetMessage("widget.docs.chooseASortOrderOrChooseCustomOrder")}
     >
         <select
             value={normalizedSortOrder}
@@ -178,51 +180,51 @@
         </select>
     </SettingRow>
 
-    <SettingRow title="显示文档信息" description="显示更新时间等元信息">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.details")} description={widgetMessage("widget.latestDocs.settings.detailsDescription")}>
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showNoteMeta} />
     </SettingRow>
 
     <NotebookMultiSelectRow
-        title="文档笔记本"
+        title={widgetMessage("widget.docs.documentNotebooks")}
         notebooks={notebooks}
         bind:selected={selectedFavoritesNotebookIds}
         initialNotebookIds={favoritesNotebookId}
-        placeholder="选择笔记本..."
+        placeholder={widgetMessage("widget.docs.chooseNotebooks")}
     />
 
-    <SettingRow title="显示预览弹窗" description="悬停时显示文档预览">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.preview")} description={widgetMessage("widget.latestDocs.settings.previewDescription")}>
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showFavFloatDoc} />
     </SettingRow>
 
-    <SettingRow title="收藏管理" description="管理分组、搜索并收藏文档" premium>
+    <SettingRow title={widgetMessage("widget.docs.manageFavorites")} description={widgetMessage("widget.docs.manageGroupsSearchForDocumentsAndAddFavorites")} premium>
         <button type="button" class="b3-button fm-manager-btn" class:fm-vip-locked={!advancedEnabled} onclick={openManager}>
-            打开收藏文档管理
+            {widgetMessage("widget.docs.openFavoritesManager")}
         </button>
     </SettingRow>
 
-    <SettingRow title="按分组显示" description="开启后按分组分区展示收藏文档" premium>
+    <SettingRow title={widgetMessage("widget.docs.showByGroup")} description={widgetMessage("widget.docs.displayEachFavoritesGroupInASeparateSection")} premium>
         <span class="fm-switch-wrapper">
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={favoritesGroupingEnabled} disabled={!advancedEnabled} />
         </span>
     </SettingRow>
 
     {#if favoritesGroupingEnabled && !advancedEnabled}
-        <div class="favorites-group-selector__vip-hint" style="font-size:12px;color:var(--b3-theme-secondary);padding:0 0 8px">已有分组设置已保留，当前按免费版平铺方式展示，开通后自动恢复。</div>
+        <div class="favorites-group-selector__vip-hint" style="font-size:12px;color:var(--b3-theme-secondary);padding:0 0 8px">{widgetMessage("widget.docs.favoritesAreShownInOneListYourGroups")}</div>
     {/if}
 
     {#if favoritesGroupingEnabled && advancedEnabled}
         <div class="favorites-group-selector">
-            <div class="favorites-group-selector__label">选择显示的分组（空=全部分组）</div>
+            <div class="favorites-group-selector__label">{widgetMessage("widget.docs.groupsToShowLeaveBlankForAll")}</div>
             {#if groupListState.kind === "loading"}
-                <div class="favorites-group-selector__loading">分组列表加载中...</div>
+                <div class="favorites-group-selector__loading">{widgetMessage("widget.docs.loadingGroups")}</div>
             {:else if groupListState.kind === "error"}
                 <div class="favorites-group-selector__error">
-                    分组列表暂不可用（{groupListState.message}）
-                    <button type="button" class="fm-retry-btn" onclick={() => { void refreshGroupOptions(); }}>重试</button>
+                    {widgetMessage("widget.docs.theGroupListIsTemporarilyUnavailable2")}{groupListState.message}）
+                    <button type="button" class="fm-retry-btn" onclick={() => { void refreshGroupOptions(); }}>{widgetMessage("common.retry")}</button>
                 </div>
             {:else}
                 {#if groupListState.groups.length === 0}
-                    <div class="favorites-group-selector__empty">暂无自定义分组</div>
+                    <div class="favorites-group-selector__empty">{widgetMessage("widget.docs.noCustomGroups")}</div>
                 {:else}
                     <div class="favorites-group-selector__list">
                         {#each groupListState.groups as option (option.value)}
@@ -237,7 +239,7 @@
                     {@const selectedIds = favoritesGroupIds ? favoritesGroupIds.split(",").map(s => s.trim()).filter(Boolean) : []}
                     {@const staleSelected = selectedIds.filter(id => id !== VIRTUAL_UNGROUPED_ID && !validIds.has(id))}
                     {#if staleSelected.length > 0}
-                        <div class="favorites-group-selector__label">已失效分组（可取消选择）</div>
+                        <div class="favorites-group-selector__label">{widgetMessage("widget.docs.unavailableGroupsDeselectToRemove")}</div>
                         <div class="favorites-group-selector__list">
                             {#each staleSelected as id}
                                 <label class="favorites-group-selector__item favorites-group-selector__item--stale">

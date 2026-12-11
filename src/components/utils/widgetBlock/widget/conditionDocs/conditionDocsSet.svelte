@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import DocIconPickerRow from "../../shared/DocIconPickerRow.svelte";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         conditionDocsTitle?: string;
@@ -33,85 +35,85 @@
 </script>
 
 <SettingSection>
-    <SettingRow title="组件标题">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.title")}>
         <input
             type="text"
             bind:value={conditionDocsTitle}
-            placeholder="输入组件标题"
+            placeholder={widgetMessage("widget.docs.enterAWidgetTitle")}
             class="control-full"
         />
     </SettingRow>
 
     <DocIconPickerRow
-        title="文档前缀"
-        description="设置文档列表前的图标"
+        title={widgetMessage("widget.latestDocs.settings.icon")}
+        description={widgetMessage("widget.latestDocs.settings.iconDescription")}
         bind:value={conditionDocsPrefix}
         fallback="📄"
-        buttonTitle="点击选择表情"
+        buttonTitle={widgetMessage("widget.docs.chooseEmoji")}
     />
 
-    <SettingRow title="内置图标" description="优先使用文档自带图标">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.builtinIcon")} description={widgetMessage("widget.latestDocs.settings.builtinIconDescription")}>
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={useBuiltinDocIcon} />
     </SettingRow>
 
-    <SettingRow title="排序方式">
+    <SettingRow title={widgetMessage("widget.docs.sortBy")}>
         <select bind:value={conditionDocsSortOrder} class="control-sm">
-            <option value="updated">更新时间</option>
-            <option value="created">创建时间</option>
+            <option value="updated">{widgetMessage("widget.docs.lastUpdated")}</option>
+            <option value="created">{widgetMessage("widget.docs.created3")}</option>
         </select>
     </SettingRow>
 
-    <SettingRow title="显示详情" description="显示更新时间等元信息">
+    <SettingRow title={widgetMessage("widget.docs.showDetails")} description={widgetMessage("widget.latestDocs.settings.detailsDescription")}>
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showConditionDocsDetails} />
     </SettingRow>
 
-    <SettingRow title="筛选条件">
+    <SettingRow title={widgetMessage("widget.docs.filters")}>
         <select bind:value={conditionDocsCondition} class="control-sm">
-            <option value="keyword">关键词</option>
-            <option value="tag">标签</option>
+            <option value="keyword">{widgetMessage("widget.docs.keyword")}</option>
+            <option value="tag">{widgetMessage("widget.docs.tag")}</option>
         </select>
     </SettingRow>
 
     {#if conditionDocsCondition === "keyword"}
-        <SettingRow title="关键词位置">
+        <SettingRow title={widgetMessage("widget.docs.matchKeywordIn")}>
             <select bind:value={conditionDocsKeyPosition} class="control-md">
-                <option value="anywhere">任意位置</option>
-                <option value="DocTitle">文档标题</option>
-                <option value="body">正文</option>
-                <option value="bodyTitle">正文标题</option>
-                <option value="paragraph">段落</option>
-                <option value="list">列表</option>
-                <option value="table">表格</option>
-                <option value="code">代码</option>
-                <option value="quote">引述</option>
-                <option value="formula">公式</option>
+                <option value="anywhere">{widgetMessage("widget.docs.anywhere")}</option>
+                <option value="DocTitle">{widgetMessage("widget.docs.documentTitle")}</option>
+                <option value="body">{widgetMessage("widget.docs.body")}</option>
+                <option value="bodyTitle">{widgetMessage("widget.docs.heading")}</option>
+                <option value="paragraph">{widgetMessage("widget.docs.paragraph")}</option>
+                <option value="list">{widgetMessage("widget.docs.list")}</option>
+                <option value="table">{widgetMessage("widget.docs.table")}</option>
+                <option value="code">{widgetMessage("widget.docs.code")}</option>
+                <option value="quote">{widgetMessage("widget.docs.quote")}</option>
+                <option value="formula">{widgetMessage("widget.docs.equation")}</option>
             </select>
         </SettingRow>
 
-        <SettingRow title="关键词" description="用于筛选文档的关键词">
+        <SettingRow title={widgetMessage("widget.docs.keyword")} description={widgetMessage("widget.docs.filterDocumentsByThisKeyword")}>
             <input
                 type="text"
                 bind:value={conditionDocsKeyWord}
-                placeholder="输入关键词"
+                placeholder={widgetMessage("widget.docs.enterAKeyword")}
                 class="control-full"
             />
         </SettingRow>
     {:else if conditionDocsCondition === "tag"}
-        <SettingRow title="标签" description="用于筛选文档的标签">
+        <SettingRow title={widgetMessage("widget.docs.tag")} description={widgetMessage("widget.docs.filterDocumentsByThisTag")}>
             <input
                 type="text"
                 bind:value={conditionDocsTag}
-                placeholder="输入标签"
+                placeholder={widgetMessage("widget.docs.enterATag")}
                 class="control-full"
             />
         </SettingRow>
     {/if}
 
-    <SettingRow title="显示预览弹窗" description="悬停时显示文档预览">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.preview")} description={widgetMessage("widget.latestDocs.settings.previewDescription")}>
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showConditionDocsFloatDoc} />
     </SettingRow>
 
-    <SettingRow title="悬停时间" description="悬停多久后显示预览（秒）">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.previewDelay")} description={widgetMessage("widget.latestDocs.settings.previewDelayDescription")}>
         <input
             type="number"
             bind:value={conditionDocsFloatDocShowTime}

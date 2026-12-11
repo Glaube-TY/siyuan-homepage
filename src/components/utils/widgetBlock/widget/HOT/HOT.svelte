@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { UapiClient } from "uapi-sdk-typescript";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
@@ -6,6 +7,7 @@
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
     import { describeDesktopWidgetFailure, fetchDesktopWidget, getHeadlineLink } from "@/utils/desktopWidgetRequest";
     import { hotSourceCategories } from "./hotSourceCategories";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         contentTypeJson?: string;
@@ -25,7 +27,7 @@
     let hotList: HotItem[] = $state([]);
     let loading: boolean = $state(true);
     let error: string | null = $state(null);
-    let widgetTitle: string = $state("热榜🔥");
+    let widgetTitle: string = $state(widgetMessage("widget.news.trending"));
     let activeSource: string = $state("bilibili");
     let requestVersion = 0;
     let classicDesktop = $state(false);
@@ -50,14 +52,14 @@
         weibo(data: any): HotItem[] {
             return data.data.map((item) => ({
                 title: item.title,
-                heat: `${item.hot.toLocaleString()}热度`,
+                heat: widgetMessage("widget.news.popularity", { value1: String(item.hot.toLocaleString()) }),
                 link: item.mobilUrl || item.url,
             }));
         },
         douyin(data: any): HotItem[] {
             return data.data.map((item) => ({
                 title: item.word,
-                heat: `${item.hot_value.toLocaleString()}热度`,
+                heat: widgetMessage("widget.news.popularity", { value1: String(item.hot_value.toLocaleString()) }),
                 link: `https://www.douyin.com/search/${encodeURIComponent(item.word)}`,
             }));
         },
@@ -179,7 +181,7 @@
     function parseUapisHotData(data: any, hasHeat: boolean = true): HotItem[] {
         return data.map((item) => ({
             title: item.title,
-            heat: hasHeat ? item.hot_value : "热度未知",
+            heat: hasHeat ? item.hot_value : widgetMessage("widget.news.popularityUnavailable"),
             link: item.url,
         }));
     }
@@ -207,10 +209,9 @@
             data = await uapisSource(source);
             if (version !== requestVersion) return;
             const parser = parsers[source];
-            if (!parser) throw new Error(`未找到 ${source} 的解析器`);
+            if (!parser) throw new Error(widgetMessage("widget.news.noParserFor", { value1: String(source) }));
             hotList = parser(data);
-            widgetTitle = `${
-                source === "zhihu"
+            widgetTitle = widgetMessage("widget.news.trends", { value1: String(source === "zhihu"
                     ? "知乎"
                     : source === "toutiao"
                       ? "今日头条"
@@ -300,25 +301,23 @@
                                                                                           : source ===
                                                                                               "weread"
                                                                                             ? "微信读书"
-                                                                                            : "未知"
-            }热榜🔥`;
+                                                                                            : "未知") });
             loading = false;
             return;
         }
 
         try {
             const response = await (classicDesktop || desktopBilibili ? fetchDesktopWidget(url) : fetch(url));
-            if (!response.ok) throw new Error("网络响应失败");
+            if (!response.ok) throw new Error(widgetMessage("widget.news.networkRequestFailed2"));
             data = await response.json();
             if (version !== requestVersion) return;
 
             const parser = parsers[source];
-            if (!parser) throw new Error(`未找到 ${source} 的解析器`);
+            if (!parser) throw new Error(widgetMessage("widget.news.noParserFor", { value1: String(source) }));
 
-            if (desktopBilibili && !Array.isArray(data?.list)) throw new Error("哔哩哔哩热榜响应格式无效");
+            if (desktopBilibili && !Array.isArray(data?.list)) throw new Error(widgetMessage("widget.news.bilibiliReturnedInvalidData"));
             hotList = desktopBilibili ? parseUapisHotData(data.list) : parser(data);
-            widgetTitle = `${
-                source === "bilibili"
+            widgetTitle = widgetMessage("widget.news.trends", { value1: String(source === "bilibili"
                     ? "哔哩哔哩"
                     : source === "baidu"
                       ? "百度"
@@ -326,13 +325,12 @@
                         ? "微博"
                         : source === "douyin"
                           ? "抖音"
-                          : "未知"
-            }热榜🔥`;
+                          : "未知") });
         } catch (err) {
             if (version !== requestVersion) return;
             if (!desktopBilibili) console.error(err);
-            error = `加载${widgetTitle}失败`;
-            if (classicDesktop || desktopBilibili) failureDetail = describeDesktopWidgetFailure(err);
+            error = widgetMessage("widget.news.couldNotLoad", { value1: String(widgetTitle) });
+            if (classicDesktop || desktopBilibili) failureDetail = describeDesktopWidgetFailure(err, widgetMessage);
         } finally {
             if (version === requestVersion) loading = false;
         }
@@ -365,8 +363,8 @@
         } catch (err) {
             console.error(err);
             if (requestVersion !== expectedVersion) return;
-            error = `加载${widgetTitle}失败`;
-            if (classicDesktop) failureDetail = describeDesktopWidgetFailure(err);
+            error = widgetMessage("widget.news.couldNotLoad", { value1: String(widgetTitle) });
+            if (classicDesktop) failureDetail = describeDesktopWidgetFailure(err, widgetMessage);
             loading = false;
         }
     }
@@ -384,7 +382,7 @@
             void loadSource(source);
         } catch (e) {
             console.error("配置解析失败", e);
-            error = "配置错误";
+            error = widgetMessage("widget.news.invalidConfiguration");
             loading = false;
         }
         return () => { requestVersion += 1; };
@@ -394,32 +392,32 @@
 <div class="content-display" class:mobile data-widget-part="root" use:observeCompactDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if classicDesktop}
         <header class="classic-life-header">
-            <WidgetSemanticTitle widgetType="HOT" configuredTitle="热搜" semanticLabel="热搜" fallbackIcon="iconList" />
-            <select class="classic-source-select" aria-label="热搜平台" value={activeSource}
+            <WidgetSemanticTitle widgetType="HOT" configuredTitle={widgetMessage("widget.hot.title")} semanticLabel={widgetMessage("widget.hot.title")} fallbackIcon="iconList" />
+            <select class="classic-source-select" aria-label={widgetMessage("widget.news.trendingSource")} value={activeSource}
                 onchange={(event) => void loadSource(event.currentTarget.value)}>
-                {#each hotSourceCategories as group (group.category)}
-                    <optgroup label={group.category}>
+                {#each hotSourceCategories as group (group.categoryKey)}
+                    <optgroup label={widgetMessage(group.categoryKey)}>
                         {#each group.sources as source (source.value)}
-                            <option value={source.value}>{source.label}</option>
+                            <option value={source.value}>{"labelKey" in source ? widgetMessage(source.labelKey) : source.label}</option>
                         {/each}
                     </optgroup>
                 {/each}
             </select>
         </header>
     {:else}
-        <WidgetSemanticTitle widgetType="HOT" configuredTitle={widgetTitle} semanticLabel="热搜" fallbackIcon="iconList" />
+        <WidgetSemanticTitle widgetType="HOT" configuredTitle={widgetTitle} semanticLabel={widgetMessage("widget.hot.title")} fallbackIcon="iconList" />
     {/if}
     <div class="HOT-content-container" data-widget-part="body">
         {#if classicDesktop && (loading || error || hotList.length === 0)}
-            <WidgetFeedback title={loading ? "正在读取热搜…" : error ? "热搜加载失败" : "暂无热搜"}
+            <WidgetFeedback title={loading ? widgetMessage("widget.news.loadingTrendingTopics") : error ? widgetMessage("widget.news.couldNotLoadTrendingTopics") : widgetMessage("widget.news.noTrendingTopics")}
                 detail={failureDetail} failed={!!error} {loading} onAction={loading ? undefined : retry} />
         {:else if loading}
-            <p data-widget-part="loading">加载中...</p>
+            <p data-widget-part="loading">{widgetMessage("mobile.loading")}</p>
         {:else if error}
             {#if mobile}
                 <div class="hot-error" role="alert">
                     <p data-widget-part="error">{error}</p>
-                    <button type="button" class="hot-retry" onclick={retry}>重试</button>
+                    <button type="button" class="hot-retry" onclick={retry}>{widgetMessage("common.retry")}</button>
                 </div>
             {:else}
                 <p data-widget-part="error">{error}</p>

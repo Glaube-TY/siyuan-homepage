@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import ImageSourceSetting from "../../shared/ImageSourceSetting.svelte";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
@@ -9,6 +10,7 @@
         DAILY_QUOTE_AI_PROMPT_MAX_LENGTH,
         DEFAULT_DAILY_QUOTE_AI_PROMPT,
     } from "./dailyQuoteAiConfig";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         advancedEnabled?: boolean;
@@ -37,9 +39,9 @@
     }: Props = $props();
 
     const DAILY_QUOTE_MODE_OPTIONS: readonly Pick<PremiumSelectOption, "value" | "label">[] = [
-        { value: "custom", label: "自定义文字" },
-        { value: "ai", label: "AI 生成" },
-        { value: "remote", label: "远程接口" },
+        { value: "custom", label: widgetMessage("widget.news.customText") },
+        { value: "ai", label: widgetMessage("widget.news.aiGenerated") },
+        { value: "remote", label: widgetMessage("widget.news.dailyQuoteApi") },
     ];
 
     function getDailyQuoteModeOptions(): PremiumSelectOption[] {
@@ -53,16 +55,16 @@
 </script>
 
 <SettingSection>
-    <SettingRow title="每日一言模式">
+    <SettingRow title={widgetMessage("widget.news.dailyQuoteMode")}>
         <PremiumSelect
             bind:value={dailyQuoteMode}
             options={getDailyQuoteModeOptions()}
-            ariaLabel="每日一言模式"
+            ariaLabel={widgetMessage("widget.news.dailyQuoteMode")}
             size="sm"
         />
     </SettingRow>
 
-    <SettingRow title="字体大小">
+    <SettingRow title={widgetMessage("widget.time.fontSize2")}>
         <input type="number" bind:value={dailyQuoteFontSize} class="control-xs" />
     </SettingRow>
 </SettingSection>
@@ -70,36 +72,36 @@
 {#if dailyQuoteMode === "remote"}
     {#if advancedEnabled}
         <SettingSection>
-            <SettingRow title="接口来源" premium>
+            <SettingRow title={widgetMessage("widget.news.source")} premium>
                 <select bind:value={dailyQuoteSource} class="control-md">
-                    <option value="classic">今日语录</option>
-                    <option value="celebrity">名人名言</option>
-                    <option value="emotion">情感语录</option>
-                    <option value="gaoxiao">搞笑语录</option>
-                    <option value="pyq">朋友圈语录</option>
-                    <option value="straybirdsZH">飞鸟集（中文版）</option>
-                    <option value="straybirdsEN">飞鸟集（英文版）</option>
-                    <option value="lovegarden">爱情公寓语录</option>
+                    <option value="classic">{widgetMessage("widget.news.todaySQuote")}</option>
+                    <option value="celebrity">{widgetMessage("widget.news.famousQuotes")}</option>
+                    <option value="emotion">{widgetMessage("widget.news.quotesAboutRelationships")}</option>
+                    <option value="gaoxiao">{widgetMessage("widget.news.humorousQuotes")}</option>
+                    <option value="pyq">{widgetMessage("widget.news.momentsQuotes")}</option>
+                    <option value="straybirdsZH">{widgetMessage("widget.news.strayBirdsChinese")}</option>
+                    <option value="straybirdsEN">{widgetMessage("widget.news.strayBirdsEnglish")}</option>
+                    <option value="lovegarden">{widgetMessage("widget.news.ipartmentQuotes")}</option>
                 </select>
             </SettingRow>
         </SettingSection>
     {:else}
         <AdvancedFeatureLock
-            title="每日一言"
-            subtitle="远程接口获取每日名言警句，支持多种语录来源。"
+            title={widgetMessage("widget.news.dailyQuoteApi")}
+            subtitle={widgetMessage("widget.news.loadQuotesFromAChoiceOfOnlineSources")}
             icon="format"
             features={[
-                "多种语录接口来源",
-                "名人名言和情感语录",
-                "适合激励和灵感启发"
+                widgetMessage("widget.news.chooseFromSeveralQuoteSources"),
+                widgetMessage("widget.news.famousQuotesAndRelationshipQuotes"),
+                widgetMessage("widget.news.browseQuotesForIdeas")
             ]}
-            highlights={["远程接口", "多种语录", "灵感启发"]}
+            highlights={[widgetMessage("widget.news.dailyQuoteApi"), widgetMessage("widget.news.multipleSources"), widgetMessage("widget.news.inspiration")]}
         />
     {/if}
 {:else if dailyQuoteMode === "ai"}
     {#if advancedEnabled}
         <SettingSection>
-            <SettingRow title="AI 生成要求" description="描述你希望每日一句的语气和风格。" premium>
+            <SettingRow title={widgetMessage("widget.news.instructionsForAi")} description={widgetMessage("widget.news.describeTheToneAndStyleOfTheQuote")} premium>
                 <textarea
                     bind:value={dailyQuoteAiPrompt}
                     maxlength={DAILY_QUOTE_AI_PROMPT_MAX_LENGTH}
@@ -107,47 +109,47 @@
                 ></textarea>
             </SettingRow>
             <SettingRow
-                title="结合全局记忆"
-                description="结合 AI 中心的全局记忆，让内容更贴近长期目标和偏好。"
+                title={widgetMessage("widget.news.useGlobalMemory")}
+                description={widgetMessage("widget.news.useAiCenterSGlobalMemoryToTailor")}
                 premium
             >
                 <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dailyQuoteAiUseMemory} />
             </SettingRow>
             <SettingRow
-                title="模型与缓存"
-                description="模型跟随 AI 中心默认模型；每日自动生成一次，可在组件内手动刷新。"
+                title={widgetMessage("widget.news.modelAndCache")}
+                description={widgetMessage("widget.news.usesTheDefaultModelInAiCenterGenerates")}
                 premium
             >
-                <span class="daily-quote-ai-info">使用 AI 中心默认模型</span>
+                <span class="daily-quote-ai-info">{widgetMessage("widget.news.useTheAiCenterDefaultModel")}</span>
             </SettingRow>
         </SettingSection>
     {:else}
         <AdvancedFeatureLock
-            title="AI 每日一句"
-            subtitle="使用 AI 中心每日生成个性化内容。"
+            title={widgetMessage("widget.news.aiDailyQuote")}
+            subtitle={widgetMessage("widget.news.generateAPersonalizedQuoteEachDayWithAi")}
             icon="quote"
-            features={["每日自动生成", "全局记忆个性化", "手动重新生成"]}
-            highlights={["AI 生成", "全局记忆", "每日缓存"]}
+            features={[widgetMessage("widget.news.generateOnceDaily"), widgetMessage("widget.news.personalizeWithGlobalMemory"), widgetMessage("widget.news.regenerateOnDemand")]}
+            highlights={[widgetMessage("widget.news.aiGenerated"), widgetMessage("widget.news.globalMemory"), widgetMessage("widget.news.dailyCache")]}
         />
     {/if}
 {:else}
     <SettingSection>
-        <SettingRow title="自定义内容" description="每句话一行">
+        <SettingRow title={widgetMessage("widget.news.customText2")} description={widgetMessage("widget.news.oneQuotePerLine")}>
             <textarea bind:value={customDailyQuoteContent}></textarea>
         </SettingRow>
     </SettingSection>
 {/if}
 
 <ImageSourceSetting
-    title="背景设置"
+    title={widgetMessage("widget.time.backgroundSettings")}
     bind:source={dailyQuoteBgSelect}
     bind:remoteUrl={dailyQuoteRemoteBg}
     bind:localDataUrl={dailyQuoteLocalBg}
-    remotePlaceholder="输入远程图片URL"
-    previewAlt="每日一言背景预览"
+    remotePlaceholder={widgetMessage("widget.time.enterARemoteImageUrl")}
+    previewAlt={widgetMessage("widget.news.dailyQuoteBackgroundPreview")}
 />
 
-<p>注：若某一接口失效请联系我更新~</p>
+<p>{widgetMessage("widget.news.ifASourceStopsWorkingReportItTo")}</p>
 
 <style lang="scss">
     textarea {

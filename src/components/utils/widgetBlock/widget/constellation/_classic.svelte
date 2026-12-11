@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { parseConstellationPercentage } from "./constellationShared";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         data: Record<string, any>;
@@ -10,19 +12,19 @@
     let { data, mobile = false, classicDesktop = false }: Props = $props();
 
     const indexItems = [
-        { key: "all", label: "整体指数" },
-        { key: "health", label: "健康指数" },
-        { key: "love", label: "爱情指数" },
-        { key: "money", label: "财运指数" },
-        { key: "work", label: "事业指数" },
+        { key: "all", label: widgetMessage("widget.news.overallScore") },
+        { key: "health", label: widgetMessage("widget.news.healthScore") },
+        { key: "love", label: widgetMessage("widget.news.loveScore") },
+        { key: "money", label: widgetMessage("widget.news.moneyScore") },
+        { key: "work", label: widgetMessage("widget.news.careerScore") },
     ] as const;
 
     const detailItems = [
-        { key: "all", label: "整体运势" },
-        { key: "health", label: "健康运势" },
-        { key: "love", label: "爱情运势" },
-        { key: "money", label: "财富运势" },
-        { key: "work", label: "事业运势" },
+        { key: "all", label: widgetMessage("widget.news.overallOutlook") },
+        { key: "health", label: widgetMessage("widget.news.healthOutlook") },
+        { key: "love", label: widgetMessage("widget.news.loveOutlook") },
+        { key: "money", label: widgetMessage("widget.news.moneyOutlook") },
+        { key: "work", label: widgetMessage("widget.news.careerOutlook") },
     ] as const;
 
     function display(value: unknown): string {
@@ -31,7 +33,7 @@
 </script>
 
 <div class="fortune-card" class:mobile>
-    <section class="fortune-card1 fortune-metrics" aria-label="运势指数">
+    <section class="fortune-card1 fortune-metrics" aria-label={widgetMessage("widget.news.horoscopeScores")}>
         {#each indexItems as item}
             {@const score = display(data.index?.[item.key])}
             {@const progress = classicDesktop ? parseConstellationPercentage(data.index?.[item.key]) : null}
@@ -48,27 +50,27 @@
 
     {#if classicDesktop && data.shortcomment}<blockquote class="fortune-summary">{String(data.shortcomment)}</blockquote>{/if}
 
-    <section class="fortune-card1" aria-label="幸运信息">
+    <section class="fortune-card1" aria-label={widgetMessage("widget.news.luckyDetails")}>
         <div class="fortune-item">
-            <span><strong>幸运颜色</strong>：{display(data.luckycolor)}</span>
+            <span><strong>{widgetMessage("widget.news.luckyColor")}</strong>：{display(data.luckycolor)}</span>
         </div>
         <div class="fortune-item">
-            <span><strong>幸运数字</strong>：{display(data.luckynumber)}</span>
+            <span><strong>{widgetMessage("widget.news.luckyNumber")}</strong>：{display(data.luckynumber)}</span>
         </div>
         <div class="fortune-item">
-            <span><strong>贵人星座</strong>：{display(data.luckyconstellation)}</span>
+            <span><strong>{widgetMessage("widget.news.compatibleSign")}</strong>：{display(data.luckyconstellation)}</span>
         </div>
         <div class="fortune-item">
-            <span><strong>今日建议</strong>：宜 {display(data.todo?.yi)}，忌 {display(data.todo?.ji)}</span>
+            <span><strong>{widgetMessage("widget.news.todaySAdvice")}</strong>{widgetMessage("widget.news.do")} {display(data.todo?.yi)}{widgetMessage("widget.news.avoid")} {display(data.todo?.ji)}</span>
         </div>
         {#if !classicDesktop}
             <div class="fortune-item">
-                <span><strong>简短评语</strong>：{display(data.shortcomment)}</span>
+                <span><strong>{widgetMessage("widget.news.shortReading")}</strong>：{display(data.shortcomment)}</span>
             </div>
         {/if}
     </section>
 
-    <section class="fortune-card2" aria-label="详细运势">
+    <section class="fortune-card2" aria-label={widgetMessage("widget.news.fullHoroscope")}>
         {#each detailItems as item}
             <article class="fortune-item">
                 <h4>{item.label}</h4>

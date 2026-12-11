@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
@@ -8,6 +9,7 @@
         type ConstellationStyle,
         type ConstellationValue,
     } from "./constellationShared";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         advancedEnabled?: boolean;
@@ -24,32 +26,32 @@
 
 {#if advancedEnabled}
     <SettingSection>
-        <SettingRow title="选择星座">
+        <SettingRow title={widgetMessage("widget.news.chooseZodiacSign")}>
             <select bind:value={selectedConstellation} class="control-sm">
                 {#each CONSTELLATION_OPTIONS as constellation}
-                    <option value={constellation.value}>{constellation.label}</option>
+                    <option value={constellation.value}>{widgetMessage(constellation.labelKey)}</option>
                 {/each}
             </select>
         </SettingRow>
-        <SettingRow title="展示样式">
+        <SettingRow title={widgetMessage("widget.news.displayStyle")}>
             <select bind:value={constellationStyle} class="control-sm">
                 {#each CONSTELLATION_STYLE_OPTIONS as style}
-                    <option value={style.value}>{style.label}</option>
+                    <option value={style.value}>{widgetMessage(style.labelKey)}</option>
                 {/each}
             </select>
         </SettingRow>
     </SettingSection>
-    <p>注：若某一接口失效请联系我更新~</p>
+    <p>{widgetMessage("widget.news.ifASourceStopsWorkingReportItTo")}</p>
 {:else}
     <AdvancedFeatureLock
-        title="星座运势"
-        subtitle="每日星座运势更新，了解今日运势走向。"
+        title={widgetMessage("widget.constellation.title")}
+        subtitle={widgetMessage("widget.news.showTodaySHoroscope")}
         icon="star"
         features={[
-            "每日星座运势更新",
-            "多维度运势解析",
-            "适合星座文化爱好者"
+            widgetMessage("widget.news.dailyHoroscope"),
+            widgetMessage("widget.news.outlookByCategory"),
+            widgetMessage("widget.news.forReadersInterestedInAstrology")
         ]}
-        highlights={["星座运势", "多维度解析", "每日更新"]}
+        highlights={[widgetMessage("widget.constellation.title"), widgetMessage("widget.news.categoryScores"), widgetMessage("widget.media.updatesDaily")]}
     />
 {/if}

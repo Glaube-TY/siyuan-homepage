@@ -1,0 +1,53 @@
+import type { I18n, StaticMessageKey } from "@/i18n/createI18n";
+
+const traditionalNames = new Map<string, StaticMessageKey>([
+    ["立春", "calendar.label.springBegins"],
+    ["雨水", "calendar.label.rainWater"],
+    ["惊蛰", "calendar.label.awakeningOfInsects"],
+    ["春分", "calendar.label.springEquinox"],
+    ["清明", "calendar.label.clearAndBright"],
+    ["谷雨", "calendar.label.grainRain"],
+    ["立夏", "calendar.label.summerBegins"],
+    ["小满", "calendar.label.grainBuds"],
+    ["芒种", "calendar.label.grainInEar"],
+    ["夏至", "calendar.label.summerSolstice"],
+    ["小暑", "calendar.label.minorHeat"],
+    ["大暑", "calendar.label.majorHeat"],
+    ["立秋", "calendar.label.autumnBegins"],
+    ["处暑", "calendar.label.endOfHeat"],
+    ["白露", "calendar.label.whiteDew"],
+    ["秋分", "calendar.label.autumnEquinox"],
+    ["寒露", "calendar.label.coldDew"],
+    ["霜降", "calendar.label.frostDescent"],
+    ["立冬", "calendar.label.winterBegins"],
+    ["小雪", "calendar.label.minorSnow"],
+    ["大雪", "calendar.label.majorSnow"],
+    ["冬至", "calendar.label.winterSolstice"],
+    ["小寒", "calendar.label.minorCold"],
+    ["大寒", "calendar.label.majorCold"],
+    ["鼠", "calendar.label.rat"],
+    ["牛", "calendar.label.ox"],
+    ["虎", "calendar.label.tiger"],
+    ["兔", "calendar.label.rabbit"],
+    ["龙", "calendar.label.dragon"],
+    ["蛇", "calendar.label.snake"],
+    ["马", "calendar.label.horse"],
+    ["羊", "calendar.label.goat"],
+    ["猴", "calendar.label.monkey"],
+    ["鸡", "calendar.label.rooster"],
+    ["狗", "calendar.label.dog"],
+    ["猪", "calendar.label.pig"],
+    ["朔", "calendar.label.newMoon"],
+    ["上弦", "calendar.label.firstQuarter"],
+    ["望", "calendar.label.fullMoon"],
+    ["下弦", "calendar.label.lastQuarter"],
+    ["春", "calendar.label.spring"],
+    ["夏", "calendar.label.summer"],
+    ["秋", "calendar.label.autumn"],
+    ["冬", "calendar.label.winter"],
+]);
+
+export function calendarLabel(value: string, t: I18n["t"]): string {
+    const key = traditionalNames.get(value);
+    return key ? t(key) : value;
+}

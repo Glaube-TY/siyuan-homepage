@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { toWorkspaceImageUrl } from "@/homepage/utils/workspaceImage";
 import { canUseElectronLocalFileSystem } from "@/components/tools/runtimeEnv";
 
@@ -6,19 +7,19 @@ export interface PicCaroImage { name: string; path: string }
 export const MAX_PIC_ASSETS = 100;
 
 export function readPicCaroSource(data: Record<string, unknown>) {
-    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("图片轮播配置无法读取，未覆盖原配置");
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error(getHostI18n().t("widget.media.couldNotReadSlideshowSettingsTheOriginalConfiguration"));
     const mode = data.PicSourceMode === undefined ? "localFolder" : data.PicSourceMode;
-    if (mode !== "localFolder" && mode !== "workspaceAssets") throw new Error("图片来源配置损坏，未覆盖原配置");
+    if (mode !== "localFolder" && mode !== "workspaceAssets") throw new Error(getHostI18n().t("widget.media.theImageSourceSettingsAreInvalidTheOriginal"));
     let paths: string[] = [];
     if ("PicAssetPaths" in data) {
         if (!Array.isArray(data.PicAssetPaths) || data.PicAssetPaths.length > MAX_PIC_ASSETS) {
-            throw new Error("资源图片列表配置损坏或超过 100 张，未覆盖原配置");
+            throw new Error(getHostI18n().t("widget.media.theAssetListIsInvalidOrExceeds100"));
         }
         // Store raw assets paths so literal percent sequences in filenames round-trip unchanged.
         paths = data.PicAssetPaths.map((path) => decodeURIComponent(toWorkspaceImageUrl(path).slice(1)));
-        if (new Set(paths).size !== paths.length) throw new Error("资源图片列表包含重复项，未覆盖原配置");
+        if (new Set(paths).size !== paths.length) throw new Error(getHostI18n().t("widget.media.theAssetListContainsDuplicatesTheOriginalConfiguration"));
     } else if (mode === "workspaceAssets") {
-        throw new Error("资源图片列表缺失，未覆盖原配置");
+        throw new Error(getHostI18n().t("widget.media.theAssetListIsMissingTheOriginalConfiguration"));
     }
     return { mode: mode as PicSourceMode, paths };
 }
@@ -27,7 +28,7 @@ export function appendPicAsset(paths: string[], pickedUrl: string): string[] {
     const rawPath = decodeURIComponent(pickedUrl.replace(/^\//, ""));
     const normalized = readPicCaroSource({ PicAssetPaths: [rawPath] }).paths[0];
     if (paths.includes(normalized)) return paths;
-    if (paths.length >= MAX_PIC_ASSETS) throw new Error("最多添加 100 张资源图片");
+    if (paths.length >= MAX_PIC_ASSETS) throw new Error(getHostI18n().t("widget.media.youCanAddUpTo100ImagesFrom"));
     return [...paths, normalized];
 }
 

@@ -5,11 +5,13 @@
         subscribeHomepageEntitlement,
     } from "@/features/entitlement/homepage-entitlement";
     import type { WidgetFrameRegistration } from "@/homepage/theme/widgetPresentation/types";
+    import { provideI18n } from "@/i18n/svelteI18n";
     import WidgetFrame from "./WidgetFrame.svelte";
     import WidgetPremiumRuntimeGate from "./WidgetPremiumRuntimeGate.svelte";
 
     interface Props {
         component: Component<any>;
+        plugin?: object;
         componentProps: Record<string, any>;
         frame: Readonly<WidgetFrameRegistration>;
         premiumRequired: boolean;
@@ -18,11 +20,13 @@
 
     let {
         component: SelectedComponent,
+        plugin,
         componentProps,
         frame,
         premiumRequired,
         premiumTitle,
     }: Props = $props();
+    provideI18n(() => plugin);
     let advanced = $state(getHomepageEntitlementSnapshot().advanced);
 
     onMount(() => subscribeHomepageEntitlement((snapshot) => {

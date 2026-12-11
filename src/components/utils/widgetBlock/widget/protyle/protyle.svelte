@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount, tick } from "svelte";
     import { Protyle } from "siyuan";
     import { checkBlockExist } from "@/api";
@@ -9,6 +10,7 @@
     import { normalizeProtyleDisplayConfig } from "./protyleDisplayConfig";
     import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
+    const { t: widgetMessage } = useI18n();
 
     // 组件销毁后丢弃异步结果，避免更新已卸载状态
     let isDestroyed = false;
@@ -85,11 +87,11 @@
         validatedBlockID = "";
         statusMessage = "";
         if (!targetID) {
-            if (unavailableRandomDoc) statusMessage = "没有可用的随机文档。";
+            if (unavailableRandomDoc) statusMessage = widgetMessage("widget.custom.noRandomDocumentIsAvailable");
             return;
         }
         if (!isValidSiyuanBlockId(targetID)) {
-            statusMessage = "文档或块 ID 格式无效，请检查配置。";
+            statusMessage = widgetMessage("widget.custom.enterAValidDocumentOrBlockId");
             return;
         }
 
@@ -102,8 +104,8 @@
                 validatedBlockID = targetID;
             } else {
                 statusMessage = exists === false
-                    ? "未找到对应文档或块，请检查配置 ID。"
-                    : "暂时无法校验文档或块。";
+                    ? widgetMessage("widget.custom.theDocumentOrBlockCouldNotBeFound")
+                    : widgetMessage("widget.custom.theDocumentOrBlockCouldNotBeVerified");
             }
         }
         const deadline = window.setTimeout(() => finish(null), 5000);
@@ -167,7 +169,7 @@
                 console.warn("[Protyle] new Protyle failed:", error);
                 if (validatesSource) {
                     validatedBlockID = "";
-                    statusMessage = "暂时无法加载文档或块。";
+                    statusMessage = widgetMessage("widget.custom.theDocumentOrBlockIsTemporarilyUnavailable");
                 }
             }
         });
@@ -197,8 +199,8 @@
     <button
         type="button"
         class="open-source-button"
-        title="在思源中打开原文"
-        aria-label="在思源中打开原文"
+        title={widgetMessage("widget.custom.openOriginalInSiyuan")}
+        aria-label={widgetMessage("widget.custom.openOriginalInSiyuan")}
         onclick={(event) => {
             event.stopPropagation();
             openDocs(plugin, mountedBlockID);
@@ -221,28 +223,28 @@
 >
     {#if compactDesktop && mountedBlockID}
         <div class="classic-document-toolbar">
-            <span>文档编辑器</span>
+            <span>{widgetMessage("widget.customProtyle.title")}</span>
             {@render openSource()}
         </div>
     {/if}
     <div id="protyle" bind:this={divProtyle}></div>
     {#if compactDesktop && !mountedBlockID}
         {#if statusMessage}
-            <WidgetFeedback title="文档不可用" detail={statusMessage} failed onAction={() => retryVersion += 1} />
+            <WidgetFeedback title={widgetMessage("widget.custom.documentUnavailable")} detail={statusMessage} failed onAction={() => retryVersion += 1} />
         {:else if !blockID && !isRandomDoc}
-            <WidgetFeedback title="未绑定文档" detail="在组件设置中选择文档或填写块 ID" />
+            <WidgetFeedback title={widgetMessage("widget.custom.noDocumentLinked")} detail={widgetMessage("widget.custom.chooseADocumentOrEnterABlockId")} />
         {:else}
-            <WidgetFeedback title="正在校验文档或块…" loading />
+            <WidgetFeedback title={widgetMessage("widget.custom.checkingTheDocumentOrBlock")} loading />
         {/if}
     {:else if mobile && !mountedBlockID}
         <div class="document-status" data-mobile-embed-state role={statusMessage ? "alert" : "status"}>
             {#if statusMessage}
                 <p>{statusMessage}</p>
-                <button type="button" onclick={() => retryVersion += 1}>重试</button>
+                <button type="button" onclick={() => retryVersion += 1}>{widgetMessage("common.retry")}</button>
             {:else if !blockID && !isRandomDoc}
-                <p>尚未配置文档或块 ID，请在组件设置中选择或输入。</p>
+                <p>{widgetMessage("widget.custom.chooseADocumentOrEnterABlockId2")}</p>
             {:else}
-                <p>正在校验文档或块…</p>
+                <p>{widgetMessage("widget.custom.checkingTheDocumentOrBlock")}</p>
             {/if}
         </div>
     {/if}

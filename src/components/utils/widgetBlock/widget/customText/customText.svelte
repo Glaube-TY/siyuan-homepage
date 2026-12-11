@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { mdToHtml } from "@/components/tools/mdToHtml";
     import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         contentTypeJson?: string;
@@ -35,9 +37,9 @@
 
 <div class="content-display" class:mobile use:observeCompactDesktopWidget={(compact) => { compactDesktop = compact; }}>
     {#if compactDesktop && !customTextContent.trim()}
-        <WidgetFeedback title="未配置文字内容" detail="在组件设置中编辑文字" />
+        <WidgetFeedback title={widgetMessage("widget.custom.noContentConfigured")} detail={widgetMessage("widget.custom.editTextInWidgetSettings")} />
     {:else if mobile && !htmlContent}
-        <p class="text-empty">尚未配置文字内容，请在组件设置中编辑。</p>
+        <p class="text-empty">{widgetMessage("widget.custom.addTextInTheWidgetSettings")}</p>
     {:else}
         <div class="custom-text" {...(compactDesktop ? { role: "region", tabindex: 0, "aria-label": "文字内容" } : {})}>{@html htmlContent}</div>
     {/if}

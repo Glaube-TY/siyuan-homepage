@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import type { MusicTrack, MusicPlayerSortMode, MusicPlayerSortDirection, MusicPlayerViewMode } from "./musicPlayerTypes";
     import { formatPlaybackTime } from "./musicPlayerUtils";
     import { getTrackKey } from "./musicPlaybackStatsStore";
     import type { PlaybackStatsTrackEntry } from "./musicPlaybackStatsStore";
     import MusicPlayerIcon from "./MusicPlayerIcon.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         musicFiles: MusicTrack[];
@@ -51,8 +53,8 @@
     const VIRTUAL_OVERSCAN = 8;
 
     const SORT_LABELS: Record<MusicPlayerSortMode, string> = {
-        default: "默认", title: "标题", artist: "艺术家", album: "专辑",
-        duration: "时长", recent: "最近播放", plays: "播放次数",
+        default: widgetMessage("settings.default"), title: widgetMessage("widget.media.title"), artist: widgetMessage("widget.media.artists"), album: widgetMessage("widget.media.albums"),
+        duration: widgetMessage("widget.media.duration"), recent: widgetMessage("widget.media.lastPlayed"), plays: widgetMessage("widget.media.playCount"),
     };
 
     const sourceFiles = $derived(displayFiles ?? musicFiles);
@@ -223,7 +225,7 @@
     function handleKeydown(e: KeyboardEvent, index: number) { if (e.key === "Enter" || e.key === " ") playTrack(index); }
     function trackDisplayTitle(track: MusicTrack): string { return track.title || track.baseName || track.fileName; }
     function trackDisplaySubtitle(track: MusicTrack): string {
-        const artist = track.artist?.trim() || "未知艺术家";
+        const artist = track.artist?.trim() || widgetMessage("widget.media.unknownArtist");
         const album = track.album?.trim();
         return album ? `${artist} · ${album}` : artist;
     }
@@ -232,17 +234,17 @@
 
     function formatRecentTime(track: MusicTrack): string {
         const lastPlayed = getTrackStats?.(getTrackKey(track))?.lastPlayedAt || 0;
-        if (!lastPlayed) return "未播放";
+        if (!lastPlayed) return widgetMessage("widget.media.neverPlayed");
         const diff = Date.now() - lastPlayed;
-        if (diff < 60000) return "刚刚";
-        if (diff < 3600000) return `${Math.floor(diff / 60000)} 分钟前`;
+        if (diff < 60000) return widgetMessage("widget.media.justNow");
+        if (diff < 3600000) return widgetMessage("widget.media.minutesAgo", { value1: String(Math.floor(diff / 60000)) });
         const d = new Date(lastPlayed);
         const today = new Date();
         const yesterday = new Date(today);
         yesterday.setDate(yesterday.getDate() - 1);
         const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-        if (d.toDateString() === today.toDateString()) return `今天 ${hm}`;
-        if (d.toDateString() === yesterday.toDateString()) return `昨天 ${hm}`;
+        if (d.toDateString() === today.toDateString()) return widgetMessage("widget.media.todayAt", { value1: String(hm) });
+        if (d.toDateString() === yesterday.toDateString()) return widgetMessage("widget.media.yesterdayAt", { value1: String(hm) });
         return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${hm}`;
     }
 
@@ -268,19 +270,19 @@
 
 <div class="playlist-panel">
     <div class="playlist-toolbar">
-        <input type="text" class="playlist-search" placeholder="搜索歌曲、艺术家、专辑..." bind:value={searchQuery} />
-        <button class="playlist-locate-btn" onclick={locateCurrentTrack} disabled={!currentTrackVisibleInList} title="定位当前播放" aria-label="定位当前播放"><MusicPlayerIcon name="locate" size={16} /></button>
+        <input type="text" class="playlist-search" placeholder={widgetMessage("widget.media.searchSongsArtistsOrAlbums")} bind:value={searchQuery} />
+        <button class="playlist-locate-btn" onclick={locateCurrentTrack} disabled={!currentTrackVisibleInList} title={widgetMessage("widget.media.goToCurrentTrack")} aria-label={widgetMessage("widget.media.goToCurrentTrack")}><MusicPlayerIcon name="locate" size={16} /></button>
         {#if onReplaceActiveQueue}
-            <button class="playlist-queue-btn" onclick={onReplaceActiveQueue} disabled={displayListEmpty} title="播放当前列表" aria-label="播放当前列表"><MusicPlayerIcon name="play" size={16} /></button>
+            <button class="playlist-queue-btn" onclick={onReplaceActiveQueue} disabled={displayListEmpty} title={widgetMessage("widget.media.playThisList")} aria-label={widgetMessage("widget.media.playThisList")}><MusicPlayerIcon name="play" size={16} /></button>
         {/if}
         {#if onAppendActiveQueue}
-            <button class="playlist-queue-btn" onclick={onAppendActiveQueue} disabled={displayListEmpty} title="插入播放列表" aria-label="插入播放列表"><MusicPlayerIcon name="queueAdd" size={16} /></button>
+            <button class="playlist-queue-btn" onclick={onAppendActiveQueue} disabled={displayListEmpty} title={widgetMessage("widget.media.insertPlaylist")} aria-label={widgetMessage("widget.media.insertPlaylist")}><MusicPlayerIcon name="queueAdd" size={16} /></button>
         {/if}
         <div class="playlist-sort">
             <select class="playlist-sort-select" value={sortMode} onchange={handleSortModeChange}>
                 {#each Object.entries(SORT_LABELS) as [mode, label]}<option value={mode}>{label}</option>{/each}
             </select>
-            <button class="playlist-sort-direction" onclick={toggleSortDirection} title={sortDirection === "asc" ? "升序" : "降序"}><MusicPlayerIcon name={sortDirection === "asc" ? "sortAsc" : "sortDesc"} size={14} /></button>
+            <button class="playlist-sort-direction" onclick={toggleSortDirection} title={sortDirection === "asc" ? widgetMessage("widget.media.ascending") : widgetMessage("widget.media.descending")}><MusicPlayerIcon name={sortDirection === "asc" ? "sortAsc" : "sortDesc"} size={14} /></button>
         </div>
     </div>
 
@@ -294,20 +296,20 @@
                     <span class="track-number">{displayIndex + 1}</span>
                     <span class="track-info"><span class="track-title">{trackDisplayTitle(track)}</span><span class="track-subtitle">{trackDisplaySubtitle(track)}</span></span>
                     <span class="track-meta-right">
-                        <span class="track-duration">{track.metadataStatus === "loading" ? "解析中" : formatPlaybackTime(track.duration)}</span>
+                        <span class="track-duration">{track.metadataStatus === "loading" ? widgetMessage("widget.media.parsing") : formatPlaybackTime(track.duration)}</span>
                         {#if sortMode === "recent"}<span class="track-recent-time">{formatRecentTime(track)}</span>{/if}
-                        {#if sortMode === "plays"}<span class="track-play-count">{trackPlayCount(track)} 次</span>{/if}
+                        {#if sortMode === "plays"}<span class="track-play-count">{trackPlayCount(track)} {widgetMessage("widget.media.plays")}</span>{/if}
                     </span>
                 </button>
-                <span class="track-actions" role="group" aria-label="歌曲操作">
+                <span class="track-actions" role="group" aria-label={widgetMessage("widget.media.trackActions")}>
                     {#if onToggleFavorite}
-                        <span class="track-favorite" class:is-favorite={isFavorite(track)} onclick={(e) => handleToggleFavorite(e, track)} title={isFavorite(track) ? "取消收藏" : "收藏"} aria-label={isFavorite(track) ? "取消收藏" : "收藏"} role="button" tabindex="0" onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleToggleFavorite(e, track); } }}><MusicPlayerIcon name={isFavorite(track) ? "heartFilled" : "heart"} size={15} /></span>
+                        <span class="track-favorite" class:is-favorite={isFavorite(track)} onclick={(e) => handleToggleFavorite(e, track)} title={isFavorite(track) ? widgetMessage("shell.host.unfavoriteDoc") : widgetMessage("widget.docs.favorited")} aria-label={isFavorite(track) ? widgetMessage("shell.host.unfavoriteDoc") : widgetMessage("widget.docs.favorited")} role="button" tabindex="0" onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleToggleFavorite(e, track); } }}><MusicPlayerIcon name={isFavorite(track) ? "heartFilled" : "heart"} size={15} /></span>
                     {/if}
                     {#if viewMode === "playlists" && selectedPlaylistId && onRemoveFromPlaylist}
-                        <span class="track-remove" onclick={(e) => handleRemoveFromPlaylist(e, track)} title="从歌单移除" aria-label="从歌单移除" role="button" tabindex="0" onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleRemoveFromPlaylist(e, track); } }}><MusicPlayerIcon name="remove" size={15} /></span>
+                        <span class="track-remove" onclick={(e) => handleRemoveFromPlaylist(e, track)} title={widgetMessage("widget.media.removeFromPlaylist2")} aria-label={widgetMessage("widget.media.removeFromPlaylist2")} role="button" tabindex="0" onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleRemoveFromPlaylist(e, track); } }}><MusicPlayerIcon name="remove" size={15} /></span>
                     {/if}
                     {#if onAppendTrackToActiveQueue && originalIndex >= 0}
-                        <span class="track-add-queue" class:in-queue={isInActiveQueue(track)} onclick={(e) => handleAppendTrackToActiveQueue(e, originalIndex)} title={isInActiveQueue(track) ? "已在播放列表" : "加入播放列表"} aria-label={isInActiveQueue(track) ? "已在播放列表" : "加入播放列表"} role="button" tabindex="0" onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleAppendTrackToActiveQueue(e, originalIndex); } }}><MusicPlayerIcon name={isInActiveQueue(track) ? "check" : "queueAdd"} size={15} /></span>
+                        <span class="track-add-queue" class:in-queue={isInActiveQueue(track)} onclick={(e) => handleAppendTrackToActiveQueue(e, originalIndex)} title={isInActiveQueue(track) ? widgetMessage("widget.media.alreadyInPlaylist") : widgetMessage("widget.media.addToPlaylist2")} aria-label={isInActiveQueue(track) ? widgetMessage("widget.media.alreadyInPlaylist") : widgetMessage("widget.media.addToPlaylist2")} role="button" tabindex="0" onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleAppendTrackToActiveQueue(e, originalIndex); } }}><MusicPlayerIcon name={isInActiveQueue(track) ? "check" : "queueAdd"} size={15} /></span>
                     {/if}
                 </span>
             </li>
@@ -315,7 +317,7 @@
         {#if virtualBottomPadding > 0}<li class="playlist-virtual-spacer" style="height:{virtualBottomPadding}px" aria-hidden="true"></li>{/if}
     </ul>
 
-    {#if sortedFilteredFiles.length === 0}<div class="playlist-empty">未找到匹配的歌曲</div>{/if}
+    {#if sortedFilteredFiles.length === 0}<div class="playlist-empty">{widgetMessage("widget.media.noMatchingTracks")}</div>{/if}
 </div>
 
 <style lang="scss">

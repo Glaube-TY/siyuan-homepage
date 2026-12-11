@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 // latestDailyNotes.ts
 
 import {
@@ -46,7 +47,7 @@ export async function getLatestDailyNotesWithStatus(
         const config = await plugin?.loadData?.(ENHANCED_DIARY_CONFIG_FILE);
         dailyNotebookId = String(config?.dailyNotebookId || "").trim();
     } catch {
-        return { items: [], status: "error", mode: "index", message: "日记笔记本配置读取失败，未按未配置或空日记处理。" };
+        return { items: [], status: "error", mode: "index", message: getHostI18n().t("widget.docs.couldNotReadDailyNoteNotebookSettings") };
     }
     return getLatestDailyNotesDataResult(Boolean(includeBuiltinDocIcon), dailyNotebookId) as Promise<DailyNotesDataResult<DailyNoteInfo>>;
 }

@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { useI18n } from "@/i18n/svelteI18n";
 	import { onMount } from "svelte";
 	import { getImage } from "@/components/tools/getImage";
 	import { subscribeSharedSecondClock } from "./sharedSecondClock";
+	const { date: localizedDate } = useI18n();
 
 	interface Props {
 		contentTypeJson?: string;
@@ -23,11 +25,7 @@
 	let hour = $state(date.getHours());
 	let minute = $state(date.getMinutes());
 
-	// 将星期数字转换为中文
-	function getChineseWeek(weekNum: number): string {
-		const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
-		return weekNames[weekNum];
-	}
+	const weekdayNames = Array.from({ length: 7 }, (_, day) => localizedDate(new Date(2023, 0, day + 1), { weekday: "short" }));
 
 	onMount(() => {
 		simple2RemoteBg = parsed.data?.simple2RemoteBg || simple2RemoteBg;
@@ -107,7 +105,7 @@
 			font-weight="semibold"
 			fill="rgba(255, 255, 255, 0.8)"
 		>
-			星期{getChineseWeek(week)}
+			{weekdayNames[week]}
 		</text>
 	</svg>
 </div>

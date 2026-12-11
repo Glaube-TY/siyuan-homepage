@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         advancedEnabled: boolean;
@@ -13,27 +15,27 @@
 
 {#if advancedEnabled}
     <SettingSection>
-        <SettingRow title="新闻类型">
+        <SettingRow title={widgetMessage("widget.news.newsType")}>
             <select bind:value={NewsType} class="control-md">
-                <option value="daily-news-bulletin">每日新闻快报</option>
-                <option value="daily-news-bulletin-v2">每日新闻快报v2</option>
-                <option value="daily-news-bulletin-v3">每日新闻快报v3</option>
-                <option value="daily-news-bulletin-weather">每日新闻快报+当地天气</option>
-                <option value="daily-news-zhihu">知乎日报</option>
+                <option value="daily-news-bulletin">{widgetMessage("widget.news.dailyBrief")}</option>
+                <option value="daily-news-bulletin-v2">{widgetMessage("widget.news.dailyBriefV2")}</option>
+                <option value="daily-news-bulletin-v3">{widgetMessage("widget.news.dailyBriefV3")}</option>
+                <option value="daily-news-bulletin-weather">{widgetMessage("widget.news.dailyBriefAndLocalWeather")}</option>
+                <option value="daily-news-zhihu">{widgetMessage("widget.news.zhihuDaily")}</option>
             </select>
         </SettingRow>
     </SettingSection>
-    <p>注：若某一接口失效请联系我更新~</p>
+    <p>{widgetMessage("widget.news.ifASourceStopsWorkingReportItTo")}</p>
 {:else}
     <AdvancedFeatureLock
-        title="新闻资讯"
-        subtitle="每日热点新闻聚合，随时了解最新资讯。"
+        title={widgetMessage("widget.news.title")}
+        subtitle={widgetMessage("widget.news.seeDailyHeadlinesFromSelectedSources")}
         icon="globe"
         features={[
-            "每日热点新闻聚合",
-            "多类型新闻分类浏览",
-            "适合关注时事动态"
+            widgetMessage("widget.news.browseDailyHeadlines"),
+            widgetMessage("widget.news.chooseFromSeveralNewsSources"),
+            widgetMessage("widget.news.followCurrentEvents")
         ]}
-        highlights={["热点新闻", "分类浏览", "实时更新"]}
+        highlights={[widgetMessage("widget.news.headlines"), widgetMessage("widget.news.browseBySource"), widgetMessage("widget.news.updatesAutomatically")]}
     />
 {/if}

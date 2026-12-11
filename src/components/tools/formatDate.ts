@@ -15,7 +15,7 @@ export function formatDate(dateString: string) {
     return `${year}年${month}月${day}日 ${hour}:${minute}:${second}`;
 }
 
-export function formatDateShort(dateString: string) {
+export function formatDateShort(dateString: string, language = "zh-CN") {
     // 检查输入是否为空
     if (!dateString) return "";
     
@@ -24,5 +24,5 @@ export function formatDateShort(dateString: string) {
     const month = dateString.substring(4, 6);
     const day = dateString.substring(6, 8);
     
-    return `${year}年${month}月${day}日`;
+    return language === "en" ? [year, month, day].join("-") : `${year}年${month}月${day}日`;
 }

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 export type SubsonicErrorCategory =
     | "invalid_config" | "local_unreachable" | "remote_unreachable"
     | "auth_failed" | "token_auth_unsupported" | "api_version_unsupported"
@@ -23,29 +24,29 @@ export function isFailoverEligible(error: unknown): boolean {
 }
 
 export function mapSubsonicApiError(code: number | undefined, message = ""): SubsonicError {
-    if (code === 40 || code === 41) return new SubsonicError("auth_failed", "用户名或密码不正确。", { apiCode: code });
-    if (code === 20) return new SubsonicError("api_version_unsupported", "服务器不支持 Subsonic 1.16.1。", { apiCode: code });
-    if (code === 30) return new SubsonicError("api_version_unsupported", "客户端协议版本不受服务器支持。", { apiCode: code });
-    if (code === 50) return new SubsonicError("permission_denied", "当前账号没有执行此操作的权限。", { apiCode: code });
-    if (code === 70) return new SubsonicError("resource_not_found", "请求的音乐资源不存在。", { apiCode: code });
+    if (code === 40 || code === 41) return new SubsonicError("auth_failed", getHostI18n().t("widget.media.theUsernameOrPasswordIsIncorrect"), { apiCode: code });
+    if (code === 20) return new SubsonicError("api_version_unsupported", getHostI18n().t("widget.media.theServerDoesNotSupportSubsonic116"), { apiCode: code });
+    if (code === 30) return new SubsonicError("api_version_unsupported", getHostI18n().t("widget.media.theServerDoesNotSupportThisClientProtocol"), { apiCode: code });
+    if (code === 50) return new SubsonicError("permission_denied", getHostI18n().t("widget.media.thisAccountDoesNotHavePermissionToPerform"), { apiCode: code });
+    if (code === 70) return new SubsonicError("resource_not_found", getHostI18n().t("widget.media.theRequestedMusicResourceCouldNotBeFound"), { apiCode: code });
     if (/token.*(not supported|unsupported)|不支持.*token/i.test(message)) {
-        return new SubsonicError("token_auth_unsupported", "服务器不支持安全的 Subsonic Token 认证。", { apiCode: code });
+        return new SubsonicError("token_auth_unsupported", getHostI18n().t("widget.media.theServerDoesNotSupportSecureSubsonicToken"), { apiCode: code });
     }
-    return new SubsonicError("server_error", "NAS 音乐服务器返回错误。", { apiCode: code });
+    return new SubsonicError("server_error", getHostI18n().t("widget.media.theNasMusicServerReturnedAnError"), { apiCode: code });
 }
 
 export function toSubsonicTransportError(error: unknown, endpointKind?: "local" | "remote"): SubsonicError {
     if (error instanceof SubsonicError) return error;
     if (error instanceof DOMException && error.name === "AbortError") {
-        return new SubsonicError("request_aborted", "请求已取消。", { cause: error });
+        return new SubsonicError("request_aborted", getHostI18n().t("widget.media.requestCanceled"), { cause: error });
     }
     const message = error instanceof Error ? error.message : String(error || "");
     if (/timeout|timed out|超时/i.test(message)) {
-        return new SubsonicError("network_timeout", "NAS 音乐服务连接超时。", { cause: error });
+        return new SubsonicError("network_timeout", getHostI18n().t("widget.media.theNasMusicConnectionTimedOut"), { cause: error });
     }
     return new SubsonicError(
         endpointKind === "local" ? "local_unreachable" : endpointKind === "remote" ? "remote_unreachable" : "network_error",
-        endpointKind === "local" ? "本地音乐服务暂时无法连接。" : endpointKind === "remote" ? "远程音乐服务暂时无法连接。" : "NAS 音乐服务网络连接失败。",
+        endpointKind === "local" ? getHostI18n().t("widget.media.theLocalMusicEndpointIsTemporarilyUnavailable") : endpointKind === "remote" ? getHostI18n().t("widget.media.theRemoteMusicEndpointIsTemporarilyUnavailable") : getHostI18n().t("widget.media.couldNotConnectToTheNasMusicServer"),
         { cause: error },
     );
 }

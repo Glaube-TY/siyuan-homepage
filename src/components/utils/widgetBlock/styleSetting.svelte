@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import {
         getHomepageEntitlementSnapshot,
@@ -31,6 +32,7 @@
         setWidgetAppearanceMode,
         type WidgetAppearanceMode,
     } from "@/homepage/theme/widgetAppearance/widgetAppearanceCompat";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -134,7 +136,7 @@
             }
         })().catch((error) => {
             const message = error instanceof Error ? error.message : String(error);
-            showMessage(`组件尺寸保存失败：${message}`, 4000, "error");
+            showMessage(widgetMessage("widget.common.couldNotSaveWidgetSize", { value1: String(message) }), 4000, "error");
         }).finally(() => {
             sizeSaveTask = null;
             if (pendingSize) startSizeSaveQueue();
@@ -150,7 +152,7 @@
             .then(() => onSetSize(Number(`${nextRowSize}${nextColSize}`)))
             .catch((error) => {
                 const message = error instanceof Error ? error.message : String(error);
-                showMessage(`组件尺寸预览失败：${message}`, 4000, "error");
+                showMessage(widgetMessage("widget.common.couldNotPreviewWidgetSize", { value1: String(message) }), 4000, "error");
             });
 
         // 新草稿只更新 DOM；首次确认内容时 saveWidgetContentPreservingSize 会读取当前尺寸并创建配置。
@@ -163,7 +165,7 @@
 
     async function handleMoveToSection() {
         if (!canMigrateToSection || !targetSectionId) {
-            showMessage("组件分区导航开启且会员有效后可迁移", 3000);
+            showMessage(widgetMessage("widget.common.enableWidgetSectionsAndActivateYourMembershipTo"), 3000);
             return;
         }
         const result = await moveWidgetToComponentSectionForCurrentDevice(plugin, currentBlockId, {
@@ -173,7 +175,7 @@
             deviceViewContext,
         });
         if (!result.success) {
-            showMessage(`迁移失败：${result.error ?? "请确认组件分区导航已开启"}`, 3000);
+            showMessage(widgetMessage("widget.common.couldNotMoveWidget", { value1: String(result.error ?? widgetMessage("widget.common.turnOnWidgetSectionsFirst")) }), 3000);
             return;
         }
 
@@ -192,7 +194,7 @@
         };
         window.dispatchEvent(new CustomEvent("homepage-widget-section-moved", { detail }));
         if (!detail.handled) {
-            showMessage("迁移已保存，但当前主页实例未能即时更新", 4000, "info");
+            showMessage(widgetMessage("widget.common.theMoveWasSavedTheCurrentHomepageCould"), 4000, "info");
             onClose();
             return;
         }
@@ -205,17 +207,17 @@
             }),
             new Promise<{ success: boolean; error?: string }>((resolve) => {
                 uiUpdateTimeoutId = window.setTimeout(() => {
-                    resolve({ success: false, error: "界面更新确认超时，请切换分栏重试" });
+                    resolve({ success: false, error: widgetMessage("widget.common.theInterfaceUpdateTimedOutSwitchSectionsAnd") });
                 }, 5000);
             }),
         ]);
         if (!uiResult.success) {
-            showMessage(`迁移已保存，但界面更新失败：${uiResult.error || "请切换分栏重试"}`, 4000, "info");
+            showMessage(widgetMessage("widget.common.theMoveWasSavedTheInterfaceCouldNot", { value1: String(uiResult.error || widgetMessage("widget.common.switchSectionsAndTryAgain")) }), 4000, "info");
             onClose();
             return;
         }
 
-        showMessage("组件已迁移", 3000);
+        showMessage(widgetMessage("widget.common.widgetMoved"), 3000);
         onClose();
     }
 
@@ -250,32 +252,32 @@
 </script>
 
 <div class="settings-group">
-    <SettingSection title="尺寸设置">
-        <SettingRow title="组件尺寸" description="设置组件在主页网格中占用的行数和列数">
+    <SettingSection title={widgetMessage("widget.common.sizeSettings")}>
+        <SettingRow title={widgetMessage("widget.common.widgetSize")} description={widgetMessage("widget.common.chooseHowManyRowsAndColumnsTheWidget")}>
             <div class="size-control-group">
                 <select class="control-sm" bind:value={rowSize} onchange={handleSizeChange}>
                     {#each sizeOptions as size}
                         <option value={size}>{size}</option>
                     {/each}
                 </select>
-                <span class="size-label">行</span>
+                <span class="size-label">{widgetMessage("widget.common.rows")}</span>
                 <span class="size-separator">×</span>
                 <select class="control-sm" bind:value={colSize} onchange={handleSizeChange}>
                     {#each sizeOptions as size}
                         <option value={size}>{size}</option>
                     {/each}
                 </select>
-                <span class="size-label">列</span>
+                <span class="size-label">{widgetMessage("widget.common.columns")}</span>
             </div>
         </SettingRow>
     </SettingSection>
 
-    <SettingSection title="分区迁移">
+    <SettingSection title={widgetMessage("widget.common.moveToASection")}>
         <SettingRow
-            title="迁移到"
+            title={widgetMessage("widget.common.moveTo")}
             description={canMigrateToSection
-                ? "将当前组件移动到目标分区末尾，保留样式和内容。"
-                : "会员有效且组件分区导航开启后可用。"}
+                ? widgetMessage("widget.common.moveThisWidgetToTheEndOfThe")
+                : widgetMessage("widget.common.availableWhenWidgetSectionsAreOnAndMembership")}
         >
             <div class="section-move-control">
                 <select
@@ -293,31 +295,31 @@
                     disabled={!canMigrateToSection || !targetSectionId}
                     onclick={handleMoveToSection}
                 >
-                    迁移
+                    {widgetMessage("widget.common.move")}
                 </button>
             </div>
         </SettingRow>
     </SettingSection>
 
     {#if appearancePolicy === "theme-controlled"}
-        <SettingSection title="外观设置">
+        <SettingSection title={widgetMessage("widget.common.appearanceSettings")}>
             <div class="theme-managed-notice" role="note">
-                <p>当前主题统一管理组件背景、边框、圆角与阴影。</p>
-                <p>原有自定义外观会保留，切回支持自定义的主题后继续生效；尺寸和分区设置仍可调整。</p>
+                <p>{widgetMessage("widget.common.theThemeSetsWidgetBackgroundsBordersCornerRadii")}</p>
+                <p>{widgetMessage("widget.common.customAppearanceSettingsAreKeptForCompatibleThemes")}</p>
             </div>
         </SettingSection>
     {:else}
-        <SettingSection title="外观设置">
-            <SettingRow title="组件外观" description="跟随主页主题会清除背景、边框等自定义声明，但保留组件尺寸与布局。">
+        <SettingSection title={widgetMessage("widget.common.appearanceSettings")}>
+            <SettingRow title={widgetMessage("widget.common.widgetAppearance")} description={widgetMessage("widget.common.followingTheThemeClearsTheWidgetSCustom")}>
                 <div class="appearance-mode-control">
-                    <label><input type="radio" name={`widget-appearance-${currentBlockId}`} checked={appearanceMode === "inherit"} onchange={() => handleAppearanceModeChange("inherit")} />跟随主页主题</label>
-                    <label><input type="radio" name={`widget-appearance-${currentBlockId}`} checked={appearanceMode === "custom"} onchange={() => handleAppearanceModeChange("custom")} />自定义</label>
+                    <label><input type="radio" name={`widget-appearance-${currentBlockId}`} checked={appearanceMode === "inherit"} onchange={() => handleAppearanceModeChange("inherit")} />{widgetMessage("widget.common.followHomepageTheme")}</label>
+                    <label><input type="radio" name={`widget-appearance-${currentBlockId}`} checked={appearanceMode === "custom"} onchange={() => handleAppearanceModeChange("custom")} />{widgetMessage("mobile.custom")}</label>
                 </div>
             </SettingRow>
-            <SettingRow title="背景颜色">
+            <SettingRow title={widgetMessage("mobile.backgroundColor")}>
                 <input type="color" bind:value={backgroundColor} oninput={handleStyleChange} disabled={appearanceMode === "inherit"} />
             </SettingRow>
-            <SettingRow title="背景透明度">
+            <SettingRow title={widgetMessage("widget.common.backgroundOpacity")}>
                 <div class="range-control">
                     <input
                         type="range"
@@ -331,10 +333,10 @@
                     <span class="range-value">{Math.round(backgroundOpacity * 100)}%</span>
                 </div>
             </SettingRow>
-            <SettingRow title="边框颜色">
+            <SettingRow title={widgetMessage("mobile.borderColor")}>
                 <input type="color" bind:value={borderColor} oninput={handleStyleChange} disabled={appearanceMode === "inherit"} />
             </SettingRow>
-            <SettingRow title="边框粗细">
+            <SettingRow title={widgetMessage("widget.common.borderWidth")}>
                 <div class="range-control">
                     <input
                         type="range"

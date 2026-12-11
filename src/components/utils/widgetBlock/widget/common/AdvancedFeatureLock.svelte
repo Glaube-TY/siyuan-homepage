@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import PremiumMark from "@/components/utils/shared/PremiumMark.svelte";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
@@ -7,6 +8,7 @@
         subscribeHomepageEntitlement,
         type HomepageEntitlementStatus,
     } from "@/features/entitlement/homepage-entitlement";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         title: string;
@@ -70,14 +72,14 @@
     const visibleHighlights = $derived(compact ? highlights.slice(0, 2) : highlights);
     const visibleFeatures = $derived(compact ? features.slice(0, 2) : features);
     const ctaText = $derived(entitlementStatus === "pending"
-        ? "正在校验会员状态…"
+        ? widgetMessage("widget.common.checkingMembership")
         : entitlementStatus === "error"
-            ? "会员状态暂时无法确认，将自动重试"
+            ? widgetMessage("widget.common.membershipCouldNotBeVerifiedRetryingAutomatically")
             : entitlementStatus === "granted"
-                ? "会员状态已恢复，正在加载功能…"
+                ? widgetMessage("widget.common.membershipWasRestoredLoading")
                 : compact
-                    ? "请在「主页设置」→「会员服务」中开通后使用"
-                    : "请在「主页设置」→「会员服务」中开通高级会员后使用");
+                    ? widgetMessage("widget.common.activateMembershipInHomepageSettingsMembership")
+                    : widgetMessage("widget.common.activateAdvancedMembershipInHomepageSettingsMembership"));
 </script>
 
 <div class="feature-lock" class:compact>

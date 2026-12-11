@@ -2,6 +2,8 @@
   import { onMount, tick } from "svelte";
   import { provideI18n, useI18n } from "@/i18n/svelteI18n";
   import { LATEST_DOCS_DEFAULT_TITLE } from "./widget/latestDocs/latestDocs";
+  import { getWidgetCatalogPresentation } from "./widgetDefinitionRegistry";
+  import { MOBILE_WIDGET_CATEGORIES, type MobileWidgetCategoryId } from "@/homepage/mobileHomepage/mobile-widget-categories";
   import WidgetCatalogScope from "./WidgetCatalogScope.svelte";
   import { showMessage } from "siyuan";
   import { checkExistingMusicPlayer } from "./widget/musicPlayer/musicPlayerInstanceGuard";
@@ -458,90 +460,35 @@
   let advancedEnabled = $state(false);
   let focusExistingData: Record<string, unknown> = {};
 
-  type WidgetOptionBase = { value: string; label: string };
-  const NOTE_WIDGET_OPTIONS: readonly WidgetOptionBase[] = [
-    { value: "favorites", label: "收藏文档" },
-    { value: "TaskMan", label: "任务管理" },
-    { value: "TaskManPlus", label: "任务管理Plus" },
-    { value: "latest-docs", label: t("widget.latestDocs.title") },
-    { value: "recent-journals", label: "最近日记" },
-    { value: "quick-notes", label: "快速笔记" },
-    { value: "childDocs", label: "子文档" },
-    { value: "conditionDocs", label: "条件文档" },
-    { value: "reviewDocs", label: "复习文档" },
-    { value: "stikynot", label: "便签" },
-    { value: "enhancedDiary", label: "强化日记" },
-  ];
-  const INFO_WIDGET_OPTIONS: readonly WidgetOptionBase[] = [
-    { value: "HOT", label: "热搜" },
-    { value: "dailyQuote", label: "每日一句" },
-    { value: "News", label: "新闻资讯" },
-    { value: "constellation", label: "星座运势" },
-    { value: "historyDays", label: "历史上的今天" },
-  ];
-  const VISUALIZATION_WIDGET_OPTIONS: readonly WidgetOptionBase[] = [
-    { value: "heatmap", label: "热力图" },
-    { value: "sql", label: "SQL 查询" },
-    { value: "visualChart", label: "可视化图表" },
-    { value: "globalCalendar", label: "全局日历" },
-    { value: "statisticalCard", label: "统计卡片" },
-  ];
-  const TOOL_WIDGET_OPTIONS: readonly WidgetOptionBase[] = [
-    { value: "focus", label: "高级番茄钟" },
-    { value: "habitTracker", label: "习惯打卡" },
-    { value: "countdown", label: "纪念日" },
-    { value: "weather", label: "今日天气" },
-    { value: "timedate", label: "时钟" },
-    { value: "musicPlayer", label: "音乐播放器" },
-    { value: "almanac", label: "黄历" },
-    { value: "PicCaro", label: "图片轮播" },
-    { value: "CYBMOK", label: "赛博木鱼" },
-    { value: "countdownTimer", label: "倒计时" },
-    { value: "fixedAssets", label: "固定资产" },
-    { value: "accounting", label: "记账" },
-  ];
-  const CUSTOM_WIDGET_OPTIONS: readonly WidgetOptionBase[] = [
-    { value: "custom-protyle", label: "文档编辑器" },
-    { value: "custom-text", label: "文字内容" },
-    { value: "custom-web", label: "网页浏览器" },
-  ];
-
-  type WidgetCategoryTab = "note" | "info" | "visualization" | "tool" | "custom";
-  const WIDGET_CATEGORIES: readonly { value: WidgetCategoryTab; label: string }[] = [
-    { value: "note", label: "笔记数据" },
-    { value: "visualization", label: "可视化" },
-    { value: "tool", label: "日常工具" },
-    { value: "info", label: "信息资讯" },
-    { value: "custom", label: "自定义" },
-  ];
-  const WIDGET_OPTIONS_BY_TAB: Record<WidgetCategoryTab, readonly WidgetOptionBase[]> = {
-    note: NOTE_WIDGET_OPTIONS,
-    info: INFO_WIDGET_OPTIONS,
-    visualization: VISUALIZATION_WIDGET_OPTIONS,
-    tool: TOOL_WIDGET_OPTIONS,
-    custom: CUSTOM_WIDGET_OPTIONS,
+  type WidgetCategoryTab = Exclude<MobileWidgetCategoryId, "all">;
+  const WIDGET_CATEGORIES = MOBILE_WIDGET_CATEGORIES.filter((category) => category.id !== "all");
+  const WIDGET_OPTIONS_BY_TAB: Record<WidgetCategoryTab, readonly string[]> = {
+    note: ["favorites", "TaskMan", "TaskManPlus", "latest-docs", "recent-journals", "quick-notes", "childDocs", "conditionDocs", "reviewDocs", "stikynot", "enhancedDiary"],
+    info: ["HOT", "dailyQuote", "News", "constellation", "historyDays"],
+    visualization: ["heatmap", "sql", "visualChart", "globalCalendar", "statisticalCard"],
+    tool: ["focus", "habitTracker", "countdown", "weather", "timedate", "musicPlayer", "almanac", "PicCaro", "CYBMOK", "countdownTimer", "fixedAssets", "accounting"],
+    custom: ["custom-protyle", "custom-text", "custom-web"],
   };
 
-  function getWidgetOptions(options: readonly WidgetOptionBase[]): PremiumSelectOption[] {
-    return options.map((option) => {
-      const requiresAdvanced = isPremiumWidgetType(option.value);
-      return requiresAdvanced
-        ? { ...option, requiresAdvanced: true, disabled: !advancedEnabled }
-        : option;
+  function getWidgetOptions(types: readonly string[]): PremiumSelectOption[] {
+    return types.map((value) => {
+      const label = getWidgetCatalogPresentation(value, t).name;
+      const requiresAdvanced = isPremiumWidgetType(value);
+      return { value, label, requiresAdvanced, disabled: requiresAdvanced && !advancedEnabled };
     });
   }
 
-  function getRawWidgetOptionsForTab(tab: string): readonly WidgetOptionBase[] {
+  function getRawWidgetOptionsForTab(tab: string): readonly string[] {
     return WIDGET_OPTIONS_BY_TAB[tab as WidgetCategoryTab] ?? [];
   }
 
   function isContentTypeInTab(contentType: string, tab: string): boolean {
-    return getRawWidgetOptionsForTab(tab).some((option) => option.value === contentType);
+    return getRawWidgetOptionsForTab(tab).includes(contentType);
   }
 
   function resolveActiveTabForContentType(contentType: string): string {
-    const match = (Object.entries(WIDGET_OPTIONS_BY_TAB) as [WidgetCategoryTab, readonly WidgetOptionBase[]][]).find(
-      ([, options]) => options.some((option) => option.value === contentType),
+    const match = Object.entries(WIDGET_OPTIONS_BY_TAB).find(
+      ([, options]) => options.includes(contentType),
     );
     return match?.[0] ?? "note";
   }
@@ -558,22 +505,26 @@
   const WIDGET_SEARCH_ALIASES: Record<string, readonly string[]> = {
     enhancedDiary: ["增强日记"],
     dailyQuote: ["每日一句", "语录"],
-    focus: ["专注"],
+    focus: ["专注", "高级番茄钟"],
     PicCaro: ["轮播图", "幻灯片"],
     countdown: ["倒数日"],
-    timedate: ["时间日期"],
+    timedate: ["时间日期", "时钟"],
   };
-  type WidgetSearchResult = PremiumSelectOption & { tab: WidgetCategoryTab; categoryLabel: string };
+  type WidgetSearchResult = PremiumSelectOption & { categoryLabel: string; description: string };
 
   function getWidgetSearchResults(input: string): WidgetSearchResult[] {
     const keyword = input.trim().toLowerCase();
     if (!keyword) return [];
-    return WIDGET_CATEGORIES.flatMap((category) =>
-      getWidgetOptions(getRawWidgetOptionsForTab(category.value))
-        .filter((option) => [option.label, option.value, category.label, ...(WIDGET_SEARCH_ALIASES[option.value] ?? [])]
-          .some((text) => text.toLowerCase().includes(keyword)))
-        .map((option) => ({ ...option, tab: category.value, categoryLabel: category.label })),
-    );
+    return WIDGET_CATEGORIES.flatMap((category) => {
+      const categoryLabel = t(category.labelKey);
+      return getWidgetOptions(getRawWidgetOptionsForTab(category.id)).flatMap((option) => {
+        const { legacyName, description } = getWidgetCatalogPresentation(option.value, t);
+        const terms = [option.label, option.value, categoryLabel, legacyName, description, ...(WIDGET_SEARCH_ALIASES[option.value] ?? [])];
+        return terms.some((term) => term.toLowerCase().includes(keyword))
+          ? [{ ...option, categoryLabel, description }]
+          : [];
+      });
+    });
   }
 
   async function selectWidgetSearchResult(value: string): Promise<void> {
@@ -615,7 +566,7 @@
         try {
           parsedData = JSON.parse(settingData);
         } catch {
-          showMessage("组件配置解析失败，请检查该组件配置数据");
+          showMessage(t("widget.common.couldNotReadThisWidgetSConfigurationCheck"));
           return;
         }
       } else {
@@ -955,7 +906,7 @@
           PicAssetPaths = source.paths;
           picSourceError = "";
         } catch (error) {
-          picSourceError = error instanceof Error ? error.message : "图片来源配置读取失败";
+          picSourceError = error instanceof Error ? error.message : t("widget.common.couldNotReadImageSourceSettings");
         }
         PicFolderPath = parsedData.data?.PicFolderPath || "";
         PicAutoPlay = parsedData.data?.PicAutoPlay ?? false;
@@ -1090,37 +1041,37 @@
   <div class="widget-quick-search">
     <WidgetCatalogScope surface={deviceViewContext.surface} />
     <div class="widget-search-input-row">
-      <input type="search" aria-label="搜索组件" placeholder="搜索组件名称、类型或分类" bind:value={widgetSearchText} onkeydown={handleWidgetSearchKeydown} />
-      {#if widgetSearchText}<button type="button" onclick={() => widgetSearchText = ""}>清空搜索</button>{/if}
+      <input type="search" aria-label={t("mobile.searchWidgets")} placeholder={t("widget.common.searchByNameTypeOrCategory")} bind:value={widgetSearchText} onkeydown={handleWidgetSearchKeydown} />
+      {#if widgetSearchText}<button type="button" onclick={() => widgetSearchText = ""}>{t("widget.common.clearSearch")}</button>{/if}
     </div>
-    {#if widgetSearchText.trim()}<div class="widget-search-results" role="region" aria-label="组件搜索结果">
+    {#if widgetSearchText.trim()}<div class="widget-search-results" role="region" aria-label={t("widget.common.widgetSearchResults")}>
       {#each widgetSearchResults as result (result.value)}
         <button type="button" disabled={result.disabled === true} onclick={() => void selectWidgetSearchResult(result.value)}>
-          <span class="widget-search-name">{result.label}{#if result.requiresAdvanced}<PremiumMark />{/if}</span>
+          <span class="widget-search-name" title={result.description || undefined}>{result.label}{#if result.requiresAdvanced}<PremiumMark />{/if}</span>
           <small>{result.categoryLabel}</small>
         </button>
-      {:else}<p role="status">没有找到匹配的组件</p>{/each}
+      {:else}<p role="status">{t("widget.common.noMatchingWidgets")}</p>{/each}
     </div>{/if}
   </div>
   <!-- 分类导航栏 -->
   <div class="tab-nav">
-    {#each WIDGET_CATEGORIES as category (category.value)}
-      <button type="button" onclick={() => handleCategoryChange(category.value)} class:active={activeTab === category.value} aria-pressed={activeTab === category.value}>{category.label}</button>
+    {#each WIDGET_CATEGORIES as category (category.id)}
+      <button type="button" onclick={() => handleCategoryChange(category.id)} class:active={activeTab === category.id} aria-pressed={activeTab === category.id}>{t(category.labelKey)}</button>
     {/each}
   </div>
 
   <!-- 动态内容容器 -->
-  <div class="tab-content" role="region" aria-label="组件配置" tabindex="-1" bind:this={widgetConfigurationPanel}>
+  <div class="tab-content" role="region" aria-label={t("widget.common.widgetConfiguration")} tabindex="-1" bind:this={widgetConfigurationPanel}>
     {#if activeTab === "note"}
       <!-- 笔记数据 -->
       <div class="content-type-select">
-        <label for="content-type-note">选择组件：</label>
+        <label for="content-type-note">{t("widget.common.widget")}</label>
         <PremiumSelect
           id="content-type-note"
           bind:value={selectedContentType}
           options={getWidgetOptions(getRawWidgetOptionsForTab("note"))}
-          ariaLabel="笔记数据选择组件"
-          placeholder="请选择组件"
+          ariaLabel={t("widget.common.chooseANotesWidget")}
+          placeholder={t("widget.common.chooseAWidget")}
           size="md"
           onValueChange={handleContentTypeChange}
         />
@@ -1245,19 +1196,19 @@
       {:else}
         <div class="content-type-empty-state">
           <SiyuanIcon name="iconInfo" size={16} />
-          <span>请从当前分类选择一个组件</span>
+          <span>{t("widget.common.chooseAWidgetFromThisCategory")}</span>
         </div>
       {/if}
     {:else if activeTab === "info"}
       <!-- 信息资讯 -->
       <div class="content-type-select">
-        <label for="content-type-info">选择组件：</label>
+        <label for="content-type-info">{t("widget.common.widget")}</label>
         <PremiumSelect
           id="content-type-info"
           bind:value={selectedContentType}
           options={getWidgetOptions(getRawWidgetOptionsForTab("info"))}
-          ariaLabel="信息资讯选择组件"
-          placeholder="请选择组件"
+          ariaLabel={t("widget.common.chooseANewsWidget")}
+          placeholder={t("widget.common.chooseAWidget")}
           size="md"
           onValueChange={handleContentTypeChange}
         />
@@ -1295,19 +1246,19 @@
       {:else}
         <div class="content-type-empty-state">
           <SiyuanIcon name="iconInfo" size={16} />
-          <span>请从当前分类选择一个组件</span>
+          <span>{t("widget.common.chooseAWidgetFromThisCategory")}</span>
         </div>
       {/if}
     {:else if activeTab === "visualization"}
       <!-- 可视化 -->
       <div class="content-type-select">
-        <label for="content-type-visualization">选择组件：</label>
+        <label for="content-type-visualization">{t("widget.common.widget")}</label>
         <PremiumSelect
           id="content-type-visualization"
           bind:value={selectedContentType}
           options={getWidgetOptions(getRawWidgetOptionsForTab("visualization"))}
-          ariaLabel="可视化选择组件"
-          placeholder="请选择组件"
+          ariaLabel={t("widget.common.chooseAVisualizationWidget")}
+          placeholder={t("widget.common.chooseAWidget")}
           size="md"
           onValueChange={handleContentTypeChange}
         />
@@ -1336,8 +1287,8 @@
           <div class="widget-console-notice">
             <SiyuanIcon name="overview" size={22} />
             <div>
-              <strong>可视化图表使用独立工作台配置</strong>
-              <span>添加组件后，在主页点击图表右上角的设置按钮，即可连接数据库、SQL、文档信息或手动数据，并实时编辑图表样式。</span>
+              <strong>{t("widget.common.chartsHaveTheirOwnSettingsWorkspace")}</strong>
+              <span>{t("widget.common.afterAddingAChartOpenItsSettingsTo")}</span>
             </div>
           </div>
         {:else if selectedContentType === "globalCalendar"}
@@ -1360,19 +1311,19 @@
       {:else}
         <div class="content-type-empty-state">
           <SiyuanIcon name="iconInfo" size={16} />
-          <span>请从当前分类选择一个组件</span>
+          <span>{t("widget.common.chooseAWidgetFromThisCategory")}</span>
         </div>
       {/if}
     {:else if activeTab === "tool"}
       <!-- 日常工具 -->
       <div class="content-type-select">
-        <label for="content-type-tool">选择组件：</label>
+        <label for="content-type-tool">{t("widget.common.widget")}</label>
         <PremiumSelect
           id="content-type-tool"
           bind:value={selectedContentType}
           options={getWidgetOptions(getRawWidgetOptionsForTab("tool"))}
-          ariaLabel="日常工具选择组件"
-          placeholder="请选择组件"
+          ariaLabel={t("widget.common.chooseAUtilityWidget")}
+          placeholder={t("widget.common.chooseAWidget")}
           size="md"
           onValueChange={handleContentTypeChange}
         />
@@ -1520,19 +1471,19 @@
       {:else}
         <div class="content-type-empty-state">
           <SiyuanIcon name="iconInfo" size={16} />
-          <span>请从当前分类选择一个组件</span>
+          <span>{t("widget.common.chooseAWidgetFromThisCategory")}</span>
         </div>
       {/if}
     {:else if activeTab === "custom"}
       <!-- 自定义 -->
       <div class="content-type-select">
-        <label for="content-type-custom">选择组件：</label>
+        <label for="content-type-custom">{t("widget.common.widget")}</label>
         <PremiumSelect
           id="content-type-custom"
           bind:value={selectedContentType}
           options={getWidgetOptions(getRawWidgetOptionsForTab("custom"))}
-          ariaLabel="自定义选择组件"
-          placeholder="请选择组件"
+          ariaLabel={t("widget.common.chooseACustomWidget")}
+          placeholder={t("widget.common.chooseAWidget")}
           size="md"
           onValueChange={handleContentTypeChange}
         />
@@ -1561,7 +1512,7 @@
       {:else}
         <div class="content-type-empty-state">
           <SiyuanIcon name="iconInfo" size={16} />
-          <span>请从当前分类选择一个组件</span>
+          <span>{t("widget.common.chooseAWidgetFromThisCategory")}</span>
         </div>
       {/if}
     {/if}
@@ -1571,7 +1522,7 @@
   <div class="action-buttons-row">
     <button type="button" class="cancel-button" onclick={onClose}>
       <SiyuanIcon name="cancel" size={14} />
-      <span>取消</span>
+      <span>{t("common.cancel")}</span>
     </button>
     <button
       type="button"
@@ -1580,35 +1531,18 @@
       onclick={async () => {
         if (isSaving) return;
         if (!isContentTypeInTab(selectedContentType, activeTab)) {
-          showMessage("请先从当前分类选择一个组件", 3000);
+          showMessage(t("widget.common.chooseFromCategory"), 3000);
           return;
         }
         const effectiveActiveTab = resolveActiveTabForContentType(selectedContentType);
         if (selectedContentType === "PicCaro") {
           if (picSourceError) { showMessage(picSourceError, 5000, "error"); return; }
           try { readPicCaroSource({ PicSourceMode, PicAssetPaths }); }
-          catch (error) { showMessage(error instanceof Error ? error.message : "图片来源配置损坏", 5000, "error"); return; }
+          catch (error) { showMessage(error instanceof Error ? error.message : t("widget.common.invalidImageSource"), 5000, "error"); return; }
         }
-        if (["globalCalendar", "habitTracker", "focus", "visualChart"].includes(selectedContentType) && !advancedEnabled) {
-          const label = selectedContentType === "globalCalendar"
-            ? "全局日历"
-            : selectedContentType === "habitTracker"
-              ? "习惯打卡"
-              : selectedContentType === "visualChart"
-                ? "可视化图表"
-                : "高级番茄钟";
-          showMessage(`${label}需要高级功能，请开通后再配置`, 4000);
-          return;
-        }
-        if (selectedContentType === "countdown" && !advancedEnabled) {
-          showMessage(
-            "纪念日组件需要高级功能，请在「主页设置」→「会员服务」中开通后使用",
-            4000,
-          );
-          return;
-        }
-        if (selectedContentType === "reviewDocs" && !advancedEnabled) {
-          showMessage("复习文档需要高级功能，请开通后再配置", 4000);
+        if (["globalCalendar", "habitTracker", "focus", "visualChart", "countdown", "reviewDocs"].includes(selectedContentType) && !advancedEnabled) {
+          const { name } = getWidgetCatalogPresentation(selectedContentType, t);
+          showMessage(t("widget.common.requiresAdvanced", { name }), 4000);
           return;
         }
 
@@ -2189,7 +2123,7 @@
       }}
     >
       <SiyuanIcon name="confirm" size={14} />
-      <span>{isSaving ? "保存中…" : "确定"}</span>
+      <span>{isSaving ? t("widget.common.saving") : t("widget.common.ok")}</span>
     </button>
   </div>
 </div>

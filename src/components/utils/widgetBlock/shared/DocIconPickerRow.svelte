@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { openSiyuanEmojiPicker } from "@/homepage/homepageSetting/emojiPicker";
     import DocIconPreview from "@/components/utils/widgetBlock/shared/DocIconPreview.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
@@ -11,12 +12,14 @@
         buttonTitle?: string;
     }
 
+    const { t: widgetMessage } = useI18n();
+
     let {
-        title = "图标选择",
+        title = widgetMessage("widget.common.iconSelection"),
         description = "",
         value = $bindable(""),
         fallback = "📄",
-        buttonTitle = "点击选择图标"
+        buttonTitle = widgetMessage("widget.common.chooseIcon")
     }: Props = $props();
 
     let buttonRef: HTMLButtonElement | null = $state(null);

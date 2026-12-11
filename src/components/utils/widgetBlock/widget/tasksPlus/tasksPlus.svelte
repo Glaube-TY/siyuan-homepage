@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
     import { isCompactDesktopWidgetTheme, subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
@@ -16,6 +17,7 @@
     import ClassicTaskMetadata from "../tasks/ClassicTaskMetadata.svelte";
     import { formatLocalDate } from "@/components/tools/date-utils";
     import { resolveTaskRowPresentation } from "../tasks/taskRowPresentation";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -53,7 +55,7 @@
         try {
             const exists = await ensureTaskBlockExists(task.id);
             if (!exists) {
-                showMessage("任务块已删除，已清理索引", 3000);
+                showMessage(widgetMessage("widget.tasks.removedTheDeletedTaskFromTheIndex"), 3000);
                 tasksListFormat = Array.isArray(tasksListFormat)
                     ? tasksListFormat.filter((item) => item.id !== task.id)
                     : [];
@@ -80,7 +82,7 @@
         } catch {
             task.taskCheck = isChecked ? " " : "X";
             event.preventDefault();
-            showMessage("更新任务状态失败", 3000);
+            showMessage(widgetMessage("widget.tasks.couldNotUpdateTaskStatus"), 3000);
         }
     }
 
@@ -223,7 +225,7 @@
         try {
             const exists = await ensureTaskBlockExists(task.id);
             if (!exists) {
-                showMessage("任务块已删除，已清理索引", 3000);
+                showMessage(widgetMessage("widget.tasks.removedTheDeletedTaskFromTheIndex"), 3000);
                 return;
             }
             await updateBlock("markdown", newMarkdown, task.id);
@@ -242,7 +244,7 @@
                 source: "plugin",
             });
         } catch {
-            showMessage("更新循环任务失败", 3000);
+            showMessage(widgetMessage("widget.tasks.couldNotUpdateRecurringTask"), 3000);
         }
     }
 
@@ -291,7 +293,7 @@
         } catch {
             if (isDestroyed) return;
             taskDataStatus = "error";
-            taskStatusMessage = "无法读取任务索引。";
+            taskStatusMessage = widgetMessage("widget.tasks.couldNotReadTheTaskIndex");
             tasksList = [];
             tasksListFormat = [];
         } finally {
@@ -316,7 +318,7 @@
     <WidgetSemanticTitle
         widgetType="TaskManPlus"
         configuredTitle={TaskManPlusTitle}
-        semanticLabel="任务管理 Plus"
+        semanticLabel={widgetMessage("widget.taskManPlus.title")}
         fallbackIcon="iconCheck"
         compact={isMobilePlacement}
         summary={isMobilePlacement ? `${Array.isArray(tasksListFormat) ? tasksListFormat.length : 0} 项` : undefined}
@@ -333,7 +335,7 @@
                     {#snippet checkbox()}
                         <input
                             type="checkbox"
-                            aria-label={`切换任务完成状态：${entry?.title || task.taskname || "未命名任务"}`}
+                            aria-label={widgetMessage("widget.tasks.toggleTaskCompletion2", { value1: String(entry?.title || task.taskname || "未命名任务") })}
                             checked={completed}
                             class="task-checkbox"
                             onchange={(e) => handleCheck(e, task)}
@@ -345,9 +347,9 @@
                             class="task-name"
                             data-widget-part="primary"
                             onclick={() => openDocs(plugin, task.id, 1)}
-                            title={task.taskname || "未命名任务"}
+                            title={task.taskname || widgetMessage("widget.tasks.untitledTask")}
                         >
-                            {entry?.title || task.taskname || "未命名任务"}
+                            {entry?.title || task.taskname || widgetMessage("widget.tasks.untitledTask")}
                         </button>
                     {/snippet}
                     {#if isMobilePlacement}
@@ -430,20 +432,20 @@
             {/each}
         {:else if isInitializing}
             <div class="empty-tips">
-                <strong>正在初始化任务索引...</strong>
+                <strong>{widgetMessage("widget.tasks.initializingTheTaskIndex")}</strong>
             </div>
         {:else}
             {#if taskDataStatus === "disabled"}
-                <LocalIndexEmptyState title="任务索引未建立" state="unindexed" {plugin} indexFocusKey="index-tasks" />
+                <LocalIndexEmptyState title={widgetMessage("widget.tasks.theTaskIndexHasNotBeenBuilt")} state="unindexed" {plugin} indexFocusKey="index-tasks" />
             {:else if taskDataStatus === "error" || taskDataStatus === "unsupported"}
-                <LocalIndexEmptyState title="任务索引暂不可用" message={taskStatusMessage} state="error"
+                <LocalIndexEmptyState title={widgetMessage("widget.tasks.theTaskIndexIsTemporarilyUnavailable")} message={taskStatusMessage} state="error"
                     {plugin} indexFocusKey="index-tasks" onRetry={() => loadTasks(true)} />
             {:else if tasksList.length}
-                <LocalIndexEmptyState title="没有匹配的任务" message="可在组件设置中调整筛选条件。"
+                <LocalIndexEmptyState title={widgetMessage("widget.tasks.noTasksMatchTheFilters")} message={widgetMessage("widget.tasks.adjustTheFiltersInWidgetSettings")}
                     {plugin} indexFocusKey="index-tasks" />
             {:else}
-                <LocalIndexEmptyState title="暂无任务"
-                    message={taskDataStatus === "limited" ? taskStatusMessage : "可在文档中添加待办。"}
+                <LocalIndexEmptyState title={widgetMessage("widget.tasks.noTasks")}
+                    message={taskDataStatus === "limited" ? taskStatusMessage : widgetMessage("widget.tasks.addTasksInYourDocuments")}
                     {plugin} indexFocusKey="index-tasks" />
             {/if}
         {/if}

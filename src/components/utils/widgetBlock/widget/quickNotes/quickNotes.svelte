@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { showMessage } from "siyuan";
     import DOMPurify from "dompurify";
@@ -9,6 +10,7 @@
     import { writeTextToClipboard } from "@/libs/clipboard";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -167,10 +169,10 @@
     async function handleCopy(content: string): Promise<void> {
         try {
             await writeTextToClipboard(content);
-            showMessage("复制成功");
+            showMessage(widgetMessage("widget.tasks.copied"));
         } catch (error) {
             console.warn("[QuickNotes] copy failed", error);
-            showMessage("复制失败");
+            showMessage(widgetMessage("widget.tasks.couldNotCopy"));
         }
     }
 </script>
@@ -179,13 +181,13 @@
     <WidgetSemanticTitle
         widgetType="quick-notes"
         configuredTitle={quickNotesTitle}
-        semanticLabel="快速笔记"
+        semanticLabel={widgetMessage("command.quickNotes")}
         fallbackIcon="iconEdit"
         compact={isMobilePlacement}
         summary={isMobilePlacement ? quickNotesList.length : undefined}
     />
     {#if !isMobilePlacement && quickNotesEnabled}
-        <button class="quick-notes-add" type="button" title="添加快速笔记" aria-label="添加快速笔记" onclick={() => void plugin?.openQuickNotesDialog?.()}>
+        <button class="quick-notes-add" type="button" title={widgetMessage("widget.tasks.addQuickNote")} aria-label={widgetMessage("widget.tasks.addQuickNote")} onclick={() => void plugin?.openQuickNotesDialog?.()}>
             <SiyuanIcon name="create" size={15} />
         </button>
     {/if}
@@ -201,13 +203,13 @@
     {/if}
     <div class="quick-notes-content-container" data-widget-part="body">
         {#if quickNotesConfigLoadState === "loading"}
-            <p class="empty-tip" data-widget-part="empty">正在读取快速笔记设置…</p>
+            <p class="empty-tip" data-widget-part="empty">{widgetMessage("widget.tasks.loadingQuickNoteSettings")}</p>
         {:else if quickNotesConfigLoadState === "error"}
-            <p class="empty-tip" data-widget-part="empty">快速笔记设置暂时无法读取</p>
+            <p class="empty-tip" data-widget-part="empty">{widgetMessage("widget.tasks.quickNoteSettingsAreTemporarilyUnavailable")}</p>
         {:else if !quickNotesEnabled}
-            <p data-widget-part="empty">当前未开启快速笔记功能，请到主页设置中开启。</p>
+            <p data-widget-part="empty">{widgetMessage("widget.tasks.enableQuickNotesInHomepageSettings")}</p>
         {:else if quickNotesList.length === 0}
-            <p class="empty-tip" data-widget-part="empty">暂无快速笔记，点击添加按钮开始记录</p>
+            <p class="empty-tip" data-widget-part="empty">{widgetMessage("widget.tasks.noQuickNotesYetSelectAddToCreate")}</p>
         {:else}
             <div class="notes-grid" data-widget-part="list">
                 {#each quickNotesList as note}
@@ -217,8 +219,8 @@
                                 type="button"
                                 class="delete-btn"
                                 data-widget-part="actions"
-                                title="删除该条笔记"
-                                aria-label="删除该条笔记"
+                                title={widgetMessage("widget.tasks.deleteThisNote")}
+                                aria-label={widgetMessage("widget.tasks.deleteThisNote")}
                                 onclick={() => handleDelete(note.id)}
                             >
                                 <SiyuanIcon name="delete" size={isMobilePlacement ? 17 : 14} />
@@ -229,8 +231,8 @@
                                 type="button"
                                 class="copy-btn"
                                 data-widget-part="actions"
-                                title="复制笔记"
-                                aria-label="复制笔记"
+                                title={widgetMessage("widget.tasks.copyNote")}
+                                aria-label={widgetMessage("widget.tasks.copyNote")}
                                 onclick={() => void handleCopy(note.content)}
                             >
                                 <SiyuanIcon name="iconCopy" size={isMobilePlacement ? 17 : 14} />

@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { createOpenHomepageSetting } from "@/homepage/header/quick-button";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         title: string;
@@ -40,10 +42,10 @@
     {#if viewState !== "empty" || (actionLabel && onAction)}
         <div class="actions">
             {#if viewState === "error" && onRetry}
-                <button type="button" class="primary" disabled={retrying} onclick={retry}>{retrying ? "读取中…" : "重试"}</button>
+                <button type="button" class="primary" disabled={retrying} onclick={retry}>{retrying ? widgetMessage("widget.common.loading") : widgetMessage("common.retry")}</button>
             {/if}
             {#if viewState !== "empty"}
-                <button type="button" class:primary={viewState === "unindexed"} onclick={openIndex}>前往该索引</button>
+                <button type="button" class:primary={viewState === "unindexed"} onclick={openIndex}>{widgetMessage("widget.common.openIndexSettings")}</button>
             {:else if actionLabel && onAction}
                 <button type="button" onclick={onAction}>{actionLabel}</button>
             {/if}

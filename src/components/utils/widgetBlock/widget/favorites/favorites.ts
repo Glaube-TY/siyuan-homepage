@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import {
     getFavoritesIndexResult,
     splitNotebookIds,
@@ -26,15 +27,15 @@ export const FAVORITES_SORT_OPTIONS: Array<{
     value: FavoritesSortOrder;
     label: string;
 }> = [
-    { value: "favoritedDesc", label: "收藏时间（新到旧）" },
-    { value: "favoritedAsc", label: "收藏时间（旧到新）" },
-    { value: "updatedDesc", label: "更新时间（新到旧）" },
-    { value: "updatedAsc", label: "更新时间（旧到新）" },
-    { value: "createdDesc", label: "创建时间（新到旧）" },
-    { value: "createdAsc", label: "创建时间（旧到新）" },
-    { value: "nameAsc", label: "名称（A 到 Z）" },
-    { value: "nameDesc", label: "名称（Z 到 A）" },
-    { value: "manual", label: "自定义排序" },
+    { value: "favoritedDesc", get label() { return getHostI18n().t("widget.docs.dateFavoritedNewestFirst"); } },
+    { value: "favoritedAsc", get label() { return getHostI18n().t("widget.docs.dateFavoritedOldestFirst"); } },
+    { value: "updatedDesc", get label() { return getHostI18n().t("widget.docs.lastUpdatedNewestFirst"); } },
+    { value: "updatedAsc", get label() { return getHostI18n().t("widget.docs.lastUpdatedOldestFirst"); } },
+    { value: "createdDesc", get label() { return getHostI18n().t("widget.docs.dateCreatedNewestFirst"); } },
+    { value: "createdAsc", get label() { return getHostI18n().t("widget.docs.dateCreatedOldestFirst"); } },
+    { value: "nameAsc", get label() { return getHostI18n().t("widget.docs.nameAToZ"); } },
+    { value: "nameDesc", get label() { return getHostI18n().t("widget.docs.nameZToA"); } },
+    { value: "manual", get label() { return getHostI18n().t("widget.docs.customOrder"); } },
 ];
 
 export function normalizeFavoritesSortOrder(
@@ -247,6 +248,6 @@ export async function loadGroupListForSettings(): Promise<GroupListResult> {
         const payload = await loadFavoritesForUI();
         return { kind: "ok", groups: payload.groups };
     } catch (error) {
-        return { kind: "error", message: error instanceof Error ? error.message : "分组列表暂不可用" };
+        return { kind: "error", message: error instanceof Error ? error.message : getHostI18n().t("widget.docs.theGroupListIsTemporarilyUnavailable") };
     }
 }

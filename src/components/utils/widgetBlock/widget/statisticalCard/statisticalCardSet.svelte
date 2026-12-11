@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         advancedEnabled?: boolean;
@@ -31,8 +33,8 @@
 </script>
 
 {#if advancedEnabled}
-    <SettingSection title="标题设置">
-        <SettingRow title="标题文字">
+    <SettingSection title={widgetMessage("shell.titleSettings")}>
+        <SettingRow title={widgetMessage("settings.titleText")}>
             <input
                 type="text"
                 bind:value={statisticalCardTitle}
@@ -40,7 +42,7 @@
             />
         </SettingRow>
 
-        <SettingRow title="标题大小">
+        <SettingRow title={widgetMessage("widget.viz.titleSize")}>
             <input
                 type="number"
                 bind:value={statisticalCardTitleSize}
@@ -48,43 +50,43 @@
             />
         </SettingRow>
 
-        <SettingRow title="标题颜色">
-            <input type="color" aria-label="标题颜色" bind:value={statisticalCardTitleColor} onchange={() => (statisticalCardTitleColorCustom = true)} />
+        <SettingRow title={widgetMessage("widget.viz.titleColor")}>
+            <input type="color" aria-label={widgetMessage("widget.viz.titleColor")} bind:value={statisticalCardTitleColor} onchange={() => (statisticalCardTitleColorCustom = true)} />
             <button type="button" class="b3-button b3-button--text" onclick={() => {
                 statisticalCardTitleColor = "#000000";
                 statisticalCardTitleColorCustom = false;
-            }}>跟随主题</button>
+            }}>{widgetMessage("mobile.followTheme")}</button>
         </SettingRow>
     </SettingSection>
 
-    <SettingSection title="统计内容">
-        <SettingRow title="统计类型">
+    <SettingSection title={widgetMessage("widget.viz.statistic")}>
+        <SettingRow title={widgetMessage("widget.viz.metric2")}>
             <select bind:value={statisticalCardContent} class="control-md">
-                <option value="notebooksCount">笔记本数</option>
-                <option value="docsCount">文档数</option>
-                <option value="blocksCount">块数</option>
-                <option value="wordsCount">字数</option>
-                <option value="tasksCount">任务数</option>
-                <option value="doneTasksCount">已完成任务数</option>
-                <option value="undoneTasksCount">未完成任务数</option>
-                <option value="dailyNotesCount">日记数</option>
-                <option value="tagsCount">标签数</option>
-                <option value="citationCount">引用块数量</option>
-                <option value="codeBlocksCount">代码数</option>
-                <option value="mathBlocksCount">公式数</option>
-                <option value="headingBlocksCount">标题块数量</option>
-                <option value="paragraphBlocksCount">段落块数量</option>
-                <option value="dueTodayTasksCount">今日截止任务</option>
-                <option value="overdueTasksCount">已逾期任务</option>
-                <option value="highPriorityTasksCount">高优先级任务</option>
-                <option value="unscheduledTasksCount">未排期任务</option>
-                <option value="customSQLCount">SQL 查询结果数</option>
+                <option value="notebooksCount">{widgetMessage("widget.viz.notebooks")}</option>
+                <option value="docsCount">{widgetMessage("widget.viz.documents")}</option>
+                <option value="blocksCount">{widgetMessage("widget.viz.blocks2")}</option>
+                <option value="wordsCount">{widgetMessage("widget.viz.wordCount")}</option>
+                <option value="tasksCount">{widgetMessage("widget.viz.tasks")}</option>
+                <option value="doneTasksCount">{widgetMessage("widget.viz.completedTasks")}</option>
+                <option value="undoneTasksCount">{widgetMessage("widget.viz.incompleteTasks")}</option>
+                <option value="dailyNotesCount">{widgetMessage("widget.viz.dailyNotes")}</option>
+                <option value="tagsCount">{widgetMessage("widget.viz.tags")}</option>
+                <option value="citationCount">{widgetMessage("settings.statusVariable.citationCount.label")}</option>
+                <option value="codeBlocksCount">{widgetMessage("widget.viz.codeBlocks")}</option>
+                <option value="mathBlocksCount">{widgetMessage("widget.viz.formulas")}</option>
+                <option value="headingBlocksCount">{widgetMessage("settings.statusVariable.headingBlocksCount.label")}</option>
+                <option value="paragraphBlocksCount">{widgetMessage("settings.statusVariable.paragraphBlocksCount.label")}</option>
+                <option value="dueTodayTasksCount">{widgetMessage("widget.viz.tasksDueToday")}</option>
+                <option value="overdueTasksCount">{widgetMessage("widget.viz.overdueTasks")}</option>
+                <option value="highPriorityTasksCount">{widgetMessage("widget.viz.highPriorityTasks")}</option>
+                <option value="unscheduledTasksCount">{widgetMessage("widget.viz.unscheduledTasks")}</option>
+                <option value="customSQLCount">{widgetMessage("widget.viz.sqlResultRows")}</option>
             </select>
         </SettingRow>
     </SettingSection>
 
-    <SettingSection title="数字样式">
-        <SettingRow title="数字大小">
+    <SettingSection title={widgetMessage("widget.viz.numberAppearance")}>
+        <SettingRow title={widgetMessage("widget.viz.numberSize")}>
             <input
                 type="number"
                 bind:value={statisticalCardCountSize}
@@ -92,33 +94,33 @@
             />
         </SettingRow>
 
-        <SettingRow title="数字颜色">
-            <input type="color" aria-label="数字颜色" bind:value={statisticalCardCountColor} onchange={() => (statisticalCardCountColorCustom = true)} />
+        <SettingRow title={widgetMessage("widget.viz.numberColor")}>
+            <input type="color" aria-label={widgetMessage("widget.viz.numberColor")} bind:value={statisticalCardCountColor} onchange={() => (statisticalCardCountColorCustom = true)} />
             <button type="button" class="b3-button b3-button--text" onclick={() => {
                 statisticalCardCountColor = "#000000";
                 statisticalCardCountColorCustom = false;
-            }}>跟随主题</button>
+            }}>{widgetMessage("mobile.followTheme")}</button>
         </SettingRow>
     </SettingSection>
 
     {#if statisticalCardContent === "customSQLCount"}
-        <SettingSection title="自定义 SQL">
-            <SettingRow title="SQL 查询语句">
+        <SettingSection title={widgetMessage("widget.viz.customSql")}>
+            <SettingRow title={widgetMessage("widget.viz.sqlQuery")}>
                 <textarea bind:value={customSQLCount}></textarea>
             </SettingRow>
         </SettingSection>
     {/if}
 {:else}
     <AdvancedFeatureLock
-        title="统计卡片"
-        subtitle="数据统计可视化，直观展示关键指标。"
+        title={widgetMessage("widget.statisticalCard.title")}
+        subtitle={widgetMessage("widget.viz.displayAKeyStatistic")}
         icon="barChart"
         features={[
-            "数据统计可视化",
-            "自定义统计维度",
-            "适合数据追踪和展示"
+            widgetMessage("widget.viz.dataVisualization"),
+            widgetMessage("widget.viz.chooseAMetric"),
+            widgetMessage("widget.viz.trackAndDisplayStatistics")
         ]}
-        highlights={["数据可视化", "自定义维度", "关键指标"]}
+        highlights={[widgetMessage("widget.viz.dataVisualization2"), widgetMessage("widget.viz.customMetrics"), widgetMessage("widget.viz.keyIndicators")]}
     />
 {/if}
 

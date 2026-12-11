@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { calendarLabel } from "./calendarLabels";
+    import { useI18n } from "@/i18n/svelteI18n";
     import {
         getSolarDay,
         getLunarDay,
@@ -12,6 +14,11 @@
         getTaboo,
         getGod,
     } from "@/components/tools/calendarCalculation";
+    const { t: widgetMessage, date: localizedDate, language } = useI18n();
+    const today = new Date();
+    const gregorianDate = localizedDate(today, { year: "numeric", month: "short", day: "numeric" });
+    const weekday = localizedDate(today, { weekday: "short" });
+
 
     let { mobile = false }: { mobile?: boolean } = $props();
 
@@ -29,28 +36,28 @@
 </script>
 
 {#if mobile}
-    <section class="mobile-paper" aria-label="传统黄历">
+    <section class="mobile-paper" aria-label={widgetMessage("widget.media.traditionalAlmanac")}>
         <header>
-            <p>{solarDay.yearNum}年{solarDay.monthNum}月{solarDay.dayNum}日 星期{solarDay.weekCN}</p>
+            <p>{gregorianDate} · {weekday}</p>
             <strong>{solarDay.dayNum}</strong>
-            <p>{lunarDay.lunarMonthStr}月 {lunarDay.lunarDayStr}</p>
+            <p>{language === "zh-CN" ? lunarDay.lunarDateStr : widgetMessage("widget.media.lunarDateValue", { month: Number(lunarDay.lunarMonth), day: Number(lunarDay.lunarDay) })}</p>
             <p>{sixtyCycle.sixtyCycleYearStr} {sixtyCycle.sixtyCycleMonthStr} {sixtyCycle.sixtyCycleDayStr}</p>
-            <p>{zodiac.zodiac} · {solarTerm.termStr} · {lunarSeason.lunarSeasonStr} · {phase.lunarPhaseStr}</p>
+            <p>{calendarLabel(zodiac.zodiac, widgetMessage)} · {calendarLabel(solarTerm.termStr, widgetMessage)} · {calendarLabel(lunarSeason.lunarSeasonStr, widgetMessage)} · {calendarLabel(phase.lunarPhaseStr, widgetMessage)}</p>
         </header>
         <div class="day-advice">
             <section>
-                <h3 class="suitable">宜</h3>
+                <h3 class="suitable">{widgetMessage("widget.media.favored")}</h3>
                 <p>{taboo.taboosDayStr}</p>
             </section>
             <section>
-                <h3 class="unsuitable">忌</h3>
+                <h3 class="unsuitable">{widgetMessage("widget.media.avoid")}</h3>
                 <p>{taboo.taboosDay2Str}</p>
             </section>
         </div>
         <dl>
-            <dt>彭祖百忌</dt><dd>{pengZu.pengZuDayStr}</dd>
-            <dt>吉神宜趋</dt><dd>{god.goodGodsStr}</dd>
-            <dt>逐月胎神</dt><dd>{fetusMonth.fetusMonthStr}</dd>
+            <dt>{widgetMessage("widget.media.pengzuTaboos")}</dt><dd>{pengZu.pengZuDayStr}</dd>
+            <dt>{widgetMessage("widget.media.auspiciousDeities")}</dt><dd>{god.goodGodsStr}</dd>
+            <dt>{widgetMessage("widget.media.monthlyFetalDeity")}</dt><dd>{fetusMonth.fetusMonthStr}</dd>
         </dl>
     </section>
 {:else}
@@ -67,7 +74,7 @@
             fill="#7D4141"
             text-anchor="middle"
         >
-            {solarDay.yearNum}年{solarDay.monthNum}月{solarDay.dayNum}日 星期{solarDay.weekCN}
+            {gregorianDate} · {weekday}
         </text>
 
         <line
@@ -98,7 +105,7 @@
             fill="#7D4141"
             text-anchor="middle"
         >
-            {lunarDay.lunarMonthStr}月 {lunarDay.lunarDayStr}
+            {language === "zh-CN" ? lunarDay.lunarDateStr : widgetMessage("widget.media.lunarDateValue", { month: Number(lunarDay.lunarMonth), day: Number(lunarDay.lunarDay) })}
         </text>
 
         <text
@@ -122,9 +129,9 @@
             fill="#7D4141"
             text-anchor="middle"
         >
-            <tspan>{zodiac.zodiac}</tspan>
-            <tspan dx="1">{solarTerm.termStr}</tspan>
-            <tspan dx="1">{lunarSeason.lunarSeasonStr}</tspan>
+            <tspan>{calendarLabel(zodiac.zodiac, widgetMessage)}</tspan>
+            <tspan dx="1">{calendarLabel(solarTerm.termStr, widgetMessage)}</tspan>
+            <tspan dx="1">{calendarLabel(lunarSeason.lunarSeasonStr, widgetMessage)}</tspan>
         </text>
 
         <text
@@ -135,7 +142,7 @@
             fill="#7D4141"
             text-anchor="middle"
         >
-            {phase.lunarPhaseStr}
+            {calendarLabel(phase.lunarPhaseStr, widgetMessage)}
         </text>
 
         <circle cx="25" cy="103" r="4" fill="#25A84E" />
@@ -147,7 +154,7 @@
             text-anchor="middle"
             dominant-baseline="middle"
         >
-            宜
+            {widgetMessage("widget.media.traditionalFavored")}
         </text>
 
         <foreignObject x="5" y="110" width="40" height="30">
@@ -176,7 +183,7 @@
             text-anchor="middle"
             dominant-baseline="middle"
         >
-            忌
+            {widgetMessage("widget.media.traditionalAvoid")}
         </text>
 
         <foreignObject x="55" y="110" width="40" height="30">
@@ -206,7 +213,7 @@
             fill="#7D4141"
             text-anchor="middle"
         >
-            彭祖百忌
+            {widgetMessage("widget.media.pengzuTaboos")}
         </text>
         <text
             x="20"
@@ -238,7 +245,7 @@
             fill="#7D4141"
             text-anchor="middle"
         >
-            吉神宜趋
+            {widgetMessage("widget.media.auspiciousDeities")}
         </text>
         <foreignObject x="35" y="132" width="40" height="30">
             <div
@@ -257,7 +264,7 @@
             fill="#7D4141"
             text-anchor="middle"
         >
-            逐月胎神
+            {widgetMessage("widget.media.monthlyFetalDeity")}
         </text>
         <text
             x="85"

@@ -1,4 +1,7 @@
 <script lang="ts">
+    import { calendarLabel } from "./calendarLabels";
+    import { getConstellationDisplayName } from "../constellation/constellationShared";
+    import { useI18n } from "@/i18n/svelteI18n";
     import {
         getSolarDay,
         getLunarDay,
@@ -33,6 +36,11 @@
         getTaboo,
         getGod,
     } from "@/components/tools/calendarCalculation";
+    const { t: widgetMessage, date: localizedDate, language } = useI18n();
+    const today = new Date();
+    const gregorianDate = localizedDate(today, { year: "numeric", month: "short", day: "numeric" });
+    const weekday = localizedDate(today, { weekday: "short" });
+
 
     let { mobile = false, classicDesktop = false }: { mobile?: boolean; classicDesktop?: boolean } = $props();
 
@@ -74,17 +82,17 @@
     <table>
         <tbody>
             <tr>
-            <td colspan="2">公历日期</td>
+            <td colspan="2">{widgetMessage("widget.media.gregorianDate")}</td>
             <td colspan="2"
-                >{solarDay.yearCN}年{solarDay.monthCN}月{solarDay.dayCN}日</td
+                >{gregorianDate}</td
             >
         </tr>
         <tr>
-            <td colspan="2">农历日期</td>
-            <td colspan="2">{lunarDay.lunarDateStr}</td>
+            <td colspan="2">{widgetMessage("widget.media.lunarDate")}</td>
+            <td colspan="2">{language === "zh-CN" ? lunarDay.lunarDateStr : widgetMessage("widget.media.lunarDateValue", { month: Number(lunarDay.lunarMonth), day: Number(lunarDay.lunarDay) })}</td>
         </tr>
         <tr>
-            <td colspan="2">干支日期</td>
+            <td colspan="2">{widgetMessage("widget.media.sexagenaryDate")}</td>
             <td colspan="2">
                 {sixtyCycle.sixtyCycleYearStr}
                 {sixtyCycle.sixtyCycleMonthStr}
@@ -93,130 +101,130 @@
             </td>
         </tr>
         <tr>
-            <td colspan="2">节气</td>
-            <td>{solarTerm.termStr}</td>
+            <td colspan="2">{widgetMessage("widget.media.solarTerm")}</td>
+            <td>{calendarLabel(solarTerm.termStr, widgetMessage)}</td>
         </tr>
         <tr>
-            <td colspan="2">农历季节</td>
-            <td>{lunarSeason.lunarSeasonStr}</td>
+            <td colspan="2">{widgetMessage("widget.media.lunarSeason")}</td>
+            <td>{calendarLabel(lunarSeason.lunarSeasonStr, widgetMessage)}</td>
         </tr>
         <tr>
-            <td colspan="2">生肖</td>
-            <td>{zodiac.zodiac}</td>
+            <td colspan="2">{widgetMessage("widget.media.zodiacAnimal")}</td>
+            <td>{calendarLabel(zodiac.zodiac, widgetMessage)}</td>
         </tr>
         <tr>
-            <td colspan="2">星座</td>
-            <td>{constellation.constellationStr}</td>
+            <td colspan="2">{widgetMessage("widget.media.zodiacSign")}</td>
+            <td>{language === "zh-CN" ? constellation.constellationStr : getConstellationDisplayName(constellation.constellationStr, widgetMessage)}</td>
         </tr>
         <tr>
-            <td colspan="2">月相</td>
-            <td>{phase.lunarPhaseStr}</td></tr
+            <td colspan="2">{widgetMessage("widget.media.moonPhase")}</td>
+            <td>{calendarLabel(phase.lunarPhaseStr, widgetMessage)}</td></tr
         >
         <tr>
-            <td colspan="2">三伏天</td>
+            <td colspan="2">{widgetMessage("widget.media.sanfuPeriod")}</td>
             <td>{dogDay.dogDayStr}</td>
         </tr>
         <tr>
-            <td colspan="2">梅雨天</td>
+            <td colspan="2">{widgetMessage("widget.media.plumRains")}</td>
             <td>{plumRainDay.plumRainDayStr}</td>
         </tr>
         <tr>
-            <td colspan="2">数九天</td>
+            <td colspan="2">{widgetMessage("widget.media.winterNines")}</td>
             <td>{nineDay.nineDayStr}</td>
         </tr>
         <tr>
-            <td colspan="2">儒略日</td>
+            <td colspan="2">{widgetMessage("widget.media.julianDay")}</td>
             <td>{julianDay.julianDayStr}</td>
         </tr>
         <tr>
-            <td colspan="2">三候</td>
+            <td colspan="2">{widgetMessage("widget.media.seasonalPentads")}</td>
             <td>{threePhenology.threePhenologyStr}</td>
         </tr>
         <tr>
-            <td colspan="2">三柱</td>
+            <td colspan="2">{widgetMessage("widget.media.threePillars")}</td>
             <td>{threePillars.threePillarsStr}</td>
         </tr>
         <tr>
-            <td colspan="2">六曜</td>
+            <td colspan="2">{widgetMessage("widget.media.rokuyo")}</td>
             <td>{sixStar.sixStarStr}</td>
         </tr>
         <tr>
-            <td colspan="2">七曜</td>
+            <td colspan="2">{widgetMessage("widget.media.sevenLuminaries")}</td>
             <td>{sevenStar.sevenStarStr}</td>
         </tr>
         <tr>
-            <td colspan="2">小六壬</td>
+            <td colspan="2">{widgetMessage("widget.media.xiaoLiuRen")}</td>
             <td>{sixteenStar.sixteenStarStr}</td>
         </tr>
         <tr>
-            <td colspan="2">八字</td>
+            <td colspan="2">{widgetMessage("widget.media.fourPillars")}</td>
             <td>{eightChar.eightCharStr}</td>
         </tr>
         <tr>
-            <td rowspan="4">九星</td>
-            <td style={mobile ? undefined : "color: black;"}>年</td>
+            <td rowspan="4">{widgetMessage("widget.media.nineStars")}</td>
+            <td style={mobile ? undefined : "color: black;"}>{widgetMessage("widget.media.year")}</td>
             <td>{nineStar.nineStarYearStr} </td>
         </tr>
         <tr>
-            <td>月</td>
+            <td>{widgetMessage("widget.media.month")}</td>
             <td> {nineStar.nineStarMonthStr}</td>
         </tr>
         <tr>
-            <td>日</td>
+            <td>{widgetMessage("widget.media.day")}</td>
             <td> {nineStar.nineStarDayStr}</td>
         </tr>
         <tr>
-            <td>时</td>
+            <td>{widgetMessage("widget.media.hour")}</td>
             <td> {nineStar.nineStarHourStr}</td>
         </tr>
         <tr>
-            <td rowspan="4">北斗九星</td>
-            <td style={mobile ? undefined : "color: black;"}>年</td>
+            <td rowspan="4">{widgetMessage("widget.media.bigDipperSNineStars")}</td>
+            <td style={mobile ? undefined : "color: black;"}>{widgetMessage("widget.media.year")}</td>
             <td>{dipper.dipperYearStr}</td>
         </tr>
         <tr>
-            <td>月</td>
+            <td>{widgetMessage("widget.media.month")}</td>
             <td> {dipper.dipperMonthStr}</td>
         </tr>
         <tr>
-            <td>日</td>
+            <td>{widgetMessage("widget.media.day")}</td>
             <td> {dipper.dipperDayStr}</td>
         </tr>
         <tr>
-            <td>时</td>
+            <td>{widgetMessage("widget.media.hour")}</td>
             <td> {dipper.dipperHourStr}</td>
         </tr>
         <tr>
-            <td colspan="2">逐月胎神</td>
+            <td colspan="2">{widgetMessage("widget.media.monthlyFetalDeity")}</td>
             <td>{fetusMonth.fetusMonthStr}</td>
         </tr>
         <tr>
-            <td colspan="2">逐日胎神</td>
+            <td colspan="2">{widgetMessage("widget.media.dailyFetalDeity")}</td>
             <td colspan="2">{fetusDay.fetusDayStr}</td>
         </tr>
         <tr>
-            <td colspan="2">建除十二值神</td>
+            <td colspan="2">{widgetMessage("widget.media.twelveDayOfficers")}</td>
             <td>{duty.dutyStr}</td>
         </tr>
         <tr>
-            <td colspan="2">七十二候</td>
+            <td colspan="2">{widgetMessage("widget.media.numberSeasonalPentads")}</td>
             <td>{phenologyDay.phenologyDayStr}</td>
         </tr>
         <tr>
-            <td colspan="2">人元司令分野</td>
+            <td colspan="2">{widgetMessage("widget.media.governingHiddenStems")}</td>
             <td>{hideHeavenStemDay.hideHeavenStemDayStr}</td>
         </tr>
         <tr>
-            <td rowspan="2">彭祖百忌</td>
-            <td style={mobile ? undefined : "color: black;"}>日百忌</td>
+            <td rowspan="2">{widgetMessage("widget.media.pengzuTaboos")}</td>
+            <td style={mobile ? undefined : "color: black;"}>{widgetMessage("widget.media.dailyTaboos")}</td>
             <td>{pengZu.pengZuDayStr}</td>
         </tr>
         <tr>
-            <td>时百忌</td>
+            <td>{widgetMessage("widget.media.hourlyTaboos")}</td>
             <td>{pengZu.pengZuTimeStr}</td>
         </tr>
         <tr>
-            <td rowspan="14" colspan="2">灶马头</td>
+            <td rowspan="14" colspan="2">{widgetMessage("widget.media.kitchenDeity")}</td>
             <td>{kitchenGodSteed.mouse}</td>
         </tr>
         <tr>
@@ -259,41 +267,41 @@
             <td>{kitchenGodSteed.peopleHoes}</td>
         </tr>
         <tr>
-            <td rowspan="4">宜忌</td>
-            <td style={mobile ? undefined : "color: black;"}>日宜</td>
+            <td rowspan="4">{widgetMessage("widget.media.activities")}</td>
+            <td style={mobile ? undefined : "color: black;"}>{widgetMessage("widget.media.favoredToday")}</td>
             <td colspan="2">{taboo.taboosDayStr}</td>
         </tr>
         <tr>
-            <td>日忌</td>
+            <td>{widgetMessage("widget.media.avoidToday")}</td>
             <td colspan="2">{taboo.taboosDay2Str}</td>
         </tr>
         <tr>
-            <td>时宜</td>
+            <td>{widgetMessage("widget.media.favoredThisHour")}</td>
             <td colspan="2">{taboo.taboosHourStr}</td>
         </tr>
         <tr>
-            <td>时忌</td>
+            <td>{widgetMessage("widget.media.avoidThisHour")}</td>
             <td colspan="2">{taboo.taboosHour2Str}</td>
         </tr>
         <tr>
-            <td rowspan="2">神煞</td>
-            <td style={mobile ? undefined : "color: black;"}>吉神宜趋</td>
+            <td rowspan="2">{widgetMessage("widget.media.auspiciousSigns")}</td>
+            <td style={mobile ? undefined : "color: black;"}>{widgetMessage("widget.media.auspiciousDeities")}</td>
             <td colspan="2">{god.goodGodsStr}</td>
         </tr>
         <tr>
-            <td>凶神宜忌</td>
+            <td>{widgetMessage("widget.media.inauspiciousDeities")}</td>
             <td colspan="2">{god.badGodsStr}</td>
         </tr>
         <tr>
-            <td colspan="2">运</td>
+            <td colspan="2">{widgetMessage("widget.media.era")}</td>
             <td>{twenty.twentyStr}</td>
         </tr>
         <tr>
-            <td colspan="2">元</td>
+            <td colspan="2">{widgetMessage("widget.media.cycle")}</td>
             <td>{sixty.sixtyStr}</td>
         </tr>
         <tr>
-            <td colspan="2">旬</td>
+            <td colspan="2">{widgetMessage("widget.media.tenDayPeriod")}</td>
             <td>{ten.tenStr}</td>
             </tr>
         </tbody>
@@ -307,15 +315,15 @@
 >
     {#if classicDesktop}
         <div class="almanac-overview">
-            <header><h3>黄历</h3><span>星期{solarDay.weekCN}</span></header>
-            <div class="almanac-date">{solarDay.monthNum}月{solarDay.dayNum}日 <small>{solarDay.yearNum}年</small></div>
-            <p class="almanac-lunar">{lunarDay.lunarDateStr}</p>
-            <p class="almanac-season">{sixtyCycle.sixtyCycleYearStr} · {sixtyCycle.sixtyCycleDayStr}{solarTerm.termStr ? " · " + solarTerm.termStr : ""}</p>
+            <header><h3>{widgetMessage("widget.almanac.title")}</h3><span>{weekday}</span></header>
+            <div class="almanac-date">{localizedDate(today, { month: "short", day: "numeric" })} <small>{solarDay.yearNum}</small></div>
+            <p class="almanac-lunar">{language === "zh-CN" ? lunarDay.lunarDateStr : widgetMessage("widget.media.lunarDateValue", { month: Number(lunarDay.lunarMonth), day: Number(lunarDay.lunarDay) })}</p>
+            <p class="almanac-season">{sixtyCycle.sixtyCycleYearStr} · {sixtyCycle.sixtyCycleDayStr}{solarTerm.termStr ? " · " + calendarLabel(solarTerm.termStr, widgetMessage) : ""}</p>
             <div class="almanac-advice">
-                <p><strong class="almanac-suitable">宜</strong><span title={taboo.taboosDayStr}>{taboo.taboosDayStr}</span></p>
-                <p><strong class="almanac-unsuitable">忌</strong><span title={taboo.taboosDay2Str}>{taboo.taboosDay2Str}</span></p>
+                <p><strong class="almanac-suitable">{widgetMessage("widget.media.favored")}</strong><span title={taboo.taboosDayStr}>{taboo.taboosDayStr}</span></p>
+                <p><strong class="almanac-unsuitable">{widgetMessage("widget.media.avoid")}</strong><span title={taboo.taboosDay2Str}>{taboo.taboosDay2Str}</span></p>
             </div>
-            <details><summary>黄历详情</summary>{@render calendarDetails()}</details>
+            <details><summary>{widgetMessage("widget.media.almanacDetails")}</summary>{@render calendarDetails()}</details>
         </div>
     {:else}
         {@render calendarDetails()}

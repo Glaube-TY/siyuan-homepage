@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { projectWidgetTitle } from "@/homepage/theme/widgetPresentation/titleCompatibility";
+    import { useI18n } from "@/i18n/svelteI18n";
     import { run } from 'svelte/legacy';
 
     import { onMount } from "svelte";
@@ -17,6 +19,7 @@
     import { formatLocalDate } from "@/components/tools/date-utils";
     import ClassicTaskMetadata from "./ClassicTaskMetadata.svelte";
     import { resolveTaskRowPresentation } from "./taskRowPresentation";
+    const { t: widgetMessage, date: localizedDate, language } = useI18n();
 
     interface Props {
         plugin: any;
@@ -37,7 +40,7 @@
     let showTasksDetails: boolean = $state();
     let TaskManTitle: string = $state();
     let taskDataStatus = $state<"ok" | "empty" | "limited" | "unsupported" | "error">("empty");
-    let taskStatusMessage = $state("任务索引为空，请到主页设置 > 检索管理中建立任务索引或刷新最近文档增量索引。");
+    let taskStatusMessage = $state(widgetMessage("widget.tasks.theTaskIndexIsEmptyBuildItOr"));
     let isInitializing = $state(false);
 
     // 最终显示的任务列表
@@ -65,7 +68,7 @@
         if (isDestroyed) return;
         recentTasks = result.items;
         taskDataStatus = result.status === "disabled" ? "empty" : result.status;
-        taskStatusMessage = result.message || "";
+        taskStatusMessage = result.status === "disabled" ? widgetMessage("widget.tasks.theTaskIndexIsEmptyBuildItOr") : result.message || "";
         showTasksDetails = parsed.data?.showTasksDetails ?? true;
         TaskManTitle = parsed.data?.TaskManTitle || "📋任务管理";
     }
@@ -76,7 +79,7 @@
         });
         isDestroyed = false;
         isInitializing = true;
-        taskStatusMessage = "正在初始化任务索引...";
+        taskStatusMessage = widgetMessage("widget.tasks.initializingTheTaskIndex");
         loadTasks()
             .then(() => {
                 if (!isDestroyed) isInitializing = false;
@@ -84,7 +87,7 @@
             .catch(() => {
                 if (isDestroyed) return;
                 taskDataStatus = "error";
-                taskStatusMessage = "任务索引初始化失败，请到主页设置 > 检索管理中手动重建索引。";
+                taskStatusMessage = widgetMessage("widget.tasks.couldNotInitializeTheTaskIndexRebuildIt");
                 isInitializing = false;
                 showTasksDetails = parsed.data?.showTasksDetails ?? true;
                 TaskManTitle = parsed.data?.TaskManTitle || "📋任务管理";
@@ -104,7 +107,7 @@
     }
 
     function formatDate(created: string): string {
-        if (created.length !== 14) return "无效时间";
+        if (created.length !== 14) return widgetMessage("widget.tasks.invalidDate");
 
         const year = parseInt(created.slice(0, 4), 10);
         const month = parseInt(created.slice(4, 6), 10) - 1;
@@ -112,13 +115,9 @@
 
         const date = new Date(year, month, day);
 
-        if (isNaN(date.getTime())) return "无效时间";
+        if (isNaN(date.getTime())) return widgetMessage("widget.tasks.invalidDate");
 
-        const weekDays = ["日", "一", "二", "三", "四", "五", "六"];
-        const weekDay = weekDays[date.getDay()];
-
-        const formattedDate = `${year}年${String(month + 1).padStart(2, "0")}月${String(day).padStart(2, "0")}日`;
-        return `${formattedDate}（星期${weekDay}）`;
+        return localizedDate(date, { year: "numeric", month: "short", day: "numeric", weekday: "short" });
     }
 
     async function handleCheck(
@@ -131,7 +130,7 @@
         try {
             const exists = await ensureTaskBlockExists(task.id);
             if (!exists) {
-                showMessage("任务块已删除，已清理索引", 3000);
+                showMessage(widgetMessage("widget.tasks.removedTheDeletedTaskFromTheIndex"), 3000);
                 displayedTasks = displayedTasks.filter((item) => item.id !== task.id);
                 event.preventDefault();
                 return;
@@ -158,7 +157,7 @@
             // 回滚复选框状态
             task.checked = !isChecked;
             event.preventDefault();
-            showMessage("更新任务失败", 3000);
+            showMessage(widgetMessage("widget.tasks.couldNotUpdateTask"), 3000);
         }
     }
 
@@ -262,21 +261,21 @@
     <div class="mobile-task-widget" data-widget-part="root">
         <header class="mobile-task-header" data-widget-part="header">
             <div>
-                <h3>{TaskManTitle}</h3>
+                <h3>{projectWidgetTitle("TaskMan", TaskManTitle || "📋任务管理", language === "en" ? widgetMessage("widget.taskMan.title") : undefined)}</h3>
             </div>
-            <span class="mobile-task-count">{mobilePendingCount} 待办</span>
+            <span class="mobile-task-count">{mobilePendingCount} {widgetMessage("widget.tasks.toDo")}</span>
         </header>
 
         <div class="mobile-task-list" data-widget-part="body">
             {#if isInitializing}
-                <div class="mobile-task-empty">正在初始化任务索引...</div>
+                <div class="mobile-task-empty">{widgetMessage("widget.tasks.initializingTheTaskIndex")}</div>
             {:else if displayedTasks.length > 0}
                 {#each displayedTasks as task (task.id + "-" + task.updated)}
                     <div class="mobile-task-row" class:completed={task.checked}>
                         <label class="mobile-task-check">
                             <input
                                 type="checkbox"
-                                aria-label="切换任务完成状态"
+                                aria-label={widgetMessage("widget.tasks.toggleTaskCompletion")}
                                 bind:checked={task.checked}
                                 onchange={(e) => {
                                     e.stopPropagation();
@@ -285,9 +284,9 @@
                             />
                         </label>
                         <button type="button" class="mobile-task-main" onclick={() => handleOpenTask(task)}>
-                            <span>{task.content || "未命名任务"}</span>
+                            <span>{task.content || widgetMessage("widget.tasks.untitledTask")}</span>
                             {#if showTasksDetails}
-                                <small>{formatDate(task.created).replace("（星期", " 周").replace("）", "")}</small>
+                                <small>{formatDate(task.created)}</small>
                             {/if}
                         </button>
                     </div>
@@ -302,14 +301,14 @@
         <WidgetSemanticTitle
             widgetType="TaskMan"
             configuredTitle={TaskManTitle || "📋任务管理"}
-            semanticLabel="任务管理"
+            semanticLabel={widgetMessage("widget.taskMan.title")}
             fallbackIcon="iconCheck"
         />
         <div class="hp-widget-body" data-widget-part="body">
         <ul class="task-list" data-widget-part="list">
             {#if isInitializing}
                 <div class="task-empty-state" data-widget-part="loading">
-                    <strong>正在初始化任务索引...</strong>
+                    <strong>{widgetMessage("widget.tasks.initializingTheTaskIndex")}</strong>
                 </div>
             {:else if displayedTasks.length > 0}
                 {#each displayedTasks as task (task.id + "-" + task.updated)}
@@ -321,7 +320,7 @@
                             <span class="checkbox-label">
                                 <input
                                     type="checkbox"
-                                    aria-label={`切换任务完成状态：${entry?.title || task.content}`}
+                                    aria-label={widgetMessage("widget.tasks.toggleTaskCompletion2", { value1: String(entry?.title || task.content) })}
                                     bind:checked={task.checked}
                                     onchange={(e) => {
                                         e.stopPropagation();
@@ -368,8 +367,8 @@
                 {/each}
             {:else}
                 <div class="task-empty-state" data-widget-part="empty">
-                    <strong>{taskDataStatus === "empty" ? "任务索引为空" : "没有可显示的任务"}</strong>
-                    <span>{taskStatusMessage || "请到主页设置 > 检索管理中维护任务索引。"}</span>
+                    <strong>{taskDataStatus === "empty" ? widgetMessage("widget.tasks.theTaskIndexIsEmpty") : widgetMessage("widget.tasks.noTasksToShow")}</strong>
+                    <span>{taskStatusMessage || widgetMessage("widget.tasks.manageTheTaskIndexInHomepageSettingsIndex")}</span>
                 </div>
             {/if}
         </ul>

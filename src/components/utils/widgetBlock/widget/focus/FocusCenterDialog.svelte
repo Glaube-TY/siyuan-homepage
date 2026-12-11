@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { onMount, untrack } from "svelte";
   import { showMessage } from "siyuan";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
@@ -14,6 +15,7 @@
   import type { ComponentTaskInfo } from "@/components/tools/siyuanComponentDataApi";
   import { loadFocusSessionsForRange, type FocusBindingSnapshot, type FocusSessionRecord } from "./focusData";
   import { buildFocusCenterAnalytics } from "./focusCenterAnalytics";
+  const { t: widgetMessage, date: localizedDate } = useI18n();
 
   export interface FocusTimerConfig {
     focusDuration: number;
@@ -77,7 +79,7 @@
   }
 
   function taskTitle(task: ComponentTaskInfo): string {
-    return String(task.content || task.markdown || "未命名任务").replace(/<[^>]+>|\[[ xX]\]|\*\*|__|`/g, "").trim().slice(0, 120) || "未命名任务";
+    return String(task.content || task.markdown || widgetMessage("widget.tasks.untitledTask")).replace(/<[^>]+>|\[[ xX]\]|\*\*|__|`/g, "").trim().slice(0, 120) || widgetMessage("widget.tasks.untitledTask");
   }
   function selectTask(task: ComponentTaskInfo): void {
     const projectId = task.projectTargetId || task.rootProjectId;
@@ -88,10 +90,10 @@
   function formatDuration(seconds: number): string {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
-    return hours ? `${hours} 小时 ${minutes} 分` : `${minutes} 分钟`;
+    return hours ? widgetMessage("widget.time.hMin2", { value1: String(hours), value2: String(minutes) }) : widgetMessage("widget.time.min3", { value1: String(minutes) });
   }
   function formatTime(value: string): string {
-    return new Intl.DateTimeFormat("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date(value));
+    return localizedDate(new Date(value), { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
   }
   async function apply(start: boolean): Promise<void> {
     if (saving) return;
@@ -101,7 +103,7 @@
       if (start) onStart();
       onClose();
     } catch (error) {
-      showMessage(error instanceof Error ? error.message : "番茄钟设置保存失败", 5000, "error");
+      showMessage(error instanceof Error ? error.message : widgetMessage("widget.time.couldNotSaveFocusTimerSettings"), 5000, "error");
     } finally { saving = false; }
   }
   onMount(() => {
@@ -117,7 +119,7 @@
         return [];
       });
       const habitRequest = loadHabitTracker().catch((error) => {
-        if (active) habitError = error instanceof Error ? error.message : "习惯数据读取失败，请在习惯中心重新读取。";
+        if (active) habitError = error instanceof Error ? error.message : widgetMessage("widget.time.couldNotLoadHabitsRetryInTheHabit");
         return null;
       });
       const [taskData, projectData, habitData, focusData] = await Promise.all([loadTaskData(plugin), projectRequest, habitRequest, loadFocusSessionsForRange(date(start), date(end))]);
@@ -133,46 +135,46 @@
 </script>
 
 <div class="center" class:mobile>
-  <header><div><small>高级番茄钟</small><h2>把专注投入到真正重要的事</h2></div><button class="icon" type="button" title="关闭" aria-label="关闭专注中心" onclick={onClose}><SiyuanIcon name="close" size={18} /></button></header>
+  <header><div><small>{widgetMessage("widget.time.focusTimer")}</small><h2>{widgetMessage("widget.time.trackYourFocusTime")}</h2></div><button class="icon" type="button" title={widgetMessage("common.close")} aria-label={widgetMessage("widget.time.closeFocusCenter")} onclick={onClose}><SiyuanIcon name="close" size={18} /></button></header>
   <nav>
-    <button class:active={tab === "binding"} onclick={() => tab = "binding"}>专注设置</button>
-    <button class:active={tab === "overview"} onclick={() => tab = "overview"}>数据概览</button>
-    <button class:active={tab === "history"} onclick={() => tab = "history"}>时间记录</button>
+    <button class:active={tab === "binding"} onclick={() => tab = "binding"}>{widgetMessage("widget.time.focusSettings")}</button>
+    <button class:active={tab === "overview"} onclick={() => tab = "overview"}>{widgetMessage("widget.time.overview")}</button>
+    <button class:active={tab === "history"} onclick={() => tab = "history"}>{widgetMessage("widget.time.sessionHistory")}</button>
   </nav>
   <main>
-    {#if loading}<div class="empty">正在整理专注数据…</div>
+    {#if loading}<div class="empty">{widgetMessage("widget.time.loadingFocusData")}</div>
     {:else if tab === "overview"}
-      <section class="kpis"><article><small>近 90 天专注</small><strong>{formatDuration(analytics.focusSeconds)}</strong></article><article><span>完成番茄</span><strong>{analytics.sessions}</strong></article><article><span>平均一轮</span><strong>{formatDuration(analytics.averageSeconds)}</strong></article><article><span>计划完成率</span><strong>{Math.round(analytics.completionRate * 100)}%</strong></article></section>
+      <section class="kpis"><article><small>{widgetMessage("widget.time.focusOverTheLast90Days")}</small><strong>{formatDuration(analytics.focusSeconds)}</strong></article><article><span>{widgetMessage("widget.time.sessionsCompleted")}</span><strong>{analytics.sessions}</strong></article><article><span>{widgetMessage("widget.time.averageSession")}</span><strong>{formatDuration(analytics.averageSeconds)}</strong></article><article><span>{widgetMessage("widget.time.completionRate")}</span><strong>{Math.round(analytics.completionRate * 100)}%</strong></article></section>
       <div class="dashboard">
-        <section class="panel"><h3>最近专注节奏</h3><div class="bars">{#each analytics.daily.slice(-28) as day}<div title={`${day.date} · ${formatDuration(day.seconds)}`}><i style:height={`${Math.max(5, Math.round(day.seconds / Math.max(1, ...analytics.daily.map((item) => item.seconds)) * 100))}%`}></i><small>{day.date.slice(8)}</small></div>{:else}<p>完成一次专注后，这里会形成趋势。</p>{/each}</div></section>
-        <section class="panel"><h3>投入方向</h3><div class="rank">{#each analytics.bindings.slice(0, 8) as item}<div><span><b>{item.title}</b><small>{item.sessions} 轮</small></span><em>{formatDuration(item.seconds)}</em></div>{:else}<p>绑定任务、项目或习惯后即可分类统计。</p>{/each}</div></section>
-        <section class="panel"><h3>高效时段</h3><div class="rank">{#each analytics.hours.filter((item) => item.seconds > 0).sort((a, b) => b.seconds - a.seconds).slice(0, 6) as item}<div><span><b>{String(item.hour).padStart(2, "0")}:00</b><small>{item.sessions} 轮</small></span><em>{formatDuration(item.seconds)}</em></div>{:else}<p>完成专注后即可识别高效时段。</p>{/each}</div></section>
+        <section class="panel"><h3>{widgetMessage("widget.time.recentFocusActivity")}</h3><div class="bars">{#each analytics.daily.slice(-28) as day}<div title={`${day.date} · ${formatDuration(day.seconds)}`}><i style:height={`${Math.max(5, Math.round(day.seconds / Math.max(1, ...analytics.daily.map((item) => item.seconds)) * 100))}%`}></i><small>{day.date.slice(8)}</small></div>{:else}<p>{widgetMessage("widget.time.completeAFocusSessionToSeeTrends")}</p>{/each}</div></section>
+        <section class="panel"><h3>{widgetMessage("widget.time.timeByFocusTarget")}</h3><div class="rank">{#each analytics.bindings.slice(0, 8) as item}<div><span><b>{item.title}</b><small>{item.sessions} {widgetMessage("widget.time.sessions2")}</small></span><em>{formatDuration(item.seconds)}</em></div>{:else}<p>{widgetMessage("widget.time.linkTasksProjectsOrHabitsToSeeTime")}</p>{/each}</div></section>
+        <section class="panel"><h3>{widgetMessage("widget.time.mostProductiveHours")}</h3><div class="rank">{#each analytics.hours.filter((item) => item.seconds > 0).sort((a, b) => b.seconds - a.seconds).slice(0, 6) as item}<div><span><b>{String(item.hour).padStart(2, "0")}:00</b><small>{item.sessions} {widgetMessage("widget.time.sessions2")}</small></span><em>{formatDuration(item.seconds)}</em></div>{:else}<p>{widgetMessage("widget.time.completeAFocusSessionToSeeYourMost")}</p>{/each}</div></section>
       </div>
     {:else if tab === "binding"}
       <section class="session-setup panel">
-        <div class="setup-title"><div><small>本轮节奏</small><h3>{draft.focusDuration} 分钟专注</h3></div><div class="binding-actions"><button class="secondary" type="button" disabled={saving} onclick={() => void apply(false)}>保存并返回</button><button type="button" disabled={saving} onclick={() => void apply(true)}>{saving ? "保存中…" : "开始专注"}</button></div></div>
+        <div class="setup-title"><div><small>{widgetMessage("widget.time.timerDurations")}</small><h3>{draft.focusDuration} {widgetMessage("widget.time.minOfFocus")}</h3></div><div class="binding-actions"><button class="secondary" type="button" disabled={saving} onclick={() => void apply(false)}>{widgetMessage("widget.time.saveAndReturn")}</button><button type="button" disabled={saving} onclick={() => void apply(true)}>{saving ? widgetMessage("widget.common.saving") : widgetMessage("widget.time.focus2")}</button></div></div>
         <div class="range-grid">
-          <label><span><b>专注</b><output>{draft.focusDuration} 分钟</output></span><input type="range" min="5" max="180" step="1" bind:value={draft.focusDuration} /></label>
-          <label><span><b>短休息</b><output>{draft.shortBreakDuration} 分钟</output></span><input type="range" min="1" max="60" step="1" bind:value={draft.shortBreakDuration} /></label>
-          <label><span><b>长休息</b><output>{draft.longBreakDuration} 分钟</output></span><input type="range" min="5" max="90" step="1" bind:value={draft.longBreakDuration} /></label>
+          <label><span><b>{widgetMessage("widget.time.focus")}</b><output>{draft.focusDuration} {widgetMessage("widget.time.minutes")}</output></span><input type="range" min="5" max="180" step="1" bind:value={draft.focusDuration} /></label>
+          <label><span><b>{widgetMessage("widget.time.shortBreak")}</b><output>{draft.shortBreakDuration} {widgetMessage("widget.time.minutes")}</output></span><input type="range" min="1" max="60" step="1" bind:value={draft.shortBreakDuration} /></label>
+          <label><span><b>{widgetMessage("widget.time.longBreak")}</b><output>{draft.longBreakDuration} {widgetMessage("widget.time.minutes")}</output></span><input type="range" min="5" max="90" step="1" bind:value={draft.longBreakDuration} /></label>
         </div>
-        <details><summary>自动节奏与显示</summary><div class="detail-settings">
-          <label class="range-row"><span><b>长休息间隔</b><output>{draft.longBreakEvery} 轮</output></span><input type="range" min="2" max="12" step="1" bind:value={draft.longBreakEvery} /></label>
-          <label class="toggle"><span><b>自动开始休息</b><small>专注完成后直接进入休息</small></span><input type="checkbox" bind:checked={draft.autoStartBreak} /></label>
-          <label class="toggle"><span><b>自动开始下一轮</b><small>休息完成后继续专注</small></span><input type="checkbox" bind:checked={draft.autoStartFocus} /></label>
-          <label class="toggle"><span><b>组件显示累计信息</b><small>显示总次数与时长</small></span><input type="checkbox" bind:checked={draft.showFocusInfo} /></label>
-          <div class="display-settings"><label><span>计时样式</span><select bind:value={draft.timerStyle}><option value="classic">经典卡片</option><option value="modern">现代简约</option><option value="rounded">圆角胶囊</option><option value="digital-clock">数码时钟</option><option value="circular-progress">环形进度</option></select></label><label><span>字号</span><input type="range" min="1" max="10" step="0.5" bind:value={draft.timerFontSize} /></label></div>
+        <details><summary>{widgetMessage("widget.time.automationAndDisplay")}</summary><div class="detail-settings">
+          <label class="range-row"><span><b>{widgetMessage("widget.time.sessionsBeforeLongBreak")}</b><output>{draft.longBreakEvery} {widgetMessage("widget.time.sessions2")}</output></span><input type="range" min="2" max="12" step="1" bind:value={draft.longBreakEvery} /></label>
+          <label class="toggle"><span><b>{widgetMessage("widget.time.startBreaksAutomatically")}</b><small>{widgetMessage("widget.time.startABreakWhenFocusEnds")}</small></span><input type="checkbox" bind:checked={draft.autoStartBreak} /></label>
+          <label class="toggle"><span><b>{widgetMessage("widget.time.startTheNextFocusSessionAutomatically")}</b><small>{widgetMessage("widget.time.resumeFocusAfterABreak")}</small></span><input type="checkbox" bind:checked={draft.autoStartFocus} /></label>
+          <label class="toggle"><span><b>{widgetMessage("widget.time.showTotalsInTheWidget")}</b><small>{widgetMessage("widget.time.showSessionCountAndDuration")}</small></span><input type="checkbox" bind:checked={draft.showFocusInfo} /></label>
+          <div class="display-settings"><label><span>{widgetMessage("widget.time.timerAppearance")}</span><select bind:value={draft.timerStyle}><option value="classic">{widgetMessage("widget.time.classicCard")}</option><option value="modern">{widgetMessage("widget.time.minimal")}</option><option value="rounded">{widgetMessage("widget.time.roundedCapsule")}</option><option value="digital-clock">{widgetMessage("widget.time.digitalClock")}</option><option value="circular-progress">{widgetMessage("widget.time.progressRing")}</option></select></label><label><span>{widgetMessage("widget.time.fontSize")}</span><input type="range" min="1" max="10" step="0.5" bind:value={draft.timerFontSize} /></label></div>
         </div></details>
       </section>
-      <section class="binding-head"><div><small>本轮专注对象</small><h3>{selectedBinding?.title || "自由专注"}</h3>{#if selectedBinding?.projectTitle}<p>{selectedBinding.projectTitle}</p>{/if}</div>{#if selectedBinding}<button class="secondary" type="button" onclick={() => choose(undefined)}>解除绑定</button>{/if}</section>
-      <input class="search" bind:value={search} placeholder="搜索任务、项目或习惯" />
+      <section class="binding-head"><div><small>{widgetMessage("widget.time.focusTarget")}</small><h3>{selectedBinding?.title || widgetMessage("widget.time.unlinkedFocus")}</h3>{#if selectedBinding?.projectTitle}<p>{selectedBinding.projectTitle}</p>{/if}</div>{#if selectedBinding}<button class="secondary" type="button" onclick={() => choose(undefined)}>{widgetMessage("widget.time.unlink")}</button>{/if}</section>
+      <input class="search" bind:value={search} placeholder={widgetMessage("widget.time.searchTasksProjectsOrHabits")} />
       <section class="binding-grid">
-        <div class="panel"><h3>任务</h3>{#each filteredTasks as task}<button class:selected={selectedBinding?.kind === "task" && selectedBinding.id === task.id} onclick={() => selectTask(task)}><b>{taskTitle(task)}</b><small>{task.projectPath?.at(-1) || "未分组"}</small></button>{:else}<p>没有匹配任务</p>{/each}</div>
-        <div class="panel"><h3>项目</h3>{#each filteredProjects as item}<button class:selected={selectedBinding?.kind === "project" && selectedBinding.id === item.binding.id} onclick={() => choose(item.binding)}><b>{item.binding.title}</b><small>{item.level ? item.path : "根项目"}</small></button>{:else}<p>项目索引中暂无项目</p>{/each}</div>
-        <div class="panel"><h3>习惯</h3>{#if habitError}<p role="alert">{habitError}</p>{:else}{#each filteredHabits as habit}<button class:selected={selectedBinding?.kind === "habit" && selectedBinding.id === habit.id} onclick={() => choose({ kind: "habit", id: habit.id, title: habit.name })}><b>{habit.name}</b><small>{habit.unit}</small></button>{:else}<p>没有匹配习惯</p>{/each}{/if}</div>
+        <div class="panel"><h3>{widgetMessage("widget.time.task")}</h3>{#each filteredTasks as task}<button class:selected={selectedBinding?.kind === "task" && selectedBinding.id === task.id} onclick={() => selectTask(task)}><b>{taskTitle(task)}</b><small>{task.projectPath?.at(-1) || widgetMessage("widget.time.ungrouped")}</small></button>{:else}<p>{widgetMessage("widget.time.noMatchingTasks")}</p>{/each}</div>
+        <div class="panel"><h3>{widgetMessage("widget.time.project")}</h3>{#each filteredProjects as item}<button class:selected={selectedBinding?.kind === "project" && selectedBinding.id === item.binding.id} onclick={() => choose(item.binding)}><b>{item.binding.title}</b><small>{item.level ? item.path : widgetMessage("widget.time.rootProject")}</small></button>{:else}<p>{widgetMessage("widget.time.noProjectsInTheIndex")}</p>{/each}</div>
+        <div class="panel"><h3>{widgetMessage("widget.time.habit")}</h3>{#if habitError}<p role="alert">{habitError}</p>{:else}{#each filteredHabits as habit}<button class:selected={selectedBinding?.kind === "habit" && selectedBinding.id === habit.id} onclick={() => choose({ kind: "habit", id: habit.id, title: habit.name })}><b>{habit.name}</b><small>{habit.unit}</small></button>{:else}<p>{widgetMessage("widget.time.noMatchingHabits")}</p>{/each}{/if}</div>
       </section>
     {:else if tab === "history"}
-      <section class="history">{#each sessions as session}<article><div><b>{session.binding?.title || (session.segmentType === "focus" ? "自由专注" : session.segmentType === "long_break" ? "长休息" : "短休息")}</b><small>{formatTime(session.startedAt)} — {formatTime(session.endedAt)}</small></div><span>{formatDuration(session.actualSeconds)}</span><em class:cancelled={session.status === "cancelled"}>{session.status === "completed" ? "完成" : "中止"}</em></article>{:else}<div class="empty">还没有时间记录</div>{/each}</section>
+      <section class="history">{#each sessions as session}<article><div><b>{session.binding?.title || (session.segmentType === "focus" ? widgetMessage("widget.time.unlinkedFocus") : session.segmentType === "long_break" ? widgetMessage("widget.time.longBreak") : widgetMessage("widget.time.shortBreak"))}</b><small>{formatTime(session.startedAt)} — {formatTime(session.endedAt)}</small></div><span>{formatDuration(session.actualSeconds)}</span><em class:cancelled={session.status === "cancelled"}>{session.status === "completed" ? widgetMessage("mobile.done") : widgetMessage("widget.time.stopped")}</em></article>{:else}<div class="empty">{widgetMessage("widget.time.noSessionsYet")}</div>{/each}</section>
     {/if}
   </main>
 </div>

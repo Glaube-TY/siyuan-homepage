@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import AdvancedFeatureLock from "./widget/common/AdvancedFeatureLock.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         premiumTitle: string;
@@ -12,7 +14,7 @@
     <div class="widget-premium-runtime-gate__body" data-widget-part="body">
         <AdvancedFeatureLock
             title={premiumTitle}
-            subtitle="会员失效后已暂停组件运行，原有配置会继续保留。"
+            subtitle={widgetMessage("widget.common.thisWidgetIsPausedBecauseYourMembershipExpired")}
             compact={true}
         />
     </div>

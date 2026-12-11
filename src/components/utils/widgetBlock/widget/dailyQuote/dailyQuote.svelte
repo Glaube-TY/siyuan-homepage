@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount } from "svelte";
     import RefreshCw from "@lucide/svelte/icons/refresh-cw";
     import { getImage } from "@/components/tools/getImage";
@@ -19,6 +20,7 @@
         normalizeDailyQuoteAiPrompt,
         normalizeDailyQuoteAiUseMemory,
     } from "./dailyQuoteAiConfig";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -67,8 +69,8 @@
         }
         console.warn("[dailyQuote] AI 每日一句生成失败", result.message);
         quoteError = result.reason === "no_model"
-            ? "请先在 AI 中心配置可用模型"
-            : "AI 每日一句暂时不可用";
+            ? widgetMessage("widget.news.configureAModelInAiCenterFirst")
+            : widgetMessage("widget.news.aiDailyQuoteIsTemporarilyUnavailable");
     }
 
     function retry(): void {
@@ -135,23 +137,23 @@
                     apiUrl = "https://v.api.aa1.cn/api/api-wenan-qg/index.php?aa1=json";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    showQuote(responseData?.[0]?.qinggan, "情感语录获取失败");
+                    showQuote(responseData?.[0]?.qinggan, widgetMessage("widget.news.couldNotLoadRelationshipQuotes"));
                 } else if (dailyQuoteSource === "classic") {
                     apiUrl = "https://v.api.aa1.cn/api/yiyan/index.php";
                     const text = await fetchRemoteText(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
                     const match = text.match(/<p>([\s\S]*?)<\/p>/);
-                    showQuote(match?.[1], "今日语录获取失败");
+                    showQuote(match?.[1], widgetMessage("widget.news.couldNotLoadTodaySQuote"));
                 } else if (dailyQuoteSource === "pyq") {
                     apiUrl = "https://v.api.aa1.cn/api/pyq/index.php?aa1=json";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    showQuote(responseData?.pyq, "朋友圈语录获取失败");
+                    showQuote(responseData?.pyq, widgetMessage("widget.news.couldNotLoadMomentsQuotes"));
                 } else if (dailyQuoteSource === "straybirdsZH") {
                     apiUrl = "https://api.mu-jie.cc/stray-birds/range?type=json";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    showQuote(responseData?.cn, "中文语录获取失败");
+                    showQuote(responseData?.cn, widgetMessage("widget.news.couldNotLoadChineseQuotes"));
                 } else if (dailyQuoteSource === "straybirdsEN") {
                     apiUrl = "https://api.mu-jie.cc/stray-birds/range?type=json";
                     responseData = await fetchRemoteJson(apiUrl);
@@ -161,17 +163,17 @@
                     apiUrl = "https://v.api.aa1.cn/api/api-wenan-gaoxiao/index.php?aa1=json";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    showQuote(responseData?.[0]?.gaoxiao, "搞笑语录获取失败");
+                    showQuote(responseData?.[0]?.gaoxiao, widgetMessage("widget.news.couldNotLoadHumorousQuotes"));
                 } else if (dailyQuoteSource === "lovegarden") {
                     apiUrl = "https://api.kuleu.com/api/aiqinggongyu";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    showQuote(responseData?.data, "爱情公寓语录获取失败");
+                    showQuote(responseData?.data, widgetMessage("widget.news.couldNotLoadIpartmentQuotes"));
                 } else if (dailyQuoteSource === "celebrity") {
                     apiUrl = "https://v.api.aa1.cn/api/api-wenan-mingrenmingyan/index.php?aa1=json";
                     responseData = await fetchRemoteJson(apiUrl);
                     if (!isCurrentQuoteRequest(version, controller.signal)) return;
-                    showQuote(responseData?.[0]?.mingrenmingyan, "名人名言获取失败");
+                    showQuote(responseData?.[0]?.mingrenmingyan, widgetMessage("widget.news.couldNotLoadFamousQuotes"));
                 } else if (classicDesktop) {
                     showQuote(null, "");
                 }
@@ -181,15 +183,15 @@
             const quotes = customDailyQuoteContent
                 .split("\n")
                 .filter((line) => line.trim() !== "");
-            showQuote(quotes[Math.floor(Math.random() * quotes.length)], "请先自定义语录");
+            showQuote(quotes[Math.floor(Math.random() * quotes.length)], widgetMessage("widget.news.addACustomQuoteFirst"));
         } catch (error) {
             if (controller.signal.aborted || !isCurrentQuoteRequest(version, controller.signal)) return;
             console.error("获取每日一言失败:", error);
             if (dailyQuoteMode === "ai") {
-                quoteError = "AI 每日一句暂时不可用";
+                quoteError = widgetMessage("widget.news.aiDailyQuoteIsTemporarilyUnavailable");
             } else {
-                dailyQuote = classicDesktop ? "" : "今日语录加载失败，请稍后再试";
-                quoteError = classicDesktop ? describeDesktopWidgetFailure(error) : "今日语录加载失败";
+                dailyQuote = classicDesktop ? "" : widgetMessage("widget.news.couldNotLoadTodaySQuoteTryAgain");
+                quoteError = classicDesktop ? describeDesktopWidgetFailure(error, widgetMessage) : widgetMessage("widget.news.couldNotLoadTodaySQuote2");
             }
         } finally {
             if (isCurrentQuoteRequest(version, controller.signal)) {
@@ -256,8 +258,8 @@
     {#if advancedEnabled || dailyQuoteMode === "custom"}
         <div class="daily-quote-content-container">
             {#if classicDesktop && (quoteLoading || quoteError || quoteEmpty)}
-                <WidgetFeedback title={quoteLoading ? (dailyQuoteMode === "ai" ? "正在生成每日一句…" : "正在读取每日一句…") : quoteEmpty ? "暂无语录" : "每日一句加载失败"}
-                    detail={quoteError || (quoteEmpty && dailyQuoteMode === "custom" ? "请在组件设置中添加语录" : "")}
+                <WidgetFeedback title={quoteLoading ? (dailyQuoteMode === "ai" ? widgetMessage("widget.news.generatingDailyQuote") : widgetMessage("widget.news.loadingDailyQuote2")) : quoteEmpty ? widgetMessage("widget.news.noQuotesAvailable") : widgetMessage("widget.news.couldNotLoadDailyQuote")}
+                    detail={quoteError || (quoteEmpty && dailyQuoteMode === "custom" ? widgetMessage("widget.news.addAQuoteInWidgetSettings") : "")}
                     failed={!!quoteError} loading={quoteLoading} onAction={quoteLoading || dailyQuoteMode === "custom" ? undefined : retry} />
             {:else if classicDesktop}
                 <div class="classic-quote-reading" {...{ role: "region", "aria-label": "每日一句", tabindex: 0 }}>
@@ -266,18 +268,18 @@
             {:else if mobile && quoteError}
                 <div class="daily-quote-state" role="alert">
                     <span>{quoteError}</span>
-                    <button type="button" onclick={retry}>重试</button>
+                    <button type="button" onclick={retry}>{widgetMessage("common.retry")}</button>
                 </div>
             {:else}
                 <div class="daily-quote-text" aria-live="polite">
                 {#if quoteLoading && !dailyQuote && dailyQuoteMode === "ai"}
-                    正在生成今日一句…
+                    {widgetMessage("widget.news.generatingTodaySQuote")}
                 {:else if dailyQuote}
                     {dailyQuote}
                 {:else if quoteError}
                     {quoteError}
                 {:else}
-                    每日一言加载中...
+                    {widgetMessage("widget.news.loadingDailyQuote")}
                 {/if}
                 </div>
             {/if}
@@ -289,8 +291,8 @@
                     <button
                         type="button"
                         class:daily-quote-refresh--loading={quoteLoading}
-                        title="重新生成每日一句"
-                        aria-label="重新生成每日一句"
+                        title={widgetMessage("widget.news.regenerateDailyQuote")}
+                        aria-label={widgetMessage("widget.news.regenerateDailyQuote")}
                         disabled={quoteLoading}
                         onclick={() => void loadQuote(true)}
                     >
@@ -302,26 +304,26 @@
     {:else if dailyQuoteMode === "ai"}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="AI 每日一句"
-                subtitle="使用 AI 中心每日生成个性化内容。"
+                title={widgetMessage("widget.news.aiDailyQuote")}
+                subtitle={widgetMessage("widget.news.generateAPersonalizedQuoteEachDayWithAi")}
                 icon="quote"
-                features={["每日自动生成", "全局记忆个性化", "手动重新生成"]}
-                highlights={["AI 生成", "全局记忆", "每日缓存"]}
+                features={[widgetMessage("widget.news.generateOnceDaily"), widgetMessage("widget.news.personalizeWithGlobalMemory"), widgetMessage("widget.news.regenerateOnDemand")]}
+                highlights={[widgetMessage("widget.news.aiGenerated"), widgetMessage("widget.news.globalMemory"), widgetMessage("widget.news.dailyCache")]}
                 compact
             />
         </div>
     {:else if dailyQuoteMode === "remote"}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="每日一句"
-                subtitle="每日一句自动展示，让主页更有仪式感。"
+                title={widgetMessage("widget.dailyQuote.title")}
+                subtitle={widgetMessage("widget.news.showAQuoteOnTheHomepage")}
                 icon="quote"
                 features={[
-                    "每日一句自动展示",
-                    "让主页更有仪式感",
-                    "适合长期阅读和写作"
+                    widgetMessage("widget.news.showAQuoteEachDay"),
+                    widgetMessage("widget.news.homepageDisplay"),
+                    widgetMessage("widget.news.forReadingAndWriting")
                 ]}
-                highlights={["每日更新", "仪式感", "阅读写作"]}
+                highlights={[widgetMessage("widget.media.updatesDaily"), widgetMessage("widget.news.dailyReading"), widgetMessage("widget.news.readingAndWriting")]}
                 compact
             />
         </div>

@@ -1,3 +1,5 @@
+import type { I18n } from "@/i18n/createI18n";
+
 export const DESKTOP_WIDGET_TIMEOUT = 7000;
 
 export function assertWidgetHttpStatus(status?: number): void {
@@ -11,15 +13,19 @@ export async function fetchDesktopWidget(url: string, signal?: AbortSignal): Pro
     return response;
 }
 
-export function describeDesktopWidgetFailure(error: unknown): string {
+export function describeDesktopWidgetFailure(error: unknown, t?: I18n["t"]): string {
     const message = error instanceof Error ? error.message : "";
-    if ((error instanceof Error && error.name === "TimeoutError") || /timeout|timed out|deadline exceeded|超时/i.test(message)) return "请求超时";
-    if (/network error|network request failed|failed to fetch|离线|网络不可用/i.test(message)) return "网络连接不可用";
+    if ((error instanceof Error && error.name === "TimeoutError") || /timeout|timed out|deadline exceeded|超时/i.test(message)) {
+        return t?.("widget.request.timeout") ?? "请求超时";
+    }
+    if (/network error|network request failed|failed to fetch|离线|网络不可用/i.test(message)) {
+        return t?.("widget.request.offline") ?? "网络连接不可用";
+    }
     const status = typeof error === "object" && error && "status" in error ? error.status : undefined;
     const code = typeof status === "number" ? status : Number(message.match(/^HTTP ([45]\d\d)$/)?.[1]);
-    if (code === 401 || code === 403) return "访问被拒绝（" + code + "）";
-    if (code >= 500 && code < 600) return "服务暂不可用（" + code + "）";
-    return "暂时无法读取数据";
+    if (code === 401 || code === 403) return t?.("widget.request.denied", { code }) ?? "访问被拒绝（" + code + "）";
+    if (code >= 500 && code < 600) return t?.("widget.request.unavailable", { code }) ?? "服务暂不可用（" + code + "）";
+    return t?.("widget.request.invalidData") ?? "暂时无法读取数据";
 }
 
 export function getHeadlineLink(value: unknown): string {

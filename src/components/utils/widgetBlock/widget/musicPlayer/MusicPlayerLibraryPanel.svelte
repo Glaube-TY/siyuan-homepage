@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type {
         MusicTrack,
         MusicPlayerSortMode,
@@ -11,6 +12,7 @@
     import MusicPlayerPlaylistPanel from "./MusicPlayerPlaylistPanel.svelte";
     import MusicPlayerIcon from "./MusicPlayerIcon.svelte";
     import { inputDialogSync, confirmDialogBoolean } from "@/libs/dialog";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         musicFiles: MusicTrack[];
@@ -128,13 +130,13 @@
     }
 
     async function showMessage(message: string) {
-        await confirmDialogBoolean({ title: "提示", content: message });
+        await confirmDialogBoolean({ title: widgetMessage("widget.media.message3"), content: message });
     }
 
     async function handleCreatePlaylist() {
         const name = await inputDialogSync({
-            title: "新建歌单",
-            placeholder: "请输入新歌单名称",
+            title: widgetMessage("widget.media.newPlaylist2"),
+            placeholder: widgetMessage("widget.media.enterAPlaylistName"),
             defaultText: "我的歌单",
         });
         if (!name) return;
@@ -148,8 +150,8 @@
     async function handleRenamePlaylist() {
         if (!currentPlaylist) return;
         const name = await inputDialogSync({
-            title: "重命名歌单",
-            placeholder: "请输入新歌单名称",
+            title: widgetMessage("widget.media.renamePlaylist"),
+            placeholder: widgetMessage("widget.media.enterAPlaylistName"),
             defaultText: currentPlaylist.name,
         });
         if (!name) return;
@@ -159,8 +161,8 @@
     async function handleDeletePlaylist() {
         if (!currentPlaylist) return;
         const ok = await confirmDialogBoolean({
-            title: "删除歌单",
-            content: `确定删除歌单「${currentPlaylist.name}」吗？歌单中的歌曲记录会被移除，但本地音乐文件不会被删除。`,
+            title: widgetMessage("widget.media.deletePlaylist"),
+            content: widgetMessage("widget.media.deleteThisRemovesPlaylistEntriesAndKeepsThe", { value1: String(currentPlaylist.name) }),
         });
         if (!ok) return;
         deletePlaylist(currentPlaylist.id);
@@ -179,9 +181,9 @@
     }
 
     const TAB_LABELS: Record<MusicPlayerViewMode, string> = {
-        all: "全部歌曲",
-        favorites: "收藏",
-        playlists: "歌单",
+        all: widgetMessage("widget.media.allSongs"),
+        favorites: widgetMessage("widget.media.favorites"),
+        playlists: widgetMessage("widget.media.playlists2"),
     };
 
     function stripFileExtension(name: string): string {
@@ -206,7 +208,7 @@
         const safeName = currentPlaylist.name.replace(/[\\/:*?"<>|]/g, "_");
         triggerDownload("\ufeff" + result.content, `${safeName}.m3u8`, "audio/x-mpegurl;charset=utf-8");
         if (result.missingCount > 0) {
-            await showMessage(`已导出，但有 ${result.missingCount} 首歌曲在当前音乐库中不存在，已自动跳过。`);
+            await showMessage(widgetMessage("widget.media.exportedSkippedTracksMissingFromThisLibrary", { value1: String(result.missingCount) }));
         }
         menuOpen = false;
     }
@@ -223,7 +225,7 @@
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => resolve(String(reader.result));
-            reader.onerror = () => reject(new Error("读取失败"));
+            reader.onerror = () => reject(new Error(widgetMessage("widget.docs.couldNotRead")));
             reader.readAsText(file, "UTF-8");
         });
     }
@@ -237,13 +239,13 @@
             const text = await readFileAsText(file);
             const result = importM3U8(text);
             if (!result) {
-                await showMessage("未能解析该 M3U 文件。");
+                await showMessage(widgetMessage("widget.media.couldNotParseTheM3uFile"));
                 return;
             }
             const playlistName = result.name && result.name !== "导入的歌单" ? result.name : stripFileExtension(file.name);
             const id = createPlaylist(playlistName);
             if (!id) {
-                await showMessage("导入失败：无法创建歌单。");
+                await showMessage(widgetMessage("widget.media.couldNotImportThePlaylistCouldNotBe"));
                 return;
             }
             for (const trackKey of result.trackKeys) {
@@ -253,10 +255,10 @@
             selectPlaylist(id);
             syncLibraryState?.();
             if (result.missingCount > 0) {
-                await showMessage(`已导入 ${result.trackKeys.length} 首歌曲，${result.missingCount} 首未匹配。`);
+                await showMessage(widgetMessage("widget.media.importedTracksHadNoMatch", { value1: String(result.trackKeys.length), value2: String(result.missingCount) }));
             }
         } catch {
-            await showMessage("读取文件失败。");
+            await showMessage(widgetMessage("widget.media.couldNotReadTheFile"));
         } finally {
             menuOpen = false;
         }
@@ -271,13 +273,13 @@
             const text = await readFileAsText(file);
             const result = importLibraryJSON(text);
             if (!result) {
-                await showMessage("JSON 备份格式不正确。");
+                await showMessage(widgetMessage("widget.media.invalidJsonBackupFormat"));
                 return;
             }
             syncLibraryState();
-            await showMessage(`已恢复 ${result.playlistsCount} 个歌单、${result.favoritesCount} 条收藏。`);
+            await showMessage(widgetMessage("widget.media.restoredPlaylistsAndFavorites", { value1: String(result.playlistsCount), value2: String(result.favoritesCount) }));
         } catch {
-            await showMessage("读取文件失败。");
+            await showMessage(widgetMessage("widget.media.couldNotReadTheFile"));
         } finally {
             menuOpen = false;
         }
@@ -302,18 +304,18 @@
         <div class="playlist-manager">
             <select class="playlist-select" value={selectedPlaylistId ?? ""} onchange={handlePlaylistSelect}>
                 {#if playlists.length === 0}
-                    <option value="">暂无歌单</option>
+                    <option value="">{widgetMessage("widget.media.noPlaylists")}</option>
                 {/if}
                 {#each playlists as playlist (playlist.id)}
                     <option value={playlist.id}>{playlist.name} ({playlist.trackKeys.length})</option>
                 {/each}
             </select>
             <div class="playlist-actions">
-                <button class="playlist-action" onclick={handleCreatePlaylist} title="新建歌单"><MusicPlayerIcon name="add" size={16} /></button>
+                <button class="playlist-action" onclick={handleCreatePlaylist} title={widgetMessage("widget.media.newPlaylist2")}><MusicPlayerIcon name="add" size={16} /></button>
                 {#if currentPlaylist}
-                    <button class="playlist-action" onclick={handleRenamePlaylist} title="重命名"><MusicPlayerIcon name="edit" size={16} /></button>
-                    <button class="playlist-action" onclick={handleDeletePlaylist} title="删除"><MusicPlayerIcon name="trash" size={16} /></button>
-                    <button class="playlist-action" onclick={handleAddCurrentToPlaylist} title="将当前歌曲加入歌单" disabled={!currentTrack}>
+                    <button class="playlist-action" onclick={handleRenamePlaylist} title={widgetMessage("widget.media.rename")}><MusicPlayerIcon name="edit" size={16} /></button>
+                    <button class="playlist-action" onclick={handleDeletePlaylist} title={widgetMessage("common.delete")}><MusicPlayerIcon name="trash" size={16} /></button>
+                    <button class="playlist-action" onclick={handleAddCurrentToPlaylist} title={widgetMessage("widget.media.addCurrentTrackToAPlaylist")} disabled={!currentTrack}>
                         <MusicPlayerIcon name="queueAdd" size={16} />
                     </button>
                 {/if}
@@ -323,26 +325,26 @@
                     class="playlist-action"
                     class:is-active={menuOpen}
                     onclick={() => (menuOpen = !menuOpen)}
-                    title="导入/导出"
+                    title={widgetMessage("widget.media.importExport")}
                 >
                     <MusicPlayerIcon name="more" size={16} />
                 </button>
                 {#if menuOpen}
                     <div class="playlist-menu" role="menu" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
                         <button class="playlist-menu-item" onclick={() => handleExportM3U8("absolute")}>
-                            导出为 M3U8（绝对路径）
+                            {widgetMessage("widget.media.exportM3u8AbsolutePaths")}
                         </button>
                         <button class="playlist-menu-item" onclick={() => handleExportM3U8("relative")}>
-                            导出为 M3U8（相对路径）
+                            {widgetMessage("widget.media.exportM3u8RelativePaths")}
                         </button>
                         <button class="playlist-menu-item" onclick={() => m3uInput?.click()}>
-                            从 M3U8 导入
+                            {widgetMessage("widget.media.importFromM3u8")}
                         </button>
                         <button class="playlist-menu-item" onclick={handleExportJSON}>
-                            导出为 JSON（插件备份）
+                            {widgetMessage("widget.media.exportJsonPluginBackup")}
                         </button>
                         <button class="playlist-menu-item" onclick={() => jsonInput?.click()}>
-                            从 JSON 导入
+                            {widgetMessage("widget.media.importFromJson")}
                         </button>
                     </div>
                 {/if}

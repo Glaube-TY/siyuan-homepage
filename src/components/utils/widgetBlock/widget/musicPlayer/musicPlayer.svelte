@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { saveWidgetContentPreservingSize } from "../../styleUtils";
     import { onMount, onDestroy, mount, tick, untrack } from "svelte";
     import { Howl } from "howler/dist/howler.core.min.js";
@@ -72,6 +73,7 @@
         requestOpenMobileMusicPlayer,
         type OpenMobileMusicPlayerRequest,
     } from "./musicMobilePlayerBridge";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -179,7 +181,7 @@
     let advancedEnabled = $state(getHomepageEntitlementSnapshot().advanced);
     let advancedRuntimeInitialized = false;
     let runtimeUnsupported = $state(false);
-    let unavailableTitle = $state("仅桌面端支持");
+    let unavailableTitle = $state(widgetMessage("widget.media.availableOnDesktopOnly"));
     let runtimeMessage = $state("");
     let errorMessage = $state("");
     let scanTruncated = $state(false);
@@ -479,7 +481,7 @@
                 void sourceProvider.toggleFavorite(currentTrack).then(() => {
                     favoriteTrackKeys = musicFiles.filter((track) => !!track.serverStarredAt).map(getTrackKey);
                     musicFiles = musicFiles;
-                }).catch(() => { errorMessage = "收藏操作失败，请稍后重试"; });
+                }).catch(() => { errorMessage = widgetMessage("widget.media.couldNotUpdateFavoritesTryAgain"); });
                 return;
             }
             if (!libraryStore) return;
@@ -493,7 +495,7 @@
                 if (track) void sourceProvider.toggleFavorite(track).then(() => {
                     favoriteTrackKeys = musicFiles.filter((item) => !!item.serverStarredAt).map(getTrackKey);
                     musicFiles = musicFiles;
-                }).catch(() => { errorMessage = "收藏操作失败，请稍后重试"; });
+                }).catch(() => { errorMessage = widgetMessage("widget.media.couldNotUpdateFavoritesTryAgain"); });
                 return;
             }
             if (!libraryStore) return;
@@ -652,18 +654,18 @@
                 currentTime,
             );
             await provider.library.savePlayQueue(songIds, cursor.currentId, cursor.positionMs);
-        }, () => { if (!destroyed) errorMessage = "NAS 播放队列暂时无法同步"; });
+        }, () => { if (!destroyed) errorMessage = widgetMessage("widget.media.theNasPlaybackQueueIsTemporarilyUnavailable"); });
     }
 
     function formatCloudEndpointHealth(kind: "local" | "remote"): string {
         const health = cloudEndpointState?.[kind];
-        if (!health?.configured) return "未配置";
-        if (health.status === "online") return `在线 · ${health.latencyMs ?? "—"} ms`;
-        if (health.status === "testing") return "正在连接";
-        if (health.status === "auth_error") return health.safeError || "认证失败";
-        if (health.status === "server_error") return health.safeError || "服务器异常";
-        if (health.status === "offline") return health.safeError || "离线";
-        return "尚未测试";
+        if (!health?.configured) return widgetMessage("widget.media.notConfigured");
+        if (health.status === "online") return widgetMessage("widget.media.onlineMs", { value1: String(health.latencyMs ?? "—") });
+        if (health.status === "testing") return widgetMessage("widget.media.connecting");
+        if (health.status === "auth_error") return health.safeError || widgetMessage("widget.media.authenticationFailed");
+        if (health.status === "server_error") return health.safeError || widgetMessage("widget.media.serverError");
+        if (health.status === "offline") return health.safeError || widgetMessage("widget.media.offline");
+        return widgetMessage("widget.media.untested");
     }
 
     function clearProgressInterval() {
@@ -741,8 +743,8 @@
             const runtimePolicy = getMusicSourceRuntimePolicy(sourceMode, canUseElectronLocalFileSystem());
             if (!runtimePolicy.canInitialize) {
                 runtimeUnsupported = true;
-                unavailableTitle = "当前设备无法读取本地音乐";
-                runtimeMessage = "移动端请将音乐来源切换为 NAS 音乐。";
+                unavailableTitle = widgetMessage("widget.media.localMusicIsUnavailableOnThisDevice2");
+                runtimeMessage = widgetMessage("widget.media.onMobileUseNasMusicAsTheSource");
                 return;
             }
 
@@ -771,7 +773,7 @@
                     if (summary) {
                         metadataIndexProgress = {
                             ...summary,
-                            lastMessage: "当前音乐索引已是最新",
+                            lastMessage: widgetMessage("widget.media.theMusicIndexIsCurrent"),
                         };
                     }
                 } else {
@@ -817,7 +819,7 @@
                         musicFiles = [...musicFiles, track];
                         index = musicFiles.length - 1;
                     }
-                    if (index < 0) throw new Error("当前播放器中找不到该歌曲。");
+                    if (index < 0) throw new Error(widgetMessage("widget.media.thisPlayerCouldNotFindTheTrack"));
                     ensureTrackInActiveQueue(index);
                     await ensureTrackLoaded(index, true);
                 },
@@ -854,7 +856,7 @@
             }
         } catch (error) {
             advancedRuntimeInitialized = false;
-            errorMessage = error instanceof Error ? error.message : "音乐播放器初始化失败，请稍后重试";
+            errorMessage = error instanceof Error ? error.message : widgetMessage("widget.media.couldNotStartThePlayerTryAgain");
             console.error("[MusicPlayer] 高级功能初始化失败", error);
         } finally {
             classicStarting = false;
@@ -966,7 +968,7 @@
             targetSound.play();
         } catch {
             playRequestSessionId = -1;
-            errorMessage = "播放启动失败，请重新播放";
+            errorMessage = widgetMessage("widget.media.playbackDidNotStartTryPlayingTheTrack");
             isPlaying = false;
         }
     }
@@ -1128,9 +1130,9 @@
         progress.completedAt = now;
         progress.updatedAt = now;
         if (interrupted) {
-            progress.lastMessage = `音乐索引已中断：已处理 ${progress.processed} 首`;
+            progress.lastMessage = widgetMessage("widget.media.musicIndexingStoppedAfterTracks", { value1: String(progress.processed) });
         } else {
-            progress.lastMessage = `音乐索引完成：已处理 ${progress.processed} 首，读取到标签 ${progress.indexed} 首，已读取基础信息 ${progress.basic} 首，基础信息不足 ${progress.noTag} 首，失败 ${progress.failed} 首`;
+            progress.lastMessage = widgetMessage("widget.media.musicIndexingCompleteProcessedWithTagsWithBasic", { value1: String(progress.processed), value2: String(progress.indexed), value3: String(progress.basic), value4: String(progress.noTag), value5: String(progress.failed) });
         }
         metadataIndexProgress = { ...progress };
         void metadataIndexStore?.flush();
@@ -1307,7 +1309,7 @@
                 fresh: summary?.fresh ?? 0,
                 updatedAt: summary?.updatedAt ?? Date.now(),
                 completedAt: summary?.completedAt ?? Date.now(),
-                lastMessage: "当前音乐索引已是最新",
+                lastMessage: widgetMessage("widget.media.theMusicIndexIsCurrent"),
             };
             return { ok: true, status: "up_to_date" };
         }
@@ -1577,7 +1579,7 @@
             }
         } catch (error) {
             if (localSessionId !== playSessionId || destroyed) return;
-            errorMessage = error instanceof Error ? error.message : "无法解析当前歌曲播放地址";
+            errorMessage = error instanceof Error ? error.message : widgetMessage("widget.media.couldNotResolveAPlaybackAddressForThis");
             return;
         }
         if (localSessionId !== playSessionId || destroyed || !playbackSource.url) {
@@ -1658,7 +1660,7 @@
                 if (sound !== createdSound || localSessionId !== playSessionId || destroyed) return;
                 playRequestSessionId = -1;
                 if (!isRealTrackEnd()) {
-                    errorMessage = "播放被异常中断，请重新播放或检查音频文件";
+                    errorMessage = widgetMessage("widget.media.playbackStoppedUnexpectedlyTryAgainOrCheckThe");
                     isPlaying = false;
                     return;
                 }
@@ -1711,7 +1713,7 @@
                 playRequestSessionId = -1;
                 loadAutoplaySessionId = -1;
                 if (sourceMode === "subsonic") void handleCloudStreamFailure(createdSound, index, retryPlayback, playbackSource.endpointKind);
-                else { errorMessage = "当前音频加载失败，请检查文件路径或格式"; isPlaying = false; }
+                else { errorMessage = widgetMessage("widget.media.couldNotLoadAudioCheckTheFilePath"); isPlaying = false; }
             },
             onplayerror(_soundId, playError) {
                 if (sound !== createdSound || localSessionId !== playSessionId || destroyed) return;
@@ -1720,10 +1722,10 @@
                 loadAutoplaySessionId = -1;
                 const unlockRequired = isAudioUnlockRequired(playError);
                 if (sourceMode === "subsonic" && unlockRequired) {
-                    errorMessage = "点击播放以启用音频";
+                    errorMessage = widgetMessage("widget.media.selectPlayToEnableAudio");
                     isPlaying = false;
                 } else if (sourceMode === "subsonic") void handleCloudStreamFailure(createdSound, index, retryPlayback, playbackSource.endpointKind);
-                else { errorMessage = "当前音频播放失败，请检查文件路径或格式"; isPlaying = false; }
+                else { errorMessage = widgetMessage("widget.media.couldNotPlayAudioCheckTheFilePath"); isPlaying = false; }
             },
         });
 
@@ -1758,7 +1760,7 @@
         try { failedSeek = failedSound.seek(); } catch { /* 使用已记录的播放位置 */ }
         const attempt = streamFailoverGuard.begin(key, failedSeek, currentTime);
         if (!attempt.allowed) {
-            errorMessage = "当前网络无法继续播放此歌曲";
+            errorMessage = widgetMessage("widget.media.theCurrentConnectionCannotPlayThisTrack");
             isPlaying = false;
             return;
         }
@@ -1766,10 +1768,10 @@
             await cloudProvider.endpointManager.forceAlternate(failedEndpointKind);
             const [availableKey] = ensureTrackKeysInCatalog([key]);
             const nextIndex = availableKey ? musicFiles.findIndex((item) => getTrackKey(item) === availableKey) : -1;
-            if (nextIndex < 0) throw new Error("云端歌曲已不在播放目录中。" );
+            if (nextIndex < 0) throw new Error(widgetMessage("widget.media.theTrackIsMissingFromTheServerLibrary") );
             await ensureTrackLoaded(nextIndex, shouldContinue, true, true, attempt.resumeAt, true);
         } catch {
-            errorMessage = "当前网络无法继续播放此歌曲";
+            errorMessage = widgetMessage("widget.media.theCurrentConnectionCannotPlayThisTrack");
             isPlaying = false;
         }
     }
@@ -1783,7 +1785,7 @@
             if (!profile) {
                 runtimeUnsupported = true;
                 unavailableTitle = "未配置 NAS 音乐服务";
-                runtimeMessage = "请在组件设置中配置 NAS 音乐（Subsonic / OpenSubsonic）。";
+                runtimeMessage = widgetMessage("widget.media.configureNasMusicSubsonicOpensubsonicInWidgetSettings");
                 return;
             }
             const password = await settingsStore.getPassword();
@@ -1802,7 +1804,7 @@
             let initialPage: MusicTrack[] = [];
             let initialPageError = "";
             try { initialPage = await provider.library.getAllSongsPage(0, 50); }
-            catch (error) { initialPageError = error instanceof Error ? error.message : "服务器不支持全库歌曲分页。"; }
+            catch (error) { initialPageError = error instanceof Error ? error.message : widgetMessage("widget.media.theServerDoesNotSupportBrowsingAllTracks"); }
             if (destroyed || token !== loadToken) { provider.destroy(); return; }
             activeQueueTrackKeys = normalizeCloudQueueAfterMutation(
                 (restored?.tracks || []).map(getTrackKey),
@@ -1835,21 +1837,21 @@
             pendingInitialSeek = restoreState.positionSeconds;
             if (!musicFiles.length) {
                 runtimeUnsupported = true;
-                unavailableTitle = "NAS 音乐库暂无可播放歌曲";
+                unavailableTitle = widgetMessage("widget.media.noPlayableTracksInTheNasMusicLibrary");
                 runtimeMessage = initialPageError
-                    ? `${initialPageError} 可打开音乐库并按专辑或艺术家继续浏览。`
-                    : "服务器已连接，但没有返回歌曲。可在音乐库中按专辑或艺术家浏览。";
+                    ? widgetMessage("widget.media.openTheLibraryAndBrowseByAlbumOr", { value1: String(initialPageError) })
+                    : widgetMessage("widget.media.theServerConnectedButReturnedNoTracksBrowse");
             }
         } catch (error) {
             if (destroyed || token !== loadToken) return;
             cloudConnected = false;
             runtimeUnsupported = true;
-            unavailableTitle = "NAS 音乐服务不可用";
+            unavailableTitle = widgetMessage("widget.media.nasMusicServiceUnavailable");
             const permissionFailure = (mobileRuntime || classicDesktop) && error instanceof SubsonicError && error.category === "network_error"
                 ? [cloudEndpointState?.local, cloudEndpointState?.remote].find((health) => health?.permissionFailure)
                 : undefined;
             runtimeMessage = permissionFailure?.safeError
-                ?? (error instanceof Error ? error.message : "本地地址与远程地址均连接失败。");
+                ?? (error instanceof Error ? error.message : widgetMessage("widget.media.bothTheLocalAndRemoteAddressesFailed"));
         }
     }
 
@@ -1888,15 +1890,15 @@
 
         if (!canUseElectronLocalFileSystem()) {
             runtimeUnsupported = true;
-            unavailableTitle = "仅桌面端支持";
-            runtimeMessage = "音乐播放器需要访问本地音乐文件夹，该功能仅支持思源桌面端使用。网页端、Docker 和移动端无法直接读取本地文件夹。";
+            unavailableTitle = widgetMessage("widget.media.availableOnDesktopOnly");
+            runtimeMessage = widgetMessage("widget.media.theDesktopAppIsRequiredToReadLocal");
             return;
         }
 
         if (!musicFolderPath) {
             runtimeUnsupported = true;
-            unavailableTitle = "未配置音乐文件夹";
-            runtimeMessage = "请先在组件设置中选择音乐文件夹。";
+            unavailableTitle = widgetMessage("widget.media.noMusicFolderConfigured");
+            runtimeMessage = widgetMessage("widget.media.chooseAMusicFolderInWidgetSettings");
             return;
         }
 
@@ -1913,13 +1915,13 @@
             scanTruncated = result.truncated;
             if (!hasMusicFiles) {
                 runtimeUnsupported = true;
-                unavailableTitle = "未找到音乐文件";
-                runtimeMessage = "所选文件夹中没有支持的音频文件（MP3/WAV/OGG/FLAC/AAC/M4A）。";
+                unavailableTitle = widgetMessage("widget.media.noMusicFilesFound");
+                runtimeMessage = widgetMessage("widget.media.theSelectedFolderContainsNoSupportedAudioFiles");
             }
         } catch {
             runtimeUnsupported = true;
-            unavailableTitle = "读取音乐文件夹失败";
-            runtimeMessage = "无法读取所选文件夹，请检查路径是否正确。";
+            unavailableTitle = widgetMessage("widget.media.couldNotReadMusicFolder");
+            runtimeMessage = widgetMessage("widget.media.checkTheSelectedFolderPath");
         }
     }
 
@@ -1991,7 +1993,7 @@
             }
             await new Promise<void>((resolve) => window.setTimeout(resolve, 125));
         }
-        errorMessage = "NAS 音乐播放器仍在初始化，请稍后重试。";
+        errorMessage = widgetMessage("widget.media.theNasPlayerIsStartingTryAgainShortly");
     }
 
     function openDetailDialog(forceOwnRuntime = false) {
@@ -2088,7 +2090,7 @@
         const dialog = svelteDialog({
             width: "min(480px, calc(100vw - 32px))",
             height: "min(540px, calc(100vh - 64px))",
-            title: "当前播放列表",
+            title: widgetMessage("widget.media.currentPlaylist"),
             constructor: (containerEl: HTMLElement) => {
                 return mount(MusicPlayerQueueDialog, {
                     target: containerEl,
@@ -2136,24 +2138,24 @@
         <button type="button" class="mobile-runtime-launcher" onclick={() => void openPersistentMobileDetail()}>
             <span class="mobile-runtime-launcher__icon"><MusicPlayerIcon name="headphones" size={34} /></span>
             <span class="mobile-runtime-launcher__copy">
-                <strong>打开 NAS 音乐播放器</strong>
-                <small>由常驻播放器运行，关闭主页后仍可继续播放</small>
+                <strong>{widgetMessage("widget.media.openNasMusicPlayer")}</strong>
+                <small>{widgetMessage("widget.media.playbackContinuesAfterClosingTheHomepage")}</small>
             </span>
         </button>
         {#if errorMessage}<p class="mobile-runtime-launcher__error">{errorMessage}</p>{/if}
     {:else if advancedEnabled}
         {#if classicDesktop && classicStarting}
-            <WidgetFeedback title="正在读取音乐…" loading />
+            <WidgetFeedback title={widgetMessage("widget.media.loadingMusic")} loading />
         {:else if classicDesktop && (runtimeUnsupported || errorMessage || !hasMusicFiles)}
             <div class="classic-music-state">
-                <WidgetFeedback title={errorMessage ? "音乐加载失败" : unavailableTitle || "暂无曲目"}
+                <WidgetFeedback title={errorMessage ? widgetMessage("widget.media.couldNotLoadMusic") : unavailableTitle || widgetMessage("widget.media.noTracks")}
                     detail={errorMessage || (sourceMode === "local" && !canUseElectronLocalFileSystem()
-                        ? "请在思源桌面客户端打开本地文件夹，或在组件设置中选择 NAS 音乐" : runtimeMessage)}
+                        ? widgetMessage("widget.media.useTheDesktopAppToOpenALocal") : runtimeMessage)}
                     failed={!!errorMessage || unavailableTitle === "NAS 音乐服务不可用"}
                     loading={retryingPlayback || cloudRetrying}
                     onAction={errorMessage || sourceMode === "subsonic" || (musicFolderPath && canUseElectronLocalFileSystem()) ? retryClassicMusic : undefined} />
                 {#if hasMusicFiles || cloudConnected}
-                    <button type="button" class="classic-refresh" onclick={() => openDetailDialog()}>打开音乐库</button>
+                    <button type="button" class="classic-refresh" onclick={() => openDetailDialog()}>{widgetMessage("widget.media.openMusicLibrary")}</button>
                 {/if}
             </div>
         {:else if runtimeUnsupported}
@@ -2161,17 +2163,17 @@
                 <h2>{unavailableTitle}</h2>
                 <h3>{runtimeMessage}</h3>
                 {#if scanTruncated}
-                    <p class="truncated-hint">文件夹内音乐文件过多，仅加载前 1000 首。</p>
+                    <p class="truncated-hint">{widgetMessage("widget.media.thisFolderContainsTooManyTracksOnlyThe")}</p>
                 {/if}
                 {#if sourceMode === "subsonic" && cloudEndpointState}
                     <div class="endpoint-failures" aria-live="polite">
-                        <p>本地地址：{formatCloudEndpointHealth("local")}</p>
-                        <p>远程地址：{formatCloudEndpointHealth("remote")}</p>
+                        <p>{widgetMessage("widget.media.localAddress2")}{formatCloudEndpointHealth("local")}</p>
+                        <p>{widgetMessage("widget.media.remoteAddress2")}{formatCloudEndpointHealth("remote")}</p>
                     </div>
                 {/if}
                 {#if sourceMode === "subsonic" && unavailableTitle !== "未配置 NAS 音乐服务"}
-                    {#if cloudConnected}<button class="b3-button" onclick={openDetailDialog}>打开音乐库</button>{/if}
-                    <button class="b3-button" disabled={cloudRetrying} onclick={retryCloudConnection}>{cloudRetrying ? "正在重新连接…" : "重新连接"}</button>
+                    {#if cloudConnected}<button class="b3-button" onclick={openDetailDialog}>{widgetMessage("widget.media.openMusicLibrary")}</button>{/if}
+                    <button class="b3-button" disabled={cloudRetrying} onclick={retryCloudConnection}>{cloudRetrying ? widgetMessage("widget.media.reconnecting") : widgetMessage("widget.media.reconnect")}</button>
                 {/if}
             </div>
         {:else}
@@ -2180,15 +2182,15 @@
     {:else}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="音乐播放器"
-                subtitle="播放本地音乐或 NAS 音乐，桌面端与移动端均可使用。"
+                title={widgetMessage("widget.musicPlayer.title")}
+                subtitle={widgetMessage("widget.media.playLocalOrNasMusicOnDesktopAnd")}
                 icon="music"
                 features={[
-                    "桌面本地音乐文件夹读取",
-                    "NAS 音乐双地址自动切换",
-                    "封面、歌词、歌单与播放队列"
+                    widgetMessage("widget.media.readALocalDesktopMusicFolder"),
+                    widgetMessage("widget.media.switchBetweenNasAddresses"),
+                    widgetMessage("widget.media.coverArtLyricsPlaylistsAndQueue")
                 ]}
-                highlights={["本地音乐", "NAS 音乐", "跨设备队列"]}
+                highlights={[widgetMessage("widget.media.localMusic"), "NAS 音乐", widgetMessage("widget.media.sharedQueue")]}
                 compact
             />
         </div>

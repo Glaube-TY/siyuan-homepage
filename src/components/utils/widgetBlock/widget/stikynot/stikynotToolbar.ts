@@ -1,29 +1,31 @@
-const FORMAT_NAMES: Readonly<Record<string, string>> = {
-    "header:1": "一级标题",
-    "header:2": "二级标题",
-    "header:3": "三级标题",
-    bold: "加粗",
-    italic: "斜体",
-    underline: "下划线",
-    strike: "删除线",
-    "list:ordered": "有序列表",
-    "list:bullet": "无序列表",
-    "script:sub": "下标",
-    "script:super": "上标",
-    color: "文字颜色",
-    background: "文字高亮",
-    blockquote: "引用",
-    "code-block": "代码块",
-    link: "插入链接",
-    image: "插入图片",
-    clean: "清除格式",
+import type { I18n, StaticMessageKey } from "@/i18n/createI18n";
+const FORMAT_NAMES: Readonly<Partial<Record<string, StaticMessageKey>>> = {
+    "header:1": "widget.tasks.heading1",
+    "header:2": "widget.tasks.heading2",
+    "header:3": "widget.tasks.heading3",
+    bold: "widget.tasks.bold",
+    italic: "widget.tasks.italic",
+    underline: "widget.tasks.underline",
+    strike: "widget.tasks.strikethrough",
+    "list:ordered": "widget.tasks.numberedList",
+    "list:bullet": "widget.tasks.bulletedList",
+    "script:sub": "widget.tasks.subscript",
+    "script:super": "widget.tasks.superscript",
+    color: "widget.tasks.textColor",
+    background: "widget.tasks.highlight",
+    blockquote: "widget.tasks.blockQuote",
+    "code-block": "widget.tasks.codeBlock",
+    link: "widget.tasks.insertLink",
+    image: "widget.tasks.insertImage",
+    clean: "widget.tasks.clearFormatting",
 };
 
-export function stikynotToolbarLabel(format: string, value?: string): string | undefined {
-    return FORMAT_NAMES[value ? `${format}:${value}` : format];
+export function stikynotToolbarLabel(t: I18n["t"], format: string, value?: string): string | undefined {
+    const key = FORMAT_NAMES[value ? format + ":" + value : format];
+    return key && t(key);
 }
 
-export function trackStikynotPalette(toolbar: HTMLElement): (() => void) | undefined {
+export function trackStikynotPalette(toolbar: HTMLElement, t: I18n["t"]): (() => void) | undefined {
     if (typeof toolbar.showPopover !== "function" || !toolbar.closest('.widget-block[data-widget-placement="homepage"]')) return;
 
     let palette: HTMLElement | undefined;
@@ -58,7 +60,7 @@ export function trackStikynotPalette(toolbar: HTMLElement): (() => void) | undef
             closePalette();
             palette = options;
             palette.querySelectorAll<HTMLElement>(".ql-picker-item").forEach((swatch) => {
-                swatch.setAttribute("aria-label", swatch.dataset.value ?? "默认颜色");
+                swatch.setAttribute("aria-label", swatch.dataset.value ?? t("widget.tasks.defaultColor"));
             });
             palette.setAttribute("popover", "manual");
             palette.showPopover();

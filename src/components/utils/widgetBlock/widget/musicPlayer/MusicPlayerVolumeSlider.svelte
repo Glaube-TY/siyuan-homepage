@@ -1,4 +1,7 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const { t: widgetMessage } = useI18n();
+
     interface Props {
         volume: number;
         isMuted: boolean;
@@ -28,7 +31,7 @@
         value={volume}
         {oninput}
         {onchange}
-        aria-label="音量"
+        aria-label={widgetMessage("widget.media.volume")}
     />
 </div>
 

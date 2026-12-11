@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { isFailoverEligible, SubsonicError, toSubsonicTransportError } from "./subsonicErrors";
 import { normalizeServerInfo } from "./subsonicResponse";
 import type { SubsonicClient } from "./subsonicClient";
@@ -100,7 +101,7 @@ export class SubsonicEndpointManager {
     }
 
     private async connectConfiguredEndpoints(): Promise<SubsonicEndpointState> {
-        if (this.destroyed) throw new SubsonicError("request_aborted", "请求已取消。" );
+        if (this.destroyed) throw new SubsonicError("request_aborted", getHostI18n().t("widget.media.requestCanceled") );
         const epoch = ++this.probeEpoch;
         if (this.config.localBaseUrl) {
             const localOk = await this.probe("local", epoch);
@@ -119,9 +120,9 @@ export class SubsonicEndpointManager {
         }
         this.deactivate();
         if (this.state.local.status === "auth_error" || this.state.remote.status === "auth_error") {
-            throw new SubsonicError("auth_failed", "用户名或密码不正确。" );
+            throw new SubsonicError("auth_failed", getHostI18n().t("widget.media.theUsernameOrPasswordIsIncorrect") );
         }
-        throw new SubsonicError("network_error", "NAS 音乐服务当前不可用。本地地址与远程地址均连接失败。" );
+        throw new SubsonicError("network_error", getHostI18n().t("widget.media.nasMusicIsUnavailableBothTheLocalAnd") );
     }
 
     async refreshConnection(): Promise<void> {
@@ -164,7 +165,7 @@ export class SubsonicEndpointManager {
             return result;
         } catch (error) {
             if (isFailoverEligible(error)) {
-                throw new SubsonicError("operation_uncertain", "操作结果不确定，请刷新后确认。", { cause: error });
+                throw new SubsonicError("operation_uncertain", getHostI18n().t("widget.media.theServerDidNotConfirmTheResultRefresh"), { cause: error });
             }
             throw error;
         }
@@ -177,7 +178,7 @@ export class SubsonicEndpointManager {
         if (current.kind === alternate && current.baseUrl === this.baseUrlFor(alternate)) return current;
         const epoch = ++this.probeEpoch;
         if (!this.baseUrlFor(alternate) || !await this.probe(alternate, epoch)) {
-            throw new SubsonicError("stream_failed", "当前网络无法继续播放此歌曲。" );
+            throw new SubsonicError("stream_failed", getHostI18n().t("widget.media.theCurrentConnectionCannotPlayThisTrack2") );
         }
         this.activate(alternate);
         return this.requireActiveContext();
@@ -195,14 +196,14 @@ export class SubsonicEndpointManager {
 
     private requireActiveContext(): EndpointRequestContext {
         if (!this.state.activeKind || !this.state.activeBaseUrl) {
-            throw new SubsonicError("network_error", "NAS 音乐服务尚未连接。" );
+            throw new SubsonicError("network_error", getHostI18n().t("widget.media.nasMusicIsNotConnected") );
         }
         return { kind: this.state.activeKind, baseUrl: this.state.activeBaseUrl, generation: this.state.generation, signal: this.lifecycleController.signal };
     }
 
     private ensureContextActive(context: EndpointRequestContext): void {
         if (this.destroyed || context.signal.aborted || context.generation !== this.state.generation || context.kind !== this.state.activeKind) {
-            throw new SubsonicError("request_aborted", "请求已取消。" );
+            throw new SubsonicError("request_aborted", getHostI18n().t("widget.media.requestCanceled") );
         }
     }
 

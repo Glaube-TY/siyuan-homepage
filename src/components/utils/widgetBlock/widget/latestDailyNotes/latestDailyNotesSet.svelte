@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import DocIconPickerRow from "../../shared/DocIconPickerRow.svelte";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         docJournalLimit?: number;
@@ -28,15 +30,15 @@
 </script>
 
 <SettingSection>
-    <SettingRow title="选择显示模式">
+    <SettingRow title={widgetMessage("widget.docs.chooseAView")}>
         <select bind:value={recentJournalsShowType} class="control-sm">
-            <option value="list">列表模式</option>
-            <option value="calendar">日历模式</option>
+            <option value="list">{widgetMessage("widget.docs.listView")}</option>
+            <option value="calendar">{widgetMessage("widget.docs.calendarView")}</option>
         </select>
     </SettingRow>
 
     {#if recentJournalsShowType === "list"}
-        <SettingRow title="显示日记数">
+        <SettingRow title={widgetMessage("widget.docs.numberOfDailyNotes")}>
             <select bind:value={docJournalLimit} class="control-sm">
                 {#each limitOptions as option}
                     <option value={option}>{option}</option>
@@ -44,21 +46,21 @@
             </select>
         </SettingRow>
 
-        <SettingRow title="内置图标" description="优先使用文档自带图标">
+        <SettingRow title={widgetMessage("widget.latestDocs.settings.builtinIcon")} description={widgetMessage("widget.latestDocs.settings.builtinIconDescription")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={useBuiltinDocIcon} />
         </SettingRow>
     {/if}
 
     {#if recentJournalsShowType === "calendar"}
         <DocIconPickerRow
-            title="日记图标"
-            description="日历中显示日记的图标"
+            title={widgetMessage("widget.docs.dailyNoteIcon")}
+            description={widgetMessage("widget.docs.iconForDailyNotesOnTheCalendar")}
             bind:value={recentJournalsCalendarIcon}
             fallback="📝"
-            buttonTitle="点击选择表情"
+            buttonTitle={widgetMessage("widget.docs.chooseEmoji")}
         />
 
-        <SettingRow title="图标大小" description="日历中日记图标的大小（像素）">
+        <SettingRow title={widgetMessage("widget.docs.iconSize")} description={widgetMessage("widget.docs.sizeOfTheCalendarSDailyNoteIcon")}>
             <input
                 type="number"
                 bind:value={recentJournalsCalendarIconSize}
@@ -68,16 +70,16 @@
             />
         </SettingRow>
 
-        <SettingRow title="内置图标" description="优先使用文档自带图标">
+        <SettingRow title={widgetMessage("widget.latestDocs.settings.builtinIcon")} description={widgetMessage("widget.latestDocs.settings.builtinIconDescription")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={useBuiltinDocIcon} />
         </SettingRow>
     {/if}
 
-    <SettingRow title="显示预览弹窗" description="悬停时显示文档预览">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.preview")} description={widgetMessage("widget.latestDocs.settings.previewDescription")}>
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showLatestDailyNotesFloatDoc} />
     </SettingRow>
 
-    <SettingRow title="悬停时间" description="悬停多久后显示预览（秒）">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.previewDelay")} description={widgetMessage("widget.latestDocs.settings.previewDelayDescription")}>
         <input
             type="number"
             bind:value={latestDailyNotesFloatDocShowTime}

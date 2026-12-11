@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { MusicLyricLine } from "./musicPlayerTypes";
     import { getCurrentLyricLine } from "./musicLyricsService";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         lyrics: MusicLyricLine[];
@@ -58,11 +60,11 @@
             {/each}
         </div>
     {:else if lyricsStatus === "failed"}
-        <p class="lyric-status">歌词读取失败</p>
+        <p class="lyric-status">{widgetMessage("widget.media.couldNotLoadLyrics")}</p>
     {:else if lyricsStatus === "none"}
-        <p class="lyric-status">暂无歌词</p>
+        <p class="lyric-status">{widgetMessage("widget.media.noLyricsAvailable")}</p>
     {:else if lyricsStatus === "loading" || lyricsStatus === "pending"}
-        <p class="lyric-status">歌词解析中</p>
+        <p class="lyric-status">{widgetMessage("widget.media.parsingLyrics")}</p>
     {:else}
         <p class="lyric-status"></p>
     {/if}

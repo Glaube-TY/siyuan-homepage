@@ -3,7 +3,9 @@ import type { DeviceViewContext } from "@/homepage/deviceView/deviceViewTypes";
 import { applyWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
 import type { WidgetPlacement } from "@/homepage/theme/widgetPresentation/types";
 import { resolveWidgetPremiumRequirement } from "@/features/entitlement/homepage-premium-features";
+import { getPluginI18n } from "@/i18n/pluginI18n";
 import { getWidgetDefinition } from "./widgetDefinitionRegistry";
+import { getWidgetDisplayName } from "@/homepage/widgetDisplayNames";
 import WidgetRuntimeHost from "./WidgetRuntimeHost.svelte";
 import { normalizeWidgetContentForRuntime } from "./utils/widgetRuntimeIdentity";
 
@@ -81,10 +83,11 @@ export function mountWidgetContent(
     const existingNodes = new Set(target.childNodes);
     const hostProps = (component: typeof selectedComponent) => ({
         component,
+        plugin,
         componentProps: props,
         frame: definition.frame,
         premiumRequired,
-        premiumTitle: definition.semanticLabel,
+        premiumTitle: premiumRequired ? getWidgetDisplayName(widgetType, getPluginI18n(plugin).t) ?? definition.semanticLabel : "",
     });
     try {
         return mount(WidgetRuntimeHost, { target, props: hostProps(selectedComponent) });

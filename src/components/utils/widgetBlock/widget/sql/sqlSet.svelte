@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         sqlTitle: string;
@@ -18,39 +20,39 @@
 </script>
 
 <SettingSection>
-    <SettingRow title="组件标题">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.title")}>
         <input
             type="text"
             bind:value={sqlTitle}
-            placeholder="输入组件标题"
+            placeholder={widgetMessage("widget.docs.enterAWidgetTitle")}
             class="control-full"
         />
     </SettingRow>
 </SettingSection>
 
 <SettingSection>
-    <SettingRow title="SQL 语句" description="输入查询 SQL 语句">
+    <SettingRow title={widgetMessage("widget.viz.sqlStatement")} description={widgetMessage("widget.viz.enterTheSqlQueryToRun")}>
         <textarea
             bind:value={sqlInput}
-            placeholder="请输入 SQL 语句"
+            placeholder={widgetMessage("widget.viz.enterASqlStatement")}
         ></textarea>
     </SettingRow>
 </SettingSection>
 
 <SettingSection>
-    <SettingRow title="列排序" description="用逗号分隔列名，例如：id,alias">
+    <SettingRow title={widgetMessage("widget.viz.columnOrder")} description={widgetMessage("widget.viz.enterCommaSeparatedColumnNamesForExampleId")}>
         <input
             type="text"
-            placeholder="例如：id,alias"
+            placeholder={widgetMessage("widget.viz.forExampleIdAlias")}
             bind:value={columnOrder}
             class="control-full"
         />
     </SettingRow>
 
-    <SettingRow title="隐藏字段" description="用逗号分隔字段名，例如：alias,path">
+    <SettingRow title={widgetMessage("widget.viz.hiddenFields")} description={widgetMessage("widget.viz.enterCommaSeparatedFieldNamesForExampleAlias")}>
         <input
             type="text"
-            placeholder="例如：alias,path"
+            placeholder={widgetMessage("widget.viz.forExampleAliasPath")}
             bind:value={hiddenFields}
             class="control-full"
         />

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
 
     import Default from "./_default.svelte";
@@ -6,6 +7,7 @@
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import Clock from "@lucide/svelte/icons/clock";
     import Play from "@lucide/svelte/icons/play";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -64,11 +66,11 @@
             <div class="content-not-started">
                 <div class="countdown-header">
                     <Clock size={20} />
-                    <h3>设置倒计时</h3>
+                    <h3>{widgetMessage("widget.time.setTimer")}</h3>
                 </div>
                 <div class="countdown-input-container">
                     <div class="time-input-group">
-                        <label for={hoursId}>{mobile ? "时" : "小时"}</label>
+                        <label for={hoursId}>{mobile ? widgetMessage("widget.time.h") : widgetMessage("widget.time.hours")}</label>
                         <input
                             type="number"
                             name="hours"
@@ -78,11 +80,11 @@
                             max="99"
                             placeholder="0"
                         />
-                        <span class="time-unit">时</span>
+                        <span class="time-unit">{widgetMessage("widget.time.h")}</span>
                     </div>
                     <div class="time-separator">:</div>
                     <div class="time-input-group">
-                        <label for={minutesId}>{mobile ? "分" : "分钟"}</label>
+                        <label for={minutesId}>{mobile ? widgetMessage("widget.time.min") : widgetMessage("widget.time.minutes")}</label>
                         <input
                             type="number"
                             name="minutes"
@@ -92,11 +94,11 @@
                             max="59"
                             placeholder="0"
                         />
-                        <span class="time-unit">分</span>
+                        <span class="time-unit">{widgetMessage("widget.time.min")}</span>
                     </div>
                     <div class="time-separator">:</div>
                     <div class="time-input-group">
-                        <label for={secondsId}>{mobile ? "秒" : "秒钟"}</label>
+                        <label for={secondsId}>{mobile ? widgetMessage("widget.time.s") : widgetMessage("widget.time.seconds")}</label>
                         <input
                             type="number"
                             name="seconds"
@@ -106,7 +108,7 @@
                             max="59"
                             placeholder="0"
                         />
-                        <span class="time-unit">秒</span>
+                        <span class="time-unit">{widgetMessage("widget.time.s")}</span>
                     </div>
                 </div>
                 <button
@@ -116,22 +118,22 @@
                     disabled={!canStart}
                 >
                     <Play size={18} />
-                    开始倒计时
+                    {widgetMessage("widget.time.startTimer")}
                 </button>
             </div>
         {/if}
     {:else}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="倒计时"
-                subtitle="重要日期倒计时组件，多种样式可选。"
+                title={widgetMessage("widget.countdownTimer.title")}
+                subtitle={widgetMessage("widget.time.countDownToAnImportantTimeInOne")}
                 icon="time"
                 features={[
-                    "重要日期倒计时",
-                    "多种样式展示",
-                    "适合考试、DDL、纪念日"
+                    widgetMessage("widget.time.countdownToASetTime"),
+                    widgetMessage("widget.time.chooseADisplayStyle"),
+                    widgetMessage("widget.time.trackExamsDeadlinesAndAnniversaries")
                 ]}
-                highlights={["倒计时", "多样式", "纪念日"]}
+                highlights={[widgetMessage("widget.countdownTimer.title"), widgetMessage("widget.time.multipleStyles"), widgetMessage("widget.countdown.title")]}
                 compact
             />
         </div>

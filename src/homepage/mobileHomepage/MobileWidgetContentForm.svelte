@@ -2202,13 +2202,13 @@
             key: "selectedConstellation",
             type: "select",
             label: "星座",
-            options: CONSTELLATION_OPTIONS.map((item) => option(item.value, item.label)),
+            options: CONSTELLATION_OPTIONS.map((item) => option(item.value, t(item.labelKey))),
           },
           {
             key: "constellationStyle",
             type: "select",
             label: "展示样式",
-            options: CONSTELLATION_STYLE_OPTIONS.map((item) => option(item.value, item.label)),
+            options: CONSTELLATION_STYLE_OPTIONS.map((item) => option(item.value, t(item.labelKey))),
           },
         ];
       case "historyDays":

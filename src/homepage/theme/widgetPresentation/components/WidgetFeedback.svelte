@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+
     interface Props {
         title: string;
         detail?: string;
@@ -8,7 +10,8 @@
         onAction?: () => void;
     }
 
-    let { title, detail = "", failed = false, loading = false, actionLabel = "重试", onAction }: Props = $props();
+    const { t } = useI18n();
+    let { title, detail = "", failed = false, loading = false, actionLabel = t("common.retry"), onAction }: Props = $props();
 </script>
 
 <div class="hp-widget-feedback" role={failed ? "alert" : "status"} aria-busy={loading}>

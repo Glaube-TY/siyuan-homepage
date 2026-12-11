@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
 
     import Classic from "./_classic.svelte";
     import Tradition1 from "./_tradition1.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -48,15 +50,15 @@
     {:else}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="黄历"
-                subtitle="每日黄历宜忌展示，传统日历风格。"
+                title={widgetMessage("widget.almanac.title")}
+                subtitle={widgetMessage("widget.media.showActivitiesFavoredOrAvoidedByTheTraditional")}
                 icon="calendar"
                 features={[
-                    "每日黄历宜忌展示",
-                    "传统与现代风格结合",
-                    "适合传统文化爱好者"
+                    widgetMessage("widget.media.seeTheTraditionalDailyAlmanac"),
+                    widgetMessage("widget.media.traditionalAndModernDisplays"),
+                    widgetMessage("widget.media.forReadersInterestedInTheTraditionalCalendar")
                 ]}
-                highlights={["黄历宜忌", "传统风格", "每日更新"]}
+                highlights={[widgetMessage("widget.media.almanacActivities"), widgetMessage("widget.media.traditionalStyle"), widgetMessage("widget.media.updatesDaily")]}
                 compact
             />
         </div>

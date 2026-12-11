@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         customWebUrl?: string;
@@ -10,7 +12,7 @@
 </script>
 
 <SettingSection>
-    <SettingRow title="网页地址" description="输入要显示的网页地址">
+    <SettingRow title={widgetMessage("widget.custom.webAddress")} description={widgetMessage("widget.custom.enterTheAddressToDisplay")}>
         <input
             type="text"
             bind:value={customWebUrl}

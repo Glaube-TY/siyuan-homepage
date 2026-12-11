@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, untrack } from "svelte";
     import type { Swiper } from "swiper/types";
     import { loadPicCaroImages, picCaroPlaybackImages, type PicCaroImage } from "./picCaroData";
@@ -6,6 +7,7 @@
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
     import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import { HOMEPAGE_THEME_TRANSITION_EVENT } from "../../../../../homepage/theme/runtime/themeTransitionEvents";
+    const { t: widgetMessage } = useI18n();
 
     interface Props { plugin: any; contentTypeJson?: string; placement?: string }
     let { plugin, contentTypeJson = "{}", placement }: Props = $props();
@@ -143,7 +145,7 @@
                 initialized = true;
                 readinessObserver?.disconnect();
                 updateAndSync();
-            } catch { if (!disposed) error = "轮播展示能力加载失败，请重新加载组件"; }
+            } catch { if (!disposed) error = widgetMessage("widget.media.couldNotLoadTheSlideshowReloadTheWidget"); }
             finally { initializationInFlight = false; }
         }
         requestSwiperSync = requestSync;
@@ -172,10 +174,10 @@
             runtimeUnsupported = result.unsupported;
             images = picCaroPlaybackImages(result.images, Boolean(data.PicRandomSwitch));
             if (!result.unsupported && images.length === 0) error = result.mode === "workspaceAssets"
-                ? "尚未配置资源图片，请在组件设置中添加图片"
-                : data.PicFolderPath ? "文件夹中没有找到图片文件" : "请配置图片文件夹路径";
+                ? widgetMessage("widget.media.addImagesFromAssetsInWidgetSettings")
+                : data.PicFolderPath ? widgetMessage("widget.media.theFolderContainsNoImages") : widgetMessage("widget.media.chooseAnImageFolder");
         } catch (cause) {
-            error = cause instanceof Error ? cause.message : "图片来源读取失败，原配置已保留";
+            error = cause instanceof Error ? cause.message : widgetMessage("widget.media.couldNotReadTheImageSourceItsSettings");
         } finally { loading = false; }
     }
 
@@ -227,20 +229,20 @@
     {#if advancedEnabled}
         {#if runtimeUnsupported}
             {#if classicDesktop}
-                <WidgetFeedback title="本地图片文件夹不可用" detail="可在组件设置中选择思源资源图片" />
+                <WidgetFeedback title={widgetMessage("widget.media.localPictureFolderUnavailable")} detail={widgetMessage("widget.media.chooseImagesFromSiyuanAssetsInWidgetSettings")} />
             {:else}
                 <div class="runtime-unsupported">
-                    <h2>🖥️ 仅桌面端支持</h2>
-                    <h3>本地图片文件夹需要桌面 Electron。网页端、Docker 和移动端请在组件设置中切换为思源资源图片。</h3>
+                    <h2>{widgetMessage("widget.media.desktopOnly")}</h2>
+                    <h3>{widgetMessage("widget.media.localFoldersRequireTheDesktopAppOnWeb")}</h3>
                 </div>
             {/if}
         {:else if classicDesktop && (loading || error || images.length === 0 || failedPaths.length === images.length)}
-            <WidgetFeedback title={loading ? "正在读取图片…" : images.length === 0 ? "暂无图片" : "图片加载失败"}
+            <WidgetFeedback title={loading ? widgetMessage("widget.media.loadingImages2") : images.length === 0 ? widgetMessage("widget.media.noImages") : widgetMessage("widget.media.couldNotLoadImages")}
                 detail={error} failed={images.length > 0 && !loading} {loading} onAction={loading ? undefined : loadImages} />
         {:else if loading}
             <div class="loading-container">
                 <div class="loading-spinner"></div>
-                <p>正在加载图片...</p>
+                <p>{widgetMessage("widget.media.loadingImages")}</p>
             </div>
         {:else if error}
             <div class="error-container">
@@ -250,8 +252,8 @@
             <div class="carousel-container">
                 {#if failedPaths.length > 0}
                     <p class="image-load-status" role="status">{failedPaths.length === images.length
-                        ? "全部图片无法显示" : `部分图片加载失败（${failedPaths.length}/${images.length}）`}。
-                        {data.PicSourceMode === "workspaceAssets" ? "资源可能尚未同步到当前工作空间或已经不存在，请检查同步状态。" : "请检查本地文件是否仍可读取。"}列表已保留。</p>
+                        ? widgetMessage("widget.media.noneOfTheImagesCouldBeLoaded") : widgetMessage("widget.media.someImagesCouldNotBeLoaded", { value1: String(failedPaths.length), value2: String(images.length) })}。
+                        {data.PicSourceMode === "workspaceAssets" ? widgetMessage("widget.media.checkThatTheAssetsStillExistAndHave") : widgetMessage("widget.media.checkThatTheLocalFilesCanStillBe")}{widgetMessage("widget.media.theImageListIsKept")}</p>
                 {/if}
                 {#key images}
                 <swiper-container
@@ -287,7 +289,7 @@
                                     onerror={() => imageFailed(image.path)}
                                     onload={() => imageLoaded(image.path)}
                                 />
-                                {#if failedPaths.includes(image.path)}<p class="ft__secondary">此图片暂时无法读取</p>{/if}
+                                {#if failedPaths.includes(image.path)}<p class="ft__secondary">{widgetMessage("widget.media.thisImageIsTemporarilyUnavailable")}</p>{/if}
                             </div>
                         </swiper-slide>
                     {/each}
@@ -296,21 +298,21 @@
             </div>
         {:else}
             <div class="empty-container">
-                <p>没有找到图片文件</p>
+                <p>{widgetMessage("widget.media.noImagesFound")}</p>
             </div>
         {/if}
     {:else}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="图片轮播"
-                subtitle="精美图片自动轮播，让主页更有视觉冲击力。"
+                title={widgetMessage("widget.picCaro.title")}
+                subtitle={widgetMessage("widget.media.rotateACollectionOfPictures")}
                 icon="image"
                 features={[
-                    "自动轮播展示图片",
-                    "支持多种切换动画效果",
-                    "适合摄影作品和壁纸展示"
+                    widgetMessage("widget.media.rotateImagesAutomatically"),
+                    widgetMessage("widget.media.chooseASlideTransition"),
+                    widgetMessage("widget.media.showPhotosOrWallpapers")
                 ]}
-                highlights={["自动轮播", "动画效果", "视觉展示"]}
+                highlights={[widgetMessage("widget.media.autoAdvance"), widgetMessage("widget.media.transitions"), widgetMessage("widget.media.imageDisplay")]}
                 compact
             />
         </div>

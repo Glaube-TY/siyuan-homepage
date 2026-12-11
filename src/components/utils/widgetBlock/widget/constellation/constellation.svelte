@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { showMessage } from "siyuan";
     import { onMount } from "svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
@@ -16,6 +17,7 @@
         normalizeConstellationValue,
         type ConstellationValue,
     } from "./constellationShared";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -65,19 +67,19 @@
             const response = await (classicDesktop ? fetchDesktopWidget : fetch)(
                 `https://v2.xxapi.cn/api/horoscope?type=${encodeURIComponent(getConstellationApiValue(value))}&time=today`,
             );
-            if (!response.ok) throw new Error(`接口返回 ${response.status}`);
+            if (!response.ok) throw new Error(widgetMessage("widget.news.theSourceReturned", { value1: String(response.status) }));
 
             const payload = await response.json();
             if (destroyed || generation !== requestGeneration) return;
             if (payload?.code != 200) {
-                throw new Error(payload?.msg || "接口返回异常");
+                throw new Error(payload?.msg || widgetMessage("widget.news.theSourceReturnedAnError"));
             }
             if (classicDesktop && (!payload.data || (typeof payload.data === "object" && Object.keys(payload.data).length === 0))) {
                 loadState = "empty";
                 return;
             }
             if (!payload.data || typeof payload.data !== "object") {
-                throw new Error("接口返回数据为空");
+                throw new Error(widgetMessage("widget.news.theSourceReturnedNoData"));
             }
 
             if (destroyed || generation !== requestGeneration) return;
@@ -85,11 +87,11 @@
             loadState = "ready";
         } catch (error) {
             if (destroyed || generation !== requestGeneration) return;
-            loadError = classicDesktop ? describeDesktopWidgetFailure(error)
-                : error instanceof Error ? error.message : "运势接口暂不可用";
+            loadError = classicDesktop ? describeDesktopWidgetFailure(error, widgetMessage)
+                : error instanceof Error ? error.message : widgetMessage("widget.news.theHoroscopeServiceIsTemporarilyUnavailable");
             loadState = "error";
             if (!classicDesktop) showMessage(
-                `获取 ${getConstellationDisplayName(value)} 运势错误：${loadError}`,
+                widgetMessage("widget.news.couldNotLoadTheHoroscope", { value1: String(getConstellationDisplayName(value, widgetMessage)), value2: String(loadError) }),
                 5000,
                 "error",
             );
@@ -125,19 +127,19 @@
     {#if advancedEnabled}
         {#if classicDesktop}
             <header class="classic-life-header">
-                <WidgetSemanticTitle widgetType="constellation" configuredTitle="星座运势" semanticLabel="星座运势" fallbackIcon="iconGraph" />
-                <select class="classic-source-select" aria-label="选择星座" value={activeConstellation}
+                <WidgetSemanticTitle widgetType="constellation" configuredTitle={widgetMessage("widget.constellation.title")} semanticLabel={widgetMessage("widget.constellation.title")} fallbackIcon="iconGraph" />
+                <select class="classic-source-select" aria-label={widgetMessage("widget.news.chooseZodiacSign")} value={activeConstellation}
                     onchange={(event) => { desktopChoice = normalizeConstellationValue(event.currentTarget.value); }}>
                     {#each CONSTELLATION_OPTIONS as option (option.value)}
-                        <option value={option.value}>{option.label}座</option>
+                        <option value={option.value}>{widgetMessage("widget.news.zodiacDisplayName", { sign: widgetMessage(option.labelKey) })}</option>
                     {/each}
                 </select>
             </header>
         {:else if constellationStyle === "classic"}
             <WidgetSemanticTitle
                 widgetType="constellation"
-                configuredTitle={constellationData?.title || getConstellationDisplayName(selectedConstellation)}
-                semanticLabel="星座运势"
+                configuredTitle={constellationData?.title || getConstellationDisplayName(selectedConstellation, widgetMessage)}
+                semanticLabel={widgetMessage("widget.constellation.title")}
                 fallbackIcon="iconGraph"
                 compact={mobile}
             />
@@ -155,39 +157,39 @@
                 {/if}
             </div>
         {:else if classicDesktop}
-            <WidgetFeedback title={loadState === "error" ? "运势信息暂不可用" : loadState === "empty" ? "暂无运势数据" : "正在读取运势…"}
+            <WidgetFeedback title={loadState === "error" ? widgetMessage("widget.news.horoscopeTemporarilyUnavailable") : loadState === "empty" ? widgetMessage("widget.news.noHoroscopeData") : widgetMessage("widget.news.loadingHoroscope2")}
                 detail={loadError} failed={loadState === "error"} loading={loadState === "loading" || loadState === "idle"}
                 onAction={loadState === "error" || loadState === "empty" ? retry : undefined} />
         {:else if loadState === "error"}
             <div class="constellation-state constellation-state-error" data-widget-part="body" role="alert">
                 {#if !mobile}<span class="state-mark">!</span>{/if}
                 <div>
-                    <strong>运势信息暂时不可用</strong>
-                    <small>{loadError || "接口没有返回有效数据"}</small>
+                    <strong>{widgetMessage("widget.news.theHoroscopeIsTemporarilyUnavailable")}</strong>
+                    <small>{loadError || widgetMessage("widget.news.theSourceDidNotReturnValidData")}</small>
                 </div>
-                <button type="button" onclick={retry}>重试</button>
+                <button type="button" onclick={retry}>{widgetMessage("common.retry")}</button>
             </div>
         {:else}
             <div class="constellation-state" data-widget-part="body" role="status" aria-live="polite" aria-busy="true">
                 <span class="state-mark">✦</span>
                 <div>
-                    <strong>正在加载运势信息…</strong>
-                    <small>{getConstellationDisplayName(selectedConstellation)} · 今日</small>
+                    <strong>{widgetMessage("widget.news.loadingHoroscope")}</strong>
+                    <small>{getConstellationDisplayName(selectedConstellation, widgetMessage)} {widgetMessage("widget.news.today")}</small>
                 </div>
             </div>
         {/if}
     {:else}
         <div class="content-not-advanced" data-widget-part="body">
             <AdvancedFeatureLock
-                title="星座运势"
-                subtitle="每日星座运势更新，了解今日运势走向。"
+                title={widgetMessage("widget.constellation.title")}
+                subtitle={widgetMessage("widget.news.showTodaySHoroscope")}
                 icon="star"
                 features={[
-                    "每日星座运势更新",
-                    "多维度运势解析",
-                    "适合星座文化爱好者"
+                    widgetMessage("widget.news.dailyHoroscope"),
+                    widgetMessage("widget.news.outlookByCategory"),
+                    widgetMessage("widget.news.forReadersInterestedInAstrology")
                 ]}
-                highlights={["星座运势", "多维度解析", "每日更新"]}
+                highlights={[widgetMessage("widget.constellation.title"), widgetMessage("widget.news.categoryScores"), widgetMessage("widget.media.updatesDaily")]}
                 compact
             />
         </div>

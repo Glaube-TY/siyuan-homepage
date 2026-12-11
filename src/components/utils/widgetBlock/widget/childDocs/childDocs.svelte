@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import { openDocs } from "@/components/tools/openDocs";
     import { formatDateShort } from "@/components/tools/formatDate";
@@ -11,6 +12,7 @@
     } from "@/components/tools/floatingDoc";
     import { resolveBuiltinDocIcon, resolveConfiguredDocIcon, type DocIconResult } from "@/components/tools/docIcon";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+    const { t: widgetMessage, language } = useI18n();
 
     interface Props {
         plugin: any;
@@ -98,7 +100,7 @@
     <WidgetSemanticTitle
         widgetType="childDocs"
         configuredTitle={childDocsTitle}
-        semanticLabel="子文档"
+        semanticLabel={widgetMessage("widget.childDocs.title")}
         fallbackIcon="iconFile"
         compact={isMobilePlacement}
         summary={isMobilePlacement ? displayedDocs.length : undefined}
@@ -121,9 +123,9 @@
                             <span class="hp-mobile-note-text">
                                 <strong>{doc.content}</strong>
                                 {#if showChildDocsDetails && childDocsSortOrder === "updated"}
-                                    <small data-widget-part="meta">更新于 {formatDateShort(doc.updated)}</small>
+                                    <small data-widget-part="meta">{widgetMessage("widget.docs.updated")} {formatDateShort(doc.updated, language)}</small>
                                 {:else if showChildDocsDetails && childDocsSortOrder === "created"}
-                                    <small data-widget-part="meta">创建于 {formatDateShort(doc.created)}</small>
+                                    <small data-widget-part="meta">{widgetMessage("widget.docs.created")} {formatDateShort(doc.created, language)}</small>
                                 {/if}
                             </span>
                         </button>
@@ -175,7 +177,7 @@
                             }}
                             role="button"
                             tabindex="0"
-                            aria-label="打开最近文档：{doc.content}"
+                            aria-label={widgetMessage("widget.docs.openDocument", { value1: String(doc.content) })}
                         >
                             {#if iconResult.type === "image"}
                                 <img class="doc-icon-image" src={iconResult.value} alt="" />
@@ -186,15 +188,15 @@
                         </div>
                         {#if showChildDocsDetails}
                             {#if childDocsSortOrder === "updated"}
-                                <div class="document-updated-container" data-widget-part="meta" title={formatDateShort(doc.updated)}>
+                                <div class="document-updated-container" data-widget-part="meta" title={formatDateShort(doc.updated, language)}>
                                     <span class="document-updated">
-                                        更新于：📅{formatDateShort(doc.updated)}
+                                        {widgetMessage("widget.docs.updated2")} {formatDateShort(doc.updated, language)}
                                     </span>
                                 </div>
                             {:else if childDocsSortOrder === "created"}
-                                <div class="document-updated-container" data-widget-part="meta" title={formatDateShort(doc.created)}>
+                                <div class="document-updated-container" data-widget-part="meta" title={formatDateShort(doc.created, language)}>
                                     <span class="document-updated">
-                                        创建于：📅{formatDateShort(doc.created)}
+                                        {widgetMessage("widget.docs.created2")} {formatDateShort(doc.created, language)}
                                     </span>
                                 </div>
                             {/if}
@@ -203,7 +205,7 @@
                 </li>
             {/each}
         {:else}
-            <p data-widget-part="empty">{isMobilePlacement ? (childDocsParentId.trim() ? "暂无子文档" : "尚未指定父文档，请在组件设置中选择") : "暂无文档"}</p>
+            <p data-widget-part="empty">{isMobilePlacement ? (childDocsParentId.trim() ? widgetMessage("widget.docs.noChildDocuments") : widgetMessage("widget.docs.chooseAParentDocumentInWidgetSettings")) : widgetMessage("widget.latestDocs.empty")}</p>
         {/if}
     </ul>
     </div>

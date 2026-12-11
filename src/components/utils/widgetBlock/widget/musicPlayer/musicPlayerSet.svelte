@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { showMessage } from "siyuan";
     import { mount, onDestroy, onMount } from "svelte";
     import { svelteDialog } from "@/libs/dialog";
@@ -21,6 +22,7 @@
     import { subscribeMusicCloudConnectionStatus } from "./musicCloudConnectionStatus";
     import type { MusicCloudConnectionStatus } from "./musicCloudConnectionStatus";
     import type { MusicCloudStreamQuality, MusicSourceKind } from "./musicPlayerTypes";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         advancedEnabled: boolean;
@@ -82,7 +84,7 @@
     function openCloudSettings() {
         if (!plugin) return;
         const dialog = svelteDialog({
-            title: "配置 NAS 音乐服务",
+            title: widgetMessage("widget.media.configureNasMusic"),
             width: "min(680px, calc(100vw - 32px))",
             height: "min(620px, calc(100vh - 48px))",
             constructor: (containerEl: HTMLElement) => mount(MusicCloudConnectionDialog, {
@@ -151,24 +153,24 @@
         if (result.ok === false) {
             switch (result.reason) {
                 case "metadata_disabled":
-                    return `请先开启“解析元数据”后再${action === "build" ? "建立" : "重建"}索引`;
+                    return widgetMessage("widget.media.enableReadFileMetadataBeforeChangingTheIndex");
                 case "no_controller":
-                    return "请先打开/加载该音乐播放器后再建立索引";
+                    return widgetMessage("widget.media.openThisPlayerBeforeBuildingItsIndex");
                 case "no_music":
-                    return "当前没有可索引的音乐文件";
+                    return widgetMessage("widget.media.noTracksToIndex");
                 case "no_store":
-                    return "索引存储未就绪，请稍后重试";
+                    return widgetMessage("widget.media.theIndexStoreIsUnavailableTryAgain");
             }
         }
         if (result.status === "running") {
-            return "音乐索引正在后台进行中";
+            return widgetMessage("widget.media.musicIndexingIsRunningInTheBackground");
         }
         if (result.status === "up_to_date") {
-            return "当前音乐索引已是最新";
+            return widgetMessage("widget.media.theMusicIndexIsCurrent");
         }
         return action === "build"
-            ? "已开始建立音乐索引，将在后台逐步完成"
-            : "已开始重建当前音乐文件夹索引";
+            ? widgetMessage("widget.media.musicIndexingHasStartedInTheBackground")
+            : widgetMessage("widget.media.rebuildingTheIndexForTheSelectedFolder");
     }
 
     function formatIndexTime(ts?: number): string {
@@ -180,7 +182,7 @@
     async function handleBuildIndex() {
         if (indexing) return;
         if (!blockId) {
-            showMessage("请先保存并放置音乐播放器后再建立索引");
+            showMessage(widgetMessage("widget.media.addAndSaveAMusicPlayerBeforeBuilding"));
             return;
         }
         indexing = true;
@@ -189,7 +191,7 @@
             refreshProgress();
             showMessage(buildIndexMessage(result, "build"));
         } catch {
-            showMessage("建立索引失败，请稍后重试");
+            showMessage(widgetMessage("widget.media.couldNotBuildTheIndexTryAgain"));
         } finally {
             indexing = false;
             refreshProgress();
@@ -199,7 +201,7 @@
     async function handleRebuildIndex() {
         if (indexing) return;
         if (!blockId) {
-            showMessage("请先保存并放置音乐播放器后再重建索引");
+            showMessage(widgetMessage("widget.media.addAndSaveAMusicPlayerBeforeRebuilding"));
             return;
         }
         indexing = true;
@@ -208,7 +210,7 @@
             refreshProgress();
             showMessage(buildIndexMessage(result, "rebuild"));
         } catch {
-            showMessage("重建索引失败，请稍后重试");
+            showMessage(widgetMessage("widget.media.couldNotRebuildTheIndexTryAgain"));
         } finally {
             indexing = false;
             refreshProgress();
@@ -225,7 +227,7 @@
     async function selectMusicDirectory() {
         try {
             if (!canUseElectronLocalFileSystem()) {
-                return showMessage("此功能仅在桌面版可用");
+                return showMessage(widgetMessage("widget.media.availableOnDesktopOnly2"));
             }
             const { filePaths } = await window
                 .require("@electron/remote")
@@ -243,84 +245,84 @@
 
 <div class="music-player-settings">
     {#if advancedEnabled}
-        <SettingSection title="音乐来源">
-            <SettingRow title="来源">
+        <SettingSection title={widgetMessage("widget.media.musicSource")}>
+            <SettingRow title={widgetMessage("widget.media.source")}>
                 <select class="b3-select" bind:value={sourceMode}>
-                    <option value="local">本地音乐</option>
-                    <option value="subsonic">NAS 音乐（Subsonic / OpenSubsonic）</option>
+                    <option value="local">{widgetMessage("widget.media.localMusic")}</option>
+                    <option value="subsonic">{widgetMessage("widget.media.nasMusicSubsonicOpensubsonic")}</option>
                 </select>
             </SettingRow>
-            <p class="index-hint">兼容 Navidrome 等 Subsonic / OpenSubsonic 音乐服务器。</p>
+            <p class="index-hint">{widgetMessage("widget.media.compatibleWithNavidromeAndOtherSubsonicOrOpensubsonic")}</p>
         </SettingSection>
         {#if sourceMode === "local"}
-        <SettingSection title="音乐库设置">
-            <SettingRow title="音乐路径">
+        <SettingSection title={widgetMessage("widget.media.musicLibrarySettings")}>
+            <SettingRow title={widgetMessage("widget.media.musicFolder")}>
                 <div class="file-path-group">
-                    <input type="text" bind:value={musicFolderPath} placeholder="请选择音乐文件夹" class="control-full" readonly />
-                    <button title="选择音乐文件夹" onclick={selectMusicDirectory} class="file-action-btn">
+                    <input type="text" bind:value={musicFolderPath} placeholder={widgetMessage("widget.media.chooseAMusicFolder")} class="control-full" readonly />
+                    <button title={widgetMessage("widget.media.chooseMusicFolder")} onclick={selectMusicDirectory} class="file-action-btn">
                         <SiyuanIcon name="folder" size={14} />
                     </button>
                 </div>
             </SettingRow>
-            <SettingRow title="扫描子文件夹">
+            <SettingRow title={widgetMessage("widget.media.scanSubfolders")}>
                 <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={scanSubfolders} />
             </SettingRow>
             <div class="index-actions">
-                <p class="index-hint">只索引歌名、歌手、专辑、时长，不索引封面和歌词。索引数据仅保存在本地插件文件中。</p>
+                <p class="index-hint">{widgetMessage("widget.media.indexesTrackTitleArtistAlbumAndDurationCover")}</p>
                 <div class="index-buttons">
-                    <button class="b3-button" disabled={indexing || progress.running} onclick={handleBuildIndex}>建立索引</button>
-                    <button class="b3-button b3-button--outline" disabled={indexing || progress.running} onclick={handleRebuildIndex}>重建索引</button>
+                    <button class="b3-button" disabled={indexing || progress.running} onclick={handleBuildIndex}>{widgetMessage("widget.media.buildIndex")}</button>
+                    <button class="b3-button b3-button--outline" disabled={indexing || progress.running} onclick={handleRebuildIndex}>{widgetMessage("widget.media.rebuildIndex")}</button>
                 </div>
                 {#if progress.running}
-                    <p class="index-status">正在建立索引：已处理 {progress.processed}/{progress.total}，读取到标签 {progress.indexed}，已读取基础信息 {progress.basic}，基础信息不足 {progress.noTag}，失败 {progress.failed}</p>
+                    <p class="index-status">{widgetMessage("widget.media.buildingIndexProcessed")} {progress.processed}/{progress.total}{widgetMessage("widget.media.withTags")} {progress.indexed}{widgetMessage("widget.media.withBasicMetadata")} {progress.basic}{widgetMessage("widget.media.withIncompleteMetadata")} {progress.noTag}{widgetMessage("widget.media.failed")} {progress.failed}</p>
                 {:else if progress.completedAt}
-                    <p class="index-status">索引完成：读取到标签 {progress.indexed}，已读取基础信息 {progress.basic}，基础信息不足 {progress.noTag}，失败 {progress.failed}，更新于 {formatIndexTime(progress.completedAt)}</p>
+                    <p class="index-status">{widgetMessage("widget.media.indexCompleteWithTags")} {progress.indexed}{widgetMessage("widget.media.withBasicMetadata")} {progress.basic}{widgetMessage("widget.media.withIncompleteMetadata")} {progress.noTag}{widgetMessage("widget.media.failed")} {progress.failed}{widgetMessage("widget.media.updated")} {formatIndexTime(progress.completedAt)}</p>
                 {:else if progress.lastMessage}
                     <p class="index-status">{progress.lastMessage}</p>
                 {:else if blockId}
-                    <p class="index-status-placeholder">暂无索引记录，可打开播放器或点击建立索引</p>
+                    <p class="index-status-placeholder">{widgetMessage("widget.media.noIndexYetOpenThePlayerOrBuild")}</p>
                 {/if}
             </div>
         </SettingSection>
         {:else}
-        <SettingSection title="NAS 音乐服务">
+        <SettingSection title={widgetMessage("mobile.catalog.musicService")}>
             <div class="cloud-summary">
-                <strong>{cloudConfigured ? "已配置" : "未配置"}</strong>
-                {#if cloudLocalUrl}<span>本地：{cloudLocalUrl}</span>{/if}
-                {#if cloudRemoteUrl}<span>远程：{cloudRemoteUrl}</span>{/if}
+                <strong>{cloudConfigured ? widgetMessage("widget.media.configured") : widgetMessage("widget.media.notConfigured")}</strong>
+                {#if cloudLocalUrl}<span>{widgetMessage("widget.media.local2")}{cloudLocalUrl}</span>{/if}
+                {#if cloudRemoteUrl}<span>{widgetMessage("widget.media.remote2")}{cloudRemoteUrl}</span>{/if}
                 {#if cloudConnectionStatus}
-                    <span>最近状态：{cloudConnectionStatus.activeLabel}；本地 {cloudConnectionStatus.localStatus}；远程 {cloudConnectionStatus.remoteStatus}</span>
-                    {#if cloudConnectionStatus.serverSummary}<span>服务器：{cloudConnectionStatus.serverSummary}</span>{/if}
-                    <span>检测时间：{new Date(cloudConnectionStatus.checkedAt).toLocaleString()}</span>
+                    <span>{widgetMessage("widget.media.lastStatus")}{cloudConnectionStatus.activeLabel}{widgetMessage("widget.media.local3")} {cloudConnectionStatus.localStatus}{widgetMessage("widget.media.remote3")} {cloudConnectionStatus.remoteStatus}</span>
+                    {#if cloudConnectionStatus.serverSummary}<span>{widgetMessage("widget.media.server")}{cloudConnectionStatus.serverSummary}</span>{/if}
+                    <span>{widgetMessage("widget.media.lastChecked")}{new Date(cloudConnectionStatus.checkedAt).toLocaleString()}</span>
                 {/if}
             </div>
-            <button class="b3-button" onclick={openCloudSettings}>{cloudConfigured ? "修改 NAS 音乐服务" : "配置 NAS 音乐服务"}</button>
-            <SettingRow title="桌面流媒体质量">
+            <button class="b3-button" onclick={openCloudSettings}>{cloudConfigured ? widgetMessage("widget.media.editNasMusicSettings") : widgetMessage("widget.media.configureNasMusic")}</button>
+            <SettingRow title={widgetMessage("widget.media.desktopStreamingQuality")}>
                 <select class="b3-select" bind:value={cloudStreamQuality} onchange={() => { cloudTranscodeFormat = cloudStreamQuality === "original" ? "auto" : "mp3"; }}>
-                    <option value="original">原始质量</option><option value="320">320 kbps</option><option value="192">192 kbps</option><option value="128">128 kbps</option>
+                    <option value="original">{widgetMessage("widget.media.originalQuality")}</option><option value="320">320 kbps</option><option value="192">192 kbps</option><option value="128">128 kbps</option>
                 </select>
             </SettingRow>
         </SettingSection>
         {/if}
 
-        <SettingSection title="播放设置">
-            <SettingRow title="自动播放">
+        <SettingSection title={widgetMessage("widget.media.playbackSettings")}>
+            <SettingRow title={widgetMessage("widget.media.autoplay")}>
                 <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={autoPlay} />
             </SettingRow>
         </SettingSection>
 
-        <SettingSection title="显示设置">
-            <SettingRow title="显示歌词">
+        <SettingSection title={widgetMessage("widget.media.displaySettings")}>
+            <SettingRow title={widgetMessage("widget.media.showLyrics")}>
                 <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showLyrics} />
             </SettingRow>
-            <SettingRow title="显示封面">
+            <SettingRow title={widgetMessage("widget.media.showCover")}>
                 <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showCover} />
             </SettingRow>
-            <SettingRow title="显示右下角迷你播放器">
+            <SettingRow title={widgetMessage("widget.media.showMiniPlayerInTheBottomCorner")}>
                 <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showFloatingMini} />
             </SettingRow>
             {#if sourceMode === "local"}
-                <SettingRow title="解析元数据">
+                <SettingRow title={widgetMessage("widget.media.readFileMetadata")}>
                     <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={parseMetadata} />
                 </SettingRow>
             {/if}
@@ -328,15 +330,15 @@
 
     {:else}
         <AdvancedFeatureLock
-            title="音乐播放器"
-            subtitle="本地音乐播放，支持多种音频格式和播放模式。"
+            title={widgetMessage("widget.musicPlayer.title")}
+            subtitle={widgetMessage("widget.media.playLocalAudioInMultipleFormatsAndPlayback")}
             icon="music"
             features={[
-                "本地音乐文件夹读取",
-                "支持 MP3/WAV/FLAC 等格式",
-                "顺序/循环/随机播放模式"
+                widgetMessage("widget.media.readALocalMusicFolder"),
+                widgetMessage("widget.media.playMp3WavAndFlacFiles"),
+                widgetMessage("widget.media.playInOrderRepeatOrShuffle")
             ]}
-            highlights={["本地音乐", "多种格式", "播放模式"]}
+            highlights={[widgetMessage("widget.media.localMusic"), widgetMessage("widget.media.multipleFormats"), widgetMessage("widget.media.playbackModes")]}
         />
     {/if}
 </div>

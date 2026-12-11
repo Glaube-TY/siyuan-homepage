@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import NotebookMultiSelectRow from "../../shared/NotebookMultiSelectRow.svelte";
     import type { NotebookOption } from "../common/componentMigrationTypes";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         TaskManPlusTitle?: string;
@@ -26,38 +28,42 @@
 </script>
 
 <SettingSection>
-    <SettingRow title="组件标题">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.title")}>
         <input
             type="text"
             bind:value={TaskManPlusTitle}
-            placeholder="📋任务管理Plus"
+            placeholder={widgetMessage("widget.tasks.taskManagerPlus")}
             class="control-full"
         />
     </SettingRow>
 
-    <SettingRow title="自定义筛选条件" description="使用自定义筛选语法替代内置筛选">
+    <SettingRow title={widgetMessage("widget.tasks.customFilter")} description={widgetMessage("widget.tasks.useACustomExpressionInPlaceOfBuilt")}>
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={isCustomFilter} />
     </SettingRow>
 </SettingSection>
 
 {#if !isCustomFilter}
     <SettingSection>
-        <SettingRow title="筛选条件">
+        <SettingRow title={widgetMessage("widget.docs.filters")}>
             <select bind:value={internalFilter} class="control-md">
-                <option value="all">所有任务</option>
-                <option value="uncompleted">未完成任务</option>
-                <option value="completed">已完成任务</option>
-                <option value="today">今天任务</option>
-                <option value="tomorrow">明天任务</option>
-                <option value="mostImportant">❗❗❗❗任务</option>
+                <option value="all">{widgetMessage("widget.tasks.allTasks")}</option>
+                <option value="uncompleted">{widgetMessage("widget.tasks.incompleteTasks")}</option>
+                <option value="completed">{widgetMessage("widget.tasks.completedTasks")}</option>
+                <option value="today">{widgetMessage("widget.tasks.todaySTasks")}</option>
+                <option value="tomorrow">{widgetMessage("widget.tasks.tomorrowSTasks")}</option>
+                <option value="mostImportant">{widgetMessage("widget.tasks.urgentTasks")}</option>
             </select>
         </SettingRow>
     </SettingSection>
 {:else}
     <SettingSection>
-        <SettingRow title="筛选语法" description="使用前请先了解<a href='https://glaube-ty.top/tutorials/siyuan-homepage/task-management-plus/' target='_blank'>筛选语法</a>，并根据需求进行调整">
+        <SettingRow title={widgetMessage("widget.tasks.filterSyntax")}>
+            {#snippet descriptionContent()}
+                {widgetMessage("widget.tasks.filterGuideHint")}
+                <a href="https://glaube-ty.top/tutorials/siyuan-homepage/task-management-plus/" target="_blank" rel="noopener noreferrer">{widgetMessage("widget.tasks.filterGuide")}</a>
+            {/snippet}
             <textarea
-                placeholder="输入筛选语法"
+                placeholder={widgetMessage("widget.tasks.enterAFilterExpression")}
                 bind:value={customFilter}
             ></textarea>
         </SettingRow>
@@ -65,22 +71,22 @@
 {/if}
 
 <SettingSection>
-    <SettingRow title="排序方式">
+    <SettingRow title={widgetMessage("widget.docs.sortBy")}>
         <select bind:value={tasksSort} class="control-md">
-            <option value="startdate">开始日期</option>
-            <option value="deadline">截止日期</option>
-            <option value="priority">优先级❗</option>
+            <option value="startdate">{widgetMessage("widget.tasks.startDate")}</option>
+            <option value="deadline">{widgetMessage("widget.tasks.dueDate")}</option>
+            <option value="priority">{widgetMessage("widget.tasks.priority3")}</option>
         </select>
     </SettingRow>
 </SettingSection>
 
-<SettingSection title="范围配置">
+<SettingSection title={widgetMessage("widget.tasks.taskScope")}>
     <NotebookMultiSelectRow
-        title="任务笔记本范围"
-        description="留空表示不限制范围；选择后只从本地任务索引中按笔记本过滤。"
+        title={widgetMessage("widget.tasks.taskNotebooks2")}
+        description={widgetMessage("widget.tasks.leaveBlankForAllNotebooksSelectNotebooksTo")}
         notebooks={notebooks}
         bind:selected={tasksPlusSelectedNotebookIds}
-        placeholder="选择笔记本..."
+        placeholder={widgetMessage("widget.docs.chooseNotebooks")}
     />
 </SettingSection>
 

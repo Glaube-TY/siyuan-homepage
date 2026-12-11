@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { SubsonicEndpointState } from "./subsonic/subsonicEndpointManager";
 
 export interface MusicCloudConnectionStatus {
@@ -13,12 +14,12 @@ let currentStatus: MusicCloudConnectionStatus | null = null;
 
 function formatHealth(state: SubsonicEndpointState, kind: "local" | "remote"): string {
     const health = state[kind];
-    if (!health.configured) return "未配置";
-    if (health.status === "online") return `在线${health.latencyMs !== undefined ? ` · ${health.latencyMs} ms` : ""}`;
-    if (health.status === "auth_error") return "认证失败";
-    if (health.status === "testing") return "正在测试";
-    if (health.status === "idle") return "尚未测试";
-    return health.safeError || "离线";
+    if (!health.configured) return getHostI18n().t("widget.media.notConfigured");
+    if (health.status === "online") return getHostI18n().t("widget.media.online", { value1: String(health.latencyMs !== undefined ? ` · ${health.latencyMs} ms` : "") });
+    if (health.status === "auth_error") return getHostI18n().t("widget.media.authenticationFailed");
+    if (health.status === "testing") return getHostI18n().t("widget.media.testing");
+    if (health.status === "idle") return getHostI18n().t("widget.media.untested");
+    return health.safeError || getHostI18n().t("widget.media.offline");
 }
 
 export function publishMusicCloudConnectionStatus(status: MusicCloudConnectionStatus): void {
@@ -35,7 +36,7 @@ export function publishMusicCloudEndpointState(state: SubsonicEndpointState): vo
         `API ${info?.apiVersion || "未知"}`,
     ].filter(Boolean).join(" ");
     publishMusicCloudConnectionStatus({
-        activeLabel: state.activeKind === "local" ? "本地地址" : state.activeKind === "remote" ? "远程地址" : "未连接",
+        activeLabel: state.activeKind === "local" ? getHostI18n().t("widget.media.localAddress") : state.activeKind === "remote" ? getHostI18n().t("widget.media.remoteAddress") : getHostI18n().t("widget.media.disconnected"),
         localStatus: formatHealth(state, "local"),
         remoteStatus: formatHealth(state, "remote"),
         serverSummary,

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { FocusBindingKind, FocusSessionRecord } from "./focusData";
 
 export interface FocusBindingTotal {
@@ -24,7 +25,7 @@ export function buildFocusCenterAnalytics(sessions: readonly FocusSessionRecord[
     daily.set(session.localDate, day);
     const binding = session.binding;
     const key = binding ? `${binding.kind}:${binding.id}` : "unbound";
-    const total = bindings.get(key) ?? { key, kind: binding?.kind ?? "unbound", title: binding?.title ?? "未绑定", seconds: 0, sessions: 0 };
+    const total = bindings.get(key) ?? { key, kind: binding?.kind ?? "unbound", title: binding?.title ?? getHostI18n().t("widget.time.unlinked"), seconds: 0, sessions: 0 };
     total.seconds += session.actualSeconds;
     total.sessions += 1;
     bindings.set(key, total);

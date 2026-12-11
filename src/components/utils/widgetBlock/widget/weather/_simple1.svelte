@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         city: string;
@@ -156,21 +158,21 @@
                 fill="white">{temperature}℃</text
             >
             <text x="5" y="95" font-size="8" font-family="Arial" fill="white"
-                >C U R R E N T</text
+                >{widgetMessage("widget.weather.current")}</text
             >
         </svg>
     {:else}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="天气"
-                subtitle="主页查看天气状态，辅助安排日常计划。"
+                title={widgetMessage("widget.media.weather")}
+                subtitle={widgetMessage("widget.media.seeCurrentWeatherConditionsOnTheHomepage")}
                 icon="cloud"
                 features={[
-                    "主页查看天气状态",
-                    "支持简洁卡片展示",
-                    "辅助安排日常计划"
+                    widgetMessage("widget.media.seeCurrentWeatherOnTheHomepage"),
+                    widgetMessage("widget.media.compactCardStyles"),
+                    widgetMessage("widget.media.planForTheWeather")
                 ]}
-                highlights={["实时天气", "简洁卡片", "日常计划"]}
+                highlights={[widgetMessage("widget.media.currentWeather"), widgetMessage("widget.media.compactCard"), widgetMessage("widget.media.dailyPlanning")]}
                 compact
             />
         </div>

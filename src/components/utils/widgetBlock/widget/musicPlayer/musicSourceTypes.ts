@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { MusicLyricLine, MusicSourceKind, MusicTrack } from "./musicPlayerTypes";
 
 export function resolveMusicSourceKindForRuntime(
@@ -38,7 +39,7 @@ export function resolveReliablePlaybackDuration(
 }
 
 export function resolveLocalPlaybackSource(track: MusicTrack): ResolvedPlaybackSource {
-    if (!track.fileUrl) throw new Error("本地音乐文件地址无效。" );
+    if (!track.fileUrl) throw new Error(getHostI18n().t("widget.media.theLocalAudioAddressIsInvalid") );
     return { url: track.fileUrl, html5: false };
 }
 

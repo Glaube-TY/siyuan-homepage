@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount } from "svelte";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import { loadCYBMOKStats, getCYBMOKStoreStatus } from "./cybmokData";
     import { subscribeSharedWidgetDataUpdated } from "../sharedLocalStorage/sharedWidgetDataEvents";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         advancedEnabled?: boolean;
@@ -17,7 +19,7 @@
     }: Props = $props();
 
     let totalMerit: number = $state(0);
-    let maxMeritDate: any = $state({ date: "暂无", count: 0 });
+    let maxMeritDate: any = $state({ date: widgetMessage("widget.media.message2"), count: 0 });
     let storeStatusMessage = $state("");
     let isLoadingStats = $state(false);
     let unsubscribeDataUpdated: (() => void) | null = null;
@@ -36,7 +38,7 @@
             if (!status.ok) {
                 storeStatusMessage = status.message;
                 totalMerit = 0;
-                maxMeritDate = { date: "暂无", count: 0 };
+                maxMeritDate = { date: widgetMessage("widget.media.message2"), count: 0 };
                 return;
             }
             const stats = await loadCYBMOKStats();
@@ -44,7 +46,7 @@
             maxMeritDate = stats.maxMeritDate;
             storeStatusMessage = status.message;
         } catch {
-            storeStatusMessage = "本地数据文件异常，请备份插件数据后处理。";
+            storeStatusMessage = widgetMessage("widget.media.theLocalDataFileIsInvalidBackUp");
         } finally {
             isLoadingStats = false;
         }
@@ -52,54 +54,54 @@
 </script>
 
 {#if advancedEnabled}
-    <SettingSection title="数据存储">
+    <SettingSection title={widgetMessage("widget.media.dataStorage")}>
         <SettingRow
-            title="本地共享"
-            description="功德数据保存在插件本地，并由所有木鱼组件自动共享。"
+            title={widgetMessage("widget.time.sharedOnThisDevice")}
+            description={widgetMessage("widget.media.meritTotalsAreStoredLocallyAndSharedBy")}
         />
         {#if storeStatusMessage}
             <div class="db-hint">{storeStatusMessage}</div>
         {/if}
     </SettingSection>
 
-    <SettingSection title="音效设置">
-        <SettingRow title="敲击音效">
+    <SettingSection title={widgetMessage("widget.media.soundSettings")}>
+        <SettingRow title={widgetMessage("widget.media.tapSound")}>
             <select bind:value={CMKnockSound} class="control-sm">
-                <option value="普通">普通</option>
-                <option value="空洞">空洞</option>
-                <option value="空灵">空灵</option>
+                <option value="普通">{widgetMessage("widget.media.standard")}</option>
+                <option value="空洞">{widgetMessage("widget.media.hollow")}</option>
+                <option value="空灵">{widgetMessage("widget.media.ethereal")}</option>
             </select>
         </SettingRow>
     </SettingSection>
 
     {#if isLoadingStats}
-        <h3>加载功德统计...</h3>
+        <h3>{widgetMessage("widget.media.loadingMeritStatistics")}</h3>
     {:else if totalMerit > 0}
-        <SettingSection title="功德统计">
+        <SettingSection title={widgetMessage("widget.media.meritStatistics")}>
             <div class="merit-summary">
                 <div class="summary-item">
-                    <span class="summary-label">你已积攒的总功德数为：</span>
+                    <span class="summary-label">{widgetMessage("widget.media.totalMerit")}</span>
                     <span class="summary-value">{totalMerit}</span>
                 </div>
                 <div class="summary-item">
-                    <span class="summary-label">在</span>
+                    <span class="summary-label">{widgetMessage("widget.media.on")}</span>
                     <span class="summary-date">{maxMeritDate.date}</span>
-                    <span class="summary-label">这一天积攒的功德最多，为：</span
+                    <span class="summary-label">{widgetMessage("widget.media.youEarnedTheMostMerit")}</span
                     >
                     <span class="summary-value">{maxMeritDate.count}</span>
                 </div>
             </div>
         </SettingSection>
     {:else}
-        <h3>暂无功德记录，拿起棒槌开敲吧！</h3>
+        <h3>{widgetMessage("widget.media.noMeritRecordedYetTapTheWoodenFish")}</h3>
     {/if}
 {:else}
     <AdvancedFeatureLock
-        title="赛博木鱼"
-        subtitle="当代年轻人解压神器。"
+        title={widgetMessage("widget.cybMok.title")}
+        subtitle={widgetMessage("widget.media.tapTheWoodenFishToRelax")}
         icon="check"
-        features={["功德是自己积攒的", "幸福是自己争取的"]}
-        highlights={["木鱼", "敲击"]}
+        features={[widgetMessage("widget.media.tapToEarnMerit"), widgetMessage("widget.media.takeAMomentForYourself")]}
+        highlights={[widgetMessage("widget.media.woodenFish"), widgetMessage("widget.media.tap")]}
         compact
     />
 {/if}

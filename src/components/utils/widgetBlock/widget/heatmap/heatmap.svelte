@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy, tick } from "svelte";
     import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
     import { isCompactDesktopWidgetTheme } from "@/homepage/theme/widgetPresentation/runtime";
@@ -20,6 +21,7 @@
         formatHeatmapCalendarValue,
         getHeatmapRangeByMonthCount,
     } from "./heatmapDate";
+    const { t: widgetMessage, date: localizedDate } = useI18n();
 
     interface Props {
         plugin: any;
@@ -110,14 +112,14 @@
     function formatHeatmapTooltip(date: string, value: number): string {
         switch (heatmapCountType) {
             case "words":
-                return `${date}: ${value} 个字`;
+                return widgetMessage("widget.viz.words", { value1: String(date), value2: String(value) });
             case "documentCreated":
-                return `${date}: 创建 ${value} 篇文档`;
+                return widgetMessage("widget.viz.documentsCreated", { value1: String(date), value2: String(value) });
             case "documentUpdated":
-                return `${date}: 更新 ${value} 篇文档`;
+                return widgetMessage("widget.viz.documentsUpdated", { value1: String(date), value2: String(value) });
             case "block":
             default:
-                return `${date}: ${value} 个块`;
+                return widgetMessage("widget.viz.blocks", { value1: String(date), value2: String(value) });
         }
     }
 
@@ -130,7 +132,7 @@
                 force: forceIndexRefresh,
                 onlyIfIndexed: true,
             });
-            if (status.lastStatus === "error") throw new Error(status.lastMessage || "热力图索引刷新失败。");
+            if (status.lastStatus === "error") throw new Error(status.lastMessage || widgetMessage("widget.viz.couldNotRefreshTheHeatmapIndex"));
         }
         const cacheKey = getHeatmapCacheKey(heatmapCountType, startDate, endDate, monthCount);
 
@@ -168,7 +170,7 @@
         } catch (error) {
             if (isDestroyed) return;
             heatmapDataStatus = "error";
-            heatmapStatusMessage = error instanceof Error ? error.message : "无法读取热力图索引。";
+            heatmapStatusMessage = error instanceof Error ? error.message : widgetMessage("widget.viz.couldNotReadTheHeatmapIndex");
         }
     }
 
@@ -185,7 +187,7 @@
         } catch (error) {
             if (isDestroyed) return;
             heatmapDataStatus = "error";
-            heatmapStatusMessage = error instanceof Error ? error.message : "热力图索引初始化失败。";
+            heatmapStatusMessage = error instanceof Error ? error.message : widgetMessage("widget.viz.couldNotInitializeTheHeatmapIndex");
         } finally {
             if (!isDestroyed) {
                 isInitializing = false;
@@ -336,9 +338,13 @@
                     monthLabel: { show: true, color: themeTextColor, ...(classic ? {
                         fontSize: 10, fontFamily: CLASSIC_CHART_NUMERIC_FONT, margin: 5,
                         formatter: ({ MM }: { MM: string }) => chartWidth / clampHeatmapMonthCount(pastMonthCount) >= 28
-                            || Number(MM) % 2 === 0 ? Number(MM) + "月" : "",
+                            || Number(MM) % 2 === 0 ? localizedDate(new Date(2023, Number(MM) - 1, 1), { month: "short" }) : "",
                     } : {}) },
-                    dayLabel: { show: true, color: themeTextColor, ...(classic ? { fontSize: 10, nameMap: ["日", "一", "二", "三", "四", "五", "六"] } : {}) },
+                    dayLabel: {
+                        show: true, color: themeTextColor,
+                        nameMap: Array.from({ length: 7 }, (_, day) => localizedDate(new Date(2023, 0, day + 1), { weekday: "narrow" })),
+                        ...(classic ? { fontSize: 10 } : {}),
+                    },
                 },
                 series: {
                     type: "custom",
@@ -468,32 +474,32 @@
     {#if isLocked}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title={heatmapCountType === "words" ? "字数热力图" : "文档数热力图"}
+                title={heatmapCountType === "words" ? widgetMessage("widget.viz.wordCountHeatmap") : widgetMessage("widget.viz.documentCountHeatmap")}
                 subtitle={heatmapCountType === "words"
-                    ? "按字数统计创作热力图，直观展示写作强度。"
-                    : "按文档创建或更新数量统计热力图，直观展示创作活跃度。"}
+                    ? widgetMessage("widget.viz.showWritingActivityByWordCount")
+                    : widgetMessage("widget.viz.showActivityByTheNumberOfDocumentsCreated")}
                 icon="edit"
                 features={heatmapCountType === "words"
                     ? [
-                        "按字数统计创作热力图",
-                        "支持多种颜色预设",
-                        "适合写作爱好者追踪创作量"
+                        widgetMessage("widget.viz.showDailyWritingActivityByWordCount"),
+                        widgetMessage("widget.viz.chooseFromSeveralColorPresets"),
+                        widgetMessage("widget.viz.trackHowMuchYouWrite")
                     ]
                     : [
-                        "统计每天创建的文档数量",
-                        "统计每天更新过的文档数量",
-                        "增量索引保留文档活跃记录"
+                        widgetMessage("widget.viz.countDocumentsCreatedEachDay"),
+                        widgetMessage("widget.viz.countDocumentsUpdatedEachDay"),
+                        widgetMessage("widget.viz.keepActivityHistoryInAnIncrementalIndex")
                     ]}
                 highlights={heatmapCountType === "words"
-                    ? ["字数统计", "创作追踪", "可视化"]
-                    : ["文档统计", "活跃追踪", "增量索引"]}
+                    ? [widgetMessage("widget.viz.wordCount2"), widgetMessage("widget.viz.writingActivity"), widgetMessage("mobile.catalog.group.visualization")]
+                    : [widgetMessage("widget.viz.documentCounts"), widgetMessage("widget.viz.activityTracking"), widgetMessage("widget.viz.incrementalIndex")]}
                 compact
             />
         </div>
     {:else}
         {#if isInitializing}
             <div class="heatmap-empty-state">
-                <strong>正在初始化热力图索引...</strong>
+                <strong>{widgetMessage("widget.viz.initializingTheHeatmapIndex")}</strong>
             </div>
         {:else if hasHeatmapData}
             <div class="heatmap-content-container">
@@ -501,12 +507,12 @@
             </div>
         {:else}
             {#if heatmapDataStatus === "disabled"}
-                <LocalIndexEmptyState title="热力图索引未建立" state="unindexed" {plugin} indexFocusKey="index-heatmap" />
+                <LocalIndexEmptyState title={widgetMessage("widget.viz.theHeatmapIndexHasNotBeenBuilt")} state="unindexed" {plugin} indexFocusKey="index-heatmap" />
             {:else if heatmapDataStatus === "error" || heatmapDataStatus === "unsupported"}
-                <LocalIndexEmptyState title="热力图索引暂不可用" message={heatmapStatusMessage} state="error"
+                <LocalIndexEmptyState title={widgetMessage("widget.viz.theHeatmapIndexIsTemporarilyUnavailable")} message={heatmapStatusMessage} state="error"
                     {plugin} indexFocusKey="index-heatmap" onRetry={retryHeatmap} />
             {:else}
-                <LocalIndexEmptyState title="所选范围暂无活动" message={heatmapDataStatus === "limited" ? heatmapStatusMessage : undefined}
+                <LocalIndexEmptyState title={widgetMessage("widget.viz.noActivityInTheSelectedRange")} message={heatmapDataStatus === "limited" ? heatmapStatusMessage : undefined}
                     {plugin} indexFocusKey="index-heatmap" />
             {/if}
         {/if}

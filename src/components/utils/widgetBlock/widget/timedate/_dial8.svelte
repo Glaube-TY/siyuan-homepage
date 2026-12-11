@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { subscribeSharedSecondClock } from "./sharedSecondClock";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         contentTypeJson?: string;
@@ -71,15 +73,15 @@
 {:else}
     <div class="content-not-advanced">
         <AdvancedFeatureLock
-            title="时钟"
-            subtitle="多种风格时钟展示，适合主页装饰。"
+            title={widgetMessage("widget.time.clock")}
+            subtitle={widgetMessage("widget.time.showTheCurrentTimeInAChoiceOf")}
             icon="clock"
             features={[
-                "多种风格时钟展示",
-                "模拟表盘设计",
-                "适合主页装饰和时间感知"
+                widgetMessage("widget.time.chooseAClockStyle"),
+                widgetMessage("widget.time.analogDials"),
+                widgetMessage("widget.time.showTheTimeOnTheHomepage")
             ]}
-            highlights={["模拟时钟", "多样式", "主页装饰"]}
+            highlights={[widgetMessage("widget.time.analogClock"), widgetMessage("widget.time.multipleStyles"), widgetMessage("widget.time.homepageDisplay")]}
             compact
         />
     </div>

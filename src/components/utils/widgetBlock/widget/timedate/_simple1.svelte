@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { run } from 'svelte/legacy';
-
+	import { useI18n } from "@/i18n/svelteI18n";
 	import { onMount } from "svelte";
 	import { subscribeSharedSecondClock } from "./sharedSecondClock";
 
@@ -13,13 +12,13 @@
 	let date = new Date();
 	let year = $state(date.getFullYear());
 	let month = $state(date.getMonth() + 1);
-	let week = $state(date.getDay());
 	let day = $state(date.getDate());
 	let hour = $state(date.getHours());
 	let minute = $state(date.getMinutes());
 	let second = $state(date.getSeconds());
 
-	let formatDateStr = $state("");
+	const { date: localizedDate } = useI18n();
+	const formatDateStr = $derived(localizedDate(new Date(year, month - 1, day), { weekday: "short", day: "numeric", month: "short", year: "numeric" }));
 
 	// 简单时钟配置
 	let simple1Size = $state(3);
@@ -28,28 +27,6 @@
 	let simple1ShowDate = $state(true);
 
 
-	function getMonthName(monthNum) {
-		const months = [
-			"Jan",
-			"Feb",
-			"Mar",
-			"Apr",
-			"May",
-			"Jun",
-			"Jul",
-			"Aug",
-			"Sep",
-			"Oct",
-			"Nov",
-			"Dec",
-		];
-		return months[monthNum - 1];
-	}
-
-	function getWeekName(weekNum) {
-		const weeks = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-		return weeks[weekNum];
-	}
 
 	onMount(() => {
 		if (contentTypeJson) {
@@ -70,15 +47,11 @@
 			date = now;
 			year = date.getFullYear();
 			month = date.getMonth() + 1;
-			week = date.getDay();
 			day = date.getDate();
 			hour = date.getHours();
 			minute = date.getMinutes();
 			second = date.getSeconds();
 		});
-	});
-	run(() => {
-		formatDateStr = `${getWeekName(week)}, ${day}. ${getMonthName(month)} ${year}`;
 	});
 </script>
 

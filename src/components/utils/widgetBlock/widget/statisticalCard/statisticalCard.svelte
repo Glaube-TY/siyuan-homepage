@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount } from "svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import {
@@ -9,6 +10,7 @@
     import { sql } from "@/api";
     import { desktopStatisticalColor, isDefaultStatisticalColor } from "./statisticalCardColor";
     import type { WidgetRuntimeContext } from "../../widgetMountRegistry";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -21,7 +23,7 @@
 
     let parsedContent = $derived(JSON.parse(contentTypeJson));
     const isMobilePlacement = $derived(placement === "mobile");
-    let statisticalCardTitle = $derived(parsedContent.data?.statisticalCardTitle || "统计卡片");
+    let statisticalCardTitle = $derived(parsedContent.data?.statisticalCardTitle || widgetMessage("widget.statisticalCard.title"));
     let statisticalCardTitleSize = $derived(parsedContent.data?.statisticalCardTitleSize || 1);
     let statisticalCardTitleColor = $derived(parsedContent.data?.statisticalCardTitleColor || "#000000");
     let statisticalCardContent = $derived(parsedContent.data?.statisticalCardContent || "notebooksCount");
@@ -66,28 +68,28 @@
             if (!String(customSQLCount || "").trim()) {
                 statisticalCount = null;
                 statisticalStatus = "empty";
-                statisticalMessage = "未配置 SQL";
+                statisticalMessage = widgetMessage("widget.viz.noSqlQuery");
                 return;
             }
             try {
                 const res = await sql(customSQLCount);
                 statisticalCount = Array.isArray(res) ? res.length : 0;
                 statisticalStatus = "ok";
-                statisticalMessage = "用户自定义 SQL 可能触发全库扫描";
+                statisticalMessage = widgetMessage("widget.viz.thisCustomQueryMayScanTheFullDatabase");
             } catch (error) {
                 statisticalCount = null;
                 statisticalStatus = "error";
-                statisticalMessage = error instanceof Error ? error.message : "SQL 执行失败";
+                statisticalMessage = error instanceof Error ? error.message : widgetMessage("widget.viz.theSqlQueryFailed");
             }
         } else {
             isInitializing = true;
-            statisticalMessage = "正在读取统计索引...";
+            statisticalMessage = widgetMessage("widget.viz.loadingStatisticsIndex");
             try {
                 await loadStatisticalData();
             } catch (error) {
                 statisticalCount = null;
                 statisticalStatus = "error";
-                statisticalMessage = error instanceof Error ? error.message : "统计索引初始化失败，请到主页设置 > 检索管理中手动重建索引。";
+                statisticalMessage = error instanceof Error ? error.message : widgetMessage("widget.viz.couldNotInitializeTheStatisticsIndexRebuildIt");
             } finally {
                 isInitializing = false;
             }
@@ -118,22 +120,22 @@
         <div class="card-body">
             {#if isInitializing}
                 <div class="statistical-disabled">
-                    <strong>正在读取统计索引...</strong>
+                    <strong>{widgetMessage("widget.viz.loadingStatisticsIndex")}</strong>
                 </div>
             {:else if statisticalCount === null}
                 <div class="statistical-disabled">
                     <strong>
                         {statisticalCardContent === "customSQLCount" && statisticalStatus === "empty"
-                            ? "未配置 SQL"
+                            ? widgetMessage("widget.viz.noSqlQuery")
                             : statisticalStatus === "empty" && statisticalMessage.includes("需要重建")
-                                ? "统计索引需要重建"
+                                ? widgetMessage("widget.viz.theStatisticsIndexNeedsToBeRebuilt")
                                 : statisticalStatus === "empty" && statisticalMessage.includes("尚未建立")
-                                    ? "统计索引尚未建立"
+                                    ? widgetMessage("widget.viz.theStatisticsIndexHasNotBeenBuilt")
                                     : statisticalStatus === "empty"
-                                        ? "暂无统计数据"
+                                        ? widgetMessage("widget.viz.noStatisticsToShow")
                             : statisticalStatus === "error"
-                                ? "统计索引错误"
-                                : "暂无统计数据"}
+                                ? widgetMessage("widget.viz.statisticsIndexError")
+                                : widgetMessage("widget.viz.noStatisticsToShow")}
                     </strong>
                     {#if statisticalMessage}
                         <span>{statisticalMessage}</span>
@@ -154,15 +156,15 @@
     {:else}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="统计卡片"
-                subtitle="数据统计可视化，直观展示关键指标。"
+                title={widgetMessage("widget.statisticalCard.title")}
+                subtitle={widgetMessage("widget.viz.displayAKeyStatistic")}
                 icon="barChart"
                 features={[
-                    "数据统计可视化",
-                    "自定义统计维度",
-                    "适合数据追踪和展示"
+                    widgetMessage("widget.viz.dataVisualization"),
+                    widgetMessage("widget.viz.chooseAMetric"),
+                    widgetMessage("widget.viz.trackAndDisplayStatistics")
                 ]}
-                highlights={["数据可视化", "自定义维度", "关键指标"]}
+                highlights={[widgetMessage("widget.viz.dataVisualization2"), widgetMessage("widget.viz.customMetrics"), widgetMessage("widget.viz.keyIndicators")]}
                 compact
             />
         </div>

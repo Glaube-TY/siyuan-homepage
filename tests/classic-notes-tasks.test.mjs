@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { compile } from "sass-embedded";
 import { resolveTaskRowPresentation } from "../src/components/utils/widgetBlock/widget/tasks/taskRowPresentation.ts";
 import { stikynotToolbarLabel } from "../src/components/utils/widgetBlock/widget/stikynot/stikynotToolbar.ts";
+import { createI18n } from "../src/i18n/createI18n.ts";
+import { readProjectCatalogs } from "../scripts/i18n/catalog.mjs";
 
 const classicStyles = compile(fileURLToPath(new URL("../src/homepage/theme/builtins/classic/widgets/index.scss", import.meta.url))).css;
 const stickyNote = readFileSync(new URL("../src/components/utils/widgetBlock/widget/stikynot/stikynot.svelte", import.meta.url), "utf8");
@@ -33,17 +35,21 @@ test("Classic paper protects note text, placeholder, tools and focus in both mod
 });
 
 test("sticky formatting controls have distinct labels", () => {
-    assert.deepEqual(["1", "2", "3"].map((value) => stikynotToolbarLabel("header", value)), ["一级标题", "二级标题", "三级标题"]);
-    assert.equal(stikynotToolbarLabel("bold"), "加粗");
-    assert.equal(stikynotToolbarLabel("background"), "文字高亮");
-    assert.equal(stikynotToolbarLabel("list", "ordered"), "有序列表");
-    assert.equal(stikynotToolbarLabel("unknown"), undefined);
+    const { chinese, english } = readProjectCatalogs();
+    const { t } = createI18n("zh-CN", chinese, english);
+    const en = createI18n("en", english, english);
+    assert.deepEqual(["1", "2", "3"].map((value) => stikynotToolbarLabel(t, "header", value)), ["一级标题", "二级标题", "三级标题"]);
+    assert.equal(stikynotToolbarLabel(t, "bold"), "加粗");
+    assert.equal(stikynotToolbarLabel(t, "background"), "文字高亮");
+    assert.equal(stikynotToolbarLabel(t, "list", "ordered"), "有序列表");
+    assert.equal(stikynotToolbarLabel(en.t, "list", "ordered"), "Numbered list");
+    assert.equal(stikynotToolbarLabel(t, "unknown"), undefined);
 });
 
 test("desktop homepage sticky notes omit the visual heading and retain the editor label", () => {
     assert.match(stickyNote, /!isMobile && runtimeContext\.placement === "homepage"/);
     assert.match(stickyNote, /\{#if !isDesktopHomepage\}\s*<div class="stikynot-heading">/);
-    assert.match(stickyNote, /editor\.root\.setAttribute\("aria-label", "便签正文"\)/);
+    assert.match(stickyNote, /editor\.root\.setAttribute\("aria-label", widgetMessage\("widget.tasks.stickyNoteText"\)\)/);
     assert.doesNotMatch(classicStyles, /\.stikynot-heading/);
 });
 

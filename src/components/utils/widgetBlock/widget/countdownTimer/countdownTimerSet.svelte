@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         advancedEnabled?: boolean;
@@ -13,23 +15,23 @@
 
 {#if advancedEnabled}
     <SettingSection>
-        <SettingRow title="倒计时样式">
+        <SettingRow title={widgetMessage("widget.time.timerStyle")}>
             <select bind:value={countdownTimerStyle} class="control-sm">
-                <option value="default">默认</option>
-                <option value="ring1">圆环1</option>
+                <option value="default">{widgetMessage("settings.default")}</option>
+                <option value="ring1">{widgetMessage("widget.time.ring1")}</option>
             </select>
         </SettingRow>
     </SettingSection>
 {:else}
     <AdvancedFeatureLock
-        title="倒计时"
-        subtitle="重要日期倒计时组件，多种样式可选。"
+        title={widgetMessage("widget.countdownTimer.title")}
+        subtitle={widgetMessage("widget.time.countDownToAnImportantTimeInOne")}
         icon="time"
         features={[
-            "重要日期倒计时",
-            "多种样式展示",
-            "适合考试、DDL、纪念日"
+            widgetMessage("widget.time.countdownToASetTime"),
+            widgetMessage("widget.time.chooseADisplayStyle"),
+            widgetMessage("widget.time.trackExamsDeadlinesAndAnniversaries")
         ]}
-        highlights={["倒计时", "多样式", "纪念日"]}
+        highlights={[widgetMessage("widget.countdownTimer.title"), widgetMessage("widget.time.multipleStyles"), widgetMessage("widget.countdown.title")]}
     />
 {/if}

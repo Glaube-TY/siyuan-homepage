@@ -1,9 +1,11 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { MusicPlayerVmStore, MusicPlayerActions } from "./musicPlayerTypes";
     import { formatPlaybackTime } from "./musicPlayerUtils";
     import { getTrackKey } from "./musicPlaybackStatsStore";
     import { confirmDialogBoolean } from "@/libs/dialog";
     import MusicPlayerIcon from "./MusicPlayerIcon.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         vmStore: MusicPlayerVmStore;
@@ -50,8 +52,8 @@
 
     async function handleClear() {
         const ok = await confirmDialogBoolean({
-            title: "清空播放列表",
-            content: "确定要清空当前播放列表吗？不会删除本地文件。",
+            title: widgetMessage("widget.media.clearPlaylist"),
+            content: widgetMessage("widget.media.clearTheCurrentPlaylistTheLocalAudioFiles"),
         });
         if (!ok) return;
         actions.clearActiveQueue();
@@ -77,14 +79,14 @@
         {#if queueEntries.length === 0}
             <div class="queue-empty">
                 <MusicPlayerIcon name="queue" size={40} />
-                <span class="queue-empty-text">播放列表为空</span>
-                <span class="queue-empty-hint">从歌曲列表中添加歌曲到播放队列</span>
+                <span class="queue-empty-text">{widgetMessage("widget.media.thePlaylistIsEmpty")}</span>
+                <span class="queue-empty-hint">{widgetMessage("widget.media.addTracksFromTheListToTheQueue")}</span>
             </div>
         {:else}
             <div class="queue-header">
-                <span class="queue-title">播放队列</span>
-                <span class="queue-count">{queueEntries.length} 首</span>
-                <button class="queue-clear-btn" onclick={handleClear} title="清空播放列表">
+                <span class="queue-title">{widgetMessage("widget.media.playbackQueue")}</span>
+                <span class="queue-count">{queueEntries.length} {widgetMessage("widget.media.tracks")}</span>
+                <button class="queue-clear-btn" onclick={handleClear} title={widgetMessage("widget.media.clearPlaylist")}>
                     <MusicPlayerIcon name="trash" size={15} />
                 </button>
             </div>
@@ -105,13 +107,13 @@
                             <span class="queue-number">{displayIdx + 1}</span>
                             <span class="queue-info">
                                 <span class="queue-item-title">
-                                    {track?.title || track?.baseName || track?.fileName || "未找到"}
+                                    {track?.title || track?.baseName || track?.fileName || widgetMessage("widget.media.notFound")}
                                 </span>
                                 <span class="queue-item-subtitle">
                                     {#if entry.index < 0}
-                                        文件不存在
+                                        {widgetMessage("widget.media.fileDoesNotExist")}
                                     {:else}
-                                        {track?.artist?.trim() || "未知艺术家"}
+                                        {track?.artist?.trim() || widgetMessage("widget.media.unknownArtist")}
                                     {/if}
                                 </span>
                             </span>
@@ -123,8 +125,8 @@
                             class="queue-remove-btn"
                             onclick={() => handleRemove(entry)}
                             onkeydown={(e) => handleRemoveKeydown(e, entry)}
-                            title="从播放列表移除"
-                            aria-label="从播放列表移除"
+                            title={widgetMessage("widget.media.removeFromPlaylist")}
+                            aria-label={widgetMessage("widget.media.removeFromPlaylist")}
                         >
                             <MusicPlayerIcon name="close" size={14} />
                         </button>

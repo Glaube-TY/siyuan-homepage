@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { getImage } from "@/components/tools/getImage";
     import { forwardProxy, forwardProxyChecked } from "@/api";
@@ -7,6 +8,7 @@
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
     import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import { assertWidgetHttpStatus, DESKTOP_WIDGET_TIMEOUT, describeDesktopWidgetFailure, splitHistoryHeadline } from "@/utils/desktopWidgetRequest";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -50,7 +52,7 @@
     $effect(() => {
         if (!classicDesktop || !historyDaysImage || loadState !== "loading") return;
         const deadline = setTimeout(() => {
-            loadError = "历史图片请求超时";
+            loadError = widgetMessage("widget.news.historicalImageRequestTimedOut");
             loadState = "failed";
         }, DESKTOP_WIDGET_TIMEOUT);
         return () => clearTimeout(deadline);
@@ -65,10 +67,10 @@
     }
 
     function describeFailure(error: unknown): string {
-        if (classicDesktop) return describeDesktopWidgetFailure(error);
+        if (classicDesktop) return describeDesktopWidgetFailure(error, widgetMessage);
         return error instanceof Error && !/Unexpected token|not valid JSON/i.test(error.message)
             ? error.message
-            : "接口返回数据异常";
+            : widgetMessage("widget.news.theSourceReturnedInvalidData");
     }
 
     async function getHistoryDaysList(): Promise<void> {
@@ -97,7 +99,7 @@
             try {
                 responseBody = typeof repo?.body === "string" ? JSON.parse(repo.body) : repo?.body;
             } catch {
-                throw new Error("接口返回数据异常");
+                throw new Error(widgetMessage("widget.news.theSourceReturnedInvalidData"));
             }
 
             if (responseBody?.code === 200 && Array.isArray(responseBody.data)) {
@@ -105,7 +107,7 @@
                 loadState = classicDesktop && historyDaysList.length === 0 ? "empty" : "ready";
                 return;
             }
-            throw new Error(responseBody?.msg || "接口没有返回历史数据");
+            throw new Error(responseBody?.msg || widgetMessage("widget.news.theSourceReturnedNoHistoricalEvents"));
         } catch (error) {
             if (version !== requestVersion) return;
             console.error("获取历史事件失败:", error);
@@ -141,7 +143,7 @@
             try {
                 responseBody = typeof repo?.body === "string" ? JSON.parse(repo.body) : repo?.body;
             } catch {
-                throw new Error("接口返回数据异常");
+                throw new Error(widgetMessage("widget.news.theSourceReturnedInvalidData"));
             }
 
             if (responseBody?.code === 200 && responseBody.data) {
@@ -156,7 +158,7 @@
                 loadState = "empty";
                 return;
             }
-            throw new Error(responseBody?.msg || "接口没有返回历史图片");
+            throw new Error(responseBody?.msg || widgetMessage("widget.news.theSourceReturnedNoHistoricalImage"));
         } catch (error) {
             if (version !== requestVersion) return;
             console.error("获取历史事件图片失败:", error);
@@ -167,7 +169,7 @@
 
     function handleImageError(): void {
         loadState = "failed";
-        loadError = "历史图片加载失败";
+        loadError = widgetMessage("widget.news.couldNotLoadTheHistoricalImage");
     }
 
     function retry(): void {
@@ -182,20 +184,20 @@
         <div class="historyDays-content">
             {#if classicDesktop}
                 <header class="classic-life-header">
-                    <WidgetSemanticTitle widgetType="historyDays" configuredTitle="历史上的今天" semanticLabel="历史上的今天" fallbackIcon="history" />
-                    <button type="button" class="classic-refresh" disabled={loadState === "loading"} onclick={retry}>刷新</button>
+                    <WidgetSemanticTitle widgetType="historyDays" configuredTitle={widgetMessage("widget.historyDays.title")} semanticLabel={widgetMessage("widget.historyDays.title")} fallbackIcon="history" />
+                    <button type="button" class="classic-refresh" disabled={loadState === "loading"} onclick={retry}>{widgetMessage("widget.news.refresh")}</button>
                 </header>
                 <div class="classic-news-body">
                     {#if imageMode && historyDaysImage && (loadState === "ready" || loadState === "loading")}
-                        <img class="classic-bulletin" class:bulletin-pending={loadState === "loading"} src={historyDaysImage} alt="历史上的今天"
+                        <img class="classic-bulletin" class:bulletin-pending={loadState === "loading"} src={historyDaysImage} alt={widgetMessage("widget.historyDays.title")}
                             onload={() => { loadState = "ready"; }} onerror={handleImageError} />
                     {/if}
                     {#if loadState !== "ready"}
-                        <WidgetFeedback title={loadState === "loading" ? "正在读取历史事件…" : loadState === "empty" ? "暂无历史事件" : "历史数据加载失败"}
+                        <WidgetFeedback title={loadState === "loading" ? widgetMessage("widget.news.loadingHistoricalEvents2") : loadState === "empty" ? widgetMessage("widget.news.noHistoricalEvents") : widgetMessage("widget.news.couldNotLoadHistoricalEvents")}
                             detail={loadError} failed={loadState === "failed"} loading={loadState === "loading"}
                             onAction={loadState === "loading" ? undefined : retry} />
                     {:else if !imageMode}
-                        <ul class="classic-headlines classic-history" aria-label="历史事件">
+                        <ul class="classic-headlines classic-history" aria-label={widgetMessage("widget.news.historicalEvents")}>
                             {#each historyDaysList as event}
                                 {@const item = splitHistoryHeadline(String(event))}
                                 <li title={String(event)}>
@@ -208,17 +210,17 @@
                 </div>
             {:else if mobile && loadState === "failed"}
                 <div class="history-state" role="alert">
-                    <strong>历史数据加载失败</strong>
-                    <small>{loadError || "网络请求失败"}</small>
-                    <button type="button" onclick={retry}>重试</button>
+                    <strong>{widgetMessage("widget.news.couldNotLoadHistoricalEvents")}</strong>
+                    <small>{loadError || widgetMessage("widget.news.networkRequestFailed")}</small>
+                    <button type="button" onclick={retry}>{widgetMessage("common.retry")}</button>
                 </div>
             {:else if imageMode}
                 {#if !mobile || historyDaysImage}
                     <div class="history-days-image">
-                        <img src={historyDaysImage} alt="历史上的今天" onerror={handleImageError} />
+                        <img src={historyDaysImage} alt={widgetMessage("widget.historyDays.title")} onerror={handleImageError} />
                     </div>
                 {:else if mobile}
-                    <div class="history-state" role="status">正在加载历史数据…</div>
+                    <div class="history-state" role="status">{widgetMessage("widget.news.loadingHistoricalEvents")}</div>
                 {/if}
             {:else if mobile ? historyDaysList.length > 0 : historyDaysType === "list"}
                 <div class="history-days-list">
@@ -229,21 +231,21 @@
                     {/each}
                 </div>
             {:else if mobile}
-                <div class="history-state" role="status">正在加载历史数据…</div>
+                <div class="history-state" role="status">{widgetMessage("widget.news.loadingHistoricalEvents")}</div>
             {/if}
         </div>
     {:else}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="历史上的今天"
-                subtitle="查看历史事件，丰富主页内容。"
+                title={widgetMessage("widget.historyDays.title")}
+                subtitle={widgetMessage("widget.news.lookBackAtEventsOnThisDate")}
                 icon="history"
                 features={[
-                    "查看历史事件",
-                    "丰富主页内容",
-                    "适合知识型主页"
+                    widgetMessage("widget.news.viewHistoricalEvents"),
+                    widgetMessage("widget.news.readEventsOnTheHomepage"),
+                    widgetMessage("widget.news.forReadersInterestedInHistory")
                 ]}
-                highlights={["历史事件", "知识型", "每日更新"]}
+                highlights={[widgetMessage("widget.news.historicalEvents"), widgetMessage("widget.news.history"), widgetMessage("widget.media.updatesDaily")]}
                 compact
             />
         </div>

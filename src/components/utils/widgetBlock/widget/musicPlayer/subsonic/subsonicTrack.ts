@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { MusicTrack } from "../musicPlayerTypes";
 import { normalizedPlayedAt, normalizedStarredAt } from "./subsonicResponse";
 import type { SubsonicSong } from "./subsonicTypes";
@@ -16,7 +17,7 @@ export function mapSubsonicSongToTrack(song: SubsonicSong, profileId: string): M
         sourceKind: "subsonic", sourceProfileId: profileId, sourceTrackId: String(song.id),
         fileName: fileNameForSong(song), baseName: song.title || "未知歌曲", ext: suffix ? `.${suffix}` : "",
         size: song.size || 0, mtimeMs: 0,
-        title: song.title || "未知歌曲", artist: song.artist || "", album: song.album || "",
+        title: song.title || getHostI18n().t("widget.media.unknownTrack"), artist: song.artist || "", album: song.album || "",
         duration: song.duration || 0, bitrate: song.bitRate, sampleRate: song.samplingRate,
         lyrics: [], lyricsStatus: "pending", metadataStatus: "loaded", metadataLoadLevel: "full",
         albumId: song.albumId, artistId: song.artistId, coverArtId: song.coverArt,

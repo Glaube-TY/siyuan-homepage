@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import type { MusicPlayerViewModel, MusicPlayerActions } from "./musicPlayerTypes";
     import { formatPlaybackTime } from "./musicPlayerUtils";
@@ -6,6 +7,7 @@
     import MusicPlayerIcon from "./MusicPlayerIcon.svelte";
     import MusicPlayerVolumeSlider from "./MusicPlayerVolumeSlider.svelte";
     import { getTrackKey } from "./musicPlaybackStatsStore";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         vm: MusicPlayerViewModel;
@@ -87,15 +89,15 @@
     });
 
     function playModeAlt(): string {
-        switch (vm.playMode) { case "repeat": return "单曲循环"; case "shuffle": return "随机播放"; default: return "顺序播放"; }
+        switch (vm.playMode) { case "repeat": return widgetMessage("widget.media.repeatOne"); case "shuffle": return widgetMessage("widget.media.shuffle"); default: return widgetMessage("widget.media.playInOrder"); }
     }
 </script>
 
 <div class="music-player-mini mode-{layoutMode}" class:micro-short={containerHeight < 144} class:micro-tiny={containerHeight < 88} bind:this={rootEl}>
     <div class="mini-card" class:mini-card--without-cover={!showCover}>
-        <button class="mini-cover" onclick={onOpenDetail} title="展开详细播放器" aria-label="展开详细播放器">
+        <button class="mini-cover" onclick={onOpenDetail} title={widgetMessage("widget.media.openFullPlayer")} aria-label={widgetMessage("widget.media.openFullPlayer")}>
             {#if showCover && currentTrack?.coverObjectUrl}
-                <img src={currentTrack.coverObjectUrl} alt="封面" />
+                <img src={currentTrack.coverObjectUrl} alt={widgetMessage("widget.media.cover")} />
             {:else}
                 <span class="cover-icon"><MusicPlayerIcon name="musicNote" size={32} /></span>
             {/if}
@@ -103,8 +105,8 @@
 
         <div class="mini-info">
             <div class="mini-title-row">
-                <span class="mini-title" title={currentTrack?.title || "无音乐"}>{currentTrack?.title || "无音乐"}</span>
-                <button class="mini-favorite" class:is-favorite={isCurrentFavorite} onclick={actions.toggleFavorite} title={isCurrentFavorite ? "取消收藏" : "收藏"} disabled={!currentTrack}>
+                <span class="mini-title" title={currentTrack?.title || widgetMessage("widget.media.noMusic")}>{currentTrack?.title || widgetMessage("widget.media.noMusic")}</span>
+                <button class="mini-favorite" class:is-favorite={isCurrentFavorite} onclick={actions.toggleFavorite} title={isCurrentFavorite ? widgetMessage("shell.host.unfavoriteDoc") : widgetMessage("widget.docs.favorited")} disabled={!currentTrack}>
                     <MusicPlayerIcon name={isCurrentFavorite ? "heartFilled" : "heart"} size={15} />
                 </button>
             </div>
@@ -116,7 +118,7 @@
         <div class="mini-progress-area">
             {#if classicDesktop}
                 <input class="classic-music-progress" type="range" min="0" max={vm.duration || 1} step="any" value={vm.currentTime}
-                    aria-label="播放进度" aria-valuetext={formatPlaybackTime(vm.currentTime, true)}
+                    aria-label={widgetMessage("widget.media.playbackProgress")} aria-valuetext={formatPlaybackTime(vm.currentTime, true)}
                     disabled={!vm.duration} style:--hp-music-played={progressPercent + "%"}
                     oninput={(event) => actions.seekTo(event.currentTarget.valueAsNumber)} />
             {:else}
@@ -128,18 +130,18 @@
         </div>
 
         <div class="mini-primary-controls">
-            <button onclick={actions.prevTrack} title="上一曲" aria-label="上一曲" disabled={vm.musicFiles.length === 0}><MusicPlayerIcon name="previous" size={18} /></button>
-            <button class="mini-play-button" onclick={actions.togglePlay} title={vm.isPlaying ? "暂停" : "播放"} aria-label={vm.isPlaying ? "暂停" : "播放"} disabled={vm.musicFiles.length === 0}><MusicPlayerIcon name={vm.isPlaying ? "pause" : "play"} size={22} /></button>
-            <button onclick={actions.nextTrack} title="下一曲" aria-label="下一曲" disabled={vm.musicFiles.length === 0}><MusicPlayerIcon name="next" size={18} /></button>
+            <button onclick={actions.prevTrack} title={widgetMessage("widget.media.previousTrack")} aria-label={widgetMessage("widget.media.previousTrack")} disabled={vm.musicFiles.length === 0}><MusicPlayerIcon name="previous" size={18} /></button>
+            <button class="mini-play-button" onclick={actions.togglePlay} title={vm.isPlaying ? widgetMessage("widget.time.pause") : widgetMessage("widget.media.play")} aria-label={vm.isPlaying ? widgetMessage("widget.time.pause") : widgetMessage("widget.media.play")} disabled={vm.musicFiles.length === 0}><MusicPlayerIcon name={vm.isPlaying ? "pause" : "play"} size={22} /></button>
+            <button onclick={actions.nextTrack} title={widgetMessage("widget.media.nextTrack")} aria-label={widgetMessage("widget.media.nextTrack")} disabled={vm.musicFiles.length === 0}><MusicPlayerIcon name="next" size={18} /></button>
         </div>
 
         <div class="mini-secondary-controls">
-            <button onclick={onOpenDetail} title="展开详细播放器" aria-label="展开详细播放器" disabled={vm.musicFiles.length === 0}><MusicPlayerIcon name="detail" size={18} /></button>
-            <button class="mini-queue-btn" onclick={actions.openActiveQueueDialog} title="播放列表" aria-label="播放列表" disabled={vm.musicFiles.length === 0}><MusicPlayerIcon name="queue" size={18} /></button>
+            <button onclick={onOpenDetail} title={widgetMessage("widget.media.openFullPlayer")} aria-label={widgetMessage("widget.media.openFullPlayer")} disabled={vm.musicFiles.length === 0}><MusicPlayerIcon name="detail" size={18} /></button>
+            <button class="mini-queue-btn" onclick={actions.openActiveQueueDialog} title={widgetMessage("widget.media.playlists")} aria-label={widgetMessage("widget.media.playlists")} disabled={vm.musicFiles.length === 0}><MusicPlayerIcon name="queue" size={18} /></button>
         </div>
 
         <div class="mini-volume-area">
-            <button class="mini-volume-mute" onclick={actions.toggleMute} title={vm.isMuted ? "取消静音" : "静音"} aria-label={vm.isMuted ? "取消静音" : "静音"}><MusicPlayerIcon name={vm.isMuted ? "volumeMuted" : "volume"} size={16} /></button>
+            <button class="mini-volume-mute" onclick={actions.toggleMute} title={vm.isMuted ? widgetMessage("widget.media.unmute") : widgetMessage("widget.media.mute")} aria-label={vm.isMuted ? widgetMessage("widget.media.unmute") : widgetMessage("widget.media.mute")}><MusicPlayerIcon name={vm.isMuted ? "volumeMuted" : "volume"} size={16} /></button>
             <div class="mini-volume-track"><MusicPlayerVolumeSlider volume={vm.volume} isMuted={vm.isMuted} oninput={actions.setVolume} onchange={actions.setVolumeChange} /></div>
             <button class="mini-play-mode" onclick={actions.togglePlayMode} title={playModeAlt()} aria-label={playModeAlt()}><MusicPlayerIcon name={vm.playMode === "repeat" ? "repeatOne" : vm.playMode === "shuffle" ? "shuffle" : "listMusic"} size={16} /></button>
         </div>

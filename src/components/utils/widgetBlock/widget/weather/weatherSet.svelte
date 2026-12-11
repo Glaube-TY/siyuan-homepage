@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import PremiumSelect, { type PremiumSelectOption } from "@/components/utils/shared/PremiumSelect.svelte";
     import { isPremiumWeatherStyle } from "@/features/entitlement/homepage-premium-features";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         customWeatherCityName?: string;
@@ -14,9 +16,9 @@
     let { customWeatherCityName = $bindable(""), customWeatherCityCode = $bindable(""), weatherStyle = $bindable("default"), advancedEnabled = false }: Props = $props();
 
     const WEATHER_STYLE_OPTIONS: readonly Pick<PremiumSelectOption, "value" | "label">[] = [
-        { value: "default", label: "默认" },
-        { value: "simple1", label: "简约1" },
-        { value: "simple2", label: "简约2" },
+        { value: "default", label: widgetMessage("settings.default") },
+        { value: "simple1", label: widgetMessage("widget.time.minimal1") },
+        { value: "simple2", label: widgetMessage("widget.time.minimal2") },
     ];
 
     function getWeatherStyleOptions(): PremiumSelectOption[] {
@@ -30,11 +32,11 @@
 </script>
 
 <SettingSection>
-    <SettingRow title="样式">
+    <SettingRow title={widgetMessage("widget.media.style")}>
         <PremiumSelect
             bind:value={weatherStyle}
             options={getWeatherStyleOptions()}
-            ariaLabel="天气样式"
+            ariaLabel={widgetMessage("widget.media.weatherStyle")}
             size="sm"
         />
     </SettingRow>
@@ -42,26 +44,26 @@
 
 {#if weatherStyle === "default" || weatherStyle === "simple1" || weatherStyle === "simple2"}
     <SettingSection>
-        <SettingRow title="城市名称">
+        <SettingRow title={widgetMessage("widget.media.cityName")}>
             <input
                 type="text"
                 bind:value={customWeatherCityName}
-                placeholder="例如：北京"
+                placeholder={widgetMessage("widget.media.forExampleBeijing")}
                 class="control-full"
             />
         </SettingRow>
 
-        <SettingRow title="城市编码">
+        <SettingRow title={widgetMessage("widget.media.cityCode")}>
             <input
                 type="text"
                 bind:value={customWeatherCityCode}
-                placeholder="例如：110000"
+                placeholder={widgetMessage("widget.media.forExample110000")}
             />
         </SettingRow>
 
         <div class="help-text">
-            城市编码为 6 位数字，例如：110000 为北京，即当地身份证前 6 位。<br />
-            若两个都填写，则优先用城市编码查询，因为这会更加精确。
+            {widgetMessage("widget.media.enterASixDigitCityCodeForExample")}<br />
+            {widgetMessage("widget.media.whenBothFieldsAreSetTheCityCode")}
         </div>
     </SettingSection>
 {/if}

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import {
     decryptSecretCipherText,
     encryptSecretPlainText,
@@ -54,13 +55,13 @@ export function normalizeCloudBaseUrl(
     try {
         parsed = new URL(value);
     } catch {
-        throw new Error(`${kind === "local" ? "本地" : "远程"}地址格式无效。`);
+        throw new Error(getHostI18n().t("widget.media.theAddressIsInvalid", { value1: String(kind === "local" ? "本地" : "远程") }));
     }
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-        throw new Error("NAS 音乐地址只允许使用 HTTP 或 HTTPS。" );
+        throw new Error(getHostI18n().t("widget.media.nasMusicAddressesRequireHttpOrHttps") );
     }
     if (parsed.username || parsed.password) {
-        throw new Error("NAS 音乐地址不能内嵌用户名或密码。" );
+        throw new Error(getHostI18n().t("widget.media.removeTheUsernameAndPasswordFromTheNas") );
     }
     parsed.hash = "";
     parsed.search = "";
@@ -135,7 +136,7 @@ export class MusicCloudSettingsStore {
         const cipherText = this.data.profile?.encryptedPassword || "";
         if (!cipherText) return "";
         try { return await decryptSecretCipherText(cipherText); }
-        catch { throw new Error("NAS 密码解密失败，请重新输入并保存。" ); }
+        catch { throw new Error(getHostI18n().t("widget.media.couldNotDecryptTheNasPasswordEnterIt") ); }
     }
 
     async saveProfile(input: MusicCloudProfileInput): Promise<MusicCloudProfile> {
@@ -143,9 +144,9 @@ export class MusicCloudSettingsStore {
         const previous = this.data.profile;
         const local = normalizeCloudBaseUrl(input.localBaseUrl || "", "local", { addLocalHttpScheme: true });
         const remote = normalizeCloudBaseUrl(input.remoteBaseUrl || "", "remote");
-        if (!local.url && !remote.url) throw new Error("请至少配置一个 NAS 音乐地址。" );
+        if (!local.url && !remote.url) throw new Error(getHostI18n().t("widget.media.enterAtLeastOneNasMusicAddress") );
         const username = String(input.username || "").trim();
-        if (!username) throw new Error("请输入 NAS 音乐用户名。" );
+        if (!username) throw new Error(getHostI18n().t("widget.media.enterYourNasMusicUsername") );
 
         let encryptedPassword = previous?.encryptedPassword || "";
         if (input.clearPassword) {
@@ -154,12 +155,12 @@ export class MusicCloudSettingsStore {
             try {
                 encryptedPassword = await encryptSecretPlainText(input.password);
             } catch {
-                throw new Error("当前环境无法安全保存 NAS 密码。" );
+                throw new Error(getHostI18n().t("widget.media.thisEnvironmentCannotSaveTheNasPasswordSecurely") );
             }
         }
-        if (!encryptedPassword && !input.clearPassword) throw new Error("请输入 NAS 音乐密码。" );
+        if (!encryptedPassword && !input.clearPassword) throw new Error(getHostI18n().t("widget.media.enterYourNasMusicPassword") );
         if (encryptedPassword && !isEncryptedSecret(encryptedPassword)) {
-            throw new Error("当前环境无法安全保存 NAS 密码。" );
+            throw new Error(getHostI18n().t("widget.media.thisEnvironmentCannotSaveTheNasPasswordSecurely") );
         }
 
         const now = Date.now();

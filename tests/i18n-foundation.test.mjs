@@ -4,8 +4,41 @@ import { test } from "node:test";
 import { createI18n, normalizeLocale } from "../src/i18n/createI18n.ts";
 import { checkCatalogs, checkParameterTypes, readCatalog, readProjectCatalogs } from "../scripts/i18n/catalog.mjs";
 import { additionsBeyondBaseline, baselineFor, findVisibleChinese } from "../scripts/i18n/scan-ui.mjs";
+import { classifyWidgetTitle, getHistoricalWidgetTitles, projectWidgetTitle } from "../src/homepage/theme/widgetPresentation/titleCompatibility.ts";
+import { getConstellationApiValue, getConstellationDisplayName } from "../src/components/utils/widgetBlock/widget/constellation/constellationShared.ts";
+import { describeDesktopWidgetFailure } from "../src/utils/desktopWidgetRequest.ts";
 
 const { chinese, english, parameters } = readProjectCatalogs();
+
+test("only recognized titles project to a localized default", () => {
+    const historicalTypes = ["latest-docs", "favorites", "recent-journals", "TaskMan", "childDocs", "conditionDocs",
+        "quick-notes", "TaskManPlus", "sql", "fixedAssets", "reviewDocs"];
+    for (const type of historicalTypes) {
+        for (const title of getHistoricalWidgetTitles(type)) {
+            assert.equal(classifyWidgetTitle(type, title), "historical-default");
+            assert.equal(projectWidgetTitle(type, title, "Localized"), "Localized");
+        }
+        assert.equal(projectWidgetTitle(type, "  我的自定义标题  ", "Localized"), "  我的自定义标题  ");
+    }
+    assert.equal(projectWidgetTitle("custom-text", "最近文档", "Custom"), "最近文档");
+    assert.equal(projectWidgetTitle("childDocs", "📄子文档新章", "Child documents"), "📄子文档新章");
+});
+
+test("horoscope display localization preserves legacy inputs and API identifiers", () => {
+    const zh = createI18n("zh-CN", chinese, english);
+    const en = createI18n("en", english, english);
+    assert.equal(getConstellationApiValue("白羊座"), "aries");
+    assert.equal(getConstellationDisplayName("白羊座", en.t), "Aries");
+    assert.equal(getConstellationDisplayName("aries", zh.t), "白羊");
+});
+
+test("widget failures keep HTTP status codes in each language", () => {
+    const zh = createI18n("zh-CN", chinese, english);
+    const en = createI18n("en", english, english);
+    assert.equal(describeDesktopWidgetFailure(new Error("HTTP 403"), en.t), "Access denied (403)");
+    assert.equal(describeDesktopWidgetFailure(new Error("HTTP 503"), zh.t), "服务暂不可用（503）");
+    assert.equal(describeDesktopWidgetFailure(new TypeError("Failed to fetch"), en.t), "Network unavailable");
+});
 
 test("catalogs preserve matching placeholders and generated parameter types", () => {
     checkParameterTypes(parameters);

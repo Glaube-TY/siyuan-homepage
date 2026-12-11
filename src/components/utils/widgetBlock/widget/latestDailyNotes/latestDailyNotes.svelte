@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import * as echarts from "@/utils/charts/echarts";
     import {
@@ -18,6 +19,7 @@
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import { formatLocalDate } from "@/components/tools/date-utils";
+    const { t: widgetMessage, date: localizedDate } = useI18n();
 
     interface Props {
         plugin: any;
@@ -58,10 +60,10 @@
 
     // 原始数据
     let calendarDates: Record<string, DailyNoteCalendarEntry> = {};
-    let dailyNotesModeLabel = $state("近似模式");
+    let dailyNotesModeLabel = $state(widgetMessage("widget.docs.approximateResults"));
     let dailyNotesReadFailed = $state(false);
     let dailyNotesLimited = $state(false);
-    let dailyNotesStatusMessage = $state("未配置日记目录，最近更新 API 也未返回可识别日记。");
+    let dailyNotesStatusMessage = $state(widgetMessage("widget.docs.noDailyNoteFolderIsConfiguredAndThe"));
 
     // 最终显示的笔记
     let displayedDocs: DailyNoteInfo[] = $state([]);
@@ -144,7 +146,7 @@
             year: "numeric",
             month: "long",
         };
-        return new Intl.DateTimeFormat("zh-CN", options).format(date);
+        return localizedDate(date, options);
     }
 
     onMount(async () => {
@@ -154,7 +156,7 @@
         calendarDates = result.calendarDates ?? Object.fromEntries(result.items.map((note) => [getDailyNoteDate(note), note]));
         dailyNotesReadFailed = result.status === "error";
         dailyNotesLimited = result.status === "limited";
-        dailyNotesModeLabel = result.status === "error" ? "读取失败" : result.mode === "index" ? "索引模式" : result.mode === "scoped_filetree" ? "有限目录模式" : "近似模式";
+        dailyNotesModeLabel = result.status === "error" ? widgetMessage("widget.docs.couldNotRead") : result.mode === "index" ? widgetMessage("widget.docs.indexMode") : result.mode === "scoped_filetree" ? widgetMessage("widget.docs.limitedFolders") : widgetMessage("widget.docs.approximateResults");
         dailyNotesStatusMessage = result.message || dailyNotesStatusMessage;
 
         const sorted = [...result.items].sort((a, b) =>
@@ -334,7 +336,7 @@
                     const hasJournal = Array.isArray(value)
                         ? value[1] !== ""
                         : false;
-                    return `${date}\n${hasJournal ? "有日记" : "无日记"}`;
+                    return `${date}\n${hasJournal ? widgetMessage("widget.docs.dailyNoteExists") : widgetMessage("widget.docs.noDailyNote")}`;
                 },
             },
             calendar: {
@@ -354,6 +356,7 @@
                 yearLabel: { show: false },
                 monthLabel: { show: false },
                 dayLabel: {
+                    nameMap: Array.from({ length: 7 }, (_, day) => localizedDate(new Date(2023, 0, day + 1), { weekday: "narrow" })),
                     show: true,
                     fontSize: 12,
                     margin: 10,
@@ -672,12 +675,12 @@
 <div class="content-display" class:mobile-journals={isMobilePlacement} data-widget-part="root">
     {#if dailyNotesLimited}<p class="daily-data-status" role="status">{dailyNotesModeLabel}：{dailyNotesStatusMessage}</p>{/if}
     {#if dailyNotesReadFailed}
-        <div class="daily-empty-state" data-widget-part="empty" role="status"><strong>日记读取失败</strong><span>{dailyNotesStatusMessage}</span></div>
+        <div class="daily-empty-state" data-widget-part="empty" role="status"><strong>{widgetMessage("widget.docs.couldNotReadDailyNotes")}</strong><span>{dailyNotesStatusMessage}</span></div>
     {:else if recentJournalsShowType == "list"}
         <WidgetSemanticTitle
             widgetType="recent-journals"
             configuredTitle="📓最近日记"
-            semanticLabel="最近日记"
+            semanticLabel={widgetMessage("widget.recentJournals.title")}
             fallbackIcon="iconCalendar"
             compact={isMobilePlacement}
             summary={isMobilePlacement ? displayedDocs.length : undefined}
@@ -699,7 +702,7 @@
                                         <SiyuanIcon name="calendar" size={16} />
                                     {/if}
                                 </span>
-                                <span class="hp-mobile-note-text">{doc.content || "(无标题)"}</span>
+                                <span class="hp-mobile-note-text">{doc.content || widgetMessage("widget.docs.untitled")}</span>
                             </button>
                         {:else}
                             <div
@@ -749,21 +752,21 @@
                                 role="button"
                                 tabindex="0"
                                 aria-current={getDailyNoteDate(doc) === formatLocalDate(new Date()) ? "date" : undefined}
-                                aria-label="打开最近日记：{doc.content}"
+                                aria-label={widgetMessage("widget.docs.openDailyNote", { value1: String(doc.content) })}
                             >
                                 {#if iconResult.type === "image"}
                                     <img class="doc-icon-image" src={iconResult.value} alt="" />
                                 {:else}
                                     <span class="doc-icon">{iconResult.value}</span>
                                 {/if}
-                                <span class="doc-title" data-widget-part="primary" title={doc.content || "(无标题)"}>{doc.content || "(无标题)"}</span>
+                                <span class="doc-title" data-widget-part="primary" title={doc.content || widgetMessage("widget.docs.untitled")}>{doc.content || widgetMessage("widget.docs.untitled")}</span>
                             </div>
                         {/if}
                     </li>
                 {/each}
             {:else}
                 <div class="daily-empty-state" data-widget-part="empty">
-                    <strong>暂无可显示的日记</strong>
+                    <strong>{widgetMessage("widget.docs.noDailyNotesToShow")}</strong>
                     <span>{dailyNotesStatusMessage}</span>
                 </div>
             {/if}
@@ -773,7 +776,7 @@
         <div class="widget-title-container" data-widget-part="header">
             <button
                 class="nav-button prev"
-                title="上一个月"
+                title={widgetMessage("widget.docs.previousMonth")}
                 onclick={goToPreviousMonth}
             >
                 <SiyuanIcon name="previous" size={16} />
@@ -781,7 +784,7 @@
             <p class="widget-title-calendar">{formatMonthTitle(currentDate)}</p>
             <button
                 class="nav-button next"
-                title="下一个月"
+                title={widgetMessage("widget.docs.nextMonth")}
                 onclick={goToNextMonth}
             >
                 <SiyuanIcon name="next" size={16} />

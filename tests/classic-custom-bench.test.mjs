@@ -22,8 +22,8 @@ test("Classic document cards wait for validation and expose a retry without chan
     assert.match(component, /validatesSource = \$derived\(mobile \|\| compactDesktop\)/);
     assert.match(component, /validatesSource && validatedBlockID !== blockID \? "" : blockID/);
     assert.match(component, /const deadline = window.setTimeout\(\(\) => finish\(null\), 5000\)/);
-    assert.match(component, /<WidgetFeedback title="文档不可用"[^>]*onAction=/);
-    assert.match(component, /<WidgetFeedback title="未绑定文档"/);
+    assert.match(component, /<WidgetFeedback title=\{widgetMessage\("widget\.custom\.documentUnavailable"\)\}[^>]*onAction=/);
+    assert.match(component, /<WidgetFeedback title=\{widgetMessage\("widget\.custom\.noDocumentLinked"\)\}/);
 });
 
 test("Classic card typography, focus, and accounting portal styles are scoped to their desktop entry points", () => {

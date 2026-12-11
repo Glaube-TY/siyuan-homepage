@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { canUseElectronLocalFileSystem } from "@/components/tools/runtimeEnv";
 import { loadExternalCoverForTrack } from "./musicMetadataService";
 import { loadLyricsForTrack } from "./musicLyricsService";
@@ -11,7 +12,7 @@ export class LocalMusicProvider implements MusicSourceProvider {
     constructor(private readonly folderPath: string, private readonly scanSubfolders: boolean) {}
 
     async initialize(): Promise<MusicSourceInitResult> {
-        if (!canUseElectronLocalFileSystem()) throw new Error("当前设备无法读取本地音乐。" );
+        if (!canUseElectronLocalFileSystem()) throw new Error(getHostI18n().t("widget.media.localMusicIsUnavailableOnThisDevice") );
         const result = await this.scan();
         return {
             capabilities: {

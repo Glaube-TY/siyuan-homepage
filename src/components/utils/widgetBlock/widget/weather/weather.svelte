@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { UapiClient } from "uapi-sdk-typescript";
 
@@ -12,6 +13,7 @@
     import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
     import { describeDesktopWidgetFailure, fetchDesktopWidget } from "@/utils/desktopWidgetRequest";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -36,13 +38,13 @@
     const cityCode = $derived(weatherConfig.cityCode);
     const weatherStyle = $derived(weatherConfig.weatherStyle);
 
-    let city: string = $state("加载中...");
-    let temperature: string = $state("加载中...");
-    let weather: string = $state("加载中...");
-    let wind_direction: string = $state("加载中...");
-    let wind_power: string = $state("加载中...");
-    let humidity: string = $state("加载中...");
-    let reportTime: string = $state("加载中...");
+    let city: string = $state(widgetMessage("mobile.loading"));
+    let temperature: string = $state(widgetMessage("mobile.loading"));
+    let weather: string = $state(widgetMessage("mobile.loading"));
+    let wind_direction: string = $state(widgetMessage("mobile.loading"));
+    let wind_power: string = $state(widgetMessage("mobile.loading"));
+    let humidity: string = $state(widgetMessage("mobile.loading"));
+    let reportTime: string = $state(widgetMessage("mobile.loading"));
     let destroyed = false;
     let weatherStatus = $state<"loading" | "ready" | "failed" | "empty">("loading");
     let classicDesktop = $state(false);
@@ -90,18 +92,18 @@
                 weatherStatus = "failed";
                 return;
             }
-            city = result.city || "未知城市";
-            temperature = result.temperature !== undefined ? `${result.temperature}` : "未知";
-            weather = result.weather || "未知";
-            wind_direction = result.wind_direction && result.wind_direction !== "无" ? `${result.wind_direction}` : "未知";
-            wind_power = result.wind_power && result.wind_power !== "无" ? `${result.wind_power}` : "未知";
-            humidity = result.humidity !== undefined ? `${result.humidity}` : "未知";
+            city = result.city || widgetMessage("widget.media.unknownCity");
+            temperature = result.temperature !== undefined ? `${result.temperature}` : widgetMessage("widget.media.unknown");
+            weather = result.weather || widgetMessage("widget.media.unknown");
+            wind_direction = result.wind_direction && result.wind_direction !== "无" ? `${result.wind_direction}` : widgetMessage("widget.media.unknown");
+            wind_power = result.wind_power && result.wind_power !== "无" ? `${result.wind_power}` : widgetMessage("widget.media.unknown");
+            humidity = result.humidity !== undefined ? `${result.humidity}` : widgetMessage("widget.media.unknown");
             reportTime = result.report_time ? `${result.report_time}` : "";
             weatherStatus = "ready";
         } catch (error) {
             if (destroyed) return;
-            if (classicDesktop) weatherFailure = describeDesktopWidgetFailure(error);
-            if (!mobile) city = temperature = weather = wind_direction = wind_power = humidity = "加载失败";
+            if (classicDesktop) weatherFailure = describeDesktopWidgetFailure(error, widgetMessage);
+            if (!mobile) city = temperature = weather = wind_direction = wind_power = humidity = widgetMessage("widget.media.couldNotLoad");
             weatherStatus = "failed";
         } finally {
             requestPending = false;
@@ -116,35 +118,35 @@
 
 <div class="content-display" class:mobile data-weather-style={weatherStyle} use:observeCompactDesktopWidget={(classic) => { classicDesktop = classic; }}>
     {#if classicDesktop && (weatherStyle === "default" || plugin.ADVANCED) && weatherStatus !== "ready"}
-        <WidgetFeedback title={weatherStatus === "loading" ? "正在读取天气…" : weatherStatus === "empty" ? "暂无天气数据" : "天气加载失败"}
+        <WidgetFeedback title={weatherStatus === "loading" ? widgetMessage("widget.media.loadingWeather2") : weatherStatus === "empty" ? widgetMessage("widget.media.noWeatherData") : widgetMessage("widget.media.couldNotLoadTheWeather")}
             detail={weatherFailure} failed={weatherStatus === "failed"} loading={weatherStatus === "loading"}
             onAction={weatherStatus === "loading" ? undefined : refreshWeather} />
     {:else if mobile && (weatherStyle === "default" || plugin.ADVANCED) && weatherStatus !== "ready"}
         <div class="mobile-weather-status">
-            <span role="status">{weatherStatus === "failed" ? "天气加载失败" : "正在加载天气…"}</span>
+            <span role="status">{weatherStatus === "failed" ? widgetMessage("widget.media.couldNotLoadTheWeather") : widgetMessage("widget.media.loadingWeather")}</span>
             {#if weatherStatus === "failed"}
-                <button type="button" onclick={refreshWeather}>重试</button>
+                <button type="button" onclick={refreshWeather}>{widgetMessage("common.retry")}</button>
             {/if}
         </div>
     {:else if classicDesktop && weatherStyle === "default"}
-        <section class="classic-weather" aria-label="今日天气">
-            <header><CloudSun size={15} aria-hidden="true" /><h3>今日天气</h3></header>
+        <section class="classic-weather" aria-label={widgetMessage("widget.weather.title")}>
+            <header><CloudSun size={15} aria-hidden="true" /><h3>{widgetMessage("widget.weather.title")}</h3></header>
             <div class="weather-reading">
                 <strong>{temperature}<small>°C</small></strong>
                 <div><b>{city}</b><span>{weather}</span></div>
             </div>
             <div class="weather-details">
-                <span><Wind size={13} aria-hidden="true" />{wind_direction} {wind_power === "未知" ? "—" : wind_power + " 级"}</span>
+                <span><Wind size={13} aria-hidden="true" />{wind_direction} {wind_power === widgetMessage("widget.media.unknown") ? "—" : widgetMessage("widget.media.force3", { value1: String(wind_power) })}</span>
                 <span><Droplets size={13} aria-hidden="true" />{humidity === "未知" ? "—" : humidity + "%"}</span>
             </div>
-            {#if reportTime}<small class="weather-report" title={reportTime}>更新于 {reportTime}</small>{/if}
+            {#if reportTime}<small class="weather-report" title={reportTime}>{widgetMessage("widget.docs.updated")} {reportTime}</small>{/if}
         </section>
     {:else if weatherStyle === "default"}
         <div
             class="weather-default-content"
             style="display: flex; flex-direction: column; padding: 1rem; overflow: auto;"
         >
-            <h3 class="widget-title">🌦{city}的天气</h3>
+            <h3 class="widget-title">🌦{city}{widgetMessage("widget.media.weather2")}</h3>
             <div class="weather-content-container">
                 <div class="weather-info-grid">
                     <div class="info-item">
@@ -158,7 +160,7 @@
                     <div class="info-item">
                         <Wind class="weather-icon" size={20} />
                         <span id="wind-direction">{wind_direction}</span>
-                        <span id="wind-power">{wind_power}级</span>
+                        <span id="wind-power">{wind_power}{widgetMessage("widget.media.force2")}</span>
                     </div>
                     <div class="info-item">
                         <Droplets class="weather-icon" size={20} />
@@ -166,7 +168,7 @@
                     </div>
                 </div>
                 {#if reportTime}
-                    <div class="report-time">更新时间：{reportTime}</div>
+                    <div class="report-time">{widgetMessage("widget.media.lastUpdated")}{reportTime}</div>
                 {/if}
             </div>
         </div>

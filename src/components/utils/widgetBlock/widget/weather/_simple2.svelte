@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         city: string;
@@ -199,9 +201,9 @@
                 <img src={weatherIconPath} alt="" />
             </div>
             <dl>
-                <div><dt>湿度</dt><dd>{humidity === "未知" ? humidity : `${humidity}%`}</dd></div>
-                <div><dt>风向</dt><dd>{wind_direction}</dd></div>
-                <div><dt>风力</dt><dd>{wind_power === "未知" ? wind_power : `${wind_power}级`}</dd></div>
+                <div><dt>{widgetMessage("widget.media.humidity")}</dt><dd>{humidity === "未知" ? humidity : `${humidity}%`}</dd></div>
+                <div><dt>{widgetMessage("widget.media.windDirection")}</dt><dd>{wind_direction}</dd></div>
+                <div><dt>{widgetMessage("widget.media.windSpeed")}</dt><dd>{wind_power === "未知" ? wind_power : widgetMessage("widget.media.force", { value1: String(wind_power) })}</dd></div>
             </dl>
         </div>
     {:else if advancedEnabled}
@@ -275,7 +277,7 @@
                 y="86"
                 font-size="5"
                 fill="#2A2B2E"
-                text-anchor="middle">湿度</text
+                text-anchor="middle">{widgetMessage("widget.media.humidity")}</text
             >
 
             <text x="50" y="76" font-size="6" fill="black" text-anchor="middle"
@@ -286,32 +288,32 @@
                 y="86"
                 font-size="5"
                 fill="#2A2B2E"
-                text-anchor="middle">风向</text
+                text-anchor="middle">{widgetMessage("widget.media.windDirection")}</text
             >
 
             <text x="80" y="76" font-size="6" fill="black" text-anchor="middle"
-                >{wind_power}级</text
+                >{wind_power}{widgetMessage("widget.media.force2")}</text
             >
             <text
                 x="80"
                 y="86"
                 font-size="5"
                 fill="#2A2B2E"
-                text-anchor="middle">风力</text
+                text-anchor="middle">{widgetMessage("widget.media.windSpeed")}</text
             >
         </svg>
     {:else}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="天气"
-                subtitle="主页查看天气状态，辅助安排日常计划。"
+                title={widgetMessage("widget.media.weather")}
+                subtitle={widgetMessage("widget.media.seeCurrentWeatherConditionsOnTheHomepage")}
                 icon="cloud"
                 features={[
-                    "主页查看天气状态",
-                    "支持简洁卡片展示",
-                    "辅助安排日常计划"
+                    widgetMessage("widget.media.seeCurrentWeatherOnTheHomepage"),
+                    widgetMessage("widget.media.compactCardStyles"),
+                    widgetMessage("widget.media.planForTheWeather")
                 ]}
-                highlights={["实时天气", "简洁卡片", "日常计划"]}
+                highlights={[widgetMessage("widget.media.currentWeather"), widgetMessage("widget.media.compactCard"), widgetMessage("widget.media.dailyPlanning")]}
                 compact
             />
         </div>

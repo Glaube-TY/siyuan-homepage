@@ -1,9 +1,11 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import { getRuntimeKind } from "@/components/tools/runtimeEnv";
     import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
     import WidgetFeedback from "@/homepage/theme/widgetPresentation/components/WidgetFeedback.svelte";
     import { resolveClassicWebAddress, validateHttpWebviewUrl } from "./webviewAddress";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         contentTypeJson?: string;
@@ -134,48 +136,48 @@
 <div class="web-container" class:mobile use:observeCompactDesktopWidget={(compact) => { compactDesktop = compact; }}>
     {#if classicAddress && classicAddress.status !== "ready"}
         <WidgetFeedback
-            title={classicAddress.status === "empty" ? "未配置网址" : "网址格式无效"}
-            detail={classicAddress.status === "empty" ? "在组件设置中输入网址" : "请在组件设置中检查网址"}
+            title={classicAddress.status === "empty" ? widgetMessage("widget.custom.noWebAddressConfigured") : widgetMessage("widget.custom.invalidWebAddress")}
+            detail={classicAddress.status === "empty" ? widgetMessage("widget.custom.enterAWebAddressInWidgetSettings") : widgetMessage("widget.custom.checkTheAddressInWidgetSettings")}
             failed={classicAddress.status === "invalid"}
         />
     {:else if mobile && !isValidWebUrl}
         <div class="web-placeholder" data-mobile-embed-state>
-            <p>{rawUrl.trim() ? "网页地址格式无效，请检查是否以 http:// 或 https:// 开头。" : "尚未配置网页地址，请在组件设置中输入网址。"}</p>
+            <p>{rawUrl.trim() ? widgetMessage("widget.custom.enterAValidAddressThatStartsWithHttp") : widgetMessage("widget.custom.enterAWebAddressInTheWidgetSettings")}</p>
         </div>
     {:else if !mobile && runtimeKind === "electron"}
         {#if isValidWebUrl}
             <webview class="web-view" src={normalizedUrl}></webview>
         {:else}
             <div class="web-placeholder">
-                <p>请在设置中配置有效的网页地址</p>
+                <p>{widgetMessage("widget.custom.enterAValidAddressInTheSettings")}</p>
             </div>
         {/if}
     {:else if mobile || runtimeKind === "mobile"}
         {#if !isValidWebUrl}
             <div class="web-placeholder">
-                <p>请在设置中配置有效的网页地址</p>
+                <p>{widgetMessage("widget.custom.enterAValidAddressInTheSettings")}</p>
             </div>
         {:else if !allowMobileIframe}
             <div class="web-compat-card">
-                <div class="web-compat-title">移动端建议外部打开</div>
-                <div class="web-compat-desc">移动端内嵌网页体验不稳定，部分站点可能无法加载或操作。</div>
+                <div class="web-compat-title">{widgetMessage("widget.custom.openExternallyOnMobile")}</div>
+                <div class="web-compat-desc">{widgetMessage("widget.custom.someSitesMayFailToLoadOrRespond")}</div>
                 <div class="web-compat-actions">
-                    <button class="web-open-link" onclick={openInNewTab}>新标签页打开</button>
-                    <button class="web-try-iframe" onclick={() => { allowMobileIframe = true; startIframeLoading(); }}>尝试内嵌预览</button>
+                    <button class="web-open-link" onclick={openInNewTab}>{widgetMessage("widget.custom.openInNewTab")}</button>
+                    <button class="web-try-iframe" onclick={() => { allowMobileIframe = true; startIframeLoading(); }}>{widgetMessage("widget.custom.tryEmbeddedPreview")}</button>
                 </div>
             </div>
         {:else}
             <div class="web-iframe-fallback">
                 {#if iframeStatus === "timeout" || iframeStatus === "error"}
                     <div class="web-status-tip">
-                        如果下方没有内容，可能是该网站禁止被嵌入，请使用
-                        <button class="web-inline-link" onclick={openInNewTab}>新标签页打开</button>
+                        {widgetMessage("widget.custom.ifThisWebsiteBlocksEmbeddingUse")}
+                        <button class="web-inline-link" onclick={openInNewTab}>{widgetMessage("widget.custom.openInNewTab")}</button>
                     </div>
                 {/if}
                 <iframe
                     class="web-view"
                     src={normalizedUrl}
-                    title="自定义网页内容"
+                    title={widgetMessage("widget.custom.customWebContent")}
                     onload={onIframeLoad}
                     onerror={onIframeError}
                 ></iframe>
@@ -184,27 +186,27 @@
     {:else}
         {#if !isValidWebUrl}
             <div class="web-placeholder">
-                <p>请在设置中配置有效的网页地址</p>
+                <p>{widgetMessage("widget.custom.enterAValidAddressInTheSettings")}</p>
             </div>
         {:else}
             <div class="web-compat-card">
-                <div class="web-compat-title">{compactDesktop ? "网页浏览器 · 兼容模式" : "网页端/Docker 兼容模式"}</div>
-                <div class="web-compat-desc">{compactDesktop ? "页面无法内嵌时，可在新标签页查看。" : "使用 iframe 兼容模式，部分网站可能因安全策略拒绝嵌入。"}</div>
+                <div class="web-compat-title">{compactDesktop ? widgetMessage("widget.custom.webBrowserCompatibilityMode") : widgetMessage("widget.custom.webAndDockerCompatibilityMode")}</div>
+                <div class="web-compat-desc">{compactDesktop ? widgetMessage("widget.custom.openThePageInANewTabIf") : widgetMessage("widget.custom.compatibilityModeUsesAnIframeSomeSitesBlock")}</div>
                 <div class="web-compat-actions">
-                    <button class="web-open-link" onclick={openInNewTab}>新标签页打开</button>
+                    <button class="web-open-link" onclick={openInNewTab}>{widgetMessage("widget.custom.openInNewTab")}</button>
                 </div>
             </div>
             <div class="web-iframe-fallback">
                 {#if iframeStatus === "timeout" || iframeStatus === "error"}
                     <div class="web-status-tip">
-                        如果下方没有内容，可能是该网站禁止被嵌入，请使用
-                        <button class="web-inline-link" onclick={openInNewTab}>新标签页打开</button>
+                        {widgetMessage("widget.custom.ifThisWebsiteBlocksEmbeddingUse")}
+                        <button class="web-inline-link" onclick={openInNewTab}>{widgetMessage("widget.custom.openInNewTab")}</button>
                     </div>
                 {/if}
                 <iframe
                     class="web-view"
                     src={normalizedUrl}
-                    title="自定义网页内容"
+                    title={widgetMessage("widget.custom.customWebContent")}
                     onload={onIframeLoad}
                     onerror={onIframeError}
                 ></iframe>

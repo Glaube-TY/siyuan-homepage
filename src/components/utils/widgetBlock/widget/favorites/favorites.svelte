@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import Sortable from "sortablejs";
     import { showMessage } from "siyuan";
@@ -28,6 +29,7 @@
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import LocalIndexEmptyState from "../common/LocalIndexEmptyState.svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+    const { t: widgetMessage, date: localizedDate } = useI18n();
 
     interface Props {
         plugin: any;
@@ -90,14 +92,14 @@
     // 时间戳格式化函数
     function formatDate(raw: unknown): string {
         const timestamp = favoriteTimeValue(raw);
-        if (timestamp === null) return "未记录";
+        if (timestamp === null) return widgetMessage("widget.docs.noDate");
         const date = new Date(timestamp);
-        return `${date.getFullYear()}年${String(date.getMonth() + 1).padStart(2, "0")}月${String(date.getDate()).padStart(2, "0")}日`;
+        return localizedDate(date, { year: "numeric", month: "short", day: "numeric" });
     }
 
     function formatMobileDate(raw: unknown): string {
         const timestamp = favoriteTimeValue(raw);
-        if (timestamp === null) return "未记录";
+        if (timestamp === null) return widgetMessage("widget.docs.noDate");
         const date = new Date(timestamp);
         return `${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
     }
@@ -108,12 +110,12 @@
         value: unknown;
     } {
         if (favoritesSortOrder.startsWith("created")) {
-            return { label: "创建时间", mobileLabel: "创建", value: note.created };
+            return { label: widgetMessage("widget.docs.created3"), mobileLabel: widgetMessage("widget.docs.created4"), value: note.created };
         }
         if (favoritesSortOrder.startsWith("favorited") || favoritesSortOrder === "manual") {
-            return { label: "收藏时间", mobileLabel: "收藏", value: note.favoritedAt };
+            return { label: widgetMessage("widget.docs.dateFavorited"), mobileLabel: widgetMessage("widget.docs.favorited"), value: note.favoritedAt };
         }
-        return { label: "更新时间", mobileLabel: "更新", value: note.updated };
+        return { label: widgetMessage("widget.docs.lastUpdated"), mobileLabel: widgetMessage("widget.docs.updated3"), value: note.updated };
     }
     
     // 悬浮窗定时器
@@ -138,7 +140,7 @@
         } catch (error) {
             if (isDestroyed) return;
             favoritesDataStatus = "error";
-            favoritesStatusMessage = error instanceof Error ? error.message : "加载收藏数据失败";
+            favoritesStatusMessage = error instanceof Error ? error.message : widgetMessage("widget.docs.couldNotLoadFavorites");
         }
     }
 
@@ -178,7 +180,7 @@
             groupLoadState = { kind: "ready" };
         } catch (error) {
             if (isDestroyed || version !== groupLoadVersion) return;
-            groupLoadState = { kind: "error", message: error instanceof Error ? error.message : "收藏分组数据暂不可用" };
+            groupLoadState = { kind: "error", message: error instanceof Error ? error.message : widgetMessage("widget.docs.favoriteGroupsAreTemporarilyUnavailable") };
         }
     }
 
@@ -192,7 +194,7 @@
         } catch (error) {
             favoritesNotes = previous;
             showMessage(
-                error instanceof Error ? error.message : "收藏文档排序保存失败",
+                error instanceof Error ? error.message : widgetMessage("widget.docs.couldNotSaveTheFavoritesOrder"),
                 4000,
                 "error",
             );
@@ -293,7 +295,7 @@
             await reorderFavoriteIndexItems(orderedIds);
             await loadFavorites();
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "排序保存失败", 4000, "error");
+            showMessage(error instanceof Error ? error.message : widgetMessage("widget.docs.couldNotSaveOrder"), 4000, "error");
             try { await loadFavorites(); } catch { /* 二次刷新失败不再抛出 */ }
         }
     }
@@ -358,15 +360,15 @@
 
 {#snippet favoritesEmpty()}
     {#if favoritesDataStatus === null}
-        <div class="favorites-empty-state" role="status">正在加载收藏…</div>
+        <div class="favorites-empty-state" role="status">{widgetMessage("widget.docs.loadingFavorites")}</div>
     {:else if favoritesDataStatus === "disabled"}
-        <LocalIndexEmptyState title="收藏索引未建立" state="unindexed" {plugin} indexFocusKey="index-favorites" />
+        <LocalIndexEmptyState title={widgetMessage("widget.docs.theFavoritesIndexHasNotBeenBuilt")} state="unindexed" {plugin} indexFocusKey="index-favorites" />
     {:else if favoritesDataStatus === "error" || favoritesDataStatus === "unsupported"}
-        <LocalIndexEmptyState title="收藏索引暂不可用" message={favoritesStatusMessage}
+        <LocalIndexEmptyState title={widgetMessage("widget.docs.theFavoritesIndexIsTemporarilyUnavailable")} message={favoritesStatusMessage}
             state="error" {plugin} indexFocusKey="index-favorites" onRetry={() => safeLoadFavorites(true)} />
     {:else}
-        <LocalIndexEmptyState title="暂无可显示的收藏"
-            message={favoritesDataStatus === "limited" ? favoritesStatusMessage : "可从文档树的右键菜单添加收藏。"}
+        <LocalIndexEmptyState title={widgetMessage("widget.docs.noFavoritesToShow")}
+            message={favoritesDataStatus === "limited" ? favoritesStatusMessage : widgetMessage("widget.docs.addFavoritesFromTheDocumentTreeSContext")}
             {plugin} indexFocusKey="index-favorites" />
     {/if}
 {/snippet}
@@ -383,9 +385,9 @@
         <div class="mobile-favorites-list" data-widget-part="body">
             {#if favoritesNotes.length}
                 {#if effectiveGroupingEnabled && groupLoadState.kind === "loading"}
-                    <div class="mobile-favorites-empty">正在加载收藏分组...</div>
+                    <div class="mobile-favorites-empty">{widgetMessage("widget.docs.loadingFavoriteGroups")}</div>
                 {:else if effectiveGroupingEnabled && groupLoadState.kind === "error"}
-                    <div class="mobile-favorites-empty">收藏分组数据暂不可用（{groupLoadState.message}）</div>
+                    <div class="mobile-favorites-empty">{widgetMessage("widget.docs.favoriteGroupsAreTemporarilyUnavailable2")}{groupLoadState.message}）</div>
                 {:else if effectiveGroupingEnabled && groupedResult !== null}
                     {#if groupedResult.groups.size > 0}
                         {#each [...groupedResult.groups.entries()] as [groupId, groupData] (groupId)}
@@ -402,7 +404,7 @@
                                         {/if}
                                     </span>
                                     <span class="mobile-favorite-main">
-                                        <strong>{note.content || "无标题文档"}</strong>
+                                        <strong>{note.content || widgetMessage("widget.latestDocs.untitled")}</strong>
                                         {#if showNoteMeta}
                                             <small>{meta.mobileLabel} {formatMobileDate(meta.value)}</small>
                                         {/if}
@@ -412,7 +414,7 @@
                         {/each}
                     {/if}
                     {#if orphanedItems.length > 0}
-                        <div class="mobile-favorites-group-title">未识别分组</div>
+                        <div class="mobile-favorites-group-title">{widgetMessage("widget.docs.unknownGroup")}</div>
                         {#each orphanedItems as note (note.id)}
                             {@const iconResult = getDocIcon(note)}
                             {@const meta = noteMeta(note)}
@@ -421,16 +423,16 @@
                                     {#if iconResult.type === "image"}<img src={iconResult.value} alt="" />{:else}{iconResult.value}{/if}
                                 </span>
                                 <span class="mobile-favorite-main">
-                                    <strong>{note.content || "无标题文档"}</strong>
+                                    <strong>{note.content || widgetMessage("widget.latestDocs.untitled")}</strong>
                                 </span>
                             </button>
                         {/each}
                     {/if}
                     {#if invalidSelectedGroupIds.length > 0}
-                        <div class="mobile-favorites-empty">部分所选分组已失效，请检查组件设置</div>
+                        <div class="mobile-favorites-empty">{widgetMessage("widget.docs.someSelectedGroupsAreUnavailableCheckTheWidget")}</div>
                     {/if}
                     {#if groupedResult.groups.size === 0 && orphanedItems.length === 0}
-                        <div class="mobile-favorites-empty">所选分组暂无收藏文档</div>
+                        <div class="mobile-favorites-empty">{widgetMessage("widget.docs.theSelectedGroupsHaveNoFavorites")}</div>
                     {/if}
                 {:else}
                     {#each favoritesNotes as note (note.id)}
@@ -445,7 +447,7 @@
                                 {/if}
                             </span>
                             <span class="mobile-favorite-main">
-                                <strong>{note.content || "无标题文档"}</strong>
+                                <strong>{note.content || widgetMessage("widget.latestDocs.untitled")}</strong>
                                 {#if showNoteMeta}
                                     <small>
                                         {meta.mobileLabel} {formatMobileDate(meta.value)}
@@ -465,18 +467,18 @@
         <WidgetSemanticTitle
             widgetType="favorites"
             configuredTitle={favoritiesTitle}
-            semanticLabel="收藏文档"
+            semanticLabel={widgetMessage("widget.favorites.title")}
             fallbackIcon="iconBookmark"
         />
         <div class="favorites-content-container" data-widget-part="body">
             {#if favoritesNotes.length}
                 {#if effectiveGroupingEnabled && groupLoadState.kind === "loading"}
-                    <div class="favorites-empty-state" data-widget-part="loading">正在加载收藏分组...</div>
+                    <div class="favorites-empty-state" data-widget-part="loading">{widgetMessage("widget.docs.loadingFavoriteGroups")}</div>
                 {:else if effectiveGroupingEnabled && groupLoadState.kind === "error"}
-                    <div class="favorites-empty-state" data-widget-part="error"><strong>收藏分组数据暂不可用</strong><span>{groupLoadState.message}</span></div>
+                    <div class="favorites-empty-state" data-widget-part="error"><strong>{widgetMessage("widget.docs.favoriteGroupsAreTemporarilyUnavailable")}</strong><span>{groupLoadState.message}</span></div>
                 {:else if effectiveGroupingEnabled && groupedResult !== null}
                     {#if groupedResult.groups.size === 0 && favoritesNotes.length > 0}
-                        <div class="favorites-empty-state"><strong>所选分组暂无收藏文档</strong></div>
+                        <div class="favorites-empty-state"><strong>{widgetMessage("widget.docs.theSelectedGroupsHaveNoFavorites")}</strong></div>
                     {/if}
                     <!-- 分组模式 -->
                     {#each [...groupedResult.groups.entries()] as [groupId, groupData] (groupId)}
@@ -489,8 +491,8 @@
                                     <li class="favorites-item" data-widget-part="item" data-favorite-id={note.id} onpointerleave={() => (dragHandleSuppressed = false)}>
                                         {#if favoritesSortOrder === "manual"}
                                             <div class="favorites-manual-actions">
-                                                <button type="button" class="favorites-manual-button favorites-drag-handle" title="拖动排序"
-                                                    aria-label="拖动 {note.content || "无标题文档"} 调整顺序">
+                                                <button type="button" class="favorites-manual-button favorites-drag-handle" title={widgetMessage("settings.dragToReorder")}
+                                                    aria-label={widgetMessage("widget.docs.dragToReorder", { value1: String(note.content || widgetMessage("widget.latestDocs.untitled")) })}>
                                                     <SiyuanIcon name="drag" size={14} /></button>
                                             </div>
                                         {/if}
@@ -523,7 +525,7 @@
                                             }}
                                             role="button"
                                             tabindex="0"
-                                            aria-label="打开收藏文档：{note.content}"
+                                            aria-label={widgetMessage("widget.docs.openFavorite", { value1: String(note.content) })}
                                         >
                                             {#if iconResult.type === "image"}
                                                 <img class="doc-icon-image" src={iconResult.value} alt="" />
@@ -542,8 +544,8 @@
                     {/each}
                     {#if orphanedItems.length > 0}
                         <section class="favorites-group-section">
-                            <h4 class="favorites-group-title">未识别分组</h4>
-                            <div class="favorites-empty-state" style="padding:4px 0;font-size:12px">以下收藏引用已删除的分组，数据保留</div>
+                            <h4 class="favorites-group-title">{widgetMessage("widget.docs.unknownGroup")}</h4>
+                            <div class="favorites-empty-state" style="padding:4px 0;font-size:12px">{widgetMessage("widget.docs.theseFavoritesReferToDeletedGroupsTheirData")}</div>
                             <ul class="favorites-list" data-widget-part="list">
                                 {#each orphanedItems as note (note.id)}
                                     {@const iconResult = getDocIcon(note)}
@@ -552,7 +554,7 @@
                                         <div class="favorites-item-content" data-widget-part="primary"
                                             onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { openDocs(plugin, note.id, 0); } }}
                                             onclick={() => openDocs(plugin, note.id, 0)}
-                                            role="button" tabindex="0" aria-label="打开收藏文档：{note.content}">
+                                            role="button" tabindex="0" aria-label={widgetMessage("widget.docs.openFavorite", { value1: String(note.content) })}>
                                             {#if iconResult.type === "image"}<img class="doc-icon-image" src={iconResult.value} alt="" />{:else}<span class="doc-icon">{iconResult.value}</span>{/if}
                                             <span class="doc-title" title={note.content}>{note.content}</span>
                                         </div>
@@ -562,7 +564,7 @@
                         </section>
                     {/if}
                     {#if invalidSelectedGroupIds.length > 0}
-                        <div class="favorites-empty-state" style="padding:4px 0;font-size:12px;color:var(--b3-theme-warning, #d08215)">部分所选分组已失效，请检查组件设置</div>
+                        <div class="favorites-empty-state" style="padding:4px 0;font-size:12px;color:var(--b3-theme-warning, #d08215)">{widgetMessage("widget.docs.someSelectedGroupsAreUnavailableCheckTheWidget")}</div>
                     {/if}
                 {:else if !effectiveGroupingEnabled || groupLoadState.kind === "idle"}
                     <!-- 平铺模式 -->
@@ -573,8 +575,8 @@
                             <li class="favorites-item" data-widget-part="item" data-favorite-id={note.id} onpointerleave={() => (dragHandleSuppressed = false)}>
                                 {#if favoritesSortOrder === "manual"}
                                     <div class="favorites-manual-actions">
-                                        <button type="button" class="favorites-manual-button favorites-drag-handle" title="拖动排序"
-                                            aria-label="拖动 {note.content || "无标题文档"} 调整顺序">
+                                        <button type="button" class="favorites-manual-button favorites-drag-handle" title={widgetMessage("settings.dragToReorder")}
+                                            aria-label={widgetMessage("widget.docs.dragToReorder", { value1: String(note.content || widgetMessage("widget.latestDocs.untitled")) })}>
                                             <SiyuanIcon name="drag" size={14} />
                                         </button>
                                     </div>
@@ -604,7 +606,7 @@
                                         if (showFavFloatDoc && !plugin.isMobile) hideImmediately();
                                         openDocs(plugin, note.id, 0);
                                     }}
-                                    role="button" tabindex="0" aria-label="打开收藏文档：{note.content}">
+                                    role="button" tabindex="0" aria-label={widgetMessage("widget.docs.openFavorite", { value1: String(note.content) })}>
                                     {#if iconResult.type === "image"}<img class="doc-icon-image" src={iconResult.value} alt="" />
                                     {:else}<span class="doc-icon">{iconResult.value}</span>{/if}
                                     <span class="doc-title" data-widget-part="primary" title={note.content}>{note.content}</span>

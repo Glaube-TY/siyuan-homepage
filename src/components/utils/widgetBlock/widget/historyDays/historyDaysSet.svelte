@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         advancedEnabled: boolean;
@@ -13,24 +15,24 @@
 
 {#if advancedEnabled}
     <SettingSection>
-        <SettingRow title="显示类型">
+        <SettingRow title={widgetMessage("widget.news.displayType")}>
             <select bind:value={historyDaysType} class="control-sm">
-                <option value="list">列表</option>
-                <option value="img">图片</option>
+                <option value="list">{widgetMessage("widget.docs.list")}</option>
+                <option value="img">{widgetMessage("settings.image")}</option>
             </select>
         </SettingRow>
     </SettingSection>
-    <p>注：若接口失效请联系我更新~</p>
+    <p>{widgetMessage("widget.news.ifTheSourceStopsWorkingReportItTo")}</p>
 {:else}
     <AdvancedFeatureLock
-        title="历史上的今天"
-        subtitle="每日历史事件回顾，了解历史大事记。"
+        title={widgetMessage("widget.historyDays.title")}
+        subtitle={widgetMessage("widget.news.reviewHistoricalEventsFromThisDay")}
         icon="history"
         features={[
-            "每日历史事件回顾",
-            "历史大事记展示",
-            "适合历史爱好者和知识拓展"
+            widgetMessage("widget.news.reviewHistoricalEventsDaily"),
+            widgetMessage("widget.news.exploreNotableEvents"),
+            widgetMessage("widget.news.forReadersInterestedInHistory2")
         ]}
-        highlights={["历史事件", "每日更新", "知识拓展"]}
+        highlights={[widgetMessage("widget.news.historicalEvents"), widgetMessage("widget.media.updatesDaily"), widgetMessage("widget.news.historicalEvents2")]}
     />
 {/if}

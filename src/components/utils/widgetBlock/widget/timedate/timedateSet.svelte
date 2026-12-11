@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import {
         getHomepageEntitlementSnapshot,
@@ -10,6 +11,7 @@
     import PremiumSelect, { type PremiumSelectOption } from "@/components/utils/shared/PremiumSelect.svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import { isPremiumTimedateMode } from "@/features/entitlement/homepage-premium-features";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -112,18 +114,18 @@
     let advancedEnabled = $state(getHomepageEntitlementSnapshot().advanced);
 
     const TIME_MODE_OPTIONS: readonly Pick<PremiumSelectOption, "value" | "label">[] = [
-        { value: "classic", label: "经典" },
-        { value: "simple1", label: "简约1" },
-        { value: "simple2", label: "简约2" },
-        { value: "dial1", label: "表盘1" },
-        { value: "dial2", label: "表盘2" },
-        { value: "dial3", label: "表盘3" },
-        { value: "dial4", label: "表盘4" },
-        { value: "dial5", label: "表盘5" },
-        { value: "dial6", label: "表盘6" },
-        { value: "dial7", label: "中国风表盘1" },
-        { value: "dial8", label: "水墨表盘1" },
-        { value: "dial9", label: "卡通熊表盘" },
+        { value: "classic", label: widgetMessage("theme.classic.name") },
+        { value: "simple1", label: widgetMessage("widget.time.minimal1") },
+        { value: "simple2", label: widgetMessage("widget.time.minimal2") },
+        { value: "dial1", label: widgetMessage("widget.time.dial1") },
+        { value: "dial2", label: widgetMessage("widget.time.dial2") },
+        { value: "dial3", label: widgetMessage("widget.time.dial3") },
+        { value: "dial4", label: widgetMessage("widget.time.dial4") },
+        { value: "dial5", label: widgetMessage("widget.time.dial5") },
+        { value: "dial6", label: widgetMessage("widget.time.dial6") },
+        { value: "dial7", label: widgetMessage("widget.time.chineseStyleDial") },
+        { value: "dial8", label: widgetMessage("widget.time.inkWashDial") },
+        { value: "dial9", label: widgetMessage("widget.time.bearDial") },
     ];
 
     function getTimeModeOptions(): PremiumSelectOption[] {
@@ -141,43 +143,43 @@
 </script>
 
 <SettingSection>
-    <SettingRow title="时间模式">
+    <SettingRow title={widgetMessage("widget.time.timeFormat")}>
         <PremiumSelect
             bind:value={timeType}
             options={getTimeModeOptions()}
-            ariaLabel="时间模式"
+            ariaLabel={widgetMessage("widget.time.timeFormat")}
             size="md"
         />
     </SettingRow>
 </SettingSection>
 
 {#if timeType === "classic"}
-    <SettingSection title="显示选项">
-        <SettingRow title="显示秒数">
+    <SettingSection title={widgetMessage("widget.time.displayOptions")}>
+        <SettingRow title={widgetMessage("widget.time.showSeconds")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showSeconds} />
         </SettingRow>
-        <SettingRow title="显示日期">
+        <SettingRow title={widgetMessage("widget.time.showDate")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showDate} />
         </SettingRow>
-        <SettingRow title="显示星期">
+        <SettingRow title={widgetMessage("widget.time.showWeekday")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showWeek} />
         </SettingRow>
-        <SettingRow title="显示农历">
+        <SettingRow title={widgetMessage("widget.time.showLunarDate")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showLunar} />
         </SettingRow>
-        <SettingRow title="显示生肖">
+        <SettingRow title={widgetMessage("widget.time.showZodiacAnimal")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showZodiac} />
         </SettingRow>
-        <SettingRow title="显示节气">
+        <SettingRow title={widgetMessage("widget.time.showSolarTerm")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showSolarTerm} />
         </SettingRow>
     </SettingSection>
 
     {#if showDate}
         <SettingSection>
-            <SettingRow title="日期格式">
+            <SettingRow title={widgetMessage("widget.time.dateFormat")}>
                 <select bind:value={dateFormat} class="control-md">
-                    <option value="YYYY年MM月DD日">YYYY年MM月DD日</option>
+                    <option value="YYYY年MM月DD日">{widgetMessage("widget.time.localizedDateFormat")}</option>
                     <option value="YYYY-MM-DD">YYYY-MM-DD</option>
                     <option value="YYYY/MM/DD">YYYY/MM/DD</option>
                     <option value="YYYY.MM.DD">YYYY.MM.DD</option>
@@ -187,90 +189,90 @@
     {/if}
 
     <SettingSection>
-        <SettingRow title="字体大小">
+        <SettingRow title={widgetMessage("widget.time.fontSize2")}>
             <input type="number" min="1" max="10" bind:value={timedateFontSize} class="control-xs" />
         </SettingRow>
     </SettingSection>
 
     <ImageSourceSetting
-        title="早晨背景（6点 ~ 12点）"
+        title={widgetMessage("widget.time.morningBackground06001200")}
         bind:source={morningImageType}
         bind:remoteUrl={morningBgUrl}
         bind:localDataUrl={morningBgImage}
-        remotePlaceholder="请输入早晨背景图URL"
-        uploadLabel="上传图片"
-        previewAlt="早晨背景预览"
+        remotePlaceholder={widgetMessage("widget.time.enterTheMorningBackgroundImageUrl")}
+        uploadLabel={widgetMessage("widget.time.uploadImage")}
+        previewAlt={widgetMessage("widget.time.morningBackgroundPreview")}
     />
 
     <ImageSourceSetting
-        title="中午背景（12点 ~ 18点）"
+        title={widgetMessage("widget.time.afternoonBackground12001800")}
         bind:source={afternoonImageType}
         bind:remoteUrl={afternoonBgUrl}
         bind:localDataUrl={afternoonBgImage}
-        remotePlaceholder="请输入中午背景图URL"
-        uploadLabel="上传图片"
-        previewAlt="中午背景预览"
+        remotePlaceholder={widgetMessage("widget.time.enterTheAfternoonBackgroundImageUrl")}
+        uploadLabel={widgetMessage("widget.time.uploadImage")}
+        previewAlt={widgetMessage("widget.time.afternoonBackgroundPreview")}
     />
 
     <ImageSourceSetting
-        title="晚上背景（18点 ~ 6点）"
+        title={widgetMessage("widget.time.eveningBackground18000600")}
         bind:source={nightImageType}
         bind:remoteUrl={nightBgUrl}
         bind:localDataUrl={nightBgImage}
-        remotePlaceholder="请输入晚上背景图URL"
-        uploadLabel="上传图片"
-        previewAlt="晚上背景预览"
+        remotePlaceholder={widgetMessage("widget.time.enterTheEveningBackgroundImageUrl")}
+        uploadLabel={widgetMessage("widget.time.uploadImage")}
+        previewAlt={widgetMessage("widget.time.eveningBackgroundPreview")}
     />
 
 {:else if timeType === "simple1"}
     <SettingSection>
-        <SettingRow title="时钟大小">
+        <SettingRow title={widgetMessage("widget.time.clockSize")}>
             <input type="number" bind:value={simple1Size} class="control-xs" />
         </SettingRow>
-        <SettingRow title="字体粗细">
+        <SettingRow title={widgetMessage("widget.time.fontWeight")}>
             <input type="number" bind:value={simple1FontWeight} class="control-xs" />
         </SettingRow>
-        <SettingRow title="显示秒">
+        <SettingRow title={widgetMessage("widget.time.showSeconds2")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={simple1ShowSecond} />
         </SettingRow>
-        <SettingRow title="显示日期">
+        <SettingRow title={widgetMessage("widget.time.showDate")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={simple1ShowDate} />
         </SettingRow>
     </SettingSection>
 
 {:else if timeType === "simple2"}
     <ImageSourceSetting
-        title="背景设置"
+        title={widgetMessage("widget.time.backgroundSettings")}
         bind:source={simple2BgSelect}
         bind:remoteUrl={simple2RemoteBg}
         bind:localDataUrl={simple2LocalBg}
-        remotePlaceholder="输入远程图片URL"
-        uploadLabel="上传图片"
-        previewAlt="简单时钟2背景预览"
+        remotePlaceholder={widgetMessage("widget.time.enterARemoteImageUrl")}
+        uploadLabel={widgetMessage("widget.time.uploadImage")}
+        previewAlt={widgetMessage("widget.time.minimal2ClockBackgroundPreview")}
     />
 
 {:else if timeType === "dial1"}
     <SettingSection>
-        <SettingRow title="显示秒针">
+        <SettingRow title={widgetMessage("widget.time.showSecondHand")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial1ShowSecond} />
         </SettingRow>
-        <SettingRow title="显示刻度数字">
+        <SettingRow title={widgetMessage("widget.time.showHourMarkers")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial1ShowMarkers} />
         </SettingRow>
-        <SettingRow title="显示日期">
+        <SettingRow title={widgetMessage("widget.time.showDate")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial1ShowDate} />
         </SettingRow>
     </SettingSection>
 
 {:else if timeType === "dial2"}
     <SettingSection>
-        <SettingRow title="显示秒针">
+        <SettingRow title={widgetMessage("widget.time.showSecondHand")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial2ShowSecond} />
         </SettingRow>
-        <SettingRow title="显示刻度数字">
+        <SettingRow title={widgetMessage("widget.time.showHourMarkers")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial2ShowMarkers} />
         </SettingRow>
-        <SettingRow title="显示日期">
+        <SettingRow title={widgetMessage("widget.time.showDate")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial2ShowDate} />
         </SettingRow>
     </SettingSection>
@@ -278,147 +280,147 @@
 {:else if timeType === "dial3"}
     {#if advancedEnabled}
     <SettingSection>
-        <SettingRow title="显示秒针">
+        <SettingRow title={widgetMessage("widget.time.showSecondHand")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial3ShowSecond} />
         </SettingRow>
     </SettingSection>
     {:else}
     <AdvancedFeatureLock
-        title="时钟"
-        subtitle="多种风格时钟展示，适合主页装饰。"
+        title={widgetMessage("widget.time.clock")}
+        subtitle={widgetMessage("widget.time.showTheCurrentTimeInAChoiceOf")}
         icon="clock"
         features={[
-            "多种风格时钟展示",
-            "模拟表盘设计",
-            "适合主页装饰和时间感知"
+            widgetMessage("widget.time.chooseAClockStyle"),
+            widgetMessage("widget.time.analogDials"),
+            widgetMessage("widget.time.showTheTimeOnTheHomepage")
         ]}
-        highlights={["模拟时钟", "多样式", "主页装饰"]}
+        highlights={[widgetMessage("widget.time.analogClock"), widgetMessage("widget.time.multipleStyles"), widgetMessage("widget.time.homepageDisplay")]}
     />
     {/if}
 
 {:else if timeType === "dial4"}
     {#if advancedEnabled}
     <SettingSection>
-        <SettingRow title="显示秒针">
+        <SettingRow title={widgetMessage("widget.time.showSecondHand")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial4ShowSecond} />
         </SettingRow>
     </SettingSection>
     {:else}
     <AdvancedFeatureLock
-        title="时钟"
-        subtitle="多种风格时钟展示，适合主页装饰。"
+        title={widgetMessage("widget.time.clock")}
+        subtitle={widgetMessage("widget.time.showTheCurrentTimeInAChoiceOf")}
         icon="clock"
         features={[
-            "多种风格时钟展示",
-            "模拟表盘设计",
-            "适合主页装饰和时间感知"
+            widgetMessage("widget.time.chooseAClockStyle"),
+            widgetMessage("widget.time.analogDials"),
+            widgetMessage("widget.time.showTheTimeOnTheHomepage")
         ]}
-        highlights={["模拟时钟", "多样式", "主页装饰"]}
+        highlights={[widgetMessage("widget.time.analogClock"), widgetMessage("widget.time.multipleStyles"), widgetMessage("widget.time.homepageDisplay")]}
     />
     {/if}
 
 {:else if timeType === "dial5"}
     {#if advancedEnabled}
     <SettingSection>
-        <SettingRow title="显示秒针">
+        <SettingRow title={widgetMessage("widget.time.showSecondHand")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial5ShowSecond} />
         </SettingRow>
     </SettingSection>
     {:else}
     <AdvancedFeatureLock
-        title="时钟"
-        subtitle="多种风格时钟展示，适合主页装饰。"
+        title={widgetMessage("widget.time.clock")}
+        subtitle={widgetMessage("widget.time.showTheCurrentTimeInAChoiceOf")}
         icon="clock"
         features={[
-            "多种风格时钟展示",
-            "模拟表盘设计",
-            "适合主页装饰和时间感知"
+            widgetMessage("widget.time.chooseAClockStyle"),
+            widgetMessage("widget.time.analogDials"),
+            widgetMessage("widget.time.showTheTimeOnTheHomepage")
         ]}
-        highlights={["模拟时钟", "多样式", "主页装饰"]}
+        highlights={[widgetMessage("widget.time.analogClock"), widgetMessage("widget.time.multipleStyles"), widgetMessage("widget.time.homepageDisplay")]}
     />
     {/if}
 
 {:else if timeType === "dial6"}
     {#if advancedEnabled}
     <SettingSection>
-        <SettingRow title="显示秒针">
+        <SettingRow title={widgetMessage("widget.time.showSecondHand")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial6ShowSecond} />
         </SettingRow>
     </SettingSection>
     {:else}
     <AdvancedFeatureLock
-        title="时钟"
-        subtitle="多种风格时钟展示，适合主页装饰。"
+        title={widgetMessage("widget.time.clock")}
+        subtitle={widgetMessage("widget.time.showTheCurrentTimeInAChoiceOf")}
         icon="clock"
         features={[
-            "多种风格时钟展示",
-            "模拟表盘设计",
-            "适合主页装饰和时间感知"
+            widgetMessage("widget.time.chooseAClockStyle"),
+            widgetMessage("widget.time.analogDials"),
+            widgetMessage("widget.time.showTheTimeOnTheHomepage")
         ]}
-        highlights={["模拟时钟", "多样式", "主页装饰"]}
+        highlights={[widgetMessage("widget.time.analogClock"), widgetMessage("widget.time.multipleStyles"), widgetMessage("widget.time.homepageDisplay")]}
     />
     {/if}
 
 {:else if timeType === "dial7"}
     {#if advancedEnabled}
     <SettingSection>
-        <SettingRow title="显示秒针">
+        <SettingRow title={widgetMessage("widget.time.showSecondHand")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial7ShowSecond} />
         </SettingRow>
     </SettingSection>
     {:else}
     <AdvancedFeatureLock
-        title="时钟"
-        subtitle="多种风格时钟展示，适合主页装饰。"
+        title={widgetMessage("widget.time.clock")}
+        subtitle={widgetMessage("widget.time.showTheCurrentTimeInAChoiceOf")}
         icon="clock"
         features={[
-            "多种风格时钟展示",
-            "模拟表盘设计",
-            "适合主页装饰和时间感知"
+            widgetMessage("widget.time.chooseAClockStyle"),
+            widgetMessage("widget.time.analogDials"),
+            widgetMessage("widget.time.showTheTimeOnTheHomepage")
         ]}
-        highlights={["模拟时钟", "多样式", "主页装饰"]}
+        highlights={[widgetMessage("widget.time.analogClock"), widgetMessage("widget.time.multipleStyles"), widgetMessage("widget.time.homepageDisplay")]}
     />
     {/if}
 
 {:else if timeType === "dial8"}
     {#if advancedEnabled}
     <SettingSection>
-        <SettingRow title="显示秒针">
+        <SettingRow title={widgetMessage("widget.time.showSecondHand")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial8ShowSecond} />
         </SettingRow>
     </SettingSection>
     {:else}
     <AdvancedFeatureLock
-        title="时钟"
-        subtitle="多种风格时钟展示，适合主页装饰。"
+        title={widgetMessage("widget.time.clock")}
+        subtitle={widgetMessage("widget.time.showTheCurrentTimeInAChoiceOf")}
         icon="clock"
         features={[
-            "多种风格时钟展示",
-            "模拟表盘设计",
-            "适合主页装饰和时间感知"
+            widgetMessage("widget.time.chooseAClockStyle"),
+            widgetMessage("widget.time.analogDials"),
+            widgetMessage("widget.time.showTheTimeOnTheHomepage")
         ]}
-        highlights={["模拟时钟", "多样式", "主页装饰"]}
+        highlights={[widgetMessage("widget.time.analogClock"), widgetMessage("widget.time.multipleStyles"), widgetMessage("widget.time.homepageDisplay")]}
     />
     {/if}
 
 {:else if timeType === "dial9"}
     {#if advancedEnabled}
     <SettingSection>
-        <SettingRow title="显示秒针">
+        <SettingRow title={widgetMessage("widget.time.showSecondHand")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={dial9ShowSecond} />
         </SettingRow>
     </SettingSection>
     {:else}
     <AdvancedFeatureLock
-        title="时钟"
-        subtitle="多种风格时钟展示，适合主页装饰。"
+        title={widgetMessage("widget.time.clock")}
+        subtitle={widgetMessage("widget.time.showTheCurrentTimeInAChoiceOf")}
         icon="clock"
         features={[
-            "多种风格时钟展示",
-            "模拟表盘设计",
-            "适合主页装饰和时间感知"
+            widgetMessage("widget.time.chooseAClockStyle"),
+            widgetMessage("widget.time.analogDials"),
+            widgetMessage("widget.time.showTheTimeOnTheHomepage")
         ]}
-        highlights={["模拟时钟", "多样式", "主页装饰"]}
+        highlights={[widgetMessage("widget.time.analogClock"), widgetMessage("widget.time.multipleStyles"), widgetMessage("widget.time.homepageDisplay")]}
     />
     {/if}
 {/if}

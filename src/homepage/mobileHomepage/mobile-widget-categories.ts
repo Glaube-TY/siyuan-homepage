@@ -292,6 +292,10 @@ export function getMobileWidgetDescription(item: MobileWidgetCatalogItem, t: I18
 
 const CATALOG_BY_TYPE = new Map(MOBILE_WIDGET_CATALOG.map((item) => [item.type, item]));
 
+export function getMobileWidgetCatalogItem(widgetType: string): MobileWidgetCatalogItem | undefined {
+    return CATALOG_BY_TYPE.get(widgetType);
+}
+
 export function getMobileWidgetLabel(widgetType: string | undefined, t: I18n["t"]): string {
     if (!widgetType) return t("shell.widget.generic");
     return getWidgetDisplayName(widgetType, t) ?? CATALOG_BY_TYPE.get(widgetType)?.label ?? widgetType;

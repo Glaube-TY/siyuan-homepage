@@ -10,6 +10,7 @@
         title: string;
         settingId?: string;
         description?: string;
+        descriptionContent?: import('svelte').Snippet;
         premium?: boolean;
         children?: import('svelte').Snippet;
     }
@@ -18,6 +19,7 @@
         title,
         settingId,
         description = "",
+        descriptionContent,
         premium = false,
         children
     }: Props = $props();
@@ -34,7 +36,9 @@
             <span class="setting-row__title-text">{title}</span>
             {#if premium}<PremiumMark />{/if}
         </div>
-        {#if description}
+        {#if descriptionContent}
+            <div class="setting-row__description">{@render descriptionContent()}</div>
+        {:else if description}
             <div class="setting-row__description">{@html description}</div>
         {/if}
     </div>

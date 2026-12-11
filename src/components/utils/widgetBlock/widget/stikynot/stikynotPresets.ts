@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 export interface StikynotStylePreset {
     value: string;
     label: string;
@@ -6,17 +7,17 @@ export interface StikynotStylePreset {
 }
 
 export const STIKYNOT_STYLE_PRESETS: readonly StikynotStylePreset[] = Object.freeze([
-    { value: "default", label: "默认" },
-    { value: "kraftPaper", label: "牛皮纸", image: "kraftPaper.jpg", color: "black" },
-    { value: "wood", label: "木纹", image: "wood.jpg", color: "white" },
-    { value: "marble", label: "大理石", image: "marble.jpg", color: "black" },
-    { value: "Ink", label: "水墨", image: "Ink.jpg", color: "black" },
-    { value: "beach", label: "海滩", image: "beach.jpg", color: "black" },
-    { value: "BlueSky", label: "蓝天", image: "BlueSky.jpg", color: "black" },
-    { value: "sunsetHeart", label: "夕阳", image: "sunsetHeart.jpg", color: "black" },
-    { value: "Stars", label: "星空", image: "Stars.jpg", color: "white" },
-    { value: "waterDrop", label: "雨窗", image: "waterDrop.jpg", color: "black" },
-    { value: "PinkPorcelain", label: "粉瓷", image: "PinkPorcelain.jpg", color: "black" },
+    { value: "default", get label() { return getHostI18n().t("settings.default"); } },
+    { value: "kraftPaper", get label() { return getHostI18n().t("widget.tasks.kraftPaper"); }, image: "kraftPaper.jpg", color: "black" },
+    { value: "wood", get label() { return getHostI18n().t("widget.tasks.woodGrain"); }, image: "wood.jpg", color: "white" },
+    { value: "marble", get label() { return getHostI18n().t("widget.tasks.marble"); }, image: "marble.jpg", color: "black" },
+    { value: "Ink", get label() { return getHostI18n().t("widget.tasks.inkWash"); }, image: "Ink.jpg", color: "black" },
+    { value: "beach", get label() { return getHostI18n().t("widget.tasks.beach"); }, image: "beach.jpg", color: "black" },
+    { value: "BlueSky", get label() { return getHostI18n().t("widget.tasks.blueSky"); }, image: "BlueSky.jpg", color: "black" },
+    { value: "sunsetHeart", get label() { return getHostI18n().t("widget.tasks.sunset"); }, image: "sunsetHeart.jpg", color: "black" },
+    { value: "Stars", get label() { return getHostI18n().t("widget.tasks.starryNight"); }, image: "Stars.jpg", color: "white" },
+    { value: "waterDrop", get label() { return getHostI18n().t("widget.tasks.rainyWindow"); }, image: "waterDrop.jpg", color: "black" },
+    { value: "PinkPorcelain", get label() { return getHostI18n().t("widget.tasks.pinkPorcelain"); }, image: "PinkPorcelain.jpg", color: "black" },
 ]);
 
 const PRESET_BY_VALUE = new Map(STIKYNOT_STYLE_PRESETS.map((preset) => [preset.value, preset]));

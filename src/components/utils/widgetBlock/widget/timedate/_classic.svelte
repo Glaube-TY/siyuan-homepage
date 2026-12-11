@@ -1,8 +1,11 @@
 <script lang="ts">
+    import { calendarLabel } from "../almanac/calendarLabels";
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { subscribeSharedSecondClock } from "./sharedSecondClock";
     import { getImage } from "@/components/tools/getImage";
     import { SolarDay, LunarDay, EarthBranch } from "tyme4ts";
+    const { t: widgetMessage, date: localizedDate, language } = useI18n();
 
     interface Props {
         contentTypeJson?: string;
@@ -67,7 +70,7 @@
 
         switch (dateFormat) {
             case "YYYY年MM月DD日":
-                return `${year}年${month}月${day}日`;
+                return language === "zh-CN" ? year + "年" + month + "月" + day + "日" : localizedDate(date, { year: "numeric", month: "short", day: "numeric" });
             case "YYYY-MM-DD":
                 return `${year}-${month}-${day}`;
             case "YYYY/MM/DD":
@@ -75,12 +78,11 @@
             case "YYYY.MM.DD":
                 return `${year}.${month}.${day}`;
             default:
-                return date.toLocaleDateString();
+                return localizedDate(date);
         }
     };
 
     let lunarDayStr = $state("");
-    let weekDay = $state(""); // 星期几
     let zodiac = $state(""); // 生肖
     let lunarZodiacIcon = $state(""); // 生肖图标
     let solarTerm = $state(""); // 节气
@@ -96,13 +98,12 @@
 
             lunarDayStr = lunarDay.toString().replace("农历", ""); // 转换为中文格式
 
-            // 获取星期几（使用tyme4ts库）
-            weekDay = solarDay.getWeek().getName() || "";
 
             // 获取生肖（从lunarDayStr中提取地支）
             const earthBranchName = lunarDayStr.charAt(1);
             const earthBranch = EarthBranch.fromName(earthBranchName);
-            zodiac = earthBranch.getZodiac().getName();
+            const zodiacName = earthBranch.getZodiac().getName();
+            zodiac = calendarLabel(zodiacName, widgetMessage);
             // 生肖图标映射
             const zodiacIcons: Record<string, string> = {
                 鼠: "🐭",
@@ -119,14 +120,19 @@
                 猪: "🐷",
             };
             // 获取生肖图标
-            lunarZodiacIcon = zodiacIcons[zodiac] || "";
+            lunarZodiacIcon = zodiacIcons[zodiacName] || "";
 
             // 获取节气
-            solarTerm = solarDay.getTerm().getName() || "";
+            solarTerm = calendarLabel(solarDay.getTerm().getName() || "", widgetMessage);
+            if (language === "en") {
+                const lunarMonth = lunarDay.getLunarMonth();
+                lunarDayStr = widgetMessage(lunarMonth.isLeap() ? "calendar.lunar.leapDate" : "widget.media.lunarDateValue", {
+                    month: lunarMonth.getMonth(), day: lunarDay.getDay(),
+                });
+            }
         } catch (error) {
             console.error("获取农历失败:", error);
             lunarDayStr = "";
-            weekDay = "";
             zodiac = "";
             lunarZodiacIcon = "";
             solarTerm = "";
@@ -135,12 +141,13 @@
 
     // 当前日期字符串（根据格式变化）
     let currentDateStr = $derived(formatDateString(currentTime));
-    const civilDate = $derived([showDate && currentDateStr, showWeek && weekDay && `星期${weekDay}`].filter(Boolean).join(" · "));
+    const civilDate = $derived([showDate && currentDateStr, showWeek && localizedDate(currentTime, { weekday: "long" })].filter(Boolean).join(" · "));
     const traditionalDate = $derived([showLunar && lunarDayStr, showZodiac && zodiac, showSolarTerm && solarTerm].filter(Boolean).join(" · "));
-    const clockText = $derived(currentTime.toLocaleTimeString("zh-CN", {
+    const clockText = $derived(currentTime.toLocaleTimeString(language, {
         hour: "2-digit",
         minute: "2-digit",
         second: showSeconds ? "2-digit" : undefined,
+        hour12: false,
     }));
 
     // 获取今天零点的时间戳
@@ -296,7 +303,7 @@
                 class="day-status text-overlay"
                 style="font-size: {timedateFontSize / 2}rem;"
             >
-                星期{weekDay}
+                {localizedDate(currentTime, { weekday: "long" })}
             </span>
         </div>
     {/if}

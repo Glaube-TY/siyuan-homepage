@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import { showMessage } from "siyuan";
     import { acquireCYBMOKDataRuntime, flushPendingCYBMOKKnocks, getCYBMOKStoreStatus, recordCYBMOKKnock } from "./cybmokData";
@@ -6,6 +7,7 @@
     import Volume2 from "@lucide/svelte/icons/volume-2";
     import VolumeX from "@lucide/svelte/icons/volume-x";
     import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         contentTypeJson?: string;
@@ -206,7 +208,7 @@
                 opacity={meritTextY > 15 ? "1" : "0"}
                 style="transition: opacity 0.1s ease-in-out;"
             >
-                功德+1
+                {widgetMessage("widget.media.merit1")}
             </text>
         {/if}
 
@@ -220,7 +222,7 @@
             fill="#e6e6e6"
             font-weight="bold"
         >
-            功德无量
+            {widgetMessage("widget.media.boundlessMerit")}
         </text>
 
         <!-- 木鱼棒 -->
@@ -250,17 +252,17 @@
 <div style:display="contents" use:observeCompactDesktopWidget={(classic) => { classicDesktop = classic; }}>
 {#if advancedEnabled}
     {#if classicDesktop}
-        <section class="classic-wood" aria-label="赛博木鱼">
-            <header><h3>赛博木鱼</h3><button type="button" class="wood-sound" aria-label="静音" aria-pressed={muted} title={muted ? "开启音效" : "关闭音效"} onclick={() => { muted = !muted; }}>
+        <section class="classic-wood" aria-label={widgetMessage("widget.cybMok.title")}>
+            <header><h3>{widgetMessage("widget.cybMok.title")}</h3><button type="button" class="wood-sound" aria-label={widgetMessage("widget.media.mute")} aria-pressed={muted} title={muted ? widgetMessage("widget.media.turnSoundOn") : widgetMessage("widget.media.turnSoundOff")} onclick={() => { muted = !muted; }}>
                 {#if muted}<VolumeX size={16} />{:else}<Volume2 size={16} />{/if}
             </button></header>
-            <button type="button" class="wood-knock" class:knocking={isKnocking} aria-label="敲击木鱼" onclick={handleKnock}>
+            <button type="button" class="wood-knock" class:knocking={isKnocking} aria-label={widgetMessage("widget.media.tapWoodenFish")} onclick={handleKnock}>
                 <span class="wood-shape" aria-hidden="true" style:--hp-wood-image={`url("${MOKImgPath}")`}></span>
             </button>
-            <div class="wood-count"><output aria-label="本次功德">{sessionKnocks}</output><span>本次功德</span></div>
+            <div class="wood-count"><output aria-label={widgetMessage("widget.media.meritThisSession")}>{sessionKnocks}</output><span>{widgetMessage("widget.media.meritThisSession")}</span></div>
         </section>
     {:else if mobile}
-        <button type="button" class="mobile-knock" aria-label="敲击木鱼" onclick={handleKnock}>
+        <button type="button" class="mobile-knock" aria-label={widgetMessage("widget.media.tapWoodenFish")} onclick={handleKnock}>
             {@render woodVisual()}
         </button>
     {:else}
@@ -269,14 +271,14 @@
 {:else}
     <div class="content-not-advanced">
         <AdvancedFeatureLock
-            title="赛博木鱼"
-            subtitle="当代年轻人解压神器。"
+            title={widgetMessage("widget.cybMok.title")}
+            subtitle={widgetMessage("widget.media.tapTheWoodenFishToRelax")}
             icon="check"
             features={[
-                "功德是自己积攒的",
-                "幸福是自己争取的"
+                widgetMessage("widget.media.tapToEarnMerit"),
+                widgetMessage("widget.media.takeAMomentForYourself")
             ]}
-            highlights={["木鱼", "敲击"]}
+            highlights={[widgetMessage("widget.media.woodenFish"), widgetMessage("widget.media.tap")]}
             compact
         />
     </div>

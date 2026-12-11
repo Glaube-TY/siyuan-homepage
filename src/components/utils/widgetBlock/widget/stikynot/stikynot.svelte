@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, tick, onDestroy } from "svelte";
     import Quill from "quill";
     import "quill/dist/quill.snow.css";
@@ -13,6 +14,7 @@
     import { resolveStikynotStylePreset } from "./stikynotPresets";
     import { stikynotToolbarLabel, trackStikynotPalette } from "./stikynotToolbar";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -81,7 +83,7 @@
             await tick();
             if (destroyed) return;
             if (!editorContainer || typeof Quill === "undefined") {
-                errorMessage = "便签编辑器加载失败";
+                errorMessage = widgetMessage("widget.tasks.couldNotLoadStickyNoteEditor");
                 return;
             }
 
@@ -93,23 +95,23 @@
                         toolbar: STIKYNOT_TOOLBAR_OPTIONS,
                         ...(isDesktopHomepage ? { keyboard: { bindings: { tab: false } } } : {}),
                     },
-                    placeholder: "输入你的便签内容...",
+                    placeholder: widgetMessage("widget.tasks.writeANote"),
                 });
                 const toolbar = editor.getModule("toolbar")?.container as HTMLElement | undefined;
-                toolbar?.setAttribute("aria-label", "便签格式工具栏");
+                toolbar?.setAttribute("aria-label", widgetMessage("widget.tasks.stickyNoteFormattingToolbar"));
                 if (toolbar) {
                     toolbar.setAttribute("role", "group");
                     for (const control of toolbar.querySelectorAll<HTMLElement>("button, .ql-picker-label")) {
                         const owner = control.closest(".ql-picker") ?? control;
                         const format = [...owner.classList].find((name) => name.startsWith("ql-") && !name.startsWith("ql-picker") && !name.endsWith("-picker"));
-                        const label = format && stikynotToolbarLabel(format.slice(3), control.getAttribute("value") ?? undefined);
+                        const label = format && stikynotToolbarLabel(widgetMessage, format.slice(3), control.getAttribute("value") ?? undefined);
                         if (label) {
                             control.setAttribute("title", label);
                             control.setAttribute("aria-label", label);
                         }
                     }
                 }
-                editor.root.setAttribute("aria-label", "便签正文");
+                editor.root.setAttribute("aria-label", widgetMessage("widget.tasks.stickyNoteText"));
                 editor.root.setAttribute("role", "textbox");
                 editor.root.setAttribute("aria-multiline", "true");
                 if (toolbar && isDesktopHomepage) {
@@ -131,7 +133,7 @@
                 if (!destroyed && editor) {
                     if (toolbar) {
                         stopTrackingToolbarOverflow = trackToolbarOverflow(toolbar);
-                        stopTrackingPalette = trackStikynotPalette(toolbar);
+                        stopTrackingPalette = trackStikynotPalette(toolbar, widgetMessage);
                     }
                     editor.on("text-change", autoSaveContent);
                 }
@@ -139,7 +141,7 @@
                 editor = null;
                 const msg = e instanceof Error ? e.message : String(e);
                 const truncated = msg.length > 80 ? msg.slice(0, 80) + "..." : msg;
-                errorMessage = `便签编辑器加载失败：${truncated}`;
+                errorMessage = widgetMessage("widget.tasks.couldNotLoadStickyNoteEditor2", { value1: String(truncated) });
             }
         })();
         try {
@@ -210,31 +212,31 @@
 >
     {#if isMobile}
         <div class="stikynot-mobile-disabled" role="status">
-            <strong>便签暂不支持移动端编辑</strong>
-            <span>当前移动端 WebView 无法可靠唤起富文本输入键盘，请在电脑端使用便签。</span>
+            <strong>{widgetMessage("widget.tasks.stickyNoteEditingIsUnavailableOnMobile")}</strong>
+            <span>{widgetMessage("widget.tasks.theMobileWebviewCannotReliablyOpenAKeyboard")}</span>
         </div>
     {:else if !advancedEnabled}
         <div class="stikynot-lock">
             <AdvancedFeatureLock
-                title="便签"
-                subtitle="快速记录灵感和备忘，支持富文本编辑。"
+                title={widgetMessage("widget.stikynot.title")}
+                subtitle={widgetMessage("widget.tasks.jotDownIdeasAndRemindersUsingRichText")}
                 icon="edit"
                 features={[
-                    "快速记录灵感和备忘",
-                    "支持富文本编辑",
-                    "适合日常笔记和待办"
+                    widgetMessage("widget.tasks.jotDownIdeasAndReminders"),
+                    widgetMessage("widget.tasks.richTextEditing"),
+                    widgetMessage("widget.tasks.notesAndToDos")
                 ]}
-                highlights={["快速记录", "富文本", "备忘录"]}
+                highlights={[widgetMessage("widget.tasks.quickCapture"), widgetMessage("widget.tasks.richText"), widgetMessage("widget.tasks.memo")]}
                 compact
             />
         </div>
     {:else if errorMessage}
         <div class="stikynot-error">{errorMessage}</div>
     {:else}
-        <div class="stikynot-editor-shell" role="group" aria-label="便签编辑器">
+        <div class="stikynot-editor-shell" role="group" aria-label={widgetMessage("widget.tasks.stickyNoteEditor")}>
             {#if !isDesktopHomepage}
                 <div class="stikynot-heading">
-                    <WidgetSemanticTitle widgetType="stikynot" configuredTitle="便签" semanticLabel="便签" fallbackIcon="iconEdit" />
+                    <WidgetSemanticTitle widgetType="stikynot" configuredTitle={widgetMessage("widget.stikynot.title")} semanticLabel={widgetMessage("widget.stikynot.title")} fallbackIcon="iconEdit" />
                 </div>
             {/if}
             <div bind:this={editorContainer} class="stikynot-content"></div>

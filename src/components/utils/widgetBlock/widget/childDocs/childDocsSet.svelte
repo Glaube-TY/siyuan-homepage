@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import DocIconPickerRow from "../../shared/DocIconPickerRow.svelte";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         childDocsTitle?: string;
@@ -27,52 +29,52 @@
 </script>
 
 <SettingSection>
-    <SettingRow title="组件标题">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.title")}>
         <input
             type="text"
             bind:value={childDocsTitle}
-            placeholder="输入组件标题"
+            placeholder={widgetMessage("widget.docs.enterAWidgetTitle")}
             class="control-full"
         />
     </SettingRow>
 
     <DocIconPickerRow
-        title="文档前缀"
-        description="设置文档列表前的图标"
+        title={widgetMessage("widget.latestDocs.settings.icon")}
+        description={widgetMessage("widget.latestDocs.settings.iconDescription")}
         bind:value={childDocsPrefix}
         fallback="📄"
-        buttonTitle="点击选择表情"
+        buttonTitle={widgetMessage("widget.docs.chooseEmoji")}
     />
 
-    <SettingRow title="内置图标" description="优先使用文档自带图标">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.builtinIcon")} description={widgetMessage("widget.latestDocs.settings.builtinIconDescription")}>
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={useBuiltinDocIcon} />
     </SettingRow>
 
-    <SettingRow title="排序方式">
+    <SettingRow title={widgetMessage("widget.docs.sortBy")}>
         <select bind:value={childDocsSortOrder} class="control-sm">
-            <option value="updated">更新时间</option>
-            <option value="created">创建时间</option>
+            <option value="updated">{widgetMessage("widget.docs.lastUpdated")}</option>
+            <option value="created">{widgetMessage("widget.docs.created3")}</option>
         </select>
     </SettingRow>
 
-    <SettingRow title="显示详情" description="显示更新时间等元信息">
+    <SettingRow title={widgetMessage("widget.docs.showDetails")} description={widgetMessage("widget.latestDocs.settings.detailsDescription")}>
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showChildDocsDetails} />
     </SettingRow>
 
-    <SettingRow title="父文档ID" description="指定要显示子文档的父文档">
+    <SettingRow title={widgetMessage("widget.docs.parentDocumentId")} description={widgetMessage("widget.docs.chooseTheParentDocumentWhoseChildDocumentsYou")}>
         <input
             type="text"
             bind:value={childDocsParentId}
-            placeholder="输入父文档ID"
+            placeholder={widgetMessage("widget.docs.enterTheParentDocumentId")}
             class="control-full"
         />
     </SettingRow>
 
-    <SettingRow title="显示预览弹窗" description="悬停时显示文档预览">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.preview")} description={widgetMessage("widget.latestDocs.settings.previewDescription")}>
         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={showChildDocsFloatDoc} />
     </SettingRow>
 
-    <SettingRow title="悬停时间" description="悬停多久后显示预览（秒）">
+    <SettingRow title={widgetMessage("widget.latestDocs.settings.previewDelay")} description={widgetMessage("widget.latestDocs.settings.previewDelayDescription")}>
         <input
             type="number"
             bind:value={childDocsFloatDocShowTime}

@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         customTextInputValue?: string;
@@ -18,9 +20,9 @@
 </script>
 
 <SettingSection>
-    <SettingRow title="自定义文字内容" description="支持 Markdown 格式">
+    <SettingRow title={widgetMessage("widget.custom.customText")} description={widgetMessage("widget.custom.markdownSupported")}>
         <textarea
-            placeholder="在这里输入你想要显示的自定义文字内容..."
+            placeholder={widgetMessage("widget.custom.enterTheTextYouWantToDisplay")}
             bind:value={customTextInputValue}
         ></textarea>
     </SettingRow>

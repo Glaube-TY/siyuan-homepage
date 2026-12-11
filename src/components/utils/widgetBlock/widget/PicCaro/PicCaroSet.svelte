@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy } from "svelte";
     import { showMessage } from "siyuan";
     import { pickWorkspaceImage } from "@/homepage/utils/workspaceImage";
@@ -7,6 +8,7 @@
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         advancedEnabled: boolean;
@@ -53,18 +55,18 @@
 
     async function addImage(): Promise<void> {
         if (!alive || picking || sourceError || !advancedEnabled || PicSourceMode !== "workspaceAssets") return;
-        if (PicAssetPaths.length >= MAX_PIC_ASSETS) { showMessage("最多添加 100 张资源图片", 3000); return; }
+        if (PicAssetPaths.length >= MAX_PIC_ASSETS) { showMessage(widgetMessage("widget.media.youCanAddUpTo100ImagesFrom"), 3000); return; }
         picking = true;
         const revision = selectionRevision;
         try {
             const url = await pickWorkspaceImage();
             if (!alive || revision !== selectionRevision || sourceError || !advancedEnabled || PicSourceMode !== "workspaceAssets" || url === null) return;
             const next = appendPicAsset(PicAssetPaths, url);
-            if (next === PicAssetPaths) showMessage("该图片已在列表中", 3000);
+            if (next === PicAssetPaths) showMessage(widgetMessage("widget.media.thisImageIsAlreadyInTheList"), 3000);
             else PicAssetPaths = next;
         } catch {
             if (alive && revision === selectionRevision && advancedEnabled && PicSourceMode === "workspaceAssets") {
-                showMessage("添加图片失败，请检查资源路径、管理员及非只读权限；已有列表已保留。", 5000, "error");
+                showMessage(widgetMessage("widget.media.couldNotAddTheImageCheckTheAsset"), 5000, "error");
             }
         } finally { if (alive) picking = false; }
     }
@@ -85,117 +87,117 @@
 
 <div class="pic-caro-settings">
     {#if advancedEnabled}
-        <SettingSection title="图片来源">
-            <SettingRow title="图片来源" description="本地文件夹依赖桌面 Electron；思源资源图片可跨平台使用">
+        <SettingSection title={widgetMessage("settings.imageSource")}>
+            <SettingRow title={widgetMessage("settings.imageSource")} description={widgetMessage("widget.media.localFoldersRequireTheDesktopAppSiyuanAssets")}>
                 <select class="control-md" bind:value={PicSourceMode} onchange={cancelPendingSelection} disabled={Boolean(sourceError)}>
-                    <option value="localFolder">本地图片文件夹</option>
-                    <option value="workspaceAssets">思源资源图片</option>
+                    <option value="localFolder">{widgetMessage("widget.media.localPictureFolder")}</option>
+                    <option value="workspaceAssets">{widgetMessage("widget.media.siyuanAssets")}</option>
                 </select>
             </SettingRow>
             {#if sourceError}
-                <p class="ft__error" role="alert">{sourceError}。请检查此组件配置，当前保存已阻止。</p>
+                <p class="ft__error" role="alert">{sourceError}{widgetMessage("widget.media.checkTheWidgetSettingsBeforeSavingAgain")}</p>
             {/if}
         </SettingSection>
         {#if !sourceError && PicSourceMode === "localFolder"}
         <DirectoryPathSetting
-            sectionTitle="图片路径"
-            rowTitle="文件夹路径"
+            sectionTitle={widgetMessage("widget.media.imagePath")}
+            rowTitle={widgetMessage("widget.media.folderPath")}
             bind:path={PicFolderPath}
-            placeholder="请选择图片文件夹"
-            buttonTitle="选择图片文件夹"
+            placeholder={widgetMessage("widget.media.chooseAnImageFolder2")}
+            buttonTitle={widgetMessage("widget.media.chooseImageFolder")}
         />
         {:else if !sourceError}
-            <SettingSection title="思源资源图片">
-                <SettingRow title={`图片列表（${PicAssetPaths.length} / ${MAX_PIC_ASSETS}）`} description="逐张选择已有资源；删除和排序只修改当前组件的待保存列表">
+            <SettingSection title={widgetMessage("widget.media.siyuanAssets")}>
+                <SettingRow title={widgetMessage("widget.media.images", { value1: String(PicAssetPaths.length), value2: String(MAX_PIC_ASSETS) })} description={widgetMessage("widget.media.chooseExistingAssetsOneAtATimeRemoving")}>
                     <button type="button" class="b3-button b3-button--outline" disabled={picking}
-                        aria-busy={picking} onclick={addImage}>{picking ? "正在选择…" : "添加图片"}</button>
+                        aria-busy={picking} onclick={addImage}>{picking ? widgetMessage("settings.choosing") : widgetMessage("widget.media.addImage")}</button>
                 </SettingRow>
-                {#if PicAssetPaths.length >= MAX_PIC_ASSETS}<p role="status">已达到 100 张上限，请先移除列表项再添加。</p>{/if}
+                {#if PicAssetPaths.length >= MAX_PIC_ASSETS}<p role="status">{widgetMessage("widget.media.removeAnImageBeforeAddingMoreTheList")}</p>{/if}
                 {#each PicAssetPaths as path, index (path)}
                     <div class="asset-row">
                         <span class="asset-path" title={path}>{index + 1}. {path}</span>
                         <div class="asset-actions">
                             <button type="button" class="b3-button b3-button--outline" disabled={index === 0}
-                                aria-label={`上移第 ${index + 1} 张图片`} onclick={() => moveImage(index, -1)}>上移</button>
+                                aria-label={widgetMessage("widget.media.moveImageUp", { value1: String(index + 1) })} onclick={() => moveImage(index, -1)}>{widgetMessage("settings.moveUp")}</button>
                             <button type="button" class="b3-button b3-button--outline" disabled={index === PicAssetPaths.length - 1}
-                                aria-label={`下移第 ${index + 1} 张图片`} onclick={() => moveImage(index, 1)}>下移</button>
+                                aria-label={widgetMessage("widget.media.moveImageDown", { value1: String(index + 1) })} onclick={() => moveImage(index, 1)}>{widgetMessage("settings.moveDown")}</button>
                             <button type="button" class="b3-button b3-button--outline"
-                                aria-label={`移除第 ${index + 1} 张图片`} onclick={() => removeImage(index)}>移除</button>
+                                aria-label={widgetMessage("widget.media.removeImage", { value1: String(index + 1) })} onclick={() => removeImage(index)}>{widgetMessage("widget.media.remove")}</button>
                         </div>
                     </div>
-                {:else}<p class="ft__secondary">尚未添加图片，选择当前思源工作空间中的图片开始轮播。</p>{/each}
+                {:else}<p class="ft__secondary">{widgetMessage("widget.media.noImagesYetAddImagesFromThisWorkspace")}</p>{/each}
             </SettingSection>
         {/if}
 
-        <SettingSection title="播放设置">
-            <SettingRow title="自动播放">
+        <SettingSection title={widgetMessage("widget.media.playbackSettings")}>
+            <SettingRow title={widgetMessage("widget.media.autoplay")}>
                 <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={PicAutoPlay} />
             </SettingRow>
             {#if PicAutoPlay}
-                <SettingRow title="切换间隔">
+                <SettingRow title={widgetMessage("widget.media.slideInterval")}>
                     <input type="number" bind:value={PicInterval} class="control-sm" />
-                    <span>秒</span>
+                    <span>{widgetMessage("widget.media.seconds")}</span>
                 </SettingRow>
             {/if}
-            <SettingRow title="显示切换按钮">
+            <SettingRow title={widgetMessage("widget.media.showNavigationArrows")}>
                 <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={PicNavigation} />
             </SettingRow>
-            <SettingRow title="随机播放">
+            <SettingRow title={widgetMessage("widget.media.shuffle")}>
                 <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={PicRandomSwitch} />
             </SettingRow>
         </SettingSection>
 
-        <SettingSection title="分页设置">
-            <SettingRow title="显示分页进度">
+        <SettingSection title={widgetMessage("widget.media.pagination")}>
+            <SettingRow title={widgetMessage("widget.media.showPagination")}>
                 <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={PicPagination} />
             </SettingRow>
             {#if PicPagination}
-                <SettingRow title="分页样式">
+                <SettingRow title={widgetMessage("widget.media.paginationStyle")}>
                     <select bind:value={PicPaginationType} class="control-sm">
-                        <option value="bullets">圆点</option>
-                        <option value="fraction">分式</option>
-                        <option value="progressbar">进度条</option>
+                        <option value="bullets">{widgetMessage("widget.media.dots")}</option>
+                        <option value="fraction">{widgetMessage("widget.media.fraction")}</option>
+                        <option value="progressbar">{widgetMessage("widget.media.progressBar")}</option>
                     </select>
                 </SettingRow>
                 {#if PicPaginationType === "bullets"}
-                    <SettingRow title="动态圆点">
+                    <SettingRow title={widgetMessage("widget.media.dynamicDots")}>
                         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={PicPaginationDyBu} />
                     </SettingRow>
                 {:else if PicPaginationType === "progressbar"}
-                    <SettingRow title="进度条反方向">
+                    <SettingRow title={widgetMessage("widget.media.reverseProgressBarDirection")}>
                         <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={PicPaginationPrOp} />
                     </SettingRow>
                 {/if}
             {/if}
         </SettingSection>
 
-        <SettingSection title="切换效果">
-            <SettingRow title="效果类型">
+        <SettingSection title={widgetMessage("widget.media.slideTransition")}>
+            <SettingRow title={widgetMessage("widget.media.transitionType")}>
                 <select bind:value={PicEffect} class="control-sm">
-                    <option value="slide">滑动</option>
-                    <option value="fade">淡入</option>
-                    <option value="cube">立方体</option>
-                    <option value="coverflow">封面流</option>
-                    <option value="flip">翻转</option>
+                    <option value="slide">{widgetMessage("widget.media.slide")}</option>
+                    <option value="fade">{widgetMessage("widget.media.fade")}</option>
+                    <option value="cube">{widgetMessage("widget.media.cube")}</option>
+                    <option value="coverflow">{widgetMessage("widget.media.coverFlow")}</option>
+                    <option value="flip">{widgetMessage("widget.media.flip")}</option>
                 </select>
             </SettingRow>
             {#if PicEffect === "slide"}
-                <SettingRow title="每页显示数量">
+                <SettingRow title={widgetMessage("widget.media.imagesPerPage")}>
                     <input type="number" bind:value={PicSlidesPerView} class="control-sm" />
                 </SettingRow>
             {/if}
         </SettingSection>
     {:else}
         <AdvancedFeatureLock
-            title="图片轮播"
-            subtitle="精美图片自动轮播，让主页更有视觉冲击力。"
+            title={widgetMessage("widget.picCaro.title")}
+            subtitle={widgetMessage("widget.media.rotateACollectionOfPictures")}
             icon="image"
             features={[
-                "自动轮播展示图片",
-                "支持多种切换动画效果",
-                "适合摄影作品和壁纸展示"
+                widgetMessage("widget.media.rotateImagesAutomatically"),
+                widgetMessage("widget.media.chooseASlideTransition"),
+                widgetMessage("widget.media.showPhotosOrWallpapers")
             ]}
-            highlights={["自动轮播", "动画效果", "视觉展示"]}
+            highlights={[widgetMessage("widget.media.autoAdvance"), widgetMessage("widget.media.transitions"), widgetMessage("widget.media.imageDisplay")]}
         />
     {/if}
 </div>

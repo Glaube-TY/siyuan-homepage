@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { formatLocalDate } from "@/components/tools/date-utils";
     import { onMount } from "svelte";
     import { showMessage } from "siyuan";
     import { sql, getBlockKramdown, updateBlock as updateBlockAPI } from "@/api";
     import { ensureTaskBlockExists, updateTaskIndexItem } from "@/components/tools/siyuanComponentDataApi";
     import { generateTaskLine, parseTaskLine } from "@/features/task-data/task-parser";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         blockId: string;
@@ -145,7 +147,7 @@
         const originalBlockId = blockId;
         const exists = await ensureTaskBlockExists(originalBlockId);
         if (!exists) {
-            showMessage("任务块已删除，已清理索引", 3000);
+            showMessage(widgetMessage("widget.tasks.removedTheDeletedTaskFromTheIndex"), 3000);
             close();
             return;
         }
@@ -211,39 +213,39 @@
 <div class="content-display">
     <div class="task-name">
         <label for="task-name"
-            >名称：
+            >{widgetMessage("widget.tasks.name")}
             <input
                 type="text"
                 id="task-name"
-                placeholder="输入任务名称"
+                placeholder={widgetMessage("widget.tasks.enterATaskName")}
                 bind:value={taskData.taskname}
             />
         </label>
     </div>
     <div class="task-time">
         <label>
-            开始⌛：
+            {widgetMessage("widget.tasks.starts2")}
             <input type="date" bind:value={taskData.startDate} />
         </label>
 
         <label>
-            截止📅：
+            {widgetMessage("widget.tasks.due2")}
             <input type="date" bind:value={taskData.deadline} />
         </label>
     </div>
     <div class="task-recurrence">
         <label>
-            重复🔄：
+            {widgetMessage("widget.tasks.repeat")}
             <input
                 class="recurrence-input"
                 type="text"
                 bind:value={taskData.recurrence}
-                placeholder="例：每天、每周"
+                placeholder={widgetMessage("widget.tasks.forExampleDailyWeekly")}
             />
         </label>
 
         <label>
-            提醒⏰：
+            {widgetMessage("widget.tasks.reminder")}
             {#if useDateTime}
                 <input
                     type="datetime-local"
@@ -264,36 +266,36 @@
                     bind:checked={useDateTime}
                     onchange={handleTimeTypeChange}
                 />
-                日期
+                {widgetMessage("widget.tasks.date")}
             </label>
         </label>
     </div>
     <div class="task-location">
         <label>
-            地点📍：
+            {widgetMessage("widget.tasks.location")}
             <input
                 type="text"
                 bind:value={taskData.location}
-                placeholder="输入任务地点"
+                placeholder={widgetMessage("widget.tasks.enterALocation")}
             />
         </label>
         <label>
-            优先级❗：
+            {widgetMessage("widget.tasks.priority2")}
             <select bind:value={taskData.priority}>
-                <option value="">无</option>
-                <option value="❗">低</option>
-                <option value="❗❗">中</option>
-                <option value="❗❗❗">高</option>
-                <option value="❗❗❗❗">紧急</option>
+                <option value="">{widgetMessage("widget.tasks.none")}</option>
+                <option value="❗">{widgetMessage("settings.low")}</option>
+                <option value="❗❗">{widgetMessage("settings.medium")}</option>
+                <option value="❗❗❗">{widgetMessage("settings.high")}</option>
+                <option value="❗❗❗❗">{widgetMessage("widget.tasks.urgent")}</option>
             </select>
         </label>
     </div>
     <div class="task-tags">
-        <span> 标签 </span>
+        <span> {widgetMessage("widget.tasks.tags")} </span>
         <div class="tag-item-container">
             {#each taskData.tags as _, index}
                 <div class="tag-item">
-                    <input type="text" bind:value={taskData.tags[index]} placeholder="标签" />
+                    <input type="text" bind:value={taskData.tags[index]} placeholder={widgetMessage("widget.tasks.tags")} />
                     <button
                         onclick={() =>
                             (taskData.tags = taskData.tags.filter(
@@ -309,12 +311,12 @@
             class="add-tag-button"
             onclick={() => (taskData.tags = [...taskData.tags, ""])}
         >
-            添加标签
+            {widgetMessage("widget.tasks.addTag")}
         </button>
     </div>
     <div class="task-confirm">
         <div class="task-confirm">
-            <button onclick={updateBlock}>确认</button>
+            <button onclick={updateBlock}>{widgetMessage("widget.tasks.confirm")}</button>
         </div>
     </div>
 </div>

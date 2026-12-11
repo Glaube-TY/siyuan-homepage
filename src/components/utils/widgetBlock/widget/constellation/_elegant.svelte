@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { getConstellationDisplayName, parseConstellationPercentage } from "./constellationShared";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         data: Record<string, any>;
@@ -9,22 +11,22 @@
     let { data, selectedConstellation }: Props = $props();
 
     const metricItems = [
-        { key: "all", label: "整体" },
-        { key: "health", label: "健康" },
-        { key: "love", label: "爱情" },
-        { key: "money", label: "财富" },
-        { key: "work", label: "事业" },
+        { key: "all", label: widgetMessage("widget.news.overall") },
+        { key: "health", label: widgetMessage("widget.news.health") },
+        { key: "love", label: widgetMessage("widget.news.love") },
+        { key: "money", label: widgetMessage("widget.news.money") },
+        { key: "work", label: widgetMessage("widget.news.career") },
     ] as const;
 
     const detailItems = [
-        { key: "all", label: "整体运势" },
-        { key: "health", label: "健康运势" },
-        { key: "love", label: "爱情运势" },
-        { key: "money", label: "财富运势" },
-        { key: "work", label: "事业运势" },
+        { key: "all", label: widgetMessage("widget.news.overallOutlook") },
+        { key: "health", label: widgetMessage("widget.news.healthOutlook") },
+        { key: "love", label: widgetMessage("widget.news.loveOutlook") },
+        { key: "money", label: widgetMessage("widget.news.moneyOutlook") },
+        { key: "work", label: widgetMessage("widget.news.careerOutlook") },
     ] as const;
 
-    function display(value: unknown, fallback = "暂无"): string {
+    function display(value: unknown, fallback = widgetMessage("widget.news.unavailable")): string {
         return value === undefined || value === null || value === "" ? fallback : String(value);
     }
 
@@ -39,16 +41,16 @@
 <div class="elegant-content">
     <header class="elegant-hero">
         <div class="hero-copy">
-            <span class="hero-kicker">Today · {display(data.time, "今日")}</span>
-            <h3>{getConstellationDisplayName(selectedConstellation)}</h3>
+            <span class="hero-kicker">{display(data.time, widgetMessage("widget.news.today").replace(/^·\s*/, ""))}</span>
+            <h3>{getConstellationDisplayName(selectedConstellation, widgetMessage)}</h3>
         </div>
     </header>
 
     <div class="elegant-main">
-        <section class="metrics-panel" aria-label="今日指数">
+        <section class="metrics-panel" aria-label={widgetMessage("widget.news.todaySScores")}>
             <div class="section-heading">
-                <h4>今日指数</h4>
-                <span>五维状态</span>
+                <h4>{widgetMessage("widget.news.todaySScores")}</h4>
+                <span>{widgetMessage("widget.news.fiveCategories")}</span>
             </div>
 
             <div class="metrics-grid">
@@ -64,7 +66,7 @@
                             <div
                                 class="metric-rule"
                                 role="progressbar"
-                                aria-label={`${item.label}指数`}
+                                aria-label={widgetMessage("widget.news.score", { value1: String(item.label) })}
                                 aria-valuemin="0"
                                 aria-valuemax="100"
                                 aria-valuenow={progress}
@@ -79,14 +81,14 @@
             </div>
         </section>
 
-        <section class="elegant-section" aria-label="幸运信息">
+        <section class="elegant-section" aria-label={widgetMessage("widget.news.luckyDetails")}>
             <div class="section-heading">
-                <h4>幸运信息</h4>
+                <h4>{widgetMessage("widget.news.luckyDetails")}</h4>
             </div>
 
             <div class="lucky-strip">
                 <div class="lucky-item">
-                    <span class="lucky-label">幸运颜色</span>
+                    <span class="lucky-label">{widgetMessage("widget.news.luckyColor")}</span>
                     <strong class="lucky-value">
                         {#if safeColor(data.luckycolor)}
                             <span
@@ -99,42 +101,42 @@
                     </strong>
                 </div>
                 <div class="lucky-item">
-                    <span class="lucky-label">幸运数字</span>
+                    <span class="lucky-label">{widgetMessage("widget.news.luckyNumber")}</span>
                     <strong class="lucky-value">{display(data.luckynumber)}</strong>
                 </div>
                 <div class="lucky-item">
-                    <span class="lucky-label">贵人星座</span>
+                    <span class="lucky-label">{widgetMessage("widget.news.compatibleSign")}</span>
                     <strong class="lucky-value">{display(data.luckyconstellation)}</strong>
                 </div>
             </div>
         </section>
 
-        <section class="editorial-highlights" aria-label="今日提示">
+        <section class="editorial-highlights" aria-label={widgetMessage("widget.news.todaySTips")}>
             <article class="advice-block">
                 <div class="highlight-heading">
-                    <span class="highlight-label">今日建议</span>
+                    <span class="highlight-label">{widgetMessage("widget.news.todaySAdvice")}</span>
                 </div>
                 <div class="advice-list">
                     <div class="advice-row">
-                        <span class="advice-key">宜</span>
+                        <span class="advice-key">{widgetMessage("widget.news.do2")}</span>
                         <span>{display(data.todo?.yi)}</span>
                     </div>
                     <div class="advice-row">
-                        <span class="advice-key">忌</span>
+                        <span class="advice-key">{widgetMessage("widget.media.avoid")}</span>
                         <span>{display(data.todo?.ji)}</span>
                     </div>
                 </div>
             </article>
 
             <article class="comment-block">
-                <span class="highlight-label">简短评语</span>
+                <span class="highlight-label">{widgetMessage("widget.news.shortReading")}</span>
                 <blockquote class="comment-copy">“{display(data.shortcomment)}”</blockquote>
             </article>
         </section>
 
-        <section class="reading-section" aria-label="详细运势">
+        <section class="reading-section" aria-label={widgetMessage("widget.news.fullHoroscope")}>
             <div class="section-heading">
-                <h4>详细运势</h4>
+                <h4>{widgetMessage("widget.news.fullHoroscope")}</h4>
             </div>
 
             <div class="reading-grid">

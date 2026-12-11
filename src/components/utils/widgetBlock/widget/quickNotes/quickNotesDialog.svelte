@@ -1,9 +1,11 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { showMessage } from "siyuan";
     import { getBlockInfo } from "@/api";
     import { writeQuickNote } from "@/features/quick-note/quick-note-write-service";
     import { fitMobileDialogViewport } from "@/libs/mobileDialogPortal";
+    const { t: widgetMessage } = useI18n();
 
     interface Props {
         quickNotesPosition: string;
@@ -25,7 +27,7 @@
     let mobile = $state(false);
     let targetTitle = $state("");
     const targetId = $derived(quickNotesPosition.trim());
-    const targetLabel = $derived(targetTitle || (targetId ? `…${targetId.slice(-7)}` : "未设置目标"));
+    const targetLabel = $derived(targetTitle || (targetId ? `…${targetId.slice(-7)}` : widgetMessage("widget.tasks.noTargetSelected")));
 
     onMount(() => {
         if (!root.closest(".siyuan-homepage-mobile-overlay-layer")) return;
@@ -39,7 +41,7 @@
     async function addQuickNote() {
         if (submitting) return;
         if (quickNotesContent === "") {
-            showMessage("请输入内容");
+            showMessage(widgetMessage("widget.tasks.enterSomeText"));
             return;
         }
 
@@ -68,21 +70,21 @@
 <div class="content-display" class:mobile bind:this={root} use:fitMobileDialogViewport>
     {#if mobile}
         <div class="target-info">
-            <span class="target-title" title={targetTitle || targetId}>写入至：{targetLabel}</span>
-            <span>{quickNotesAddPosition === "top" ? "顶部插入" : "底部追加"} · {quickNotesTimestampEnabled ? "含时间戳" : "无时间戳"}</span>
+            <span class="target-title" title={targetTitle || targetId}>{widgetMessage("widget.tasks.writeTo")}{targetLabel}</span>
+            <span>{quickNotesAddPosition === "top" ? widgetMessage("widget.tasks.insertAtTop") : widgetMessage("widget.tasks.appendAtBottom")} · {quickNotesTimestampEnabled ? widgetMessage("widget.tasks.withTimestamp") : widgetMessage("widget.tasks.noTimestamp")}</span>
         </div>
     {/if}
     <textarea
         name="content"
-        aria-label="快速笔记内容"
-        placeholder="请输入需要记录的内容……"
+        aria-label={widgetMessage("widget.tasks.quickNoteText")}
+        placeholder={widgetMessage("widget.tasks.enterYourNote")}
         bind:value={quickNotesContent}
     ></textarea>
     <div class="button-group">
-        {#if mobile}<span class="character-count">{quickNotesContent.trim().length} 字</span>{/if}
-        <button type="button" onclick={close} disabled={submitting}>取消</button>
+        {#if mobile}<span class="character-count">{quickNotesContent.trim().length} {widgetMessage("widget.tasks.characters")}</span>{/if}
+        <button type="button" onclick={close} disabled={submitting}>{widgetMessage("common.cancel")}</button>
         <button type="button" class="primary" onclick={addQuickNote} disabled={submitting} aria-busy={submitting}>
-            {submitting ? "添加中…" : "添加"}
+            {submitting ? widgetMessage("widget.tasks.adding") : widgetMessage("widget.tasks.add")}
         </button>
     </div>
 </div>
