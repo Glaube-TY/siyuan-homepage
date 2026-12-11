@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import { showMessage } from "siyuan";
     import { isEnhancedDiaryProjectStorageReady, type EnhancedDiaryConfig } from "../../enhancedDiaryTypes";
@@ -43,6 +44,7 @@
         type ProjectTimelineRange,
         type ProjectTimelineTypeFilter,
     } from "../enhancedDiaryWorkspaceProjectAnalytics";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         config: EnhancedDiaryConfig;
@@ -208,7 +210,7 @@
             const previousStatus = resolveEnhancedDiaryProjectTarget(index, selectId)?.status;
             if (forceRebuild) {
                 const status = await rebuildEnhancedDiaryProjectIndex(config.projectStorage);
-                if (status.lastStatus !== "success") throw new Error(status.lastMessage || "项目索引重建失败");
+                if (status.lastStatus !== "success") throw new Error(status.lastMessage || workspaceMessage("workspaces.diary.couldNotRebuildTheProjectIndex"));
             }
             if (!current()) return false;
             const nextIndex = await loadEnhancedDiaryProjectIndexForWorkspace(config.projectStorage);
@@ -235,7 +237,7 @@
             if (detailTab === "content") await loadField();
             return detailLoaded;
         } catch (reason) {
-            if (current()) error = reason instanceof Error ? reason.message : "项目索引加载失败";
+            if (current()) error = reason instanceof Error ? reason.message : workspaceMessage("workspaces.diary.couldNotLoadTheProjectIndex");
             return false;
         } finally { if (current()) loading = false; }
     }
@@ -256,7 +258,7 @@
             if (activeField === "阶段总结") { fieldHistory = loadedContent; fieldContent = ""; }
             else { fieldHistory = ""; fieldContent = loadedContent; }
         } catch (reason) {
-            if (current()) showMessage(reason instanceof Error ? reason.message : "项目内容读取失败", 3500);
+            if (current()) showMessage(reason instanceof Error ? reason.message : workspaceMessage("workspaces.diary.couldNotReadProjectContent"), 3500);
         } finally { if (current()) contentLoading = false; }
     }
 
@@ -309,10 +311,10 @@
                     }
                     await refresh(sourceTargetId);
                     await onProjectMoved?.();
-                    showMessage("项目归属调整成功", 2500);
+                    showMessage(workspaceMessage("workspaces.diary.projectMoved"), 2500);
                     return true;
                 } catch (reason) {
-                    showMessage(reason instanceof Error ? reason.message : "项目归属调整失败", 5000);
+                    showMessage(reason instanceof Error ? reason.message : workspaceMessage("workspaces.diary.couldNotMoveTheProject"), 5000);
                     return false;
                 } finally {
                     busy = false;
@@ -360,7 +362,7 @@
             if (!alive) return;
             closeCreateForm();
             projectLifecycleFilter = "active";
-            showMessage("项目创建成功", 2500);
+            showMessage(workspaceMessage("workspaces.diary.projectCreated"), 2500);
             refreshCreatedProject(id);
         } catch (reason) {
             if (!alive) return;
@@ -370,16 +372,16 @@
                 showMessage(reason.message, 4500);
                 refreshCreatedProject(reason.docId);
             } else {
-                showMessage(reason instanceof Error ? reason.message : "项目创建失败", 4500);
+                showMessage(reason instanceof Error ? reason.message : workspaceMessage("workspaces.diary.couldNotCreateTheProject"), 4500);
             }
         } finally { if (alive) busy = false; }
     }
 
     function refreshCreatedProject(id: string): void {
         void refresh(id).then((loaded) => {
-            if (alive && !loaded) showMessage("项目已写入，但详情暂时无法加载，请刷新项目索引检查，勿重复创建。", 5000);
+            if (alive && !loaded) showMessage(workspaceMessage("workspaces.diary.theProjectExistsButDetailsCouldNot"), 5000);
         }).catch((reason) => {
-            if (alive) showMessage("项目已创建，但展示刷新失败，请勿重复创建。", 5000);
+            if (alive) showMessage(workspaceMessage("workspaces.diary.theProjectExistsButTheViewCould"), 5000);
             console.warn("[WorkspaceFormalProjectPanel] created project refresh failed", reason);
         });
     }
@@ -393,12 +395,12 @@
             });
             await Promise.all([loadField(), loadOverviewSnapshot()]);
             if (result.status === "partial") {
-                showMessage("内容已经保存，但旧正文清理未完成，请打开项目文档检查。", 4500);
+                showMessage(workspaceMessage("workspaces.diary.savedTheContentOpenTheProjectDocument"), 4500);
             } else {
-                showMessage(activeField === "阶段总结" ? "阶段总结已追加" : `${activeField}已保存`, 2500);
+                showMessage(activeField === "阶段总结" ? workspaceMessage("workspaces.diary.progressSummaryAdded") : workspaceMessage("workspaces.diary.saved", { value1: String(activeField) }), 2500);
             }
         } catch (reason) {
-            showMessage(reason instanceof Error ? reason.message : "项目内容保存失败", 4500);
+            showMessage(reason instanceof Error ? reason.message : workspaceMessage("workspaces.diary.couldNotSaveProjectContent"), 4500);
         } finally { busy = false; }
     }
 
@@ -417,7 +419,7 @@
     function editOverviewField(field: EnhancedDiaryProjectContentField): void { activeField = field; detailTab = "content"; void loadField(); }
     function showProjectContent(): void { detailTab = "content"; void loadField(); }
     function formatArchivedAt(value: string): string {
-        if (!value) return "时间未记录";
+        if (!value) return workspaceMessage("workspaces.diary.noDateRecorded");
         const date = new Date(value);
         return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
     }
@@ -463,9 +465,9 @@
             appliedSelectVersion = selectVersion;
             void selectTarget(fallbackId);
             if (fallbackId) {
-                showMessage("目标项目已失效，已回退到当前状态下的第一个项目；项目关系需要维护。", 4000);
+                showMessage(workspaceMessage("workspaces.diary.thePreviousProjectIsUnavailableShowingThe"), 4000);
             } else {
-                showMessage("目标项目已失效，当前状态筛选下暂无可选项目。", 4000);
+                showMessage(workspaceMessage("workspaces.diary.thePreviousProjectIsUnavailableNoProjects"), 4000);
             }
         }
     });
@@ -483,54 +485,54 @@
 
 <section class="formal-project-panel">
     <header class="wk-page-header project-header">
-        <div><h2 class="wk-page-title">项目</h2><p class="wk-page-description">项目文档负责长期结构；任务和记录仍保存在日记中。</p></div>
+        <div><h2 class="wk-page-title">{workspaceMessage("widget.time.project")}</h2><p class="wk-page-description">{workspaceMessage("workspaces.diary.useTheProjectDocumentForStructureTasks")}</p></div>
         <div class="header-actions">
-            <button type="button" class="wk-btn wk-btn-primary" onclick={openCreateRoot} disabled={!storageReady || busy || loading}><WorkspaceProjectIcon name="projectAdd" />新建项目</button>
-            <button type="button" class="wk-btn wk-btn-secondary" onclick={() => refresh(selectedTargetId, true)} disabled={!storageReady || busy || loading}><WorkspaceProjectIcon name="activity" />刷新索引</button>
+            <button type="button" class="wk-btn wk-btn-primary" onclick={openCreateRoot} disabled={!storageReady || busy || loading}><WorkspaceProjectIcon name="projectAdd" />{workspaceMessage("workspaces.diary.newProject")}</button>
+            <button type="button" class="wk-btn wk-btn-secondary" onclick={() => refresh(selectedTargetId, true)} disabled={!storageReady || busy || loading}><WorkspaceProjectIcon name="activity" />{workspaceMessage("workspaces.diary.refreshIndex")}</button>
         </div>
     </header>
 
     {#if !storageReady}
-        <WorkspaceEmptyState title="尚未配置项目位置" description="请在工作台设置的“项目”分类中选择专用笔记本或父文档。" />
+        <WorkspaceEmptyState title={workspaceMessage("workspaces.diary.projectLocationIsNotSet")} description={workspaceMessage("workspaces.diary.chooseAProjectNotebookOrParentDocument")} />
     {:else if loading}
-        <p class="state-text">正在加载项目索引…</p>
+        <p class="state-text">{workspaceMessage("workspaces.diary.loadingTheProjectIndex")}</p>
     {:else if error}
-        <WorkspaceEmptyState title="项目索引不可用" description={error} />
+        <WorkspaceEmptyState title={workspaceMessage("workspaces.diary.projectIndexUnavailable")} description={error} />
     {:else}
         {#if createMode}
             <form class="create-card" onsubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
-                <div><strong>{createMode === "root" ? "新建根项目" : `在“${selectedTarget?.title || "当前项目"}”下新建子项目`}</strong><small>{createMode === "root" ? "只创建项目文档，不自动插入空结构标题。" : "插件会创建正确层级的标题并设置稳定项目节点属性。"}</small></div>
-                <input class="b3-text-field" bind:value={projectName} maxlength="100" required placeholder="请输入具体、可识别的项目名称" />
+                <div><strong>{createMode === "root" ? workspaceMessage("workspaces.diary.newRootProject") : workspaceMessage("workspaces.diary.newSubprojectIn", { value1: String(selectedTarget?.title || "当前项目") })}</strong><small>{createMode === "root" ? workspaceMessage("workspaces.diary.createAProjectDocumentWithoutEmptyHeadings") : workspaceMessage("workspaces.diary.thePluginAddsTheHeadingLevelAnd")}</small></div>
+                <input class="b3-text-field" bind:value={projectName} maxlength="100" required placeholder={workspaceMessage("workspaces.diary.enterADescriptiveProjectName")} />
                 {#if createMode === "root"}
-                    <textarea class="b3-text-field" bind:value={overview} rows="3" placeholder="简要说明项目背景、范围或需要解决的问题（可选）"></textarea>
-                    <textarea class="b3-text-field" bind:value={goal} rows="3" placeholder="说明项目希望达到的结果或完成标准（可选）"></textarea>
-                    <textarea class="b3-text-field" bind:value={focus} rows="3" placeholder="说明现阶段最需要推进的内容（可选）"></textarea>
+                    <textarea class="b3-text-field" bind:value={overview} rows="3" placeholder={workspaceMessage("workspaces.diary.projectBackgroundScopeOrProblemOptional")}></textarea>
+                    <textarea class="b3-text-field" bind:value={goal} rows="3" placeholder={workspaceMessage("workspaces.diary.desiredOutcomeOrCompletionCriteriaOptional")}></textarea>
+                    <textarea class="b3-text-field" bind:value={focus} rows="3" placeholder={workspaceMessage("workspaces.diary.currentFocusOptional")}></textarea>
                 {/if}
                 <div class="form-actions">
-                    <button type="button" class="wk-btn wk-btn-secondary" onclick={closeCreateForm}>取消</button>
-                    <button type="submit" class="wk-btn wk-btn-primary" disabled={busy}>{busy ? "创建中…" : "创建"}</button>
+                    <button type="button" class="wk-btn wk-btn-secondary" onclick={closeCreateForm}>{workspaceMessage("common.cancel")}</button>
+                    <button type="submit" class="wk-btn wk-btn-primary" disabled={busy}>{busy ? workspaceMessage("workspaces.diary.creating") : workspaceMessage("widget.docs.created4")}</button>
                 </div>
             </form>
         {/if}
 
         {#if Object.keys(index.roots).length === 0}
             {#if !index.complete}
-                <WorkspaceEmptyState title="项目索引尚未建立或未完成" description="请刷新或重建项目索引后再查看项目。" />
+                <WorkspaceEmptyState title={workspaceMessage("workspaces.diary.projectIndexIsMissingOrIncomplete")} description={workspaceMessage("workspaces.diary.refreshOrRebuildTheProjectIndexFirst")} />
                 <div class="empty-actions">
-                    <button type="button" class="wk-btn wk-btn-secondary" onclick={() => refresh(selectedTargetId, true)} disabled={busy}>重建项目索引</button>
+                    <button type="button" class="wk-btn wk-btn-secondary" onclick={() => refresh(selectedTargetId, true)} disabled={busy}>{workspaceMessage("workspaces.diary.noProjectsYet")}</button>
                 </div>
             {:else}
-                <WorkspaceEmptyState title="暂无项目" description="在当前项目容器中创建第一个根项目。" />
+                <WorkspaceEmptyState title={workspaceMessage("workspaces.diary.createTheFirstRootProjectInThis")} />
             {/if}
         {:else}
             <div class="project-layout">
                 <aside class="tree-card">
                     <div class="tree-head">
-                        <h3>项目树</h3>
-                        <div class="tree-filters" aria-label="项目状态筛选">
-                            <button type="button" class:active={projectLifecycleFilter === "active"} onclick={() => void switchProjectLifecycleFilter("active")}>进行中</button>
-                            <button type="button" class:active={projectLifecycleFilter === "archived"} onclick={() => void switchProjectLifecycleFilter("archived")}>已归档</button>
-                            <button type="button" class:active={projectLifecycleFilter === "all"} onclick={() => void switchProjectLifecycleFilter("all")}>全部</button>
+                        <h3>{workspaceMessage("workspaces.diary.projectTree")}</h3>
+                        <div class="tree-filters" aria-label={workspaceMessage("workspaces.diary.projectStatusFilter")}>
+                            <button type="button" class:active={projectLifecycleFilter === "active"} onclick={() => void switchProjectLifecycleFilter("active")}>{workspaceMessage("workspaces.diary.active")}</button>
+                            <button type="button" class:active={projectLifecycleFilter === "archived"} onclick={() => void switchProjectLifecycleFilter("archived")}>{workspaceMessage("workspaces.diary.archived")}</button>
+                            <button type="button" class:active={projectLifecycleFilter === "all"} onclick={() => void switchProjectLifecycleFilter("all")}>{workspaceMessage("mobile.all")}</button>
                         </div>
                     </div>
                     <WorkspaceProjectPicker {index} value={selectedTargetId} allowClear={false} statusFilter={projectLifecycleFilter} preserveSelected={false} expandTree={true} onChange={(id) => void selectTarget(id)} />
@@ -538,27 +540,27 @@
                 <article class="detail-card">
                     {#if selectedTarget}
                         <div class="target-head">
-                            <div><div class="target-title"><h3>{selectedTarget.title}</h3>{#if selectedArchived}<span class="archive-badge"><WorkspaceProjectIcon name="archive" size={14} />{selectedUnderArchivedAncestor ? "归档分支" : "已归档"}</span>{/if}</div><p>{selectedTarget.pathTitles.join(" / ")}</p><small><WorkspaceProjectIcon name="clock" size={15} />{selectedUnderArchivedAncestor ? "上级项目已归档，当前项目不能新增内容。" : selectedArchived ? `归档时间：${formatArchivedAt(selectedTarget.archivedAt)}` : `最近活动：${analytics.lastActivityDate || "暂无"}`}</small></div>
+                            <div><div class="target-title"><h3>{selectedTarget.title}</h3>{#if selectedArchived}<span class="archive-badge"><WorkspaceProjectIcon name="archive" size={14} />{selectedUnderArchivedAncestor ? workspaceMessage("workspaces.diary.archivedBranch") : workspaceMessage("workspaces.diary.archived")}</span>{/if}</div><p>{selectedTarget.pathTitles.join(" / ")}</p><small><WorkspaceProjectIcon name="clock" size={15} />{selectedUnderArchivedAncestor ? workspaceMessage("workspaces.diary.thisProjectHasAnArchivedParentNew") : selectedArchived ? workspaceMessage("workspaces.diary.archived2", { value1: String(formatArchivedAt(selectedTarget.archivedAt)) }) : workspaceMessage("workspaces.diary.lastActivity", { value1: String(analytics.lastActivityDate || workspaceMessage("workspaces.diary.noneYet")) })}</small></div>
                         </div>
-                        <div class="project-quick-actions" aria-label="当前项目快速操作">
-                            {#if taskManagementEnabled}<button type="button" class="wk-btn wk-btn-secondary" onclick={() => onOpenTaskCenter?.(selectedTargetId)}><WorkspaceProjectIcon name="tasks" />进入任务中心</button>{/if}
-                            {#if !selectedArchived && taskManagementEnabled}<button type="button" class="wk-btn wk-btn-secondary" onclick={() => onCreateTask?.(selectedTargetId)}><WorkspaceProjectIcon name="taskAdd" />新建任务</button>{/if}
-                            {#if !selectedArchived}<button type="button" class="wk-btn wk-btn-secondary" onclick={() => onCreateRecord?.(selectedTargetId)}><WorkspaceProjectIcon name="recordAdd" />快速记录</button>{/if}
-                            {#if !selectedArchived}<button type="button" class="wk-btn wk-btn-secondary" onclick={openCreateChild} disabled={busy}><WorkspaceProjectIcon name="projectAdd" />新建子项目</button>{/if}
-                            {#if canMoveSelected}<button type="button" class="wk-btn wk-btn-secondary" onclick={openProjectMove} disabled={busy}><WorkspaceProjectIcon name="tree" />调整归属</button>{/if}
-                            <button type="button" class="wk-btn wk-btn-secondary" onclick={() => selectedTarget.kind === "node" ? onOpenBlock?.(selectedTarget.id) : onOpenDoc?.(selectedRootId)}><WorkspaceProjectIcon name="open" />{selectedTarget.kind === "node" ? "定位子项目" : "打开项目文档"}</button>
+                        <div class="project-quick-actions" aria-label={workspaceMessage("workspaces.diary.projectQuickActions")}>
+                            {#if taskManagementEnabled}<button type="button" class="wk-btn wk-btn-secondary" onclick={() => onOpenTaskCenter?.(selectedTargetId)}><WorkspaceProjectIcon name="tasks" />{workspaceMessage("workspaces.diary.openTaskCenter")}</button>{/if}
+                            {#if !selectedArchived && taskManagementEnabled}<button type="button" class="wk-btn wk-btn-secondary" onclick={() => onCreateTask?.(selectedTargetId)}><WorkspaceProjectIcon name="taskAdd" />{workspaceMessage("workspaces.diary.newTask")}</button>{/if}
+                            {#if !selectedArchived}<button type="button" class="wk-btn wk-btn-secondary" onclick={() => onCreateRecord?.(selectedTargetId)}><WorkspaceProjectIcon name="recordAdd" />{workspaceMessage("widget.tasks.quickCapture")}</button>{/if}
+                            {#if !selectedArchived}<button type="button" class="wk-btn wk-btn-secondary" onclick={openCreateChild} disabled={busy}><WorkspaceProjectIcon name="projectAdd" />{workspaceMessage("workspaces.diary.newSubproject")}</button>{/if}
+                            {#if canMoveSelected}<button type="button" class="wk-btn wk-btn-secondary" onclick={openProjectMove} disabled={busy}><WorkspaceProjectIcon name="tree" />{workspaceMessage("workspaces.diary.moveProject")}</button>{/if}
+                            <button type="button" class="wk-btn wk-btn-secondary" onclick={() => selectedTarget.kind === "node" ? onOpenBlock?.(selectedTarget.id) : onOpenDoc?.(selectedRootId)}><WorkspaceProjectIcon name="open" />{selectedTarget.kind === "node" ? workspaceMessage("workspaces.diary.locateSubproject") : workspaceMessage("workspaces.diary.openProjectDocument")}</button>
                             {#if selectedArchived}
-                                <button type="button" class="wk-btn wk-btn-secondary" onclick={() => onRestoreProject?.(selectedTargetId)} disabled={busy}><WorkspaceProjectIcon name="restore" />恢复项目</button>
+                                <button type="button" class="wk-btn wk-btn-secondary" onclick={() => onRestoreProject?.(selectedTargetId)} disabled={busy}><WorkspaceProjectIcon name="restore" />{workspaceMessage("workspaces.diary.restoreProject")}</button>
                             {:else}
-                                <button type="button" class="wk-btn wk-btn-secondary" onclick={() => onArchiveProject?.(selectedTargetId)} disabled={busy}><WorkspaceProjectIcon name="archive" />归档项目</button>
+                                <button type="button" class="wk-btn wk-btn-secondary" onclick={() => onArchiveProject?.(selectedTargetId)} disabled={busy}><WorkspaceProjectIcon name="archive" />{workspaceMessage("workspaces.diary.archiveProject")}</button>
                             {/if}
                         </div>
                         <nav class="field-tabs workspace-tabs">
-                            <button type="button" class:active={detailTab === "overview"} onclick={() => (detailTab = "overview")}>概览</button>
-                            {#if taskManagementEnabled}<button type="button" class:active={detailTab === "tasks"} onclick={() => (detailTab = "tasks")}>任务 {relatedTasks.length}</button>{/if}
-                            <button type="button" class:active={detailTab === "records"} onclick={() => (detailTab = "records")}>记录 {relatedRecords.length}</button>
-                            <button type="button" class:active={detailTab === "timeline"} onclick={() => (detailTab = "timeline")}>时间线</button>
-                            <button type="button" class:active={detailTab === "content"} onclick={showProjectContent}>项目内容</button>
+                            <button type="button" class:active={detailTab === "overview"} onclick={() => (detailTab = "overview")}>{workspaceMessage("workspaces.money.overview")}</button>
+                            {#if taskManagementEnabled}<button type="button" class:active={detailTab === "tasks"} onclick={() => (detailTab = "tasks")}>{workspaceMessage("widget.time.task")} {relatedTasks.length}</button>{/if}
+                            <button type="button" class:active={detailTab === "records"} onclick={() => (detailTab = "records")}>{workspaceMessage("workspaces.diary.entries")} {relatedRecords.length}</button>
+                            <button type="button" class:active={detailTab === "timeline"} onclick={() => (detailTab = "timeline")}>{workspaceMessage("workspaces.countdown.timeline")}</button>
+                            <button type="button" class:active={detailTab === "content"} onclick={showProjectContent}>{workspaceMessage("workspaces.diary.projectContent")}</button>
                         </nav>
                         <div class="aggregation-controls">
                             <div class="filter-popover-wrap">
@@ -569,28 +571,28 @@
                                     onclick={(e) => toggleFilterPopover(e)}
                                     aria-expanded={filterPopoverOpen}
                                 >
-                                    筛选{activeFilterCount > 0 ? ` ${activeFilterCount}` : ""}
+                                    {workspaceMessage("workspaces.diary.filter")}{activeFilterCount > 0 ? ` ${activeFilterCount}` : ""}
                                 </button>
                                 {#if filterPopoverOpen}
                                     <div class="filter-popover" bind:this={filterPopoverRef}>
                                         <div class="filter-popover-head">
-                                            <strong>项目筛选</strong>
+                                            <strong>{workspaceMessage("workspaces.diary.projectFilters")}</strong>
                                             <div class="filter-popover-actions">
-                                                <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={resetFilters}>重置</button>
-                                                <button type="button" class="wk-btn wk-btn-secondary wk-btn-sm" onclick={closeFilterPopover}>关闭</button>
+                                                <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={resetFilters}>{workspaceMessage("settings.reset")}</button>
+                                                <button type="button" class="wk-btn wk-btn-secondary wk-btn-sm" onclick={closeFilterPopover}>{workspaceMessage("common.close")}</button>
                                             </div>
                                         </div>
                                         <label class="filter-field">
-                                            <span>聚合范围</span>
-                                            <select class="filter-select" bind:value={aggregateMode} aria-label="聚合范围">
-                                                <option value="all">包含所有后代</option>
-                                                <option value="direct">仅当前节点</option>
+                                            <span>{workspaceMessage("workspaces.diary.scope")}</span>
+                                            <select class="filter-select" bind:value={aggregateMode} aria-label={workspaceMessage("workspaces.diary.scope")}>
+                                                <option value="all">{workspaceMessage("workspaces.diary.includeAllDescendants")}</option>
+                                                <option value="direct">{workspaceMessage("workspaces.diary.thisNodeOnly")}</option>
                                             </select>
                                         </label>
                                         <label class="filter-field">
-                                            <span>标签</span>
-                                            <select class="filter-select" bind:value={relatedTagFilter} aria-label="标签筛选">
-                                                <option value="">全部标签</option>
+                                            <span>{workspaceMessage("widget.docs.tag")}</span>
+                                            <select class="filter-select" bind:value={relatedTagFilter} aria-label={workspaceMessage("workspaces.diary.filterByTag")}>
+                                                <option value="">{workspaceMessage("workspaces.diary.allTags")}</option>
                                                 {#each tagDistribution as item}<option value={item.tag}>{item.tag}</option>{/each}
                                             </select>
                                         </label>
@@ -620,10 +622,10 @@
                                 {#each FIELDS as field}<button type="button" class:active={activeField === field} onclick={() => void selectField(field)}>{field}</button>{/each}
                             </nav>
                             <div class="field-editor">
-                            {#if activeField === "阶段总结"}<p>每次保存会追加一条带时间的历史总结，不会覆盖旧内容。</p>{/if}
+                            {#if activeField === "阶段总结"}<p>{workspaceMessage("workspaces.diary.eachSaveAppendsADatedSummaryAnd")}</p>{/if}
                             {#if activeField === "阶段总结" && fieldHistory}<pre class="stage-history">{fieldHistory}</pre>{/if}
-                            <textarea class="b3-text-field" bind:value={fieldContent} rows="10" disabled={contentLoading} placeholder={contentLoading ? "读取中…" : `填写${activeField}`}></textarea>
-                            <button type="button" class="wk-btn wk-btn-primary save-field" onclick={() => void saveField()} disabled={busy || contentLoading}>{activeField === "阶段总结" ? "追加阶段总结" : `保存${activeField}`}</button>
+                            <textarea class="b3-text-field" bind:value={fieldContent} rows="10" disabled={contentLoading} placeholder={contentLoading ? workspaceMessage("widget.common.loading") : workspaceMessage("workspaces.diary.add", { value1: String(activeField) })}></textarea>
+                            <button type="button" class="wk-btn wk-btn-primary save-field" onclick={() => void saveField()} disabled={busy || contentLoading}>{activeField === "阶段总结" ? workspaceMessage("workspaces.diary.addProgressSummary") : workspaceMessage("workspaces.diary.save", { value1: String(activeField) })}</button>
                             </div>
                         {:else if detailTab === "tasks"}
                             <WorkspaceProjectTaskList

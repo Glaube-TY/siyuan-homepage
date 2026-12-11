@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { mount } from "svelte";
 import { showMessage } from "siyuan";
 import { isSiyuanMobileFrontend, svelteDialog } from "@/libs/dialog";
@@ -13,7 +14,7 @@ export async function openCountdownCenterDialog(
   options: OpenCountdownCenterOptions = {},
 ): Promise<void> {
   if (!await ensureHomepageEntitlementGranted(plugin)) {
-    showMessage(resolveHomepageEntitlementMessage("纪念日中心"), 5000, "error");
+    showMessage(resolveHomepageEntitlementMessage(getHostI18n().t("mobile.catalog.anniversaryCenter")), 5000, "error");
     return;
   }
   try {
@@ -51,7 +52,7 @@ export async function openCountdownCenterDialog(
   } catch (error) {
     console.warn("[countdown-center] 打开失败", error);
     showMessage(
-      error instanceof Error ? error.message : "纪念日中心打开失败",
+      error instanceof Error ? error.message : getHostI18n().t("workspaces.countdown.openFailed"),
       5000,
       "error",
     );

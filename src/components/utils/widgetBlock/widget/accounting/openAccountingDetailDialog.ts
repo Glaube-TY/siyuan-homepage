@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { mount } from "svelte";
 import { showMessage } from "siyuan";
 import { svelteDialog } from "@/libs/dialog";
@@ -19,7 +20,7 @@ export async function openAccountingDetailDialogFromPlugin(
     initialTab: AccountingDetailTab = "overview",
 ): Promise<void> {
     if (!await ensureHomepageEntitlementGranted(plugin)) {
-        showMessage(resolveHomepageEntitlementMessage("记账"), 4000, "error");
+        showMessage(resolveHomepageEntitlementMessage(getHostI18n().t("widget.accounting.title")), 4000, "error");
         return;
     }
 
@@ -64,6 +65,6 @@ export async function openAccountingDetailDialogFromPlugin(
             dialog.dialog.element.classList.add("accounting-detail-dialog-host--mobile");
         }
     } catch {
-        showMessage("打开记账失败，请稍后重试", 3000, "error");
+        showMessage(getHostI18n().t("workspaces.money.openLedgerFailed"), 3000, "error");
     }
 }

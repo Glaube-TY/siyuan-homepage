@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryWorkspaceState } from "../enhancedDiaryWorkspaceData";
     import type { WorkspaceTaskStatusFilter } from "../enhancedDiaryWorkspaceNavigation";
     import { isHighPriorityTask } from "../enhancedDiaryWorkspaceOverview";
     import WorkspaceOverviewIcon, { type WorkspaceOverviewIconName } from "./WorkspaceOverviewIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         state: EnhancedDiaryWorkspaceState;
@@ -22,19 +24,19 @@
     const pendingReviews = $derived(state.reviewCards.filter((card) => ["not_created", "missing_template", "pending", "overdue"].includes(card.status)).length);
 
     const cards = $derived.by((): StatCard[] => taskManagementEnabled ? [
-        { key: "today", icon: "calendar" as const, value: todayTasks.length, label: "今日任务", detail: `已完成 ${todayTasks.filter((task) => task.completed).length} 条`, action: () => onGoTasks("today") },
-        { key: "pending", icon: "tasks" as const, value: pendingTasks.length, label: "待完成", detail: `${pendingTasks.filter(isHighPriorityTask).length} 条高优先级`, action: () => onGoTasks("active") },
-        { key: "overdue", icon: "clock" as const, value: overdueTasks.length, label: "已逾期", detail: overdueTasks.length ? `最早截止 ${[...overdueTasks].sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999"))[0]?.deadline || "待处理"}` : "当前没有逾期任务", action: () => onGoTasks("overdue"), danger: overdueTasks.length > 0 },
-        { key: "records", icon: "record" as const, value: state.records.length, label: "今日记录", detail: `${keyRecords} 条关键记录`, action: onGoRecords },
+        { key: "today", icon: "calendar" as const, value: todayTasks.length, label: workspaceMessage("workspaces.diary.todaySTasks"), detail: workspaceMessage("workspaces.diary.completedTaskCount", { value1: todayTasks.filter((task) => task.completed).length }), action: () => onGoTasks("today") },
+        { key: "pending", icon: "tasks" as const, value: pendingTasks.length, label: workspaceMessage("workspaces.diary.toDo"), detail: workspaceMessage("workspaces.diary.highPriorityCount", { value1: pendingTasks.filter(isHighPriorityTask).length }), action: () => onGoTasks("active") },
+        { key: "overdue", icon: "clock" as const, value: overdueTasks.length, label: workspaceMessage("workspaces.diary.overdue"), detail: overdueTasks.length ? workspaceMessage("workspaces.diary.earliestDue2", { value1: [...overdueTasks].sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999"))[0]?.deadline || workspaceMessage("workspaces.diary.pending") }) : workspaceMessage("workspaces.diary.noOverdueTasks2"), action: () => onGoTasks("overdue"), danger: overdueTasks.length > 0 },
+        { key: "records", icon: "record" as const, value: state.records.length, label: workspaceMessage("workspaces.diary.todaySEntries"), detail: workspaceMessage("workspaces.diary.keyEntryCount", { value1: keyRecords }), action: onGoRecords },
     ] : [
-        { key: "records", icon: "record" as const, value: state.records.length, label: "今日记录", detail: "今天已保存的内容", action: onGoRecords },
-        { key: "key", icon: "star" as const, value: keyRecords, label: "关键记录", detail: "值得持续回看的内容", action: onGoRecords },
-        { key: "projects", icon: "projects" as const, value: state.projects.length, label: "进行中项目", detail: `${state.projects.filter((project) => project.healthTone === "danger" || project.healthTone === "warning").length} 个需要关注`, action: onGoProjects },
-        { key: "reviews", icon: "calendar" as const, value: pendingReviews, label: "待处理复盘", detail: pendingReviews ? "仍有复盘需要处理" : "复盘状态已清晰", action: onGoReview },
+        { key: "records", icon: "record" as const, value: state.records.length, label: workspaceMessage("workspaces.diary.todaySEntries"), detail: workspaceMessage("workspaces.diary.entriesSavedToday"), action: onGoRecords },
+        { key: "key", icon: "star" as const, value: keyRecords, label: workspaceMessage("workspaces.diary.keyEntry"), detail: workspaceMessage("workspaces.diary.entriesToRevisit"), action: onGoRecords },
+        { key: "projects", icon: "projects" as const, value: state.projects.length, label: workspaceMessage("workspaces.diary.activeProjects"), detail: workspaceMessage("workspaces.diary.atRiskProjectCount", { value1: state.projects.filter((project) => project.healthTone === "danger" || project.healthTone === "warning").length }), action: onGoProjects },
+        { key: "reviews", icon: "calendar" as const, value: pendingReviews, label: workspaceMessage("workspaces.diary.pendingReviews2"), detail: pendingReviews ? workspaceMessage("workspaces.diary.reviewsToComplete") : workspaceMessage("workspaces.diary.reviewsUpToDate"), action: onGoReview },
     ]);
 </script>
 
-<section class="wk-card stats-bar" aria-label="工作台核心数据">
+<section class="wk-card stats-bar" aria-label={workspaceMessage("workspaces.diary.workspaceData")}>
     <div class="stats-units">
         {#each cards as card (card.key)}
             <button type="button" class="stat-unit" class:danger={card.danger} onclick={card.action}>

@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import AccountingIcon from "./AccountingIcon.svelte";
     import type { AccountingIconName } from "./accountingIconTypes";
+    const { t: workspaceMessage } = useI18n();
 
     interface IconOption {
         key: AccountingIconName;
@@ -8,42 +10,42 @@
     }
 
     const ICON_OPTIONS: IconOption[] = [
-        { key: "utensils", label: "餐饮" },
-        { key: "coffee", label: "咖啡" },
-        { key: "apple", label: "水果" },
-        { key: "shoppingBag", label: "购物" },
-        { key: "shirt", label: "服饰" },
-        { key: "smartphone", label: "数码" },
-        { key: "tv", label: "家电" },
-        { key: "home", label: "居家" },
-        { key: "car", label: "出行" },
-        { key: "train", label: "交通" },
-        { key: "wifi", label: "通讯" },
-        { key: "plane", label: "旅行" },
-        { key: "tent", label: "露营" },
-        { key: "mountain", label: "户外" },
-        { key: "bookOpen", label: "学习" },
-        { key: "gamepad2", label: "游戏" },
-        { key: "music", label: "音乐" },
-        { key: "clapperboard", label: "影视" },
-        { key: "building2", label: "住房" },
-        { key: "dumbbell", label: "运动" },
-        { key: "gift", label: "送礼" },
-        { key: "stethoscope", label: "医疗" },
-        { key: "baby", label: "育儿" },
-        { key: "pawPrint", label: "宠物" },
-        { key: "briefcase", label: "工资" },
-        { key: "award", label: "奖金" },
-        { key: "hand", label: "兼职" },
-        { key: "receipt", label: "报销" },
-        { key: "piggyBank", label: "储蓄" },
-        { key: "coins", label: "理财" },
-        { key: "banknote", label: "现金" },
-        { key: "landmark", label: "银行" },
-        { key: "trendingUp", label: "投资" },
-        { key: "wallet", label: "钱包" },
-        { key: "moreHorizontal", label: "其它" },
-        { key: "arrowRightLeft", label: "转账" },
+        { key: "utensils", label: workspaceMessage("workspaces.money.seedCategory.catering") },
+        { key: "coffee", label: workspaceMessage("workspaces.money.coffee") },
+        { key: "apple", label: workspaceMessage("workspaces.money.iconFruit") },
+        { key: "shoppingBag", label: workspaceMessage("workspaces.money.seedCategory.shopping") },
+        { key: "shirt", label: workspaceMessage("workspaces.money.iconClothing") },
+        { key: "smartphone", label: workspaceMessage("workspaces.money.iconElectronics") },
+        { key: "tv", label: workspaceMessage("workspaces.money.appliances") },
+        { key: "home", label: workspaceMessage("workspaces.money.home") },
+        { key: "car", label: workspaceMessage("workspaces.money.transport") },
+        { key: "train", label: workspaceMessage("workspaces.money.iconTransport") },
+        { key: "wifi", label: workspaceMessage("workspaces.money.iconCommunications") },
+        { key: "plane", label: workspaceMessage("workspaces.money.seedCategory.travel") },
+        { key: "tent", label: workspaceMessage("workspaces.money.camping") },
+        { key: "mountain", label: workspaceMessage("workspaces.money.outdoors") },
+        { key: "bookOpen", label: workspaceMessage("workspaces.money.seedCategory.study") },
+        { key: "gamepad2", label: workspaceMessage("widget.news.sources.games") },
+        { key: "music", label: workspaceMessage("workspaces.money.iconMusic") },
+        { key: "clapperboard", label: workspaceMessage("workspaces.money.filmAndTv") },
+        { key: "building2", label: workspaceMessage("workspaces.money.seedCategory.housing") },
+        { key: "dumbbell", label: workspaceMessage("workspaces.money.seedCategory.sports") },
+        { key: "gift", label: workspaceMessage("workspaces.money.iconGifts") },
+        { key: "stethoscope", label: workspaceMessage("workspaces.money.iconHealthcare") },
+        { key: "baby", label: workspaceMessage("workspaces.money.childcare") },
+        { key: "pawPrint", label: workspaceMessage("workspaces.money.pets") },
+        { key: "briefcase", label: workspaceMessage("workspaces.money.seedCategory.salary") },
+        { key: "award", label: workspaceMessage("workspaces.money.seedCategory.bonus") },
+        { key: "hand", label: workspaceMessage("workspaces.money.seedCategory.parttime") },
+        { key: "receipt", label: workspaceMessage("workspaces.money.seedCategory.reimbursement") },
+        { key: "piggyBank", label: workspaceMessage("workspaces.money.savings") },
+        { key: "coins", label: workspaceMessage("workspaces.money.iconFinances") },
+        { key: "banknote", label: workspaceMessage("workspaces.money.iconCash") },
+        { key: "landmark", label: workspaceMessage("workspaces.money.bank") },
+        { key: "trendingUp", label: workspaceMessage("workspaces.money.seedCategory.investment") },
+        { key: "wallet", label: workspaceMessage("workspaces.money.wallet") },
+        { key: "moreHorizontal", label: workspaceMessage("workspaces.money.seedCategory.miscellaneous") },
+        { key: "arrowRightLeft", label: workspaceMessage("workspaces.money.transfer") },
     ];
 
     interface Props {
@@ -55,9 +57,9 @@
     let { value, onChange, onClose }: Props = $props();
 </script>
 
-<div class="ac-icon-picker" role="dialog" aria-label="选择图标">
+<div class="ac-icon-picker" role="dialog" aria-label={workspaceMessage("workspaces.money.chooseIcon")}>
     <div class="ac-icon-picker-header">
-        <span>选择图标</span>
+        <span>{workspaceMessage("workspaces.money.chooseIcon")}</span>
         <button class="ac-icon-picker-close" onclick={onClose}>×</button>
     </div>
     <div class="ac-icon-picker-grid">

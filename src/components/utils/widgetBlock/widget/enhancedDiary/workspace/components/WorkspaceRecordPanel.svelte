@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import type { EnhancedDiaryWorkspaceRecord } from "../enhancedDiaryWorkspaceRecordService";
     import WorkspaceEmptyState from "./WorkspaceEmptyState.svelte";
     import type { WorkspaceRecordViewMode, WorkspaceRecordCategoryFilter } from "../enhancedDiaryWorkspaceNavigation";
     import { addDays, formatLocalDate } from "../enhancedDiaryWorkspaceDate";
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         records: EnhancedDiaryWorkspaceRecord[];
@@ -298,12 +300,12 @@
 <section class="record-panel">
     <div class="panel-toolbar wk-page-header">
         <div class="wk-page-header-main">
-            <h2 class="wk-page-title">记录</h2>
-            <p class="wk-page-description">记录今天的进展、想法和问题。</p>
+            <h2 class="wk-page-title">{workspaceMessage("workspaces.diary.entries")}</h2>
+            <p class="wk-page-description">{workspaceMessage("workspaces.diary.logTodaySProgressIdeasAndIssues")}</p>
         </div>
         <div>
             {#if !isHistoryMode}
-                <button type="button" class="btn-primary" onclick={onCreate}>快速记录</button>
+                <button type="button" class="btn-primary" onclick={onCreate}>{workspaceMessage("widget.tasks.quickCapture")}</button>
             {/if}
         </div>
     </div>
@@ -314,18 +316,18 @@
                 type="button"
                 class:active={viewMode === "today"}
                 onclick={switchToTodayMode}
-            >今日记录</button>
+            >{workspaceMessage("workspaces.diary.todaySEntries")}</button>
             <button
                 type="button"
                 class:active={viewMode === "history"}
                 onclick={switchToHistoryMode}
-            >历史记录</button>
+            >{workspaceMessage("workspaces.diary.pastEntries")}</button>
         </div>
         <div class="search-area">
             <input
                 type="text"
                 class="search-input"
-                placeholder="搜索记录内容、标题、日期..."
+                placeholder={workspaceMessage("workspaces.diary.searchTextTitleOrDate")}
                 bind:value={searchText}
             />
             <div class="filter-popover-wrap">
@@ -336,47 +338,47 @@
                     onclick={(e) => toggleFilterPopover(e)}
                     aria-expanded={filterPopoverOpen}
                 >
-                    更多筛选{activeFilterCount > 0 ? ` ${activeFilterCount}` : ""}
+                    {workspaceMessage("workspaces.diary.moreFilters")}{activeFilterCount > 0 ? ` ${activeFilterCount}` : ""}
                 </button>
                 {#if filterPopoverOpen}
                     <div class="filter-popover" bind:this={filterPopoverRef}>
                         <div class="filter-popover-head">
-                            <strong>筛选记录</strong>
+                            <strong>{workspaceMessage("workspaces.diary.filterEntries")}</strong>
                             <div class="filter-popover-actions">
-                                <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={resetFilters}>重置</button>
-                                <button type="button" class="wk-btn wk-btn-secondary wk-btn-sm" onclick={closeFilterPopover}>关闭</button>
+                                <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={resetFilters}>{workspaceMessage("settings.reset")}</button>
+                                <button type="button" class="wk-btn wk-btn-secondary wk-btn-sm" onclick={closeFilterPopover}>{workspaceMessage("common.close")}</button>
                             </div>
                         </div>
                         {#if isHistoryMode}
                             <label class="filter-field">
-                                <span>时间范围</span>
+                                <span>{workspaceMessage("workspaces.countdown.dateRange")}</span>
                                 <select class="range-select" bind:value={rangeFilter}>
-                                    <option value="7">最近 7 天</option>
-                                    <option value="30">最近 30 天</option>
-                                    <option value="90">最近 90 天</option>
+                                    <option value="7">{workspaceMessage("workspaces.diary.last7Days")}</option>
+                                    <option value="30">{workspaceMessage("workspaces.habits.last30Days")}</option>
+                                    <option value="90">{workspaceMessage("workspaces.diary.last90Days")}</option>
                                 </select>
                             </label>
                         {/if}
                         <label class="filter-field">
-                            <span>标签</span>
-                            <select class="range-select" bind:value={tagFilter} aria-label="标签筛选">
-                                <option value="">全部标签</option>
+                            <span>{workspaceMessage("widget.docs.tag")}</span>
+                            <select class="range-select" bind:value={tagFilter} aria-label={workspaceMessage("workspaces.diary.filterByTag")}>
+                                <option value="">{workspaceMessage("workspaces.diary.allTags")}</option>
                                 {#each tagOptions as tag}<option value={tag}>{tag}</option>{/each}
                             </select>
                         </label>
                         <label class="filter-field">
-                            <span>项目</span>
-                            <select class="range-select" bind:value={projectFilter} aria-label="项目筛选">
-                                <option value="">全部项目</option>
+                            <span>{workspaceMessage("widget.time.project")}</span>
+                            <select class="range-select" bind:value={projectFilter} aria-label={workspaceMessage("workspaces.diary.projectFilters")}>
+                                <option value="">{workspaceMessage("workspaces.diary.allProjects")}</option>
                                 {#each projectOptions as project}<option value={project.id}>{project.label}</option>{/each}
                             </select>
                         </label>
                         <label class="filter-field">
-                            <span>关键记录</span>
-                            <select class="range-select" bind:value={keyFilter} aria-label="关键记录筛选">
-                                <option value="all">全部记录</option>
-                                <option value="key">仅关键记录</option>
-                                <option value="normal">非关键记录</option>
+                            <span>{workspaceMessage("workspaces.diary.keyEntry")}</span>
+                            <select class="range-select" bind:value={keyFilter} aria-label={workspaceMessage("workspaces.diary.keyEntryFilter")}>
+                                <option value="all">{workspaceMessage("workspaces.diary.allEntries")}</option>
+                                <option value="key">{workspaceMessage("workspaces.diary.keyEntriesOnly")}</option>
+                                <option value="normal">{workspaceMessage("workspaces.diary.otherEntries")}</option>
                             </select>
                         </label>
                     </div>
@@ -386,12 +388,12 @@
     </div>
     {#if dateFilter}
         <div class="filter-status-bar">
-            <span>当前日期：{dateFilter}</span>
+            <span>{workspaceMessage("workspaces.diary.selectedDate")}{dateFilter}</span>
             <button
                 type="button"
                 class="clear-date-btn"
                 onclick={() => { dateFilter = ""; selectedRecordId = null; }}
-                aria-label="清除日期"
+                aria-label={workspaceMessage("workspaces.diary.clearDate")}
             >
                 <WorkspaceIcon name="close" size={11} />
             </button>
@@ -404,7 +406,7 @@
             class:active={activeCategory === "all"}
             onclick={() => (activeCategory = "all")}
         >
-            全部
+            {workspaceMessage("mobile.all")}
             <span>{sourceRecords.length}</span>
         </button>
         {#each categories as [key, label]}
@@ -420,44 +422,44 @@
     </div>
 
     <p class="record-summary">
-        {isHistoryMode ? "当前范围" : "今天"} {recordInsights.total} 条记录
-        {#if recordInsights.topCategory} · 主要分类：{recordInsights.topCategory.label}{/if}
+        {isHistoryMode ? workspaceMessage("workspaces.diary.currentRange") : workspaceMessage("workspaces.calendar.today")} {recordInsights.total} {workspaceMessage("workspaces.diary.entries2")}
+        {#if recordInsights.topCategory} {workspaceMessage("workspaces.diary.mainCategory")}{recordInsights.topCategory.label}{/if}
     </p>
 
-    <div class="record-insights" aria-label="记录摘要">
+    <div class="record-insights" aria-label={workspaceMessage("workspaces.diary.entrySummary")}>
         <div class="insight-card">
-            <span class="insight-label">当前记录</span>
+            <span class="insight-label">{workspaceMessage("workspaces.diary.entriesShown")}</span>
             <strong>{recordInsights.total}</strong>
         </div>
         <div class="insight-card">
-            <span class="insight-label">主要类型</span>
+            <span class="insight-label">{workspaceMessage("workspaces.diary.mainCategory2")}</span>
             <strong>{recordInsights.topCategory?.label || "-"}</strong>
             {#if recordInsights.topCategory}
-                <small>{recordInsights.topCategory.count} 条</small>
+                <small>{recordInsights.topCategory.count} {workspaceMessage("workspaces.diary.items")}</small>
             {/if}
         </div>
         <div class="insight-card">
-            <span class="insight-label">近 7 天活跃</span>
+            <span class="insight-label">{workspaceMessage("workspaces.diary.activityInTheLast7Days")}</span>
             <strong>{recordInsights.activeDays}</strong>
-            <small>天有记录</small>
+            <small>{workspaceMessage("workspaces.diary.daysWithEntries")}</small>
         </div>
         {#if taskManagementEnabled}
             <div class="insight-card">
-                <span class="insight-label">项目相关</span>
+                <span class="insight-label">{workspaceMessage("workspaces.diary.linkedToAProject")}</span>
                 <strong>{recordInsights.projectRelatedCount}</strong>
             </div>
         {/if}
         <div class="insight-card insight-wide">
             <div class="trend-head">
-                <span class="insight-label">近 7 天趋势</span>
-                <small>{isHistoryMode ? "历史范围" : "今日视图"}</small>
+                <span class="insight-label">{workspaceMessage("workspaces.diary.last7Days2")}</span>
+                <small>{isHistoryMode ? workspaceMessage("workspaces.diary.historyRange") : workspaceMessage("workspaces.diary.todayView")}</small>
             </div>
             <div class="trend-bars">
                 {#each recordInsights.dailyCounts as item}
                     <span
                         class:active={item.count > 0}
                         style={`height:${Math.max(4, Math.min(28, item.count * 6))}px`}
-                        title={`${item.date}：${item.count} 条`}
+                        title={workspaceMessage("workspaces.diary.message", { value1: String(item.date), value2: String(item.count) })}
                     ></span>
                 {/each}
             </div>
@@ -465,13 +467,13 @@
     </div>
 
     {#if isHistoryMode && historyLoading}
-        <WorkspaceEmptyState title="历史记录加载中" description="正在扫描最近 90 天快速记录。" />
+        <WorkspaceEmptyState title={workspaceMessage("workspaces.diary.loadingPastEntries")} description={workspaceMessage("workspaces.diary.scanningQuickEntriesFromTheLast90")} />
     {:else if filteredRecords.length === 0}
-        <WorkspaceEmptyState title="暂无匹配记录" description="请调整筛选条件或切换模式。" />
+        <WorkspaceEmptyState title={workspaceMessage("workspaces.diary.noMatchingEntries")} description={workspaceMessage("workspaces.diary.adjustTheFiltersOrSwitchViews")} />
     {:else}
         <div class="record-layout">
             <div class="record-list-col">
-                <div class="list-label">{isHistoryMode ? "往日记录" : "今天的记录"} · {filteredRecords.length} 条</div>
+                <div class="list-label">{isHistoryMode ? workspaceMessage("workspaces.diary.pastEntries2") : workspaceMessage("workspaces.diary.todaySEntries2")} · {filteredRecords.length} {workspaceMessage("workspaces.diary.items")}</div>
                 <div class="record-list-scroll">
                     {#each filteredRecords as record, index (getRecordDisplayKey(record))}
                         {#if isHistoryMode && record.date && record.date !== filteredRecords[index - 1]?.date}
@@ -497,8 +499,8 @@
                             {#if record.tags.length || record.projectTargetId || record.isKeyRecord}
                                 <div class="list-item-meta">
                                     {#each record.tags as tag}<span>#{tag}# </span>{/each}
-                                    {#if record.projectTargetId}<span>📁 {record.projectPath?.[record.projectPath.length - 1] || "项目"}</span>{/if}
-                                    {#if record.isKeyRecord}<span> · 关键</span>{/if}
+                                    {#if record.projectTargetId}<span>📁 {record.projectPath?.[record.projectPath.length - 1] || workspaceMessage("widget.time.project")}</span>{/if}
+                                    {#if record.isKeyRecord}<span> {workspaceMessage("workspaces.diary.key2")}</span>{/if}
                                 </div>
                             {/if}
                         </button>
@@ -510,7 +512,7 @@
                 {#if selectedRecord}
                     <div class="detail-panel">
                         <div class="detail-head">
-                            <h3 class="detail-title">{selectedRecord.content.split('\n').find(line => line.trim()) || selectedRecord.headingTitle || "记录详情"}</h3>
+                            <h3 class="detail-title">{selectedRecord.content.split('\n').find(line => line.trim()) || selectedRecord.headingTitle || workspaceMessage("workspaces.diary.entryDetails")}</h3>
                         </div>
 
                         <div class="detail-content">
@@ -520,28 +522,28 @@
                         <div class="detail-meta">
                             {#if selectedRecord.date}
                                 <div class="meta-item">
-                                    <span class="meta-label">日期</span>
+                                    <span class="meta-label">{workspaceMessage("widget.tasks.date")}</span>
                                     <span class="meta-value">{selectedRecord.date}</span>
                                 </div>
                             {/if}
                             {#if selectedRecord.docTitle}
                                 <div class="meta-item">
-                                    <span class="meta-label">来源日记</span>
+                                    <span class="meta-label">{workspaceMessage("workspaces.diary.sourceDiary")}</span>
                                     <span class="meta-value">{selectedRecord.docTitle}</span>
                                 </div>
                             {/if}
                             {#if selectedRecord.timeText}
                                 <div class="meta-item">
-                                    <span class="meta-label">时间</span>
+                                    <span class="meta-label">{workspaceMessage("workspaces.diary.time")}</span>
                                     <span class="meta-value">{selectedRecord.timeText}</span>
                                 </div>
                             {/if}
                             <div class="meta-item">
-                                <span class="meta-label">分类</span>
+                                <span class="meta-label">{workspaceMessage("workspaces.review.category2")}</span>
                                 <span class="meta-value">{selectedRecord.categoryTitle}</span>
                             </div>
-                            {#if selectedRecord.tags.length}<div class="meta-item"><span class="meta-label">标签</span><span class="meta-value">{selectedRecord.tags.map((tag) => `#${tag}#`).join(" ")}</span></div>{/if}
-                            {#if selectedRecord.projectTargetId}<div class="meta-item"><span class="meta-label">项目</span><span class="meta-value">{selectedRecord.projectPath?.join(" / ") || selectedRecord.projectTargetId}{selectedRecord.isKeyRecord ? " · 关键记录" : ""}</span></div>{/if}
+                            {#if selectedRecord.tags.length}<div class="meta-item"><span class="meta-label">{workspaceMessage("widget.docs.tag")}</span><span class="meta-value">{selectedRecord.tags.map((tag) => `#${tag}#`).join(" ")}</span></div>{/if}
+                            {#if selectedRecord.projectTargetId}<div class="meta-item"><span class="meta-label">{workspaceMessage("widget.time.project")}</span><span class="meta-value">{selectedRecord.projectPath?.join(" / ") || selectedRecord.projectTargetId}{selectedRecord.isKeyRecord ? workspaceMessage("workspaces.diary.keyEntry2") : ""}</span></div>{/if}
                         </div>
 
                         <div class="detail-actions">
@@ -549,16 +551,16 @@
                                 type="button"
                                 class="btn-secondary"
                                 onclick={() => onOpenDoc(selectedRecord.docId)}
-                            >打开原始日记</button>
+                            >{workspaceMessage("workspaces.diary.openSourceDiary")}</button>
                             {#if selectedRecord.rootProjectId}
-                                <button type="button" class="btn-secondary" onclick={() => onOpenDoc(selectedRecord.rootProjectId)}>打开项目</button>
+                                <button type="button" class="btn-secondary" onclick={() => onOpenDoc(selectedRecord.rootProjectId)}>{workspaceMessage("workspaces.diary.openProject")}</button>
                             {/if}
                             {#if taskManagementEnabled}
                                 <button
                                     type="button"
                                     class="btn-secondary"
                                     onclick={() => onConvertToTask(selectedRecord)}
-                                >转为任务</button>
+                                >{workspaceMessage("workspaces.diary.convertToTask")}</button>
                             {/if}
 
                             <button
@@ -566,29 +568,29 @@
                                 class="btn-secondary"
                                 onclick={() => onEdit(selectedRecord)}
                                 disabled={!canEditRecord(selectedRecord)}
-                                title={canEditRecord(selectedRecord) ? "编辑记录" : "未能可靠定位记录块，暂不支持编辑"}
-                            >编辑</button>
+                                title={canEditRecord(selectedRecord) ? workspaceMessage("workspaces.diary.editEntry") : workspaceMessage("workspaces.diary.theEntryBlockCouldNotBeLocated")}
+                            >{workspaceMessage("workspaces.habits.edit")}</button>
                             {#if !isHistoryMode || isRecordFromToday}
                                 <button
                                     type="button"
                                     class="btn-danger"
                                     onclick={() => onDelete(selectedRecord)}
                                     disabled={!selectedRecord.headingBlockId}
-                                    title={selectedRecord.headingBlockId ? "删除记录" : "未能定位记录块，暂不支持删除"}
-                                >删除</button>
+                                    title={selectedRecord.headingBlockId ? workspaceMessage("workspaces.diary.deleteEntry") : workspaceMessage("workspaces.diary.theEntryBlockCouldNotBeLocated2")}
+                                >{workspaceMessage("common.delete")}</button>
                             {:else}
                                 <button
                                     type="button"
                                     class="btn-secondary"
                                     disabled
-                                    title="历史记录请先打开日记删除"
-                                >删除</button>
-                                <span class="hint-text">历史记录删除请先打开日记</span>
+                                    title={workspaceMessage("workspaces.diary.openTheDiaryToDeleteAPast")}
+                                >{workspaceMessage("common.delete")}</button>
+                                <span class="hint-text">{workspaceMessage("workspaces.diary.openTheDiaryToDeleteAPast2")}</span>
                             {/if}
                         </div>
                     </div>
                 {:else}
-                    <WorkspaceEmptyState title="请选择一条记录" description="从左侧列表选择记录以查看详情。" />
+                    <WorkspaceEmptyState title={workspaceMessage("workspaces.diary.selectAnEntry")} description={workspaceMessage("workspaces.diary.selectAnEntryOnTheLeftTo")} />
                 {/if}
             </div>
         </div>

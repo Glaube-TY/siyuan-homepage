@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { untrack } from "svelte";
   import { showMessage } from "siyuan";
   import {
@@ -10,6 +11,15 @@
     type HabitSchedule,
   } from "@/features/habit-tracker/habit-tracker-store";
   import { deleteHabitReminder, syncHabitReminder } from "@/features/habit-tracker/habit-reminder";
+  const { t: workspaceMessage, date: formatDisplayDate } = useI18n();
+  const colorLabels = {
+    blue: workspaceMessage("workspaces.habits.color.blue"),
+    green: workspaceMessage("workspaces.habits.color.green"),
+    amber: workspaceMessage("workspaces.habits.color.amber"),
+    violet: workspaceMessage("workspaces.habits.color.violet"),
+    rose: workspaceMessage("workspaces.habits.color.rose"),
+    cyan: workspaceMessage("workspaces.habits.color.cyan"),
+  };
 
   interface Props {
     habit?: HabitDefinition | null;
@@ -67,7 +77,7 @@
       await onSaved();
       onClose();
     } catch (error) {
-      showMessage(error instanceof Error ? error.message : "习惯保存失败", 5000, "error");
+      showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.habits.couldNotSaveHabit"), 5000, "error");
     } finally {
       saving = false;
     }
@@ -76,24 +86,24 @@
 
 <form class="habit-editor" onsubmit={save}>
   <div class="form-grid">
-    <label class="wide">名称<input required maxlength="60" bind:value={name} placeholder="例如：阅读 30 分钟" /></label>
-    <label>目标类型<select bind:value={goalType}><option value="check">完成一次</option><option value="count">累计次数</option><option value="amount">累计数值</option><option value="duration">持续时长</option></select></label>
-    <label>周期<select bind:value={scheduleKind}><option value="daily">每天</option><option value="weekdays">指定星期</option><option value="weekly">每周达标天数</option></select></label>
+    <label class="wide">{workspaceMessage("workspaces.habits.name")}<input required maxlength="60" bind:value={name} placeholder={workspaceMessage("workspaces.habits.forExampleReadFor30Minutes")} /></label>
+    <label>{workspaceMessage("workspaces.habits.goalType")}<select bind:value={goalType}><option value="check">{workspaceMessage("workspaces.habits.completeOnce")}</option><option value="count">{workspaceMessage("workspaces.habits.count")}</option><option value="amount">{workspaceMessage("workspaces.habits.amount")}</option><option value="duration">{workspaceMessage("workspaces.habits.duration")}</option></select></label>
+    <label>{workspaceMessage("workspaces.habits.schedule")}<select bind:value={scheduleKind}><option value="daily">{workspaceMessage("workspaces.habits.daily")}</option><option value="weekdays">{workspaceMessage("workspaces.habits.selectedWeekdays")}</option><option value="weekly">{workspaceMessage("workspaces.habits.activeDaysPerWeek")}</option></select></label>
     {#if goalType !== "check"}
-      <label>目标<input type="number" min="0.01" step="0.01" bind:value={target} /></label>
-      <label>单次增加<input type="number" min="0.01" step="0.01" bind:value={step} /></label>
-      {#if goalType !== "duration"}<label>单位<input maxlength="12" bind:value={unit} /></label>{/if}
+      <label>{workspaceMessage("workspaces.habits.goal")}<input type="number" min="0.01" step="0.01" bind:value={target} /></label>
+      <label>{workspaceMessage("workspaces.habits.increment")}<input type="number" min="0.01" step="0.01" bind:value={step} /></label>
+      {#if goalType !== "duration"}<label>{workspaceMessage("workspaces.habits.unit")}<input maxlength="12" bind:value={unit} /></label>{/if}
     {/if}
     {#if scheduleKind === "weekdays"}
-      <fieldset class="wide"><legend>执行日</legend><div class="weekday-row">{#each [1,2,3,4,5,6,0] as day}<button type="button" class:active={weekdays.includes(day)} onclick={() => toggleWeekday(day)}>周{["日","一","二","三","四","五","六"][day]}</button>{/each}</div></fieldset>
+      <fieldset class="wide"><legend>{workspaceMessage("workspaces.habits.days2")}</legend><div class="weekday-row">{#each [1,2,3,4,5,6,0] as day}<button type="button" class:active={weekdays.includes(day)} onclick={() => toggleWeekday(day)}>{formatDisplayDate(new Date(2024, 11, day + 1), { weekday: "short" })}</button>{/each}</div></fieldset>
     {:else if scheduleKind === "weekly"}
-      <label>每周目标天数<input type="number" min="1" max="7" bind:value={targetDays} /></label>
+      <label>{workspaceMessage("workspaces.habits.targetDaysPerWeek")}<input type="number" min="1" max="7" bind:value={targetDays} /></label>
     {/if}
-    <fieldset class="wide"><legend>强调色</legend><div class="colors">{#each HABIT_COLOR_OPTIONS as option}<button type="button" class:selected={color === option.value} style={`--color:${option.hex}`} aria-label={`选择${option.label}`} title={option.label} onclick={() => color = option.value}><span>{option.label}</span></button>{/each}</div></fieldset>
-    <label class="reminder-toggle"><input type="checkbox" bind:checked={reminderEnabled} />通知提醒</label>
-    {#if reminderEnabled}<label>提醒时间<input type="time" bind:value={reminderTime} /></label>{/if}
+    <fieldset class="wide"><legend>{workspaceMessage("workspaces.habits.accentColor")}</legend><div class="colors">{#each HABIT_COLOR_OPTIONS as option}<button type="button" class:selected={color === option.value} style={`--color:${option.hex}`} aria-label={workspaceMessage("workspaces.habits.select", { value1: String(colorLabels[option.value]) })} title={colorLabels[option.value]} onclick={() => color = option.value}><span>{colorLabels[option.value]}</span></button>{/each}</div></fieldset>
+    <label class="reminder-toggle"><input type="checkbox" bind:checked={reminderEnabled} />{workspaceMessage("workspaces.habits.reminders")}</label>
+    {#if reminderEnabled}<label>{workspaceMessage("workspaces.habits.reminderTime")}<input type="time" bind:value={reminderTime} /></label>{/if}
   </div>
-  <footer><button type="button" onclick={onClose}>取消</button><button class="primary" type="submit" disabled={saving || !name.trim()}>{saving ? "保存中…" : "保存习惯"}</button></footer>
+  <footer><button type="button" onclick={onClose}>{workspaceMessage("common.cancel")}</button><button class="primary" type="submit" disabled={saving || !name.trim()}>{saving ? workspaceMessage("widget.common.saving") : workspaceMessage("workspaces.habits.saveHabit")}</button></footer>
 </form>
 
 <style>

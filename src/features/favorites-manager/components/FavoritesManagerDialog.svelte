@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import { showMessage } from "siyuan";
     import { confirmDialogBoolean } from "@/libs/dialog";
@@ -17,10 +18,10 @@
     } from "@/components/tools/siyuanComponentDataApi";
     import {
         VIRTUAL_UNGROUPED_ID,
-        VIRTUAL_UNGROUPED_NAME,
         type FavoriteGroupRecord,
         type FavoriteItemRecord,
     } from "../types";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -86,8 +87,8 @@
     }
 
     function groupLabel(groupId: string | undefined | null): string {
-        if (!groupId || groupId === VIRTUAL_UNGROUPED_ID) return VIRTUAL_UNGROUPED_NAME;
-        return groups.find((g) => g.id === groupId)?.name || `未知 (${groupId.slice(0, 8)})`;
+        if (!groupId || groupId === VIRTUAL_UNGROUPED_ID) return workspaceMessage("workspaces.favorites.defaultUngrouped");
+        return groups.find((g) => g.id === groupId)?.name || workspaceMessage("workspaces.favorites.unknownGroup", { value1: groupId.slice(0, 8) });
     }
 
     async function handleGroupChange(itemId: string, newGroupId: string) {
@@ -103,7 +104,7 @@
             await reloadData();
         } catch (error) {
             editingGroupId[itemId] = previous;
-            showMessage(error instanceof Error ? error.message : "设置分组失败", 4000, "error");
+            showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.favorites.couldNotAssignGroup"), 4000, "error");
         } finally {
             if (!destroyed) {
                 const next = new Set(updatingItemGroupIds);
@@ -118,14 +119,14 @@
         removingIds = new Set([...removingIds, itemId]);
         try {
             const confirmed = await confirmDialogBoolean({
-                title: "移出收藏",
-                content: "确定要将此文档移出收藏吗？",
+                title: workspaceMessage("workspaces.favorites.removeFromFavorites"),
+                content: workspaceMessage("workspaces.favorites.removeFavoritePrompt"),
             });
             if (!confirmed) return;
             await removeFavoriteItem(itemId);
             await reloadData();
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "移出收藏失败", 4000, "error");
+            showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.favorites.couldNotRemoveFromFavorites"), 4000, "error");
         } finally {
             if (!destroyed) {
                 const next = new Set(removingIds);
@@ -158,7 +159,7 @@
             }
         } catch (error) {
             if (!destroyed && version === searchVersion) {
-                showMessage(error instanceof Error ? error.message : "搜索失败", 4000, "error");
+                showMessage(error instanceof Error ? error.message : workspaceMessage("widget.media.searchFailed"), 4000, "error");
                 searchLoading = false;
             }
         }
@@ -193,7 +194,7 @@
             await reloadData();
             searchResults = searchResults.slice();
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "收藏失败", 4000, "error");
+            showMessage(error instanceof Error ? error.message : workspaceMessage("shell.host.favoriteFailed"), 4000, "error");
         } finally {
             const next = new Set(favoritingIds);
             next.delete(doc.id);
@@ -209,7 +210,7 @@
             await reloadData();
             newGroupName = "";
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "创建分组失败", 4000, "error");
+            showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.favorites.couldNotCreateGroup"), 4000, "error");
         } finally {
             if (!destroyed) creating = false;
         }
@@ -224,7 +225,7 @@
             editingGroupId2 = null;
             editingGroupName = "";
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "重命名分组失败", 4000, "error");
+            showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.favorites.couldNotRenameGroup"), 4000, "error");
         } finally {
             if (!destroyed) {
                 const next = new Set(renamingGroupIds);
@@ -239,14 +240,14 @@
         deletingGroupIds = new Set([...deletingGroupIds, groupId]);
         try {
             const confirmed = await confirmDialogBoolean({
-                title: "删除分组",
-                content: "确定要删除此分组吗？该组内的收藏将保留并归入默认分组。",
+                title: workspaceMessage("workspaces.favorites.deleteGroup"),
+                content: workspaceMessage("workspaces.favorites.deleteGroupPrompt"),
             });
             if (!confirmed) return;
             await deleteGroup(groupId);
             await reloadData();
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "删除分组失败", 4000, "error");
+            showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.favorites.couldNotDeleteGroup"), 4000, "error");
         } finally {
             if (!destroyed) {
                 const next = new Set(deletingGroupIds);
@@ -264,7 +265,7 @@
         // 会员失效监听
         function handleAdvancedUnavailable() {
             if (destroyed) return;
-            showMessage("会员状态已失效，收藏文档管理即将关闭。已有分组数据完整保留。", 4000, "warn");
+            showMessage(workspaceMessage("workspaces.favorites.membershipExpiredFavoritesManagerWillCloseAnd"), 4000, "warn");
             onClose();
         }
         window.addEventListener("homepage-advanced-unavailable", handleAdvancedUnavailable);
@@ -284,29 +285,29 @@
         <div class="fm-topbar-left">
             <span class="fm-topbar-icon">💖</span>
             <div class="fm-topbar-title">
-                <strong>收藏文档管理</strong>
-                <small>管理分组、搜索并整理收藏文档</small>
+                <strong>{workspaceMessage("mobile.catalog.favoritesManager")}</strong>
+                <small>{workspaceMessage("workspaces.favorites.organizeFavoriteDocumentsAndFindMoreTo")}</small>
             </div>
         </div>
-        <button type="button" class="fm-close" onclick={onClose} title="关闭" aria-label="关闭收藏文档管理">&times;</button>
+        <button type="button" class="fm-close" onclick={onClose} title={workspaceMessage("common.close")} aria-label={workspaceMessage("workspaces.favorites.closeFavoritesManager")}>&times;</button>
     </header>
 
     <nav class="fm-nav">
         <button class="fm-nav-btn" class:active={activeTab === "manage"} onclick={() => (activeTab = "manage")}>
-            📋 收藏文档 ({items.length})
+            {workspaceMessage("workspaces.favorites.favoriteDocuments")}{items.length})
         </button>
         <button class="fm-nav-btn" class:active={activeTab === "groups"} onclick={() => (activeTab = "groups")}>
-            📁 分组管理 ({groups.length})
+            {workspaceMessage("workspaces.favorites.groups")}{groups.length})
         </button>
     </nav>
 
     <main class="fm-body">
         {#if loading}
-            <div class="fm-loading">正在加载收藏数据...</div>
+            <div class="fm-loading">{workspaceMessage("workspaces.favorites.loadingFavorites")}</div>
         {:else if loadError}
             <div class="fm-error">
                 <p>{loadError}</p>
-                <button type="button" class="fm-btn" onclick={() => { loading = true; void reloadData(); }}>重新加载</button>
+                <button type="button" class="fm-btn" onclick={() => { loading = true; void reloadData(); }}>{workspaceMessage("mobile.reload")}</button>
             </div>
         {:else if activeTab === "manage"}
             <!-- 搜索工具栏 -->
@@ -316,14 +317,14 @@
                     type="text"
                     bind:value={searchKeyword}
                     oninput={handleSearchInput}
-                    placeholder="搜索思源文档标题..."
+                    placeholder={workspaceMessage("workspaces.favorites.searchSiyuanDocumentTitles")}
                     class="fm-search-input"
                 />
                 {#if searchKeyword}
                     <button type="button" class="fm-search-clear" onclick={clearSearch}>✕</button>
                 {/if}
                 <button type="button" class="fm-btn" onclick={doSearch} disabled={searchLoading || !searchKeyword.trim()}>
-                    {searchLoading ? "搜索中..." : "搜索"}
+                    {searchLoading ? workspaceMessage("workspaces.favorites.searching") : workspaceMessage("workspaces.favorites.search")}
                 </button>
             </div>
 
@@ -333,34 +334,34 @@
                     {#each searchResults as doc (doc.id)}
                         {@const favorited = existingIds.has(doc.id)}
                         <div class="fm-search-row" class:fm-search-row-favorited={favorited}>
-                            <span class="fm-search-title">{doc.content || "无标题"}</span>
+                            <span class="fm-search-title">{doc.content || workspaceMessage("workspaces.favorites.untitled")}</span>
                             <span class="fm-search-path">{doc.hpath || doc.path || "-"}</span>
                             {#if favorited}
-                                <span class="fm-badge-done">已收藏</span>
+                                <span class="fm-badge-done">{workspaceMessage("shell.host.favorited")}</span>
                             {:else}
                                 <button type="button" class="fm-btn"
                                     disabled={favoritingIds.has(doc.id)}
                                     onclick={() => handleFavoriteFromSearch(doc)}>
-                                    {favoritingIds.has(doc.id) ? "收藏中..." : "收藏"}
+                                    {favoritingIds.has(doc.id) ? workspaceMessage("workspaces.favorites.addingToFavorites") : workspaceMessage("widget.docs.favorited")}
                                 </button>
                             {/if}
                         </div>
                     {/each}
                 </div>
             {:else if searchKeyword && !searchLoading}
-                <div class="fm-search-empty">未找到匹配文档</div>
+                <div class="fm-search-empty">{workspaceMessage("workspaces.favorites.noMatchingDocuments")}</div>
             {/if}
 
             <!-- 收藏摘要 -->
             <div class="fm-summary">
-                <span class="fm-summary-item">共 {items.length} 篇</span>
-                <span class="fm-summary-item">未分组 {ungroupedCount} 篇</span>
-                <span class="fm-summary-item">{groups.length} 个分组 · {groupedCount} 篇已分组</span>
+                <span class="fm-summary-item">{workspaceMessage("workspaces.favorites.favoriteCount", { count: items.length })}</span>
+                <span class="fm-summary-item">{workspaceMessage("workspaces.favorites.ungroupedCount", { count: ungroupedCount })}</span>
+                <span class="fm-summary-item">{workspaceMessage("workspaces.favorites.groupCount", { count: groups.length })} {workspaceMessage("workspaces.favorites.groupedDocumentCount", { count: groupedCount })}</span>
             </div>
 
             <!-- 已收藏列表 -->
             {#if items.length === 0}
-                <div class="fm-empty">暂无收藏文档。使用上方搜索栏搜索并收藏文档。</div>
+                <div class="fm-empty">{workspaceMessage("workspaces.favorites.searchForADocumentToAddYour")}</div>
             {:else}
                 <div class="fm-list">
                     {#each items as item (item.id)}
@@ -368,7 +369,7 @@
                             <div class="fm-card-main">
                                 <span class="fm-card-icon">📄</span>
                                 <div class="fm-card-info">
-                                    <span class="fm-card-title" title={item.content}>{item.content || "无标题"}</span>
+                                    <span class="fm-card-title" title={item.content}>{item.content || workspaceMessage("workspaces.favorites.untitled")}</span>
                                     <span class="fm-card-path" title={item.hpath || item.path}>{item.hpath || item.path || "-"}</span>
                                 </div>
                             </div>
@@ -379,7 +380,7 @@
                                     class="fm-select"
                                     disabled={updatingItemGroupIds.has(item.id)}
                                 >
-                                    <option value={VIRTUAL_UNGROUPED_ID}>{VIRTUAL_UNGROUPED_NAME}</option>
+                                    <option value={VIRTUAL_UNGROUPED_ID}>{workspaceMessage("workspaces.favorites.defaultUngrouped")}</option>
                                     {#each groups as group (group.id)}
                                         <option value={group.id}>{group.name}</option>
                                     {/each}
@@ -387,7 +388,7 @@
                                 <button type="button" class="fm-btn-danger"
                                     disabled={removingIds.has(item.id)}
                                     onclick={() => handleRemoveItem(item.id)}>
-                                    {removingIds.has(item.id) ? "移除中..." : "移出"}
+                                    {removingIds.has(item.id) ? workspaceMessage("workspaces.favorites.removing") : workspaceMessage("workspaces.favorites.remove")}
                                 </button>
                             </div>
                         </div>
@@ -397,19 +398,19 @@
         {:else}
             <!-- 分组管理 -->
             <div class="fm-group-create">
-                <div class="fm-group-create-label">创建新分组</div>
+                <div class="fm-group-create-label">{workspaceMessage("workspaces.favorites.createAGroup")}</div>
                 <div class="fm-group-create-row">
-                    <input type="text" bind:value={newGroupName} placeholder="输入分组名称" class="fm-input"
+                    <input type="text" bind:value={newGroupName} placeholder={workspaceMessage("workspaces.favorites.enterAGroupName2")} class="fm-input"
                         onkeydown={(e) => { if (e.key === "Enter") { const n = newGroupName.trim(); if (n) handleCreateGroup(n); } }} />
                     <button type="button" class="fm-btn-primary"
                         disabled={creating || !newGroupName.trim()}
                         onclick={() => { const n = newGroupName.trim(); if (!n) return; handleCreateGroup(n); }}>
-                        {creating ? "创建中..." : "创建"}
+                        {creating ? workspaceMessage("workspaces.favorites.creating") : workspaceMessage("widget.docs.created4")}
                     </button>
                 </div>
             </div>
             {#if groups.length === 0}
-                <div class="fm-empty">暂无自定义分组。在上方创建第一个分组。</div>
+                <div class="fm-empty">{workspaceMessage("workspaces.favorites.createAGroupAboveToOrganizeFavorites")}</div>
             {:else}
                 <div class="fm-list">
                     {#each groups.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) as group (group.id)}
@@ -419,7 +420,7 @@
                                 <span class="fm-card-icon">📁</span>
                                 <div class="fm-card-info">
                                     <span class="fm-card-title">{group.name}</span>
-                                    <span class="fm-card-path">{count} 篇文档</span>
+                                    <span class="fm-card-path">{count} {workspaceMessage("workspaces.favorites.documents2")}</span>
                                 </div>
                             </div>
                             <div class="fm-card-actions">
@@ -427,11 +428,11 @@
                                     <input type="text" bind:value={editingGroupName} class="fm-input-sm" disabled={renamingGroupIds.has(group.id)}
                                         onkeydown={(e) => { if (renamingGroupIds.has(group.id)) return; if (e.key === "Enter") { const n = editingGroupName.trim(); if (n && n !== group.name) { handleRenameGroup(group.id, n); } else { editingGroupId2 = null; } } if (e.key === "Escape") { editingGroupId2 = null; } }} />
                                     <button type="button" class="fm-btn-sm" disabled={renamingGroupIds.has(group.id)}
-                                        onclick={() => { const n = editingGroupName.trim(); if (n && n !== group.name) { handleRenameGroup(group.id, n); } else { editingGroupId2 = null; } }}>保存</button>
-                                    <button type="button" class="fm-btn-sm" disabled={renamingGroupIds.has(group.id)} onclick={() => { editingGroupId2 = null; }}>取消</button>
+                                        onclick={() => { const n = editingGroupName.trim(); if (n && n !== group.name) { handleRenameGroup(group.id, n); } else { editingGroupId2 = null; } }}>{workspaceMessage("common.save")}</button>
+                                    <button type="button" class="fm-btn-sm" disabled={renamingGroupIds.has(group.id)} onclick={() => { editingGroupId2 = null; }}>{workspaceMessage("common.cancel")}</button>
                                 {:else}
-                                    <button type="button" class="fm-btn-sm" onclick={() => { editingGroupId2 = group.id; editingGroupName = group.name; }}>重命名</button>
-                                    <button type="button" class="fm-btn-danger-sm" onclick={() => handleDeleteGroup(group.id)} disabled={deletingGroupIds.has(group.id) || renamingGroupIds.has(group.id)}>删除</button>
+                                    <button type="button" class="fm-btn-sm" onclick={() => { editingGroupId2 = group.id; editingGroupName = group.name; }}>{workspaceMessage("widget.media.rename")}</button>
+                                    <button type="button" class="fm-btn-danger-sm" onclick={() => handleDeleteGroup(group.id)} disabled={deletingGroupIds.has(group.id) || renamingGroupIds.has(group.id)}>{workspaceMessage("common.delete")}</button>
                                 {/if}
                             </div>
                         </div>

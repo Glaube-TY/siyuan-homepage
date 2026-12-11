@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import NotebookMultiSelectRow from "../../shared/NotebookMultiSelectRow.svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import type { NotebookOption } from "../common/componentMigrationTypes";
     import { openReviewNotifySettingsDialog } from "@/features/review-notify";
+    const { t: workspaceMessage } = useI18n();
 
     let {
         advancedEnabled = false,
@@ -28,17 +30,17 @@
 </script>
 
 {#if advancedEnabled}
-    <SettingSection title="复习文档">
-        <SettingRow title="组件标题">
+    <SettingSection title={workspaceMessage("widget.reviewDocs.title")}>
+        <SettingRow title={workspaceMessage("widget.latestDocs.settings.title")}>
             <input type="text" bind:value={reviewDocsTitle} class="control-full" />
         </SettingRow>
 
         <SettingRow
-            title="本地共享"
-            description="复习计划使用本地索引，复习操作日志保存在插件本地，并由所有复习组件共享。"
+            title={workspaceMessage("widget.time.sharedOnThisDevice")}
+            description={workspaceMessage("workspaces.review.plansUseTheLocalIndexReviewActivity")}
         />
 
-        <SettingRow title="显示数量">
+        <SettingRow title={workspaceMessage("workspaces.review.itemLimit")}>
             <input
                 type="number"
                 min="1"
@@ -48,41 +50,41 @@
             />
         </SettingRow>
 
-        <SettingRow title="默认视图">
+        <SettingRow title={workspaceMessage("workspaces.review.defaultView")}>
             <select bind:value={reviewDocsDefaultView} class="control-md">
-                <option value="due">待复习</option>
-                <option value="today">今日</option>
-                <option value="overdue">逾期</option>
-                <option value="future">未来</option>
-                <option value="all">全部</option>
+                <option value="due">{workspaceMessage("workspaces.review.due")}</option>
+                <option value="today">{workspaceMessage("workspaces.habits.today")}</option>
+                <option value="overdue">{workspaceMessage("widget.tasks.overdue")}</option>
+                <option value="future">{workspaceMessage("workspaces.review.upcoming")}</option>
+                <option value="all">{workspaceMessage("mobile.all")}</option>
             </select>
         </SettingRow>
 
-        <SettingRow title="默认排序">
+        <SettingRow title={workspaceMessage("workspaces.review.defaultSort")}>
             <select bind:value={reviewDocsSortBy} class="control-md">
-                <option value="dueAsc">到期优先</option>
-                <option value="priorityDesc">优先级优先</option>
-                <option value="updatedDesc">最近更新</option>
-                <option value="createdDesc">最近标记</option>
-                <option value="reviewCountAsc">复习次数少优先</option>
+                <option value="dueAsc">{workspaceMessage("workspaces.review.dueFirst")}</option>
+                <option value="priorityDesc">{workspaceMessage("workspaces.review.priorityFirst")}</option>
+                <option value="updatedDesc">{workspaceMessage("workspaces.review.recentlyUpdated")}</option>
+                <option value="createdDesc">{workspaceMessage("workspaces.review.recentlyMarked")}</option>
+                <option value="reviewCountAsc">{workspaceMessage("workspaces.review.fewestReviewsFirst")}</option>
             </select>
         </SettingRow>
     </SettingSection>
 
-    <SettingSection title="展示范围">
-        <SettingRow title="显示文档">
+    <SettingSection title={workspaceMessage("workspaces.review.itemsToShow")}>
+        <SettingRow title={workspaceMessage("workspaces.review.showDocuments")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={reviewDocsShowDocs} />
         </SettingRow>
 
-        <SettingRow title="显示块">
+        <SettingRow title={workspaceMessage("workspaces.review.showBlocks")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={reviewDocsShowBlocks} />
         </SettingRow>
 
-        <SettingRow title="显示未来项目">
+        <SettingRow title={workspaceMessage("workspaces.review.showUpcomingItems")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={reviewDocsShowFuture} />
         </SettingRow>
 
-        <SettingRow title="未来天数">
+        <SettingRow title={workspaceMessage("workspaces.review.upcomingDays")}>
             <input
                 type="number"
                 min="1"
@@ -93,24 +95,24 @@
         </SettingRow>
     </SettingSection>
 
-    <SettingSection title="列表细节">
-        <SettingRow title="显示备注">
+    <SettingSection title={workspaceMessage("workspaces.review.listDetails")}>
+        <SettingRow title={workspaceMessage("workspaces.review.showNotes")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={reviewDocsShowNote} />
         </SettingRow>
 
-        <SettingRow title="显示路径">
+        <SettingRow title={workspaceMessage("workspaces.review.showPath")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={reviewDocsShowPath} />
         </SettingRow>
 
-        <SettingRow title="显示统计卡片">
+        <SettingRow title={workspaceMessage("workspaces.review.showStatistics")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={reviewDocsShowStats} />
         </SettingRow>
 
-        <SettingRow title="启用悬浮预览">
+        <SettingRow title={workspaceMessage("workspaces.review.enableHoverPreview")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={reviewDocsShowFloatDoc} />
         </SettingRow>
 
-        <SettingRow title="悬浮预览延迟">
+        <SettingRow title={workspaceMessage("workspaces.review.hoverPreviewDelay")}>
             <input
                 type="number"
                 min="0"
@@ -122,10 +124,10 @@
         </SettingRow>
     </SettingSection>
 
-    <SettingSection title="默认复习计划">
+    <SettingSection title={workspaceMessage("workspaces.review.defaultReviewPlan")}>
         <SettingRow
-            title="默认艾宾浩斯间隔"
-            description="英文逗号分隔，最多 20 个非负整数。"
+            title={workspaceMessage("workspaces.review.defaultEbbinghausIntervals")}
+            description={workspaceMessage("workspaces.review.enterUpTo20NonnegativeIntegersSeparated")}
         >
             <input
                 type="text"
@@ -136,27 +138,27 @@
         </SettingRow>
     </SettingSection>
 
-    <SettingSection title="复习通知">
-        <SettingRow title="全局通知规则" description="所有复习文档组件和移动设备共享同一套通知规则">
-            <button type="button" class="b3-button b3-button--text" onclick={() => openReviewNotifySettingsDialog(advancedEnabled)}>打开复习通知设置</button>
+    <SettingSection title={workspaceMessage("mobile.catalog.reviewAlerts")}>
+        <SettingRow title={workspaceMessage("widget.time.globalNotificationRules")} description={workspaceMessage("workspaces.review.reviewWidgetsAndMobileDevicesShareThe")}>
+            <button type="button" class="b3-button b3-button--text" onclick={() => openReviewNotifySettingsDialog(advancedEnabled)}>{workspaceMessage("workspaces.review.openReviewReminderSettings")}</button>
         </SettingRow>
     </SettingSection>
 
-    <SettingSection title="范围配置">
+    <SettingSection title={workspaceMessage("widget.tasks.taskScope")}>
         <NotebookMultiSelectRow
-            title="复习笔记本范围"
-            description="留空表示不限制范围；选择后仅显示所选笔记本中的复习计划。"
+            title={workspaceMessage("workspaces.review.notebooks")}
+            description={workspaceMessage("workspaces.review.leaveBlankForAllNotebooksSelectNotebooks")}
             notebooks={notebooks}
             bind:selected={reviewDocsSelectedNotebookIds}
-            placeholder="选择笔记本..."
+            placeholder={workspaceMessage("widget.docs.chooseNotebooks")}
         />
     </SettingSection>
 {:else}
     <AdvancedFeatureLock
-        title="复习文档"
-        subtitle="手动标记文档和块的复习日期，在主页集中提醒。"
+        title={workspaceMessage("widget.reviewDocs.title")}
+        subtitle={workspaceMessage("workspaces.review.setReviewDatesForDocumentsAndBlocks")}
         icon="review"
-        features={["文档和块复习计划", "艾宾浩斯/自定义间隔", "操作日志与统计"]}
-        highlights={["复习提醒", "属性驱动", "数据库日志"]}
+        features={[workspaceMessage("workspaces.review.documentAndBlockReviewPlans"), workspaceMessage("workspaces.review.ebbinghausOrCustomIntervals"), workspaceMessage("workspaces.review.activityLogAndStatistics")]}
+        highlights={[workspaceMessage("workspaces.review.reviewReminders"), workspaceMessage("workspaces.review.blockProperties"), workspaceMessage("workspaces.review.localActivityLog")]}
     />
 {/if}

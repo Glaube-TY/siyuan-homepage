@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import type { CountdownEventViewModel } from "@/components/utils/widgetBlock/widget/countdown/countdownTypes";
   import CountdownEmptyState from "./CountdownEmptyState.svelte";
   import CountdownIcon from "./CountdownIcon.svelte";
   import CountdownIconButton from "./CountdownIconButton.svelte";
+  const { t: workspaceMessage } = useI18n();
   interface Props {
     models: CountdownEventViewModel[];
     total: number;
@@ -13,12 +15,12 @@
   let { models, total, onAdd, onEdit, onOpenEvents }: Props = $props();
   const stats = $derived([
     {
-      label: "今天",
+      label: workspaceMessage("workspaces.calendar.today"),
       icon: "today",
       value: models.filter((item) => item.occurrence.daysDelta === 0).length,
     },
     {
-      label: "未来 7 天",
+      label: workspaceMessage("workspaces.countdown.next7Days"),
       icon: "next-7",
       value: models.filter(
         (item) =>
@@ -26,7 +28,7 @@
       ).length,
     },
     {
-      label: "未来 30 天",
+      label: workspaceMessage("workspaces.countdown.next30Days"),
       icon: "next-30",
       value: models.filter(
         (item) =>
@@ -34,11 +36,11 @@
       ).length,
     },
     {
-      label: "高优先级",
+      label: workspaceMessage("workspaces.countdown.highPriority"),
       icon: "high-priority",
       value: models.filter((item) => item.event.priority === "high").length,
     },
-    { label: "全部活动", value: total, icon: "all" },
+    { label: workspaceMessage("workspaces.countdown.allActiveEvents"), value: total, icon: "all" },
   ]);
 </script>
 
@@ -51,16 +53,16 @@
       >{/each}
   </section>
   {#if models.length === 0}<CountdownEmptyState
-      title="还没有纪念日"
-      description="添加生日、周年、截止日期或其他重要日期。"
-      actionLabel="新增纪念日"
+      title={workspaceMessage("workspaces.countdown.noAnniversariesYet")}
+      description={workspaceMessage("workspaces.countdown.addBirthdaysAnniversariesDeadlinesAndOtherImportant")}
+      actionLabel={workspaceMessage("workspaces.countdown.option.newevent")}
       onAction={onAdd}
     />{:else}<section class="shp-countdown-overview-hero">
       <div class="shp-countdown-overview-hero-icon">
         <CountdownIcon name={models[0].icon} size={34} />
       </div>
       <div>
-        <small>最近事件</small>
+        <small>{workspaceMessage("workspaces.countdown.recentEvents")}</small>
         <h2>{models[0].displayName}</h2>
         <p>
           {models[0].relativeLabel} · {models[0].displayDate}{models[0]
@@ -71,16 +73,16 @@
       </div>
       <CountdownIconButton
         name="edit"
-        label={`编辑 ${models[0].displayName}`}
+        label={workspaceMessage("workspaces.countdown.edit", { value1: String(models[0].displayName) })}
         onclick={() => onEdit(models[0].event.id)}
       />
     </section>
     <section class="shp-countdown-overview-upcoming">
       <header>
-        <h3>即将到来</h3>
+        <h3>{workspaceMessage("workspaces.countdown.comingUp")}</h3>
         <CountdownIconButton
           name="events"
-          label="查看全部纪念日"
+          label={workspaceMessage("workspaces.countdown.viewAllAnniversaries")}
           onclick={onOpenEvents}
         />
       </header>

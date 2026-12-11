@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount, tick } from "svelte";
     import * as echarts from "@/utils/charts/echarts";
     import type { VirtualElement } from "@floating-ui/dom";
@@ -6,6 +7,7 @@
     import { buildWorkspaceTaskGanttData, clampGanttRowsToRange } from "../enhancedDiaryWorkspaceTaskTimeline";
     import { addDays, formatLocalDate, parseLocalDate } from "../enhancedDiaryWorkspaceDate";
     import WorkspaceTaskIcon from "./WorkspaceTaskIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
     interface Props { models: WorkspaceTaskViewModel[]; today: string; onSelect: (model: WorkspaceTaskViewModel) => void; onOpenProject?: (id: string) => void; onPreview: (model: WorkspaceTaskViewModel, anchor: HTMLElement | VirtualElement, source: "pointer" | "focus" | "click" | "keyboard") => void; onPreviewPointerLeave: (model: WorkspaceTaskViewModel) => void; onPreviewFocusLeave: (model: WorkspaceTaskViewModel) => void; }
     let { models, today, onSelect, onOpenProject, onPreview, onPreviewPointerLeave, onPreviewFocusLeave }: Props = $props();
     let range = $state<"30" | "60" | "90" | "180" | "all">("90");
@@ -67,7 +69,7 @@
                     return { type: "rect", shape: { x: start[0], y: start[1] - height / 2, width: Math.max(3, end[0] - start[0]), height, r: 4 }, style: { fill: color, opacity: .82 } };
                 },
                 encode: { x: [0, 1], y: 2 },
-                markLine: { silent: true, symbol: "none", lineStyle: { color: error, type: "dashed", width: 1 }, label: { formatter: "今天", color: error }, data: [{ xAxis: new Date(`${today}T00:00:00`).getTime() }] },
+                markLine: { silent: true, symbol: "none", lineStyle: { color: error, type: "dashed", width: 1 }, label: { formatter: workspaceMessage("workspaces.calendar.today"), color: error }, data: [{ xAxis: new Date(`${today}T00:00:00`).getTime() }] },
             }],
         }, true);
     }
@@ -81,11 +83,11 @@
     onDestroy(() => { mounted = false; if (previewModel) onPreviewPointerLeave(previewModel); previewModel = null; resizeObserver?.disconnect(); themeObserver?.disconnect(); chart?.dispose(); chart = null; });
 </script>
 
-<section class="gantt-view"><header><div><strong>项目任务甘特</strong><span>范围任务显示任务条；仅开始和仅截止任务显示真实单点节点。</span></div><select bind:value={range}><option value="30">30 天</option><option value="60">60 天</option><option value="90">90 天</option><option value="180">180 天</option><option value="all">适配全部</option></select></header>
+<section class="gantt-view"><header><div><strong>{workspaceMessage("workspaces.diary.projectGanttChart")}</strong><span>{workspaceMessage("workspaces.diary.rangesDisplayAsBarsSingleStartOr")}</span></div><select bind:value={range}><option value="30">{workspaceMessage("workspaces.diary.numberDays")}</option><option value="60">{workspaceMessage("workspaces.diary.numberDays2")}</option><option value="90">{workspaceMessage("workspaces.diary.numberDays3")}</option><option value="180">{workspaceMessage("workspaces.diary.numberDays4")}</option><option value="all">{workspaceMessage("workspaces.diary.fitAll")}</option></select></header>
     {#if projectGroups.length}<div class="project-links">{#each projectGroups as project}<button type="button" disabled={project.id === "__none__"} onclick={() => project.id !== "__none__" && onOpenProject?.(project.id)}><WorkspaceTaskIcon name="project" />{project.label}</button>{/each}</div>{/if}
-    {#if rows.length}<div class="chart" bind:this={chartElement} style={`height:${Math.max(320, rows.length * 34 + 90)}px`}></div>{:else}<p class="empty">当前范围没有可绘制的真实任务日期。</p>{/if}
-    {#if data.invalid.length}<div class="fallback danger"><strong>日期异常 {data.invalid.length}</strong>{#each data.invalid as model}<button type="button" class="task-preview-trigger" onmouseenter={(event) => onPreview(model, event.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(model)} onfocus={(event) => onPreview(model, event.currentTarget, "focus")} onfocusout={(event) => handlePreviewFocusOut(event, model)} onclick={(event) => { onSelect(model); onPreview(model, event.currentTarget, "click"); }}>{model.task.taskname}</button>{/each}</div>{/if}
-    {#if data.unscheduled.length}<div class="fallback"><strong>未排期任务 {data.unscheduled.length}</strong>{#each data.unscheduled as model}<button type="button" class="task-preview-trigger" onmouseenter={(event) => onPreview(model, event.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(model)} onfocus={(event) => onPreview(model, event.currentTarget, "focus")} onfocusout={(event) => handlePreviewFocusOut(event, model)} onclick={(event) => { onSelect(model); onPreview(model, event.currentTarget, "click"); }}>{model.task.taskname}</button>{/each}</div>{/if}
+    {#if rows.length}<div class="chart" bind:this={chartElement} style={`height:${Math.max(320, rows.length * 34 + 90)}px`}></div>{:else}<p class="empty">{workspaceMessage("workspaces.diary.thereAreNoTaskDatesInThis")}</p>{/if}
+    {#if data.invalid.length}<div class="fallback danger"><strong>{workspaceMessage("workspaces.diary.dateIssues")} {data.invalid.length}</strong>{#each data.invalid as model}<button type="button" class="task-preview-trigger" onmouseenter={(event) => onPreview(model, event.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(model)} onfocus={(event) => onPreview(model, event.currentTarget, "focus")} onfocusout={(event) => handlePreviewFocusOut(event, model)} onclick={(event) => { onSelect(model); onPreview(model, event.currentTarget, "click"); }}>{model.task.taskname}</button>{/each}</div>{/if}
+    {#if data.unscheduled.length}<div class="fallback"><strong>{workspaceMessage("widget.viz.unscheduledTasks")} {data.unscheduled.length}</strong>{#each data.unscheduled as model}<button type="button" class="task-preview-trigger" onmouseenter={(event) => onPreview(model, event.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(model)} onfocus={(event) => onPreview(model, event.currentTarget, "focus")} onfocusout={(event) => handlePreviewFocusOut(event, model)} onclick={(event) => { onSelect(model); onPreview(model, event.currentTarget, "click"); }}>{model.task.taskname}</button>{/each}</div>{/if}
 </section>
 
 <style>

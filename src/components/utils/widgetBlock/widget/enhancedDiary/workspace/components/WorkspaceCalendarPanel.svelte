@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryCalendarDay } from "../enhancedDiaryWorkspaceCalendar";
     import type { EnhancedDiaryWorkspaceCalendarSettings } from "../../enhancedDiaryTypes";
     import WorkspaceCalendarChart from "./WorkspaceCalendarChart.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         days: EnhancedDiaryCalendarDay[];
@@ -27,8 +29,8 @@
 
 <section class="calendar-panel">
     <header class="calendar-page-head">
-        <h2>日历</h2>
-        <p>回看每天的任务、记录与复盘。</p>
+        <h2>{workspaceMessage("workspaces.diary.calendar")}</h2>
+        <p>{workspaceMessage("workspaces.diary.reviewTasksEntriesAndReviewsByDate")}</p>
     </header>
     <WorkspaceCalendarChart
         {days}

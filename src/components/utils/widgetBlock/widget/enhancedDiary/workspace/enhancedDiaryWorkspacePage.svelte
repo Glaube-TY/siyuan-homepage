@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { showMessage } from "siyuan";
     import { simpleDialog } from "@/libs/dialog";
@@ -100,6 +101,7 @@
         restoreEnhancedDiaryProject,
     } from "./enhancedDiaryWorkspaceProjectLifecycle";
     import type { EnhancedDiaryWorkspaceNotification } from "./enhancedDiaryWorkspaceNotifications";
+    const { t: workspaceMessage } = useI18n();
 
     type WorkspaceStartupAction = "create-task" | "create-record";
 
@@ -139,6 +141,7 @@
     let commandPaletteOpen = $state(false);
     let quickCreateMenuOpen = $state(false);
     const quickCreateActions = $derived(state ? getWorkspaceQuickCreateActions(
+        workspaceMessage,
         taskManagementEnabled,
         () => openCreateTaskDialog(),
         openQuickRecordDialogForWorkspace,
@@ -326,73 +329,73 @@
         const baseCommands: WorkspaceCommand[] = [
             {
                 id: "create-record",
-                group: "创建",
-                title: "快速记录",
-                description: "写入今日日记的「快速记录」区块",
+                group: workspaceMessage("workspaces.diary.create2"),
+                title: workspaceMessage("widget.tasks.quickCapture"),
+                description: workspaceMessage("workspaces.diary.addToTheQuickEntriesSectionOf"),
                 keywords: ["record", "note", "记录"],
                 run: () => openQuickRecordDialogForWorkspace(),
             },
             {
                 id: "open-today",
-                group: "日记",
-                title: "打开今日日记",
-                description: state?.today ? `打开 ${state.today}` : "打开或创建今天的日记",
+                group: workspaceMessage("workspaces.diary.diary"),
+                title: workspaceMessage("workspaces.diary.openTodaySDiary"),
+                description: state?.today ? workspaceMessage("workspaces.calendar.open", { value1: String(state.today) }) : workspaceMessage("workspaces.diary.openOrCreateTodaySDiary"),
                 keywords: ["today", "diary", "日记"],
                 run: openToday,
             },
             {
                 id: "append-template",
-                group: "日记",
-                title: "补充今日模板",
-                description: "检查并补充今日日记模板结构",
+                group: workspaceMessage("workspaces.diary.diary"),
+                title: workspaceMessage("workspaces.diary.fillInTodaySTemplate"),
+                description: workspaceMessage("workspaces.diary.checkTodaySDiaryAndAddMissing"),
                 keywords: ["template", "模板"],
                 run: appendTodayTemplate,
             },
             {
                 id: "overview",
-                group: "导航",
-                title: "回到总览",
-                description: "打开工作台总览页",
+                group: workspaceMessage("workspaces.diary.navigation"),
+                title: workspaceMessage("workspaces.diary.backToOverview"),
+                description: workspaceMessage("workspaces.diary.openTheWorkspaceOverview"),
                 keywords: ["dashboard", "总览"],
                 run: () => selectTab("overview"),
             },
             {
                 id: "records-today",
-                group: "记录",
-                title: `今日记录 ${state?.records.length || 0}`,
-                description: "进入记录中心的今日记录",
+                group: workspaceMessage("workspaces.diary.entries"),
+                title: workspaceMessage("workspaces.diary.todaySEntries3", { value1: String(state?.records.length || 0) }),
+                description: workspaceMessage("workspaces.diary.openTodaySEntriesInEntryCenter"),
                 keywords: ["records", "今日记录"],
                 run: () => goRecords({ mode: "today" }),
             },
             {
                 id: "records-history",
-                group: "记录",
-                title: "历史记录",
-                description: "进入记录中心并加载最近 90 天记录",
+                group: workspaceMessage("workspaces.diary.entries"),
+                title: workspaceMessage("workspaces.diary.pastEntries"),
+                description: workspaceMessage("workspaces.diary.openEntryCenterAndLoadTheLast"),
                 keywords: ["history", "历史记录"],
                 run: () => goRecords({ mode: "history" }),
             },
             {
                 id: "review",
-                group: "复盘",
-                title: `复盘中心 ${reviewStatusText}`,
-                description: "查看当前复盘和历史档案",
+                group: workspaceMessage("workspaces.diary.review"),
+                title: workspaceMessage("workspaces.diary.reviewCenter", { value1: String(reviewStatusText) }),
+                description: workspaceMessage("workspaces.diary.viewTheCurrentReviewAndHistory"),
                 keywords: ["review", "复盘", "今日复盘", "day review"],
                 run: () => selectTab("review"),
             },
             {
                 id: "calendar",
-                group: "日历",
-                title: "日历详情",
-                description: "查看月历、热力图和日期详情",
+                group: workspaceMessage("workspaces.diary.calendar"),
+                title: workspaceMessage("workspaces.diary.calendarDetails"),
+                description: workspaceMessage("workspaces.diary.viewTheMonthlyCalendarHeatmapAndDaily"),
                 keywords: ["calendar", "日历"],
                 run: () => selectTab("calendar"),
             },
             {
                 id: "calendar-today",
-                group: "日历",
-                title: "定位到今天",
-                description: "打开日历并定位到今天",
+                group: workspaceMessage("workspaces.diary.calendar"),
+                title: workspaceMessage("workspaces.diary.jumpToToday"),
+                description: workspaceMessage("workspaces.diary.openTheCalendarAtTodaySDate"),
                 keywords: ["calendar", "today", "日历", "今天"],
                 run: () => {
                     selectTab("calendar");
@@ -401,41 +404,41 @@
             },
             {
                 id: "projects",
-                group: "项目",
-                title: `项目中心 ${state?.projects.length || 0}`,
-                description: "查看项目树、项目目标和项目记录",
+                group: workspaceMessage("workspaces.diary.projects"),
+                title: workspaceMessage("workspaces.diary.projectCenter2", { value1: String(state?.projects.length || 0) }),
+                description: workspaceMessage("workspaces.diary.viewTheProjectTreeGoalsAndEntries"),
                 keywords: ["project", "项目"],
                 run: () => goProjects("all"),
             },
             {
                 id: "plans",
-                group: "导航",
-                title: "计划中心",
-                description: "查看日、周、月、年周期计划",
+                group: workspaceMessage("workspaces.diary.navigation"),
+                title: workspaceMessage("workspaces.diary.planningCenter"),
+                description: workspaceMessage("workspaces.diary.viewDailyWeeklyMonthlyAndAnnualPlans"),
                 keywords: ["计划", "周期计划", "明日关注", "下周计划", "下月计划", "年度方向"],
                 run: () => selectTab("plans"),
             },
             {
                 id: "settings",
-                group: "设置",
-                title: "工作台设置",
-                description: "调整日历显示、提醒阈值和模板维护入口",
+                group: workspaceMessage("mobile.action.settings.label"),
+                title: workspaceMessage("workspaces.diary.workspaceSettings"),
+                description: workspaceMessage("workspaces.diary.setTheCalendarReminderThresholdsAndTemplate"),
                 keywords: ["settings", "config", "设置", "配置"],
                 run: () => selectTab("settings"),
             },
             {
                 id: "notifications",
-                group: "通知",
-                title: `通知中心 ${notificationCount}`,
-                description: "查看提醒、风险和暂不处理项",
+                group: workspaceMessage("workspaces.diary.notifications"),
+                title: workspaceMessage("workspaces.diary.notificationCenter2", { value1: String(notificationCount) }),
+                description: workspaceMessage("workspaces.diary.viewRemindersRisksAndDeferredItems"),
                 keywords: ["notification", "通知", "提醒"],
                 run: () => selectTab("notifications"),
             },
             {
                 id: "projects-risk",
-                group: "项目",
-                title: `风险项目 ${riskyProjectCount}`,
-                description: "查看存在逾期、堆积或停滞迹象的项目",
+                group: workspaceMessage("workspaces.diary.projects"),
+                title: workspaceMessage("workspaces.diary.atRiskProjects", { value1: String(riskyProjectCount) }),
+                description: workspaceMessage("workspaces.diary.viewOverdueBackloggedOrStalledProjects"),
                 keywords: ["project", "risk", "health", "项目", "风险", "健康度"],
                 run: () => goProjects("risk"),
             },
@@ -448,50 +451,50 @@
         return [
             {
                 id: "create-task",
-                group: "创建",
-                title: "新建任务",
-                description: "写入今日日记的「新建任务」区块",
+                group: workspaceMessage("workspaces.diary.create2"),
+                title: workspaceMessage("workspaces.diary.newTask"),
+                description: workspaceMessage("workspaces.diary.addToTheNewTasksSectionOf"),
                 keywords: ["task", "todo", "任务"],
                 run: () => openCreateTaskDialog(),
             },
             ...baseCommands,
             {
                 id: "tasks-today",
-                group: "任务",
-                title: `今日任务 ${todayTaskCount}`,
-                description: "进入任务中心并筛选今日任务",
+                group: workspaceMessage("workspaces.diary.tasks5"),
+                title: workspaceMessage("workspaces.diary.todaySTasks2", { value1: String(todayTaskCount) }),
+                description: workspaceMessage("workspaces.diary.filterTaskCenterToTodaySTasks"),
                 keywords: ["today", "task", "todo", "任务", "今天"],
                 run: () => goTasks("today"),
             },
             {
                 id: "tasks-active",
-                group: "任务",
-                title: `未完成任务 ${activeTaskCount}`,
-                description: "进入任务中心并筛选未完成任务",
+                group: workspaceMessage("workspaces.diary.tasks5"),
+                title: workspaceMessage("workspaces.diary.pendingTasks2", { value1: String(activeTaskCount) }),
+                description: workspaceMessage("workspaces.diary.filterTaskCenterToOpenTasks"),
                 keywords: ["active", "todo", "待办", "未完成"],
                 run: () => goTasks("active"),
             },
             {
                 id: "tasks-overdue",
-                group: "任务",
-                title: `逾期任务 ${overdueTaskCount}`,
-                description: "进入任务中心并筛选逾期任务",
+                group: workspaceMessage("workspaces.diary.tasks5"),
+                title: workspaceMessage("workspaces.diary.overdueTasks3", { value1: String(overdueTaskCount) }),
+                description: workspaceMessage("workspaces.diary.filterTaskCenterToOverdueTasks"),
                 keywords: ["overdue", "risk", "风险", "逾期"],
                 run: () => goTasks("overdue"),
             },
             {
                 id: "tasks-migrate",
-                group: "任务",
-                title: `建议迁移 ${migrateTaskCount}`,
-                description: "进入任务中心并筛选建议迁移任务",
+                group: workspaceMessage("workspaces.diary.tasks5"),
+                title: workspaceMessage("workspaces.diary.suggestedRollovers2", { value1: String(migrateTaskCount) }),
+                description: workspaceMessage("workspaces.diary.filterTaskCenterToTasksToCarry"),
                 keywords: ["migrate", "迁移"],
                 run: () => goTasks("migrate"),
             },
             {
                 id: "tasks-risk",
-                group: "任务",
-                title: "高风险任务",
-                description: "进入任务中心并筛选高风险任务",
+                group: workspaceMessage("workspaces.diary.tasks5"),
+                title: workspaceMessage("workspaces.diary.highRiskTasks"),
+                description: workspaceMessage("workspaces.diary.filterTaskCenterToHighRiskTasks"),
                 keywords: ["risk", "高风险", "风险任务", "停滞", "截止"],
                 run: () => goTasks("all", "", "", "risk"),
             },
@@ -527,7 +530,7 @@
             try {
                 if (!current()) return false;
                 loading = true;
-                const nextState = await loadEnhancedDiaryWorkspaceState(plugin, { forceTaskIndexRefresh });
+                const nextState = await loadEnhancedDiaryWorkspaceState(plugin, { forceTaskIndexRefresh, translate: workspaceMessage });
                 if (!current()) return false;
                 state = nextState;
                 recoveryConfig = nextState.config;
@@ -561,7 +564,7 @@
             } catch (err) {
                 if (!current()) return false;
                 console.warn("[enhancedDiaryWorkspacePage] load failed", err);
-                loadError = err instanceof Error ? err.message : "工作台数据读取失败。";
+                loadError = err instanceof Error ? err.message : workspaceMessage("workspaces.diary.couldNotReadWorkspaceData");
                 if (!state) {
                     try {
                         const config = await loadEnhancedDiaryConfigStrict(plugin);
@@ -569,12 +572,12 @@
                     } catch {
                         if (current()) {
                             recoveryConfig = null;
-                            loadError += " 强化日记设置也无法读取，请恢复文件访问后再试。";
+                            loadError += workspaceMessage("workspaces.diary.DiarySettingsAreAlsoUnavailableRestoreFileAccessAndTryAgain");
                         }
                     }
                 }
                 if (!current()) return false;
-                showMessage("工作区刷新失败，保留上次数据；已确认的写入不受影响，请手动刷新重试", 5000);
+                showMessage(workspaceMessage("workspaces.diary.couldNotRefreshTheWorkspaceKeptIts"), 5000);
                 return false;
             } finally {
                 if (componentAlive && advancedEnabled && lifetime === workspaceLifetime) loading = false;
@@ -705,22 +708,22 @@
                     try {
                         const status = await rebuildEnhancedDiaryProjectIndex(config.projectStorage);
                         if (status.lastStatus !== "success") {
-                            indexMessage = "设置已保存，但项目索引重建失败，请在项目页面手动刷新索引。";
+                            indexMessage = workspaceMessage("workspaces.diary.settingsSavedRefreshTheProjectIndexFromProjects");
                         }
                     } catch {
-                        indexMessage = "设置已保存，但项目索引重建失败，请在项目页面手动刷新索引。";
+                        indexMessage = workspaceMessage("workspaces.diary.settingsSavedRefreshTheProjectIndexFromProjects");
                     }
                 }
             }
             if (!current()) return false;
             await refreshAfterWorkspaceMutation(notebookChanged);
             if (!current()) return false;
-            showMessage(indexMessage || (storageChanged ? "设置已保存，项目索引已按新位置重建；既有关联不会被删除。" : "工作台设置已保存"), 3500);
+            showMessage(indexMessage || (storageChanged ? workspaceMessage("workspaces.diary.settingsSavedTheProjectIndexUsesThe") : workspaceMessage("workspaces.diary.workspaceSettingsSaved")), 3500);
             return true;
         } catch (err) {
             if (!current()) return false;
             console.warn("[enhancedDiaryWorkspacePage] save settings failed", err);
-            showMessage(err instanceof Error ? err.message : "工作台设置保存失败，请稍后重试", 4000);
+            showMessage(err instanceof Error ? err.message : workspaceMessage("workspaces.diary.couldNotSaveWorkspaceSettingsTryAgain"), 4000);
             return false;
         } finally {
             if (current()) settingsSaving = false;
@@ -742,7 +745,7 @@
             }
         } catch (err) {
             console.warn("[enhancedDiaryWorkspacePage] history records load failed", err);
-            if (current()) showMessage("历史记录加载失败，可稍后重试或刷新工作台", 3000);
+            if (current()) showMessage(workspaceMessage("workspaces.diary.couldNotLoadPastEntriesTryAgain"), 3000);
         } finally {
             if (componentAlive && advancedEnabled && lifetime === workspaceLifetime) {
                 historyRecordsLoading = false;
@@ -766,7 +769,7 @@
             }
         } catch (err) {
             console.warn("[enhancedDiaryWorkspacePage] review history load failed", err);
-            if (current()) showMessage("复盘历史加载失败，可稍后重试或刷新工作台", 3000);
+            if (current()) showMessage(workspaceMessage("workspaces.diary.couldNotLoadReviewHistoryTryAgain"), 3000);
         } finally {
             if (componentAlive && advancedEnabled && lifetime === workspaceLifetime) {
                 reviewHistoryLoading = false;
@@ -860,8 +863,8 @@
         } catch (err) {
             if (!current()) return;
             console.warn("[enhancedDiaryWorkspace] load day detail failed", err);
-            dayDetailError = "日期详情读取失败";
-            showMessage("日期详情读取失败，请重试", 3000);
+            dayDetailError = workspaceMessage("workspaces.diary.couldNotReadDateDetails");
+            showMessage(workspaceMessage("workspaces.diary.couldNotReadDateDetailsTryAgain"), 3000);
         } finally {
             if (active()) dayDetailLoading = false;
         }
@@ -896,7 +899,7 @@
             calendarMonthCache.set(cacheKey, calendarDays);
         } catch (err) {
             console.warn("[enhancedDiaryWorkspacePage] calendar load failed", err);
-            if (current()) showMessage("日历加载失败，请稍后重试", 3000);
+            if (current()) showMessage(workspaceMessage("workspaces.diary.couldNotLoadTheCalendarTryAgain"), 3000);
         } finally {
             if (active()) calendarLoading = false;
         }
@@ -904,7 +907,7 @@
 
     function openDoc(docId?: string): void {
         if (!docId) {
-            showMessage("未找到相关文档", 3000);
+            showMessage(workspaceMessage("workspaces.diary.relatedDocumentNotFound"), 3000);
             return;
         }
         openDiaryDocument(plugin, docId);
@@ -916,7 +919,7 @@
 
     async function ensureTodayDiaryAndAppendTemplate(options: { openDoc: boolean } = { openDoc: false }): Promise<void> {
         if (!state) {
-            showMessage("请先保存日记设置并恢复工作台数据，再补充模板。", 4000);
+            showMessage(workspaceMessage("workspaces.diary.saveDiarySettingsAndReloadTheWorkspace"), 4000);
             return;
         }
         if (actionBusy) return;
@@ -928,19 +931,19 @@
             if (!result.ok || !result.docId) {
                 const messages: Record<string, string> = {
                     missing_notebook: "请先在强化日记设置中选择日记笔记本。",
-                    index_not_ready: "日记索引尚未就绪，请稍后重试。",
-                    existing_doc_unreadable: "今日日记已存在但暂时无法读取内容，请稍后重试。",
-                    create_failed: "创建今日日记失败，请检查日记笔记本设置。",
-                    read_failed: "今日日记已创建但读取内容失败，请刷新后重试。",
-                    metadata_pending: "今日日记已创建，但元数据尚未就绪，请勿重复创建日记。",
-                    creation_unknown: "日记创建结果尚未确认，请勿重复创建日记。",
-                    out_of_scope: "日记归属异常，操作已停止。", date_mismatch: "日记日期异常，操作已停止。",
+                    index_not_ready: workspaceMessage("workspaces.diary.theDiaryIndexIsNotReadyTryAgainLater"),
+                    existing_doc_unreadable: workspaceMessage("workspaces.diary.todaySDiaryExistsItsContentIsUnavailableTryLater"),
+                    create_failed: workspaceMessage("workspaces.diary.couldNotCreateTodaySDiaryCheckTheNotebookSettings"),
+                    read_failed: workspaceMessage("workspaces.diary.todaySDiaryExistsRefreshToReadItsContent"),
+                    metadata_pending: workspaceMessage("workspaces.diary.todaySDiaryExistsButItsMetadataIsUnavailableDoNotCreateItAgain"),
+                    creation_unknown: workspaceMessage("workspaces.diary.couldNotVerifyDiaryCreationConfirmThatItExistsBeforeTryingAgain"),
+                    out_of_scope: workspaceMessage("workspaces.diary.theDiaryLocationIsInvalidTheActionStopped"), date_mismatch: workspaceMessage("workspaces.diary.theDiaryDateIsInvalidTheActionStopped"),
                 };
-                showMessage(result.message || messages[result.reason || ""] || "操作失败", 5000);
+                showMessage(result.message || messages[result.reason || ""] || workspaceMessage("workspaces.review.actionFailed"), 5000);
                 return;
             }
             if (options.openDoc) openDiaryDocument(plugin, result.docId);
-            showMessage(result.created ? "已创建今日日记并补齐模板" : result.templateChanged ? "已补齐今日模板" : "今日模板已完整", 3000);
+            showMessage(result.created ? workspaceMessage("workspaces.diary.todaySDiaryWasCreatedWithThe") : result.templateChanged ? workspaceMessage("workspaces.diary.todaySTemplateIsNowComplete") : workspaceMessage("workspaces.diary.todaySTemplateWasAlreadyComplete"), 3000);
             await refreshAfterWorkspaceMutation();
         } finally {
             if (lifetime === workspaceLifetime) finishWorkspaceAction();
@@ -957,7 +960,7 @@
 
     function openCreateTaskDialog(input: Partial<GenerateTasksPlusTaskInput> = {}): void {
         if (!taskManagementEnabled) {
-            showMessage("任务管理已关闭", 3000);
+            showMessage(workspaceMessage("workspaces.diary.taskManagementIsDisabled"), 3000);
             return;
         }
         openTaskEditorSvelteDialog({
@@ -974,7 +977,7 @@
     async function submitNewTaskForWorkspace(input: GenerateTasksPlusTaskInput): Promise<boolean> {
         if (!componentAlive || !advancedEnabled || !state) return false;
         if (!taskManagementEnabled) {
-            showMessage("任务管理已关闭", 3000);
+            showMessage(workspaceMessage("workspaces.diary.taskManagementIsDisabled"), 3000);
             return false;
         }
         if (actionBusy) return false;
@@ -985,14 +988,14 @@
             if (!componentAlive || !advancedEnabled || lifetime !== workspaceLifetime) return false;
             if (!todayDoc.ok || !todayDoc.docId) {
                 const reasonHints: Record<string, string> = {
-                    metadata_pending: "文档元数据尚未就绪。", index_not_ready: "日记索引尚未确认。",
-                    read_failed: "日记内容暂时无法读取。", out_of_scope: "日记归属异常。", date_mismatch: "日记日期异常。",
+                    metadata_pending: workspaceMessage("workspaces.diary.documentMetadataIsNotReady"), index_not_ready: workspaceMessage("workspaces.diary.couldNotVerifyTheDiaryIndex"),
+                    read_failed: workspaceMessage("workspaces.diary.diaryContentUnavailable"), out_of_scope: workspaceMessage("workspaces.diary.unexpectedDiaryLocation"), date_mismatch: workspaceMessage("workspaces.diary.unexpectedDiaryDate"),
                 };
                 showMessage(todayDoc.message || (todayDoc.created
-                    ? "今日日记已创建，但尚未确认可以写入任务。任务未写入，请勿重复创建日记。"
-                    : todayDoc.reason === "creation_unknown" ? "日记创建结果尚未确认，任务未写入，请勿重复创建日记。"
-                    : todayDoc.reason === "existing_doc_unreadable" ? "今日日记已存在但暂时无法读取，任务未写入。"
-                        : "未能确认今日日记已就绪，任务未写入；请检查日记归属、日期和索引状态。") + (reasonHints[todayDoc.reason || ""] || ""), 5000);
+                    ? workspaceMessage("workspaces.diary.todaySDiaryExistsButTaskWritingIsUnavailableNoTaskWasSaved")
+                    : todayDoc.reason === "creation_unknown" ? workspaceMessage("workspaces.diary.couldNotVerifyDiaryCreationNoTaskWasSaved")
+                    : todayDoc.reason === "existing_doc_unreadable" ? workspaceMessage("workspaces.diary.todaySDiaryExistsButIsUnavailableNoTaskWasSaved")
+                        : workspaceMessage("workspaces.diary.noTaskWasSavedCheckTheDiaryLocationDateAndIndex")) + (reasonHints[todayDoc.reason || ""] || ""), 5000);
                 return false;
             }
             const result = await addNewTaskToDiary({
@@ -1006,15 +1009,15 @@
             });
             if (!componentAlive || !advancedEnabled || lifetime !== workspaceLifetime) return result.ok;
             if (result.ok) {
-                showMessage(result.message || (result.partial ? "任务已写入，但索引或关联同步不完整，请刷新索引，勿重复创建" : "任务已写入「新建任务」区块"), result.partial || result.message ? 5000 : 3000);
+                showMessage(result.message || (result.partial ? workspaceMessage("workspaces.diary.taskSavedSomeIndexOrLinkChanges") : workspaceMessage("workspaces.diary.taskAddedToTheNewTasksSection2")), result.partial || result.message ? 5000 : 3000);
                 void refreshAfterWorkspaceMutation(true, true);
                 return true;
             } else {
-                showMessage(result.message || "新增任务失败", 4000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.couldNotAddTheTask"), 4000);
                 return false;
             }
         } catch (err) {
-            if (componentAlive && advancedEnabled && lifetime === workspaceLifetime) showMessage(err instanceof Error ? err.message : "新增任务失败", 4000);
+            if (componentAlive && advancedEnabled && lifetime === workspaceLifetime) showMessage(err instanceof Error ? err.message : workspaceMessage("workspaces.diary.couldNotAddTheTask"), 4000);
             return false;
         } finally {
             if (lifetime === workspaceLifetime) finishWorkspaceAction();
@@ -1023,7 +1026,7 @@
 
     function convertRecordToTask(record: EnhancedDiaryWorkspaceRecord): void {
         if (!taskManagementEnabled) {
-            showMessage("任务管理已关闭", 3000);
+            showMessage(workspaceMessage("workspaces.diary.taskManagementIsDisabled"), 3000);
             return;
         }
         const firstContentLine = record.content
@@ -1042,19 +1045,19 @@
             onSubmit: async (input) => {
                 const result = await submitNewTaskForWorkspace(input);
                 if (result) {
-                    showMessage("任务已创建", 3000);
+                    showMessage(workspaceMessage("workspaces.diary.taskCreated"), 3000);
                     if (!record.headingBlockId) {
-                        showMessage("任务已创建，但当前记录无法自动删除，请在日记中手动处理", 4000);
+                        showMessage(workspaceMessage("workspaces.diary.taskCreatedOpenTheDiaryToRemove"), 4000);
                         return true;
                     }
                     openDeleteRecordSvelteDialog({
                         record,
-                        title: "删除原记录",
-                        message: "任务已创建，是否删除原记录正文？",
+                        title: workspaceMessage("workspaces.diary.deleteSourceEntry"),
+                        message: workspaceMessage("workspaces.diary.taskCreatedDeleteTheSourceEntry"),
                         onConfirm: async () => {
                             const expectedDate = record.date ? record.date.replace(/-/g, "") : "";
                             if (!expectedDate || expectedDate.length !== 8) {
-                                showMessage("记录日期无效，请刷新工作台后重试。", 4000);
+                                showMessage(workspaceMessage("workspaces.diary.invalidEntryDateRefreshTheWorkspaceAnd"), 4000);
                                 return false;
                             }
                             const deleteResult = await deleteQuickRecord(record, {
@@ -1109,12 +1112,12 @@
         try {
             const result = await updateWorkspaceTask(editingTask, input, state.config.projectStorage);
             if (result.ok) {
-                showMessage(result.partial ? result.message || "任务已更新，但项目关系同步不完整" : "任务已更新", result.partial ? 5000 : 3000);
+                showMessage(result.partial ? result.message || workspaceMessage("workspaces.diary.taskUpdatedSomeProjectLinksCouldNot") : workspaceMessage("workspaces.diary.taskUpdated"), result.partial ? 5000 : 3000);
                 editingTask = null;
                 await refreshAfterWorkspaceMutation(true);
                 return true;
             } else {
-                showMessage(result.message || "任务更新失败", 4000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.couldNotUpdateTheTask"), 4000);
                 return false;
             }
         } finally {
@@ -1132,17 +1135,17 @@
             const result = await toggleWorkspaceTaskComplete(task, !task.completed);
             if (!componentAlive || !advancedEnabled || lifetime !== workspaceLifetime) return;
             if (result.ok) {
-                showMessage(result.partial ? result.message || "任务状态已更新，但项目关系同步不完整" : "任务状态已更新", result.partial ? 5000 : 3000);
+                showMessage(result.partial ? result.message || workspaceMessage("workspaces.diary.taskStatusUpdatedSomeProjectLinksCould") : workspaceMessage("workspaces.diary.taskStatusUpdated"), result.partial ? 5000 : 3000);
                 void refreshAfterWorkspaceMutation(true, true);
                 pendingTaskVersion = workspaceRefreshVersion;
             } else {
                 pendingTask = null;
-                showMessage(result.message || "任务状态更新失败", 3000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.couldNotUpdateTaskStatus"), 3000);
             }
         } catch (err) {
             if (componentAlive && advancedEnabled && lifetime === workspaceLifetime) {
                 pendingTask = null;
-                showMessage(err instanceof Error ? err.message : "任务状态更新失败", 4000);
+                showMessage(err instanceof Error ? err.message : workspaceMessage("workspaces.diary.couldNotUpdateTaskStatus"), 4000);
             }
         } finally {
             if (lifetime === workspaceLifetime) finishWorkspaceAction();
@@ -1155,12 +1158,12 @@
         try {
             const result = await deleteWorkspaceTask(plugin, state.config, task, mode);
             if (result.ok) {
-                showMessage("任务已删除", 3000);
+                showMessage(workspaceMessage("workspaces.diary.taskDeleted"), 3000);
                 deletingTask = null;
                 await refreshAfterWorkspaceMutation(true);
                 return true;
             } else {
-                showMessage(result.message || "删除任务失败", 4000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.couldNotDeleteTheTask"), 4000);
                 return false;
             }
         } finally {
@@ -1171,24 +1174,24 @@
     async function confirmMigrateTask(task = migratingTask): Promise<boolean> {
         if (!state || !task || actionBusy || pendingTask?.blockId === task.blockId) return false;
         if (task.isTodayTask || task.sourceKind === "migrated") {
-            showMessage("该任务已经在今日日记中，无需迁移", 3000);
+            showMessage(workspaceMessage("workspaces.diary.theTaskIsAlreadyInTodayS"), 3000);
             return false;
         }
         beginWorkspaceAction();
         try {
             const result = await migrateWorkspaceTaskToToday(plugin, state.config, task);
             if (result.ok) {
-                showMessage("任务已迁移到今日日记", 3000);
+                showMessage(workspaceMessage("workspaces.diary.taskCarriedOverToTodaySDiary"), 3000);
                 migratingTask = null;
                 await refreshAfterWorkspaceMutation(true);
                 return true;
             } else if (result.changed) {
-                showMessage(result.message || "任务已移动，但后续处理失败，请刷新后检查", 4000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.taskMovedAFollowUpStepFailed"), 4000);
                 migratingTask = null;
                 await refreshAfterWorkspaceMutation(true);
                 return true;
             } else {
-                showMessage(result.message || "迁移任务失败", 4000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.couldNotCarryOverTheTask"), 4000);
                 return false;
             }
         } finally {
@@ -1203,12 +1206,12 @@
             const result = await postponeWorkspaceTask(task, target);
             if (result.ok) {
                 const message = result.partial
-                    ? (result.message || "任务已推迟，但项目关系同步不完整")
-                    : (target === "tomorrow" ? "任务已推迟到明天" : "任务已推迟到下周");
+                    ? (result.message || workspaceMessage("workspaces.diary.taskPostponedSomeProjectLinksCouldNotSync"))
+                    : (target === "tomorrow" ? workspaceMessage("workspaces.diary.taskPostponedToTomorrow") : workspaceMessage("workspaces.diary.taskPostponedToNextWeek"));
                 showMessage(message, result.partial ? 5000 : 3000);
                 await refreshAfterWorkspaceMutation(true);
             } else {
-                showMessage(result.message || "推迟任务失败", 4000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.couldNotPostponeTheTask"), 4000);
             }
         } finally {
             finishWorkspaceAction();
@@ -1275,15 +1278,15 @@
             const result = await addWorkspaceQuickRecord(plugin, state.config, input.categoryTitle, input.content, input);
             if (!componentAlive || !advancedEnabled || lifetime !== workspaceLifetime) return result.ok;
             if (result.ok) {
-                showMessage(result.message || (result.partial ? "记录已写入，但索引或关联同步不完整，请刷新索引，勿重复添加" : "记录已写入「快速记录」区块"), result.partial || result.message ? 5000 : 3000);
+                showMessage(result.message || (result.partial ? workspaceMessage("workspaces.diary.entrySavedSomeIndexOrLinkChanges") : workspaceMessage("workspaces.diary.entryAddedToTheQuickEntriesSection2")), result.partial || result.message ? 5000 : 3000);
                 void refreshAfterWorkspaceMutation(true, true);
                 return true;
             } else {
-                showMessage(result.message || "新增记录失败", 4000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.couldNotAddTheEntry"), 4000);
                 return false;
             }
         } catch (err) {
-            if (componentAlive && advancedEnabled && lifetime === workspaceLifetime) showMessage(err instanceof Error ? err.message : "新增记录失败", 4000);
+            if (componentAlive && advancedEnabled && lifetime === workspaceLifetime) showMessage(err instanceof Error ? err.message : workspaceMessage("workspaces.diary.couldNotAddTheEntry"), 4000);
             return false;
         } finally {
             if (lifetime === workspaceLifetime) finishWorkspaceAction();
@@ -1317,7 +1320,7 @@
                 });
             } catch (reason) {
                 const detail = reason instanceof Error ? reason.message : String(reason);
-                showMessage(`无法确认项目内未完成任务，未执行归档：${detail}`, 5000);
+                showMessage(workspaceMessage("workspaces.diary.couldNotVerifyOpenProjectTasksThe", { value1: String(detail) }), 5000);
                 return;
             }
             const affectedIds = new Set(context.affectedTargetIds);
@@ -1347,7 +1350,7 @@
                                 );
                             } catch (reason) {
                                 const detail = reason instanceof Error ? reason.message : String(reason);
-                                showMessage(`无法确认项目内未完成任务，未执行归档：${detail}`, 5000);
+                                showMessage(workspaceMessage("workspaces.diary.couldNotVerifyOpenProjectTasksThe", { value1: String(detail) }), 5000);
                                 return { accepted: false };
                             }
                             if (mode === "verify_and_archive" && currentPendingTasks.length > 0) {
@@ -1368,7 +1371,7 @@
                                 const batchResult = await completeWorkspaceTasksSequentially(currentPendingTasks);
                                 await refreshAfterWorkspaceMutation(batchResult.successCount > 0);
                                 if (batchResult.failedCount > 0) {
-                                    showMessage(`任务完成结果：成功 ${batchResult.successCount} 个，失败 ${batchResult.failedCount} 个；项目未归档。`, 5000);
+                                    showMessage(workspaceMessage("workspaces.diary.taskResultsCompletedFailedTheProjectWas", { value1: String(batchResult.successCount), value2: String(batchResult.failedCount) }), 5000);
                                     return { accepted: false };
                                 }
                                 try {
@@ -1420,17 +1423,17 @@
                         }
                         await refreshAfterWorkspaceMutation(true);
                         if (result.status === "partial" && result.unverifiedTargetIds.length > 0) {
-                            showMessage(`项目状态只完成了部分写入，有 ${result.unverifiedTargetIds.length} 个项目节点尚未确认，请重试归档。`, 5500);
+                            showMessage(workspaceMessage("workspaces.diary.archivingIsIncompleteCouldNotVerifyProject", { value1: String(result.unverifiedTargetIds.length) }), 5500);
                             return { accepted: false };
                         }
                         if (result.status === "partial") {
-                            showMessage("项目已归档，但项目索引刷新未完成，请稍后刷新索引。", 5000);
+                            showMessage(workspaceMessage("workspaces.diary.projectArchivedRefreshTheIndexToUpdate"), 5000);
                             return { accepted: true };
                         }
-                        showMessage("项目已归档，项目文档和日记内容均未移动。", 3000);
+                        showMessage(workspaceMessage("workspaces.diary.projectArchivedItsDocumentsAndDiaryContent"), 3000);
                         return { accepted: true };
                     } catch (reason) {
-                        showMessage(reason instanceof Error ? reason.message : "项目归档失败", 4500);
+                        showMessage(reason instanceof Error ? reason.message : workspaceMessage("workspaces.diary.couldNotArchiveTheProject"), 4500);
                         return { accepted: false };
                     } finally {
                         finishWorkspaceAction();
@@ -1443,7 +1446,7 @@
             dialogOpened = true;
         } catch (reason) {
             const detail = reason instanceof Error ? reason.message : String(reason);
-            showMessage(`无法确认完整项目范围，未执行归档：${detail}`, 5000);
+            showMessage(workspaceMessage("workspaces.diary.couldNotVerifyTheProjectScopeThe", { value1: String(detail) }), 5000);
         } finally {
             if (!dialogOpened) archivePrecheckActive = false;
         }
@@ -1460,16 +1463,16 @@
             }
             await refreshAfterWorkspaceMutation(true);
             if (result.status === "partial" && result.unverifiedTargetIds.length > 0) {
-                showMessage(`项目恢复只完成了部分写入，有 ${result.unverifiedTargetIds.length} 个项目节点尚未确认。`, 5500);
+                showMessage(workspaceMessage("workspaces.diary.restoreIsIncompleteCouldNotVerifyProject", { value1: String(result.unverifiedTargetIds.length) }), 5500);
                 return;
             }
             if (result.status === "partial") {
-                showMessage("项目状态已经恢复，但项目索引刷新未完成，请稍后刷新索引。", 5000);
+                showMessage(workspaceMessage("workspaces.diary.projectRestoredRefreshTheIndexToUpdate"), 5000);
                 return;
             }
-            showMessage("项目已恢复", 3000);
+            showMessage(workspaceMessage("workspaces.diary.projectRestored"), 3000);
         } catch (reason) {
-            showMessage(reason instanceof Error ? reason.message : "恢复项目失败", 4500);
+            showMessage(reason instanceof Error ? reason.message : workspaceMessage("workspaces.diary.couldNotRestoreTheProject"), 4500);
         } finally {
             finishWorkspaceAction();
         }
@@ -1501,13 +1504,13 @@
         try {
             const record = await resolveProjectRecord(item);
             if (!record) {
-                showMessage("未能读取记录的完整块结构，请刷新工作台后重试。", 4000);
+                showMessage(workspaceMessage("workspaces.diary.couldNotReadTheFullEntryBlock"), 4000);
                 return;
             }
             action(record);
         } catch (error) {
             console.warn("[enhancedDiaryWorkspacePage] load project record failed", error);
-            showMessage("读取项目记录失败，请稍后重试。", 4000);
+            showMessage(workspaceMessage("workspaces.diary.couldNotReadProjectEntriesTryAgain"), 4000);
         }
     }
 
@@ -1517,7 +1520,7 @@
         try {
             const expectedDate = record.date ? record.date.replace(/-/g, "") : "";
             if (!expectedDate || expectedDate.length !== 8) {
-                showMessage("记录日期无效，请刷新工作台后重试。", 4000);
+                showMessage(workspaceMessage("workspaces.diary.invalidEntryDateRefreshTheWorkspaceAnd"), 4000);
                 return false;
             }
             const result = await deleteQuickRecord(record, {
@@ -1525,12 +1528,12 @@
                 expectedDate,
             });
             if (result.ok) {
-                showMessage("记录已删除", 3000);
+                showMessage(workspaceMessage("workspaces.diary.entryDeleted"), 3000);
                 deletingRecord = null;
                 await refreshAfterWorkspaceMutation(true);
                 return true;
             } else {
-                showMessage(result.message || "删除记录失败", 4000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.couldNotDeleteTheEntry"), 4000);
                 return false;
             }
         } finally {
@@ -1606,7 +1609,7 @@
         try {
             const expectedDate = editingRecord.date ? editingRecord.date.replace(/-/g, "") : "";
             if (!expectedDate || expectedDate.length !== 8) {
-                showMessage("记录日期无效，请刷新工作台后重试。", 4000);
+                showMessage(workspaceMessage("workspaces.diary.invalidEntryDateRefreshTheWorkspaceAnd"), 4000);
                 return false;
             }
             const result = await updateQuickRecord(editingRecord, input.content, {
@@ -1615,12 +1618,12 @@
                 projectStorage: state.config.projectStorage,
             }, input);
             if (result.ok) {
-                showMessage(result.message || "记录已更新", result.message ? 5000 : 3000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.entryUpdated"), result.message ? 5000 : 3000);
                 editingRecord = null;
                 await refreshAfterWorkspaceMutation(true);
                 return true;
             } else {
-                showMessage(result.message || "更新记录失败", 4000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.couldNotUpdateTheEntry"), 4000);
                 return false;
             }
         } finally {
@@ -1630,7 +1633,7 @@
 
     function searchWorkspaceCommands(query: string): WorkspaceCommand[] {
         if (!state) return [];
-        return searchWorkspaceContent(query, state, taskManagementEnabled, {
+        return searchWorkspaceContent(query, state, taskManagementEnabled, workspaceMessage, {
             onOpenTask: openTaskSearchResult,
             onOpenRecord: goRecords,
             onOpenProject: openProjectSearchResult,
@@ -1662,12 +1665,12 @@
         const record = item.relationEntityKind === "record"
             ? [...state.records, ...state.historyRecords].find((value) => value.headingBlockId === item.relatedRecordId)
             : undefined;
-        if (!task && !record) { showMessage("对应内容已变化，请刷新工作台。", 3500); return; }
+        if (!task && !record) { showMessage(workspaceMessage("workspaces.diary.thisContentHasChangedRefreshTheWorkspace"), 3500); return; }
         const index = await readEnhancedDiaryProjectIndex(state.config.projectStorage);
         const status = task?.projectRelationStatus || record?.projectRelationStatus || "invalid_target";
         openProjectRelationRepairDialog({
             index, status,
-            contentLabel: task?.taskname || record?.content?.trim().replace(/\s+/g, " ").slice(0, 120) || record?.headingTitle || "未命名内容",
+            contentLabel: task?.taskname || record?.content?.trim().replace(/\s+/g, " ").slice(0, 120) || record?.headingTitle || workspaceMessage("workspaces.diary.untitledContent"),
             hiddenProjectTargetId: task?.hiddenProjectTargetId || record?.hiddenProjectTargetId,
             visibleProjectTargetId: task?.visibleProjectTargetId || record?.visibleProjectTargetId,
             projectTargetId: task?.projectTargetId || record?.projectTargetId,
@@ -1685,10 +1688,10 @@
                         },
                     });
                     await refreshAfterWorkspaceMutation(true);
-                    showMessage("项目关系已修复", 2500);
+                    showMessage(workspaceMessage("workspaces.diary.projectLinkRepaired"), 2500);
                     return true;
                 } catch (reason) {
-                    showMessage(reason instanceof Error ? reason.message : "关系修复失败", 4500);
+                    showMessage(reason instanceof Error ? reason.message : workspaceMessage("workspaces.diary.couldNotRepairTheLink"), 4500);
                     return false;
                 }
             },
@@ -1703,7 +1706,7 @@
             formatDiaryAttrDate(card.targetDate)
         );
         if (check.status !== "valid") {
-            showMessage("日记位置或日期已经变化，请刷新后重试", 4000);
+            showMessage(workspaceMessage("workspaces.diary.theDiaryLocationOrDateHasChanged2"), 4000);
             await refreshAfterWorkspaceMutation();
             return false;
         }
@@ -1712,7 +1715,7 @@
 
     async function appendReviewTemplate(card: EnhancedDiaryWorkspaceReviewCard): Promise<void> {
         if (!state || !card.docId) {
-            showMessage("请先创建对应日记后再补充模板", 3000);
+            showMessage(workspaceMessage("workspaces.diary.createTheDiaryBeforeAddingItsTemplate"), 3000);
             return;
         }
         if (!await validateReviewWriteTarget(card)) return;
@@ -1726,20 +1729,20 @@
             taskManagementEnabled,
         });
         if (result.ok && result.skipped) {
-            showMessage("模板已存在，无需补充", 3000);
+            showMessage(workspaceMessage("workspaces.diary.theTemplateIsAlreadyComplete"), 3000);
         } else if (result.ok) {
-            showMessage("模板已处理", 3000);
+            showMessage(workspaceMessage("workspaces.diary.templateUpdated"), 3000);
         } else if (result.reason && result.reason.startsWith("template_incomplete:")) {
             const missingList = result.reason.slice("template_incomplete:".length).trim();
-            showMessage(`补充后仍缺少模板区块：${missingList}。请检查文档标题和字段映射。`, 5000);
+            showMessage(workspaceMessage("workspaces.diary.templateSectionsStillMissingCheckTheDocument", { value1: String(missingList) }), 5000);
         } else if (result.reason === "verify_read_failed" || (result.writeAttempted && result.reason === "append_failed")) {
-            showMessage("模板结果暂时无法确认，请重新读取日记检查，勿重复补充。", 5000);
+            showMessage(workspaceMessage("workspaces.diary.couldNotConfirmTheTemplateResultReload"), 5000);
         } else if (result.reason?.startsWith("template_invalid:")) {
-            showMessage(`配置的模板缺少可识别的顶级标题 ${result.reason.slice("template_invalid:".length)}，请检查模板和字段映射。`, 5000);
+            showMessage(workspaceMessage("workspaces.diary.theTemplateHasNoRecognizedTopLevel", { value1: String(result.reason.slice("template_invalid:".length)) }), 5000);
         } else if (result.reason === "read_failed") {
-            showMessage("日记正文暂时无法读取，为避免重复写入，本次未补充模板。", 4000);
+            showMessage(workspaceMessage("workspaces.diary.theDiaryContentIsUnavailableNoTemplate"), 4000);
         } else {
-            showMessage("补充模板失败", 3000);
+            showMessage(workspaceMessage("workspaces.diary.couldNotFillInTheTemplate"), 3000);
         }
         await refreshAfterWorkspaceMutation();
     }
@@ -1758,13 +1761,13 @@
         if (result.id) {
             await refreshAfterWorkspaceMutation();
         } else if (result.reason === "existing_doc_unreadable") {
-            showMessage("日记已存在，但正文暂时无法读取，请稍后重试。", 4000);
+            showMessage(workspaceMessage("workspaces.diary.theDiaryExistsButItsContentIs"), 4000);
         } else if (result.reason === "only_today_create_supported") {
-            showMessage("暂不自动创建非今日日记，请先在思源中创建对应日期日记。", 4000);
+            showMessage(workspaceMessage("workspaces.diary.createTheDiaryForThatDateIn2"), 4000);
         } else if (result.reason === "missing_notebook") {
-            showMessage("请先在强化日记设置中选择日记笔记本。", 4000);
+            showMessage(workspaceMessage("workspaces.diary.selectADiaryNotebookInEnhancedDiary2"), 4000);
         } else {
-            showMessage("创建失败，请稍后重试。", 4000);
+            showMessage(workspaceMessage("workspaces.diary.couldNotCreateTheDiaryTryAgain"), 4000);
         }
     }
 
@@ -1773,7 +1776,7 @@
         completed: boolean
     ): Promise<void> {
         if (!card.docId) {
-            showMessage("未找到对应日记", 3000);
+            showMessage(workspaceMessage("workspaces.diary.diaryNotFound"), 3000);
             return;
         }
         if (!await validateReviewWriteTarget(card)) return;
@@ -1783,18 +1786,18 @@
             completed,
             mapping: state.config.templateFieldMapping,
         });
-        showMessage(result.ok ? "复盘状态已更新" : "复盘状态更新失败", 3000);
+        showMessage(result.ok ? workspaceMessage("workspaces.diary.reviewStatusUpdated") : workspaceMessage("workspaces.diary.couldNotUpdateReviewStatus"), 3000);
         await refreshAfterWorkspaceMutation();
     }
 
     async function skipReview(card: EnhancedDiaryWorkspaceReviewCard): Promise<void> {
         if (!card.docId) {
-            showMessage("未找到对应日记", 3000);
+            showMessage(workspaceMessage("workspaces.diary.diaryNotFound"), 3000);
             return;
         }
         if (!await validateReviewWriteTarget(card)) return;
         const result = await skipPeriod({ docId: card.docId, period: card.period, mapping: state.config.templateFieldMapping });
-        showMessage(result.ok ? "已跳过本周期" : "跳过失败", 3000);
+        showMessage(result.ok ? workspaceMessage("workspaces.diary.periodSkipped") : workspaceMessage("workspaces.diary.couldNotSkip"), 3000);
         await refreshAfterWorkspaceMutation();
     }
 
@@ -1808,14 +1811,14 @@
             }
 
             const content = document.createElement("div");
-            content.innerHTML = `<div style="padding:12px 0;">请选择取消跳过后的状态。</div>
+            content.innerHTML = `<div style="padding:12px 0;">${workspaceMessage("workspaces.diary.chooseTheStatusToRestore")}</div>
                     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
-                        <button class="b3-button b3-button--outline" data-mode="pending">恢复为未完成</button>
-                        <button class="b3-button b3-button--outline" data-mode="completed">直接标记完成</button>
-                        <button class="b3-button b3-button--outline" data-mode="cancel">取消</button>
+                        <button class="b3-button b3-button--outline" data-mode="pending">${workspaceMessage("workspaces.diary.restoreAsPending")}</button>
+                        <button class="b3-button b3-button--outline" data-mode="completed">${workspaceMessage("workspaces.diary.markAsDoneNow")}</button>
+                        <button class="b3-button b3-button--outline" data-mode="cancel">${workspaceMessage("common.cancel")}</button>
                     </div>`;
             const result = simpleDialog({
-                title: "取消跳过",
+                title: workspaceMessage("workspaces.diary.undoSkip"),
                 ele: content,
                 width: "420px",
                 callback: () => finish(null),
@@ -1839,7 +1842,7 @@
 
     async function restoreSkipReview(card: EnhancedDiaryWorkspaceReviewCard): Promise<void> {
         if (!card.docId) {
-            showMessage("未找到对应日记", 3000);
+            showMessage(workspaceMessage("workspaces.diary.diaryNotFound"), 3000);
             return;
         }
         if (!await validateReviewWriteTarget(card)) return;
@@ -1852,7 +1855,7 @@
             mode,
             mapping: state.config.templateFieldMapping,
         });
-        showMessage(result.ok ? "已取消跳过" : "取消跳过失败", 3000);
+        showMessage(result.ok ? workspaceMessage("workspaces.diary.skipUndone") : workspaceMessage("workspaces.diary.couldNotUndoSkip"), 3000);
         await refreshAfterWorkspaceMutation();
     }
 
@@ -1884,26 +1887,26 @@
         const visibleFields = fields.filter((field) => visibleFieldLabels.has(field.label));
         const result = await saveReviewContent(card.docId, card.period, visibleFields, state.config.headingStructure, state.config.templateFieldMapping);
         if (result.ok) {
-            showMessage("复盘内容已保存", 2500);
+            showMessage(workspaceMessage("workspaces.diary.reviewSaved"), 2500);
             await refreshAfterWorkspaceMutation();
             return true;
         }
         if (result.reason === "missing_review_root") {
-            showMessage("复盘区块缺失，请先补充模板", 3000);
+            showMessage(workspaceMessage("workspaces.diary.reviewSectionMissingFillInTheTemplate"), 3000);
         } else if (result.reason === "read_failed") {
-            showMessage("日记正文暂时无法读取，为保护已有内容，本次禁止编辑和保存。", 4000);
+            showMessage(workspaceMessage("workspaces.diary.theDiaryCouldNotBeReadSo"), 4000);
         } else if (result.reason === "cleanup_failed") {
-            showMessage("新内容已写入，但旧内容清理失败，请打开日记检查重复内容。", 5000);
+            showMessage(workspaceMessage("workspaces.diary.newContentSavedOpenTheDiaryTo"), 5000);
             // Document was modified — reload to prevent re-saving stale editing state
             await refreshAfterWorkspaceMutation();
         } else if (result.reason === "partial_write") {
-            showMessage("部分字段写入失败，旧内容已保留。请稍后重试。", 4000);
+            showMessage(workspaceMessage("workspaces.diary.someFieldsCouldNotBeSavedExisting"), 4000);
             // Part of the document was modified — reload to prevent re-saving stale editing state
             await refreshAfterWorkspaceMutation();
         } else if (result.reason === "write_failed") {
-            showMessage("复盘内容写入失败，请稍后重试", 3000);
+            showMessage(workspaceMessage("workspaces.diary.couldNotSaveTheReviewTryAgain"), 3000);
         } else {
-            showMessage("保存失败，请稍后重试", 3000);
+            showMessage(workspaceMessage("workspaces.diary.couldNotSaveTryAgainLater"), 3000);
         }
         return false;
     }
@@ -2029,7 +2032,7 @@
             />
             <main bind:this={mainScrollElement}>
                 {#if pendingTask}
-                    <p role="status" aria-live="polite">任务「{pendingTask.taskname}」：{pendingTaskVersion ? "写入已确认，正在同步视图；若刷新失败请手动刷新。" : "正在更新状态…"}</p>
+                    <p role="status" aria-live="polite">{workspaceMessage("workspaces.diary.task")}{pendingTask.taskname}」：{pendingTaskVersion ? workspaceMessage("workspaces.diary.changesSavedTheViewIsRefreshingRefresh") : workspaceMessage("workspaces.diary.updatingStatus")}</p>
                 {/if}
                 {#if activeTab === "overview"}
                     <WorkspaceOverview
@@ -2145,7 +2148,7 @@
                         onPostponeTask={postponeTask}
                         onSnoozedChange={() => (notificationCountVersion += 1)}
                         onRepairProjectRelation={openProjectRelationRepair}
-                        onOpenIndexManagement={() => showMessage("请到主页设置 > 检索管理中重建项目相关索引。", 4500)}
+                        onOpenIndexManagement={() => showMessage(workspaceMessage("workspaces.diary.rebuildTheProjectIndexesInHomepageSettingsSearch"), 4500)}
                         initialSelectedNotificationId={notificationSelectId}
                         selectVersion={notificationSelectVersion}
                         {taskManagementEnabled}
@@ -2236,13 +2239,13 @@
     {:else if loading}
         <div class="loading-state">
             <span class="loading-spinner"></span>
-            强化日记工作台加载中...
+            {workspaceMessage("workspaces.diary.loadingEnhancedDiaryWorkspace")}
         </div>
     {:else}
         <WorkspaceEmptyState
-            title="工作台加载失败"
-            description={loadError || "请刷新重试。"}
-            actionLabel={recoveryConfig ? "打开工作台设置" : "重新读取"}
+            title={workspaceMessage("workspaces.diary.couldNotLoadTheWorkspace")}
+            description={loadError || workspaceMessage("workspaces.diary.refreshAndTryAgain")}
+            actionLabel={recoveryConfig ? workspaceMessage("workspaces.diary.openWorkspaceSettings") : workspaceMessage("workspaces.habits.reload")}
             onAction={() => recoveryConfig ? selectTab("settings") : void refresh()}
         />
     {/if}
@@ -2261,16 +2264,16 @@
 {:else}
 <div class="workspace-page" class:workspace-page--mobile={mobile}>
         <AdvancedFeatureLock
-            title="强化日记工作台"
-            subtitle="把日记、任务、记录、复盘和计划承接整合成一个专业工作台。"
+            title={workspaceMessage("shell.host.diaryWorkspace")}
+            subtitle={workspaceMessage("workspaces.diary.manageDiaryEntriesTasksReviewsAndFollow")}
             icon="diary"
             features={[
-                "任务、记录、复盘集中管理",
-                "今天重点与风险提醒",
-                "计划承接与复盘内容编辑",
-                "快速记录和自定义分类"
+                workspaceMessage("workspaces.diary.manageTasksEntriesAndReviews"),
+                workspaceMessage("workspaces.diary.todaySPrioritiesAndRisks"),
+                workspaceMessage("workspaces.diary.carryPlansForwardAndEditReviews"),
+                workspaceMessage("workspaces.diary.quickEntriesAndCustomCategories")
             ]}
-            highlights={["今日工作区", "复盘工作流", "计划承接"]}
+            highlights={[workspaceMessage("workspaces.diary.todaySWorkspace"), workspaceMessage("workspaces.diary.reviewWorkflow"), workspaceMessage("workspaces.diary.followUpPlanning")]}
         />
 </div>
 {/if}

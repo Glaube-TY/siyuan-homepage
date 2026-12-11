@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import ChevronRight from "@lucide/svelte/icons/chevron-right";
     import { onMount, onDestroy } from "svelte";
     import { showMessage } from "siyuan";
@@ -13,6 +14,7 @@
     import { isEnhancedDiaryProjectStorageReady, type EnhancedDiaryProjectStorageConfig } from "../../enhancedDiaryTypes";
     import type { EnhancedDiaryProjectIndexPayload } from "../../enhancedDiaryProjectTypes";
     import { isEnhancedDiaryProjectEffectivelyActive, resolveEnhancedDiaryProjectTarget } from "../../enhancedDiaryProjectIndex";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         task?: EnhancedDiaryWorkspaceTask | null;
@@ -55,11 +57,11 @@
     onDestroy(() => { alive = false; });
 
     const priorityOptions = [
-        { value: "", label: "无" },
-        { value: "❗", label: "低" },
-        { value: "❗❗", label: "中" },
-        { value: "❗❗❗", label: "高" },
-        { value: "❗❗❗❗", label: "紧急" },
+        { value: "", label: workspaceMessage("widget.tasks.none") },
+        { value: "❗", label: workspaceMessage("settings.low") },
+        { value: "❗❗", label: workspaceMessage("settings.medium") },
+        { value: "❗❗❗", label: workspaceMessage("settings.high") },
+        { value: "❗❗❗❗", label: workspaceMessage("widget.tasks.urgent") },
     ];
 
     const attributeCount = $derived([
@@ -102,7 +104,7 @@
     async function submit(): Promise<void> {
         if (submitting || submitted || !alive) return;
         if (!currentTaskName) {
-            showMessage("任务名称不能为空", 3000);
+            showMessage(workspaceMessage("workspaces.diary.enterATaskName"), 3000);
             taskNameInput?.focus();
             return;
         }
@@ -125,7 +127,7 @@
             });
             if (alive && result !== false) submitted = true;
         } catch (err) {
-            if (alive) showMessage(err instanceof Error ? err.message : "任务提交失败，请重试", 4000);
+            if (alive) showMessage(err instanceof Error ? err.message : workspaceMessage("workspaces.diary.couldNotSaveTheTaskTryAgain"), 4000);
         } finally {
             if (alive) submitting = false;
         }
@@ -153,7 +155,7 @@
             }
         } catch (error) {
             if (alive) {
-                showMessage(error instanceof Error ? error.message : "常用任务保存失败", 4000, "error");
+                showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.diary.couldNotSaveTheReusableTask"), 4000, "error");
                 await refreshCommonTasks();
             }
         } finally {
@@ -178,7 +180,7 @@
             }
             indexedTaskNames = names;
         } catch {
-            if (alive) showMessage("任务联想加载失败，请检查任务索引", 4000, "error");
+            if (alive) showMessage(workspaceMessage("workspaces.diary.couldNotLoadTaskSuggestionsCheckThe"), 4000, "error");
         }
     }
 
@@ -252,7 +254,7 @@
                         projectAssociationEnabled = false;
                     }
                 })
-                .catch(() => { if (alive) showMessage("项目树加载失败，请重新打开弹窗重试", 4000); })
+                .catch(() => { if (alive) showMessage(workspaceMessage("workspaces.diary.couldNotLoadTheProjectTreeReopen"), 4000); })
                 .finally(() => { if (alive) projectLoading = false; });
         }
     });
@@ -262,13 +264,13 @@
     <div class="panel-section panel-name">
         <div class="task-name-header">
             <label class="task-name-label" for="workspace-task-name">
-                <span>任务名称</span>
+                <span>{workspaceMessage("workspaces.diary.taskName")}</span>
             </label>
             {#if mode === "create"}
                 <button type="button" class="wk-btn wk-btn-ghost"
                     disabled={!currentTaskName || commonTaskNames === null || isCommonTask || commonTaskBusy}
                     onclick={() => changeCommonTask(currentTaskName, "save")}>
-                    {isCommonTask ? "已存为常用" : "存为常用"}
+                    {isCommonTask ? workspaceMessage("workspaces.diary.savedAsReusable") : workspaceMessage("workspaces.diary.saveAsReusable")}
                 </button>
             {/if}
         </div>
@@ -280,7 +282,7 @@
                 class="b3-text-field task-name-input"
                 bind:this={taskNameInput}
                 bind:value={taskname}
-                placeholder="输入任务名称"
+                placeholder={workspaceMessage("widget.tasks.enterATaskName")}
                 autocomplete={mode === "create" ? "off" : undefined}
                 role={mode === "create" ? "combobox" : undefined}
                 aria-autocomplete={mode === "create" ? "list" : undefined}
@@ -294,7 +296,7 @@
                 onkeydown={handleTaskNameKeydown}
             />
             {#if nameSuggestions.length}
-                <div id={nameSuggestionsId} class="task-name-suggestions" role="listbox" aria-label="任务名称联想">
+                <div id={nameSuggestionsId} class="task-name-suggestions" role="listbox" aria-label={workspaceMessage("workspaces.diary.taskNameSuggestions")}>
                     {#each nameSuggestions as name, index (name)}
                         <button type="button" role="option" tabindex="-1" id={`${nameSuggestionsId}-${index}`}
                             aria-selected={index === activeNameSuggestion} title={name}
@@ -306,8 +308,8 @@
             {/if}
         </div>
         {#if commonTaskNames?.length}
-            <div class="common-task-list" role="group" aria-label="常用任务">
-                <span aria-hidden="true">常用任务</span>
+            <div class="common-task-list" role="group" aria-label={workspaceMessage("workspaces.diary.reusableTasks")}>
+                <span aria-hidden="true">{workspaceMessage("workspaces.diary.reusableTasks")}</span>
                 {#each commonTaskNames as name (name)}
                     <div class="common-task-item">
                         <button type="button" class="wk-btn wk-btn-ghost common-task-name" title={name}
@@ -315,7 +317,7 @@
                             <span>{name}</span>
                         </button>
                         <button type="button" class="wk-btn common-task-remove"
-                            title="移除常用任务" aria-label={`移除常用任务 ${name}`}
+                            title={workspaceMessage("workspaces.diary.removeReusableTask")} aria-label={workspaceMessage("workspaces.diary.removeReusableTask2", { value1: String(name) })}
                             disabled={commonTaskBusy} onclick={() => changeCommonTask(name, "remove")}>
                             <WorkspaceIcon name="close" size={12} />
                         </button>
@@ -324,18 +326,18 @@
             </div>
         {:else if commonTasksLoadFailed}
             <div class="common-task-list">
-                <span role="status">常用任务读取失败</span>
-                <button type="button" class="wk-btn wk-btn-ghost" onclick={refreshCommonTasks}>重试</button>
+                <span role="status">{workspaceMessage("workspaces.diary.couldNotLoadReusableTasks")}</span>
+                <button type="button" class="wk-btn wk-btn-ghost" onclick={refreshCommonTasks}>{workspaceMessage("common.retry")}</button>
             </div>
         {/if}
     </div>
 
     <button type="button" class="attributes-toggle" aria-expanded={showAttributes}
         aria-controls={`${nameSuggestionsId}-attributes`} onclick={() => (showAttributes = !showAttributes)}>
-        <span>任务属性</span>
+        <span>{workspaceMessage("workspaces.diary.taskProperties")}</span>
         <span class="attributes-disclosure">
             {#if !showAttributes && attributeCount}
-                <span class="attributes-summary">已填写 {attributeCount} 项</span>
+                <span class="attributes-summary">{workspaceMessage("workspaces.diary.filledIn")} {attributeCount} {workspaceMessage("settings.items")}</span>
             {/if}
             <ChevronRight size={15} aria-hidden="true" />
         </span>
@@ -344,36 +346,36 @@
         <div class="panel-section project-association-section">
             <label class="project-association-toggle">
                 <input type="checkbox" checked={projectAssociationEnabled} onchange={handleProjectAssociationChange} />
-                <span>关联项目</span>
+                <span>{workspaceMessage("workspaces.diary.linkToAProject")}</span>
             </label>
             {#if projectAssociationEnabled}
                 <div class="project-picker-slot">
-                    {#if projectLoading}<p class="project-state">正在加载项目树…</p>
+                    {#if projectLoading}<p class="project-state">{workspaceMessage("workspaces.diary.loadingProjects")}</p>
                     {:else if projectIndex}<WorkspaceProjectPicker index={projectIndex} value={projectTargetId} allowClear={false} preserveSelected={mode === "edit"} onChange={(id) => (projectTargetId = id)} />
-                    {:else}<p class="project-state">请先在强化日记设置中配置项目位置。</p>{/if}
+                    {:else}<p class="project-state">{workspaceMessage("workspaces.diary.chooseAProjectLocationInEnhancedDiary")}</p>{/if}
                 </div>
             {/if}
         </div>
 
         <div class="panel-section">
-            <div class="section-label">日期</div>
+            <div class="section-label">{workspaceMessage("widget.tasks.date")}</div>
             <div class="date-row">
                 <label class="field-label">
-                    开始
+                    {workspaceMessage("widget.tasks.starts")}
                     <input type="date" class="field-input" bind:value={startDate} />
                 </label>
                 <label class="field-label">
-                    截止
+                    {workspaceMessage("widget.tasks.due")}
                     <input type="date" class="field-input" bind:value={deadline} />
                 </label>
             </div>
-            {#if dateRangeInvalid}<p class="date-warning">开始日期晚于截止日期，请确认日期顺序；保存时不会自动交换。</p>{/if}
+            {#if dateRangeInvalid}<p class="date-warning">{workspaceMessage("workspaces.diary.theStartDateIsAfterTheDue")}</p>{/if}
         </div>
 
         <div class="panel-section">
             <div class="field-group">
                 <div class="field-col">
-                    <span class="field-label-text">优先级</span>
+                    <span class="field-label-text">{workspaceMessage("widget.tasks.priority")}</span>
                     <div class="wk-chip-group">
                         {#each priorityOptions as opt}
                             <button
@@ -389,13 +391,13 @@
                     </div>
                 </div>
                 <div class="field-col">
-                    <label class="field-label-text" for={`${nameSuggestionsId}-tags`}>标签</label>
+                    <label class="field-label-text" for={`${nameSuggestionsId}-tags`}>{workspaceMessage("widget.docs.tag")}</label>
                     <input
                         id={`${nameSuggestionsId}-tags`}
                         type="text"
                         class="field-input"
                         bind:value={tagsText}
-                        placeholder="空格或逗号分隔"
+                        placeholder={workspaceMessage("workspaces.diary.separateWithSpacesOrCommas")}
                     />
                     {#if availableTagSuggestions.length}<div class="tag-suggestions">{#each availableTagSuggestions.slice(0, 12) as tag}<button type="button" onclick={() => addSuggestedTag(tag)}>#{tag}#</button>{/each}</div>{/if}
                 </div>
@@ -404,9 +406,9 @@
 
         <button type="button" class="more-toggle" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>
             <WorkspaceIcon name="settings" size={13} />
-            {showMore ? "收起更多选项" : "更多选项"}
+            {showMore ? workspaceMessage("workspaces.diary.hideMoreOptions") : workspaceMessage("workspaces.diary.moreOptions")}
             {#if hasExtended && !showMore}
-                <span class="attributes-summary">已填写</span>
+                <span class="attributes-summary">{workspaceMessage("workspaces.diary.filledIn")}</span>
             {/if}
         </button>
 
@@ -414,16 +416,16 @@
             <div class="panel-section panel-extended">
                 <div class="extended-grid">
                     <label class="field-label">
-                        重复规则
-                        <input type="text" class="field-input" bind:value={recurrence} placeholder="每天 / 每周" />
+                        {workspaceMessage("workspaces.diary.repeatRule")}
+                        <input type="text" class="field-input" bind:value={recurrence} placeholder={workspaceMessage("workspaces.diary.dailyWeekly")} />
                     </label>
                     <label class="field-label">
-                        提醒时间
-                        <input type="text" class="field-input" bind:value={reminder} placeholder="HH:mm 或 YYYY-MM-DD HH:mm" />
+                        {workspaceMessage("workspaces.habits.reminderTime")}
+                        <input type="text" class="field-input" bind:value={reminder} placeholder={workspaceMessage("workspaces.diary.hhMmOrYyyyMmDdHh")} />
                     </label>
                     <label class="field-label full-width">
-                        地点
-                        <input type="text" class="field-input" bind:value={location} placeholder="可选地点" />
+                        {workspaceMessage("workspaces.calendar.location")}
+                        <input type="text" class="field-input" bind:value={location} placeholder={workspaceMessage("workspaces.diary.optionalLocation")} />
                     </label>
                 </div>
             </div>
@@ -431,9 +433,9 @@
     </div>
 
     <div class="panel-footer">
-        <button type="button" class="wk-btn wk-btn-ghost" onclick={onClose} disabled={submitting}>取消</button>
+        <button type="button" class="wk-btn wk-btn-ghost" onclick={onClose} disabled={submitting}>{workspaceMessage("common.cancel")}</button>
         <button type="button" class="wk-btn wk-btn-primary" onclick={submit} disabled={submitting || submitted} aria-busy={submitting}>
-            {submitting ? (mode === "create" ? "创建中…" : "保存中…") : mode === "create" ? "创建任务" : "保存更改"}
+            {submitting ? (mode === "create" ? workspaceMessage("workspaces.diary.creating") : workspaceMessage("widget.common.saving")) : mode === "create" ? workspaceMessage("workspaces.diary.createTask") : workspaceMessage("workspaces.diary.saveChanges")}
         </button>
     </div>
 </div>

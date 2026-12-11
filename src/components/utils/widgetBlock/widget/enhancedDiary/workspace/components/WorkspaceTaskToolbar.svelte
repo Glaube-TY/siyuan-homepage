@@ -1,16 +1,18 @@
 <script lang="ts" module>
+    import type { StaticMessageKey } from "@/i18n/createI18n";
     import type { WorkspaceTaskCompletionScope, WorkspaceTaskStatusFilter } from "../enhancedDiaryWorkspaceNavigation";
 
-    export const completionScopeLabels: Record<WorkspaceTaskCompletionScope, string> = {
-        active: "待办", completed: "已完成", all: "全部",
+    export const completionScopeKeys: Record<WorkspaceTaskCompletionScope, StaticMessageKey> = {
+        active: "widget.tasks.toDo", completed: "workspaces.diary.done", all: "mobile.all",
     };
-    export const quickFilterLabels: Partial<Record<WorkspaceTaskStatusFilter, string>> = {
-        today: "今日", overdue: "逾期", migrate: "待迁移", high: "高优先级",
-        unscheduled: "未排期", relation: "关系需维护", new: "今日新建", migrated: "今日迁入",
+    export const quickFilterKeys: Partial<Record<WorkspaceTaskStatusFilter, StaticMessageKey>> = {
+        today: "workspaces.habits.today", overdue: "widget.tasks.overdue", migrate: "workspaces.diary.toCarryOver", high: "workspaces.countdown.highPriority",
+        unscheduled: "workspaces.diary.unscheduled", relation: "workspaces.diary.checkProjectLink2", new: "workspaces.diary.addedToday", migrated: "workspaces.diary.carriedOverToday",
     };
 </script>
 
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import ChevronDown from "@lucide/svelte/icons/chevron-down";
     import type { EnhancedDiaryWorkspaceProject } from "../enhancedDiaryWorkspaceData";
     import type { WorkspaceTaskPriorityLevel } from "../enhancedDiaryWorkspaceTaskModel";
@@ -22,6 +24,7 @@
     import WorkspaceTaskFilterPopover from "./WorkspaceTaskFilterPopover.svelte";
     import WorkspaceTaskIcon, { type WorkspaceTaskIconName } from "./WorkspaceTaskIcon.svelte";
     import WorkspaceTaskSortPopover from "./WorkspaceTaskSortPopover.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     type RiskFilter = "all" | "risk" | "stale" | "deadline" | "relation";
     type SourceKind = "new" | "migrated" | "normal";
@@ -72,14 +75,14 @@
     let viewPickerOpen = $state(false);
 
     const views: Array<{ value: WorkspaceTaskViewMode; label: string; icon: WorkspaceTaskIconName }> = [
-        { value: "list", label: "列表", icon: "list" },
-        { value: "kanban", label: "看板", icon: "kanban" },
-        { value: "calendar", label: "日历", icon: "calendar" },
-        { value: "agenda", label: "事项线", icon: "agenda" },
-        { value: "timeline", label: "时间线", icon: "timeline" },
-        { value: "gantt", label: "甘特", icon: "gantt" },
-        { value: "matrix", label: "四象限", icon: "matrix" },
-        { value: "analytics", label: "分析", icon: "analytics" },
+        { value: "list", label: workspaceMessage("widget.docs.list"), icon: "list" },
+        { value: "kanban", label: workspaceMessage("workspaces.diary.board"), icon: "kanban" },
+        { value: "calendar", label: workspaceMessage("workspaces.diary.calendar"), icon: "calendar" },
+        { value: "agenda", label: workspaceMessage("workspaces.diary.timeline"), icon: "agenda" },
+        { value: "timeline", label: workspaceMessage("workspaces.countdown.timeline"), icon: "timeline" },
+        { value: "gantt", label: workspaceMessage("workspaces.diary.gantt"), icon: "gantt" },
+        { value: "matrix", label: workspaceMessage("workspaces.diary.matrix"), icon: "matrix" },
+        { value: "analytics", label: workspaceMessage("workspaces.money.analysis"), icon: "analytics" },
     ];
     const primaryViews = views.slice(0, 4);
     const currentView = $derived(views.find((option) => option.value === props.view) ?? views[0]);
@@ -122,18 +125,18 @@
 <svelte:window onpointerdown={handleOutsidePointer} onkeydown={handleEscape} />
 
 {#snippet searchControl()}
-    <input class="task-search" type="search" value={props.search} aria-label="搜索任务、标签、项目"
-        placeholder="搜索任务、标签、项目" oninput={(event) => props.onSearchChange(event.currentTarget.value)} />
+    <input class="task-search" type="search" value={props.search} aria-label={workspaceMessage("workspaces.diary.searchTasksTagsOrProjects")}
+        placeholder={workspaceMessage("workspaces.diary.searchTasksTagsOrProjects")} oninput={(event) => props.onSearchChange(event.currentTarget.value)} />
 {/snippet}
 
 {#snippet quickFilterControl(option: typeof quickFilters[number], narrowOnly = false)}
     <button type="button" class="quick-filter" class:narrow-only={narrowOnly}
         class:danger={option.value === "overdue" && option.count() > 0}
-        aria-label={`${quickFilterLabels[option.value]} ${option.count()} 项`}
+        aria-label={workspaceMessage("workspaces.diary.items2", { value1: String(workspaceMessage(quickFilterKeys[option.value] ?? "mobile.all")), value2: String(option.count()) })}
         aria-pressed={props.quickFilter === option.value}
         onclick={() => props.onQuickFilterChange(props.quickFilter === option.value ? "active" : option.value)}>
         <WorkspaceTaskIcon name={option.icon} />
-        <span>{quickFilterLabels[option.value]}</span>
+        <span>{workspaceMessage(quickFilterKeys[option.value] ?? "mobile.all")}</span>
         <span class="count">{option.count()}</span>
     </button>
 {/snippet}
@@ -141,12 +144,12 @@
 {#snippet extraActions()}
     <WorkspaceTaskSortPopover value={props.sort} onChange={props.onSortChange} />
     <button type="button" class="batch-button" aria-pressed={props.batchSelecting} onclick={props.onToggleBatch}>
-        {props.batchSelecting ? "退出批量" : "批量选择"}
+        {props.batchSelecting ? workspaceMessage("workspaces.diary.exitSelection") : workspaceMessage("workspaces.diary.selectMultiple")}
     </button>
 {/snippet}
 
 <div class="task-toolbar">
-    <div class="view-row segmented" role="group" aria-label="任务视图">
+    <div class="view-row segmented" role="group" aria-label={workspaceMessage("workspaces.diary.taskView")}>
         {#each primaryViews as option (option.value)}
             <button class="primary-view" type="button" aria-pressed={props.view === option.value}
                 onclick={() => props.onViewChange(option.value)}>
@@ -155,11 +158,11 @@
         {/each}
         <details class="view-picker" bind:this={viewPicker} bind:open={viewPickerOpen}>
             <summary class:active={moreViewActive} aria-expanded={viewPickerOpen}>
-                <span class="wide-only">{moreViewActive ? currentView.label : "更多视图"}</span>
+                <span class="wide-only">{moreViewActive ? currentView.label : workspaceMessage("workspaces.diary.moreViews")}</span>
                 <span class="narrow-only">{currentView.label}</span>
                 <ChevronDown size={14} aria-hidden="true" />
             </summary>
-            <div class="view-options" role="group" aria-label="选择任务视图">
+            <div class="view-options" role="group" aria-label={workspaceMessage("workspaces.diary.chooseTaskView")}>
                 {#each views as option, index (option.value)}
                     <button type="button" class:narrow-only={index < primaryViews.length} aria-pressed={props.view === option.value}
                         onclick={() => { props.onViewChange(option.value); closeViewPicker(true); }}>
@@ -172,22 +175,22 @@
     <div class="wide-search">{@render searchControl()}</div>
 
     <div class="filter-row">
-        <div class="quick-filters" role="group" aria-label="快捷筛选">
+        <div class="quick-filters" role="group" aria-label={workspaceMessage("workspaces.diary.quickFilters")}>
             {@render quickFilterControl(quickFilters[0])}
             <div class="wide-only">{@render quickFilterControl(quickFilters[1])}</div>
         </div>
-        <div class="segmented completion-scope" role="group" aria-label="任务完成范围">
+        <div class="segmented completion-scope" role="group" aria-label={workspaceMessage("workspaces.diary.completionFilter")}>
             {#each scopes as option (option.value)}
                 <button type="button" aria-pressed={props.completionScope === option.value}
                     onclick={() => props.onCompletionScopeChange(option.value)}>
-                    {completionScopeLabels[option.value]} <span class="count">{option.count}</span>
+                    {workspaceMessage(completionScopeKeys[option.value])} <span class="count">{option.count}</span>
                 </button>
             {/each}
         </div>
-        <select class="compact-scope" aria-label="任务完成范围" value={props.completionScope}
+        <select class="compact-scope" aria-label={workspaceMessage("workspaces.diary.completionFilter")} value={props.completionScope}
             onchange={(event) => props.onCompletionScopeChange(event.currentTarget.value as WorkspaceTaskCompletionScope)}>
             {#each scopes as option (option.value)}
-                <option value={option.value}>{completionScopeLabels[option.value]} {option.count}</option>
+                <option value={option.value}>{workspaceMessage(completionScopeKeys[option.value])} {option.count}</option>
             {/each}
         </select>
         <div class="wide-actions">{@render extraActions()}</div>
@@ -202,7 +205,7 @@
         >
             {#snippet shortcuts()}
                 <div class="compact-search">{@render searchControl()}</div>
-                <div class="filter-shortcuts" role="group" aria-label="更多快捷筛选">
+                <div class="filter-shortcuts" role="group" aria-label={workspaceMessage("workspaces.diary.moreQuickFilters")}>
                     {#each popupQuickFilters as option (option.value)}
                         {@render quickFilterControl(option, option.value === "overdue")}
                     {/each}

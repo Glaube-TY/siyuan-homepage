@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { mount, onMount } from "svelte";
   import { showMessage } from "siyuan";
   import { svelteDialog } from "@/libs/dialog";
@@ -12,11 +13,12 @@
     type HabitDefinition, type HabitLog,
   } from "@/features/habit-tracker/habit-tracker-store";
   import HabitTrackerDialog from "./HabitTrackerDialog.svelte";
+  const { t: workspaceMessage } = useI18n();
 
   interface Props { plugin: any; contentTypeJson?: string; placement?: string }
   let { plugin, contentTypeJson = "{}", placement = "homepage" }: Props = $props();
   const mobile = $derived(placement === "mobile");
-  const config = $derived((() => { try { const value = JSON.parse(contentTypeJson)?.data || {}; return { title: String(value.title || "习惯打卡"), maxVisible: Math.max(2, Math.min(10, Number(value.maxVisible) || 5)) }; } catch { return { title: "习惯打卡", maxVisible: 5 }; } })());
+  const config = $derived((() => { try { const value = JSON.parse(contentTypeJson)?.data || {}; return { title: String(value.title || workspaceMessage("widget.habitTracker.title")), maxVisible: Math.max(2, Math.min(10, Number(value.maxVisible) || 5)) }; } catch { return { title: workspaceMessage("widget.habitTracker.title"), maxVisible: 5 }; } })());
   let habits = $state<HabitDefinition[]>([]);
   let logs = $state<HabitLog[]>([]);
   let loading = $state(true);
@@ -32,14 +34,14 @@
     if (!advancedEnabled) { loading = false; return; }
     loading = true;
     try { const data = await loadHabitTracker(); habits = data.habits.filter((habit) => !habit.archived); logs = data.logs; loadError = ""; }
-    catch (error) { loadError = error instanceof Error ? error.message : "习惯数据读取失败，原文件未改动。"; console.warn("[habit-tracker] load failed", error); }
+    catch (error) { loadError = error instanceof Error ? error.message : workspaceMessage("workspaces.habits.couldNotReadHabitDataTheOriginal"); console.warn("[habit-tracker] load failed", error); }
     finally { loading = false; }
   }
   async function toggle(habit: HabitDefinition): Promise<void> {
     try {
       const current = getHabitValue(logs, habit.id, today);
       await setHabitValue(habit.id, today, habit.goalType === "check" ? (current >= 1 ? 0 : 1) : Math.min(habit.target, current + habit.step));
-    } catch (error) { showMessage(error instanceof Error ? error.message : "打卡保存失败", 4000, "error"); }
+    } catch (error) { showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.habits.couldNotSaveCheckIn"), 4000, "error"); }
     await reload();
   }
   function openDetail(): void {
@@ -65,15 +67,15 @@
 
 <div class="habit-widget" class:mobile={mobile && advancedEnabled} bind:this={root} data-widget-part="root">
   {#if !advancedEnabled}
-    <AdvancedFeatureLock compact title="习惯打卡" subtitle="记录习惯与连续完成情况" icon="check" />
+    <AdvancedFeatureLock compact title={workspaceMessage("widget.habitTracker.title")} subtitle={workspaceMessage("mobile.catalog.habitTracker")} icon="check" />
   {:else}
     <div class="widget-header">
-      <WidgetSemanticTitle widgetType="habitTracker" configuredTitle={config.title} semanticLabel="习惯打卡" fallbackIcon="confirm" />
+      <WidgetSemanticTitle widgetType="habitTracker" configuredTitle={config.title} semanticLabel={workspaceMessage("widget.habitTracker.title")} fallbackIcon="confirm" />
     </div>
     {#if loadError}
-      <div class="data-error" role="alert"><p>{loadError}</p><button class="manage" type="button" disabled={loading} onclick={reload}>重新读取</button></div>
+      <div class="data-error" role="alert"><p>{loadError}</p><button class="manage" type="button" disabled={loading} onclick={reload}>{workspaceMessage("workspaces.habits.reload")}</button></div>
     {:else}
-    <div class="habit-summary"><strong>{completed}<small> / {due.length}</small></strong><span>今日完成</span></div>
+    <div class="habit-summary"><strong>{completed}<small> / {due.length}</small></strong><span>{workspaceMessage("workspaces.habits.completedToday")}</span></div>
     <div class="list">
       {#each due as habit (habit.id)}
         {@const value = getHabitValue(logs, habit.id, today)}
@@ -83,16 +85,16 @@
           <i aria-hidden={classicDesktop ? "true" : undefined}>{done ? "✓" : ""}</i>
           <span>
             <strong>{habit.name}</strong>
-            <em>{habit.goalType === "check" ? (done ? "已完成" : "待完成") : `${value} / ${habit.target} ${habit.unit}`}</em>
+            <em>{habit.goalType === "check" ? (done ? workspaceMessage("workspaces.habits.completed") : workspaceMessage("workspaces.habits.remaining")) : value + " / " + (habit.goalType === "duration" && habit.unit === "分钟" ? workspaceMessage("workspaces.habits.durationMinutes", { value1: habit.target }) : habit.target + " " + habit.unit)}</em>
           </span>
-          {#if streak > 1}<small class="habit-streak">连续 {streak} 天</small>{/if}
+          {#if streak > 1}<small class="habit-streak">{workspaceMessage("workspaces.habits.streak")} {streak} {workspaceMessage("workspaces.habits.days")}</small>{/if}
           <b style:width={`${habitProgress(habit, value) * 100}%`}></b>
         </button>
       {:else}
-        {#if !loading}<button class="empty" type="button" onclick={openDetail}>{habits.length ? "今天没有待打卡的习惯" : "创建第一个习惯"}</button>{/if}
+        {#if !loading}<button class="empty" type="button" onclick={openDetail}>{habits.length ? workspaceMessage("workspaces.habits.noHabitsDueToday") : workspaceMessage("workspaces.habits.createFirstHabit")}</button>{/if}
       {/each}
     </div>
-    {#if habits.length}<button class="manage" type="button" onclick={openDetail}>管理习惯</button>{/if}
+    {#if habits.length}<button class="manage" type="button" onclick={openDetail}>{workspaceMessage("workspaces.habits.manageHabits")}</button>{/if}
     {/if}
   {/if}
 </div>

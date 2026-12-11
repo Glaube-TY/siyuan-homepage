@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import {
         isEnhancedDiaryProjectEffectivelyActive,
         resolveEnhancedDiaryProjectTarget,
     } from "../../enhancedDiaryProjectIndex";
     import type { EnhancedDiaryProjectIndexPayload } from "../../enhancedDiaryProjectTypes";
     import WorkspaceProjectPicker from "./WorkspaceProjectPicker.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         index: EnhancedDiaryProjectIndexPayload;
@@ -55,12 +57,12 @@
 
 <div class="project-move-content">
     <section class="path-card">
-        <span>当前项目完整路径</span>
-        <strong>{sourceTarget?.pathTitles.join(" / ") || "项目已失效"}</strong>
+        <span>{workspaceMessage("workspaces.diary.fullProjectPath")}</span>
+        <strong>{sourceTarget?.pathTitles.join(" / ") || workspaceMessage("workspaces.diary.projectUnavailable")}</strong>
     </section>
 
     <label class="parent-picker">
-        <span>新的上级项目</span>
+        <span>{workspaceMessage("workspaces.diary.newParentProject")}</span>
         <WorkspaceProjectPicker
             index={moveIndex}
             value={destinationParentTargetId}
@@ -73,19 +75,19 @@
     </label>
 
     <section class="path-card preview">
-        <span>调整后的路径预览</span>
-        <strong>{previewPath.length ? previewPath.join(" / ") : "请选择新的上级项目"}</strong>
+        <span>{workspaceMessage("workspaces.diary.previewNewPath")}</span>
+        <strong>{previewPath.length ? previewPath.join(" / ") : workspaceMessage("workspaces.diary.selectANewParentProject")}</strong>
     </section>
 
-    <p class="move-warning">当前项目、全部子项目和项目范围内正文会一起移动；任务和记录关联保持不变。</p>
+    <p class="move-warning">{workspaceMessage("workspaces.diary.thisProjectItsDescendantsAndTheirContent")}</p>
     {#if selectableTargetIds.length === 0}
-        <p class="empty-tip">当前顶级项目中没有可用的新上级项目。</p>
+        <p class="empty-tip">{workspaceMessage("workspaces.diary.noParentProjectIsAvailableUnderThis")}</p>
     {/if}
 
     <footer>
-        <button type="button" class="wk-btn wk-btn-secondary" onclick={onClose} disabled={busy}>取消</button>
+        <button type="button" class="wk-btn wk-btn-secondary" onclick={onClose} disabled={busy}>{workspaceMessage("common.cancel")}</button>
         <button type="button" class="wk-btn wk-btn-primary" onclick={() => void confirm()} disabled={busy || !destinationParentTargetId || !selectableTargetIds.includes(destinationParentTargetId)}>
-            {busy ? "正在调整…" : "确认调整"}
+            {busy ? workspaceMessage("workspaces.diary.moving") : workspaceMessage("workspaces.diary.confirmMove")}
         </button>
     </footer>
 </div>

@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { closeOnMobileBack } from "@/libs/mobileDialogNavigation";
     import WorkspaceIcon, { type WorkspaceIconName } from "./WorkspaceIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     export type WorkspaceTab = "overview" | "tasks" | "projects" | "records" | "plans" | "review" | "calendar" | "notifications" | "settings";
 
@@ -22,18 +24,18 @@
     let moreSheetOpen = $state(false);
 
     const mainTabs: Array<{ key: WorkspaceTab; label: string; icon: WorkspaceIconName; requiresTasks?: boolean }> = [
-        { key: "overview", label: "总览", icon: "overview" },
-        { key: "tasks",    label: "任务", icon: "tasks", requiresTasks: true },
-        { key: "projects", label: "项目", icon: "projects" },
-        { key: "records",  label: "记录", icon: "records" },
-        { key: "plans",    label: "计划", icon: "plans" },
-        { key: "review",   label: "复盘", icon: "review" },
+        { key: "overview", label: workspaceMessage("workspaces.diary.overview"), icon: "overview" },
+        { key: "tasks",    label: workspaceMessage("widget.time.task"), icon: "tasks", requiresTasks: true },
+        { key: "projects", label: workspaceMessage("widget.time.project"), icon: "projects" },
+        { key: "records",  label: workspaceMessage("workspaces.diary.entries"), icon: "records" },
+        { key: "plans",    label: workspaceMessage("workspaces.diary.plan"), icon: "plans" },
+        { key: "review",   label: workspaceMessage("workspaces.diary.review"), icon: "review" },
     ];
 
     const auxTabs: Array<{ key: WorkspaceTab; label: string; icon: WorkspaceIconName }> = [
-        { key: "calendar",       label: "日历",   icon: "calendar" },
-        { key: "notifications",  label: "通知",   icon: "notifications" },
-        { key: "settings",       label: "设置",   icon: "settings" },
+        { key: "calendar",       label: workspaceMessage("workspaces.diary.calendar"),   icon: "calendar" },
+        { key: "notifications",  label: workspaceMessage("workspaces.diary.notifications"),   icon: "notifications" },
+        { key: "settings",       label: workspaceMessage("mobile.action.settings.label"),   icon: "settings" },
     ];
 
     const visibleMainTabs = $derived(mainTabs.filter((tab) => taskManagementEnabled || !tab.requiresTasks));
@@ -67,7 +69,7 @@
         <span class="tab-icon" aria-hidden="true"><WorkspaceIcon name={tab.icon} size={16} /></span>
         <span class="tab-label">{tab.label}</span>
         {#if tab.key === "notifications" && notificationCount > 0}
-            <span class="notification-badge" aria-label={`${notificationCount} 条未读通知`}>{badge}</span>
+            <span class="notification-badge" aria-label={workspaceMessage("workspaces.diary.unreadNotifications", { value1: String(notificationCount) })}>{badge}</span>
         {/if}
         {#if sheet && activeTab === tab.key}
             <WorkspaceIcon name="check" size={16} />
@@ -75,7 +77,7 @@
     </button>
 {/snippet}
 
-<nav class="workspace-sidebar" aria-label="强化日记工作台导航">
+<nav class="workspace-sidebar" aria-label={workspaceMessage("workspaces.diary.enhancedDiaryNavigation")}>
     {#if mobile}
         {#each mobileTabs as tab (tab.key)}
             {@render tabButton(tab)}
@@ -86,12 +88,12 @@
                 moreSheetOpen = true;
             }}>
             <span class="tab-icon" aria-hidden="true"><WorkspaceIcon name="more" size={16} /></span>
-            <span class="tab-label">更多</span>
-            {#if notificationCount > 0}<span class="notification-badge" aria-label={`${notificationCount} 条未读通知`}>{badge}</span>{/if}
+            <span class="tab-label">{workspaceMessage("shell.more")}</span>
+            {#if notificationCount > 0}<span class="notification-badge" aria-label={workspaceMessage("workspaces.diary.unreadNotifications", { value1: String(notificationCount) })}>{badge}</span>{/if}
         </button>
     {:else}
         <div class="nav-group">
-            <div class="nav-section-label">工作区</div>
+            <div class="nav-section-label">{workspaceMessage("workspaces.diary.workspace2")}</div>
             {#each visibleMainTabs as tab}
                 {@render tabButton(tab)}
             {/each}
@@ -108,14 +110,14 @@
 </nav>
 
 {#if mobile && moreSheetOpen}
-    <dialog class="workspace-more-sheet" aria-label="更多功能"
+    <dialog class="workspace-more-sheet" aria-label={workspaceMessage("workspaces.diary.moreFeatures")}
         use:openMoreSheet use:closeOnMobileBack={() => (moreSheetOpen = false)}
         onclick={handleMoreBackdropClick}
         oncancel={(event) => { event.preventDefault(); moreSheetOpen = false; }}>
         <div class="sheet-handle" aria-hidden="true"></div>
         <header>
-            <h2>更多功能</h2>
-            <button type="button" aria-label="关闭更多功能" onclick={() => (moreSheetOpen = false)}>
+            <h2>{workspaceMessage("workspaces.diary.moreFeatures")}</h2>
+            <button type="button" aria-label={workspaceMessage("workspaces.diary.closeMoreFeatures")} onclick={() => (moreSheetOpen = false)}>
                 <WorkspaceIcon name="close" size={18} />
             </button>
         </header>
@@ -130,7 +132,7 @@
                         onRefresh();
                     }}>
                         <span class="tab-icon"><WorkspaceIcon name="refresh" size={16} /></span>
-                        <span class="tab-label">{refreshing ? "刷新中…" : "刷新数据"}</span>
+                        <span class="tab-label">{refreshing ? workspaceMessage("workspaces.diary.refreshing") : workspaceMessage("workspaces.diary.refreshData")}</span>
                     </button>
                 </div>
             {/if}
@@ -268,6 +270,16 @@
             justify-content: center;
             padding: 10px 6px;
             border-radius: var(--wk-radius-sm);
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: 2px;
+            inset-inline-end: 2px;
+            height: 15px;
+            min-width: 15px;
+            padding-inline: 4px;
+            font-size: 10px;
         }
 
         .nav-group {

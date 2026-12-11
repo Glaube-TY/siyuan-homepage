@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { TimelineItem } from "../enhancedDiaryWorkspaceNavigation";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         items: TimelineItem[];
@@ -11,7 +13,7 @@
 {#if items.length > 0}
 <div class="wk-card timeline-card">
     <div class="wk-card-head">
-        <h2 class="wk-card-title">今日时间线</h2>
+        <h2 class="wk-card-title">{workspaceMessage("workspaces.diary.todaySTimeline")}</h2>
     </div>
         <div class="timeline">
             {#each items as item}

@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    import { projectWidgetTitle } from "@/homepage/theme/widgetPresentation/titleCompatibility";
     import { onMount, onDestroy, mount } from "svelte";
     import { svelteDialog } from "@/libs/dialog";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
@@ -22,6 +24,7 @@
     } from "./accountingTypes";
     import { subscribeHomepageBusinessDataUpdated } from "../common/homepageBusinessDataEvents";
     import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -43,7 +46,7 @@
     let status = $state<AccountingStoreStatus>({
         ok: false,
         missingFields: [],
-        message: "加载中...",
+        message: workspaceMessage("workspaces.money.ledgerState12"),
     });
     let appSettings = $state<AccountingAppSettings | null>(null);
     let accounts = $state<AccountingAccount[]>([]);
@@ -109,7 +112,7 @@
             status = {
                 ok: false,
                 missingFields: [],
-                message: error instanceof Error ? error.message : "加载记账数据失败",
+                message: error instanceof Error ? error.message : workspaceMessage("workspaces.money.ledgerState4"),
             };
         } finally {
             isLoading = false;
@@ -169,7 +172,7 @@
             else if (compactDesktop) dialog.dialog.element.classList.add("accounting-detail-dialog-host--classic");
         } catch {
             detailDialogRef = null;
-            status = { ...status, message: "打开记账详情失败" };
+            status = { ...status, message: workspaceMessage("workspaces.money.ledgerState11") };
         }
     }
 </script>
@@ -179,35 +182,35 @@
     {#if !advancedEnabled}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="记账"
-                subtitle="记录个人收支流水，查看预算进度和分类趋势。"
+                title={workspaceMessage("widget.accounting.title")}
+                subtitle={workspaceMessage("workspaces.money.trackIncomeSpendingBudgetsAndCategoryTrends")}
                 icon="database"
                 features={[
-                    "收支流水新增、编辑和归档",
-                    "本月收入、支出、结余和预算进度",
-                    "趋势图与分类支出分析"
+                    workspaceMessage("workspaces.money.addEditAndArchiveTransactions"),
+                    workspaceMessage("workspaces.money.monthlyIncomeSpendingBalanceAndBudgetProgress"),
+                    workspaceMessage("workspaces.money.trendsAndSpendingByCategory")
                 ]}
-                highlights={["个人账本", "预算进度", "财务分析"]}
+                highlights={[workspaceMessage("workspaces.money.personalLedger"), workspaceMessage("workspaces.money.budgetProgress"), workspaceMessage("workspaces.money.financialAnalysis")]}
                 compact
             />
         </div>
     {:else if isLoading}
-        <div class="state-text">加载记账数据...</div>
+        <div class="state-text">{workspaceMessage("workspaces.money.loadingTransactions")}</div>
     {:else if !status.ok}
         <div class="setup-state">
             <AccountingIcon name="wallet" size={28} />
             <strong>{status.message}</strong>
             {#if status.missingFields.length > 0}
-                <span>缺少字段：{status.missingFields.join("、")}</span>
+                <span>{workspaceMessage("workspaces.money.missingFields")}{status.missingFields.join("、")}</span>
             {/if}
         </div>
     {:else}
         <header class="card-header" data-widget-part="header">
             <div class="title-wrap">
                 <AccountingIcon name="wallet" size={18} />
-                <h3>{config.title || "记账"}</h3>
+                <h3>{projectWidgetTitle("accounting", config.title, workspaceMessage("widget.accounting.title")) || workspaceMessage("widget.accounting.title")}</h3>
             </div>
-            <button type="button" onclick={() => openDetail("overview")} title="打开账本">
+            <button type="button" onclick={() => openDetail("overview")} title={workspaceMessage("workspaces.money.openLedger")}>
                 <AccountingIcon name="open" size={15} />
             </button>
         </header>
@@ -215,21 +218,21 @@
         <section class="accounting-card" data-widget-part="body">
             <button type="button" class="card-body" onclick={() => openDetail("overview")}>
                 <div class="balance-block">
-                    <span>本月结余</span>
+                    <span>{workspaceMessage("workspaces.money.monthlyBalance")}</span>
                     <strong>{formatAccountingCurrency(summary.balance, effectiveCurrency)}</strong>
                 </div>
 
                 <div class="mini-summary">
                     <span class="income">
-                        <small>收入</small>
+                        <small>{workspaceMessage("workspaces.money.income")}</small>
                         <b>{formatAccountingCurrency(summary.incomeTotal, effectiveCurrency)}</b>
                     </span>
                     <span class="expense">
-                        <small>支出</small>
+                        <small>{workspaceMessage("workspaces.money.expenses")}</small>
                         <b>{formatAccountingCurrency(summary.expenseTotal, effectiveCurrency)}</b>
                     </span>
                     <span class="expense">
-                        <small>今日支出</small>
+                        <small>{workspaceMessage("workspaces.money.todaySExpenses")}</small>
                         <b>{formatAccountingCurrency(summary.todayExpense, effectiveCurrency)}</b>
                     </span>
                 </div>
@@ -238,19 +241,19 @@
             <div class="card-actions">
                 <button type="button" onclick={() => openDetail("record")}>
                     <AccountingIcon name="plus" size={15} />
-                    <span>记一笔</span>
+                    <span>{workspaceMessage("mobile.action.accounting.label")}</span>
                 </button>
                 <button type="button" class="ghost" onclick={() => openDetail("transactions")}>
                     <AccountingIcon name="records" size={15} />
-                    <span>打开账本</span>
+                    <span>{workspaceMessage("workspaces.money.openLedger")}</span>
                 </button>
             </div>
 
             {#if config.showRecentRecords}
                 <div class="recent-section">
-                    <div class="section-title">最近流水</div>
+                    <div class="section-title">{workspaceMessage("workspaces.money.recentTransactions")}</div>
                     {#if summary.recentRecords.length === 0}
-                        <div class="empty-recent">暂无流水，点击“记一笔”开始记录。</div>
+                        <div class="empty-recent">{workspaceMessage("workspaces.money.noTransactionsYetSelectAddTransactionTo")}</div>
                     {:else}
                         <div class="recent-list" data-widget-part="list">
                             {#each summary.recentRecords as record (record.recordId)}
@@ -260,12 +263,12 @@
                                             <span class="record-title" title={record.title}>{record.title}</span>
                                             <span class="classic-record-meta">
                                                 <time datetime={record.date}>{record.date}</time>
-                                                <span class="category">{record.categoryPrimary || "其他"}</span>
+                                                <span class="category">{record.categoryPrimary || workspaceMessage("widget.news.sources.otherSources")}</span>
                                             </span>
                                             {#if record.note?.trim()}<span class="classic-record-note" title={record.note}>{record.note}</span>{/if}
                                         </span>
                                     {:else}
-                                        <span class="category">{record.categoryPrimary || "其他"}</span>
+                                        <span class="category">{record.categoryPrimary || workspaceMessage("widget.news.sources.otherSources")}</span>
                                         <span class="record-title">{record.title}</span>
                                     {/if}
                                     <span class="amount" class:income={record.direction === "income"} class:expense={record.direction === "expense"}>

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import AccountingIcon from "./AccountingIcon.svelte";
     import { saveAccountingAccount, archiveAccountingAccount, readAccountingAccountBackup } from "./accountingAccountData";
     import type { AccountingAccount, AccountingAccountInput, AccountingRecord } from "./accountingTypes";
@@ -6,6 +7,8 @@
     import { inspectAccountingBalances } from "./accountingBalances";
     import { formatAccountingCurrency } from "./accountingAnalytics";
     import type { AccountingAppSettings } from "./accountingSettings";
+    const { t: workspaceMessage, language } = useI18n();
+    const currencyNames = new Intl.DisplayNames(language, { type: "currency" });
 
     interface Props {
         plugin: any;
@@ -29,7 +32,7 @@
     $effect(() => { if (!editingAsset) newCurrency = appSettings?.defaultCurrency || "CNY"; });
     let report = $derived.by(() => {
         try { return { ...inspectAccountingBalances(accounts, records), error: "" }; }
-        catch (error) { return { balances: new Map<string, number>(), issues: new Map<string, string>(), unmatched: [] as string[], currencies: [], error: error instanceof Error ? error.message : "账户余额读取失败" }; }
+        catch (error) { return { balances: new Map<string, number>(), issues: new Map<string, string>(), unmatched: [] as string[], currencies: [], error: error instanceof Error ? error.message : workspaceMessage("workspaces.money.ledgerState1") }; }
     });
     let readError = $derived(dataError || report.error);
     let activeAccounts = $derived(accounts.filter(a => !a.archived));
@@ -60,9 +63,9 @@
     }
     async function saveAssetForm(): Promise<void> {
         if (isAssetSaving || readError || balancesLoading) return;
-        if (!plugin) { saveError = "插件未就绪"; return; }
-        if (!newName.trim()) { saveError = "请输入账户名称"; return; }
-        if (newBalance === null || !Number.isFinite(newBalance)) { saveError = "请输入有效的期初余额"; return; }
+        if (!plugin) { saveError = workspaceMessage("workspaces.money.thePluginIsNotReady"); return; }
+        if (!newName.trim()) { saveError = workspaceMessage("workspaces.money.enterAnAccountName"); return; }
+        if (newBalance === null || !Number.isFinite(newBalance)) { saveError = workspaceMessage("workspaces.money.enterAValidOpeningBalance"); return; }
         isAssetSaving = true; saveError = "";
         const input: AccountingAccountInput = {
             ...(editingAsset || {}), name: newName.trim(), currency: newCurrency,
@@ -72,21 +75,21 @@
         try {
             await saveAccountingAccount(plugin, input, { expectedUpdatedAt: editingAsset?.updatedAt });
             resetAssetForm(); await onChanged?.();
-        } catch (error) { saveError = error instanceof Error ? error.message : "保存账户失败"; }
+        } catch (error) { saveError = error instanceof Error ? error.message : workspaceMessage("workspaces.money.couldNotSaveTheAccount"); }
         finally { isAssetSaving = false; }
     }
     async function archiveAsset(account: AccountingAccount): Promise<void> {
         if (!plugin || isAssetSaving || readError || balancesLoading) return;
         isAssetSaving = true; saveError = "";
         try { await archiveAccountingAccount(plugin, account.accountId, { expectedUpdatedAt: account.updatedAt }); await onChanged?.(); }
-        catch (error) { saveError = error instanceof Error ? error.message : "关闭账户失败"; }
+        catch (error) { saveError = error instanceof Error ? error.message : workspaceMessage("workspaces.money.couldNotCloseTheAccount"); }
         finally { isAssetSaving = false; }
     }
     async function restoreAsset(account: AccountingAccount): Promise<void> {
         if (!plugin || isAssetSaving || readError || balancesLoading) return;
         isAssetSaving = true; saveError = "";
         try { await saveAccountingAccount(plugin, { ...account, archived: false }, { expectedUpdatedAt: account.updatedAt }); await onChanged?.(); }
-        catch (error) { saveError = error instanceof Error ? error.message : "恢复账户失败"; }
+        catch (error) { saveError = error instanceof Error ? error.message : workspaceMessage("workspaces.money.couldNotRestoreTheAccount"); }
         finally { isAssetSaving = false; }
     }
     async function downloadBackup(account: AccountingAccount): Promise<void> {
@@ -96,7 +99,7 @@
             const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" }));
             const anchor = document.createElement("a"); anchor.href = url; anchor.download = "accounting-assets-before-change.json"; anchor.click();
             URL.revokeObjectURL(url);
-        } catch (error) { saveError = error instanceof Error ? error.message : "读取调整前快照失败"; }
+        } catch (error) { saveError = error instanceof Error ? error.message : workspaceMessage("workspaces.money.couldNotReadThePreAdjustmentSnapshot"); }
     }
 </script>
 
@@ -104,24 +107,24 @@
 <div class="assets-panel">
     {#if saveError}<div class="assets-error" role="alert">{saveError}</div>{/if}
     {#if readError}
-        <div class="assets-error" role="alert"><p>{readError}</p><button type="button" onclick={() => onRetry?.()} disabled={balancesLoading}>重新读取账户与流水</button></div>
+        <div class="assets-error" role="alert"><p>{readError}</p><button type="button" onclick={() => onRetry?.()} disabled={balancesLoading}>{workspaceMessage("workspaces.money.reloadAccountsAndTransactions")}</button></div>
     {:else if balancesLoading}
-        <p role="status">正在计算账户余额…</p>
+        <p role="status">{workspaceMessage("workspaces.money.calculatingAccountBalances")}</p>
     {:else}
         {#each report.currencies as totals (totals.currency)}
-            <div class="assets-summary" aria-label={totals.currency + " 已启用账户汇总"}>
-                <div class="assets-summary-main"><span class="assets-summary-label">净资产 · {totals.currency}</span><strong class="assets-summary-value">{totals.pending ? "待核对" : money(totals.net, totals.currency)}</strong></div>
+            <div class="assets-summary" aria-label={workspaceMessage("workspaces.money.activeAccounts", { value1: String(totals.currency) })}>
+                <div class="assets-summary-main"><span class="assets-summary-label">{workspaceMessage("workspaces.money.netWorth")} {totals.currency}</span><strong class="assets-summary-value">{totals.pending ? workspaceMessage("workspaces.money.needsReview") : money(totals.net, totals.currency)}</strong></div>
                 <div class="assets-summary-row">
-                    <div class="assets-summary-card"><span>总资产</span><strong class="assets-positive">{totals.pending ? "待核对" : money(totals.assets, totals.currency)}</strong></div>
-                    <div class="assets-summary-card"><span>总负债</span><strong class="assets-negative">{totals.pending ? "待核对" : money(totals.liabilities, totals.currency)}</strong></div>
+                    <div class="assets-summary-card"><span>{workspaceMessage("workspaces.money.totalAssets")}</span><strong class="assets-positive">{totals.pending ? workspaceMessage("workspaces.money.needsReview") : money(totals.assets, totals.currency)}</strong></div>
+                    <div class="assets-summary-card"><span>{workspaceMessage("workspaces.money.totalLiabilities")}</span><strong class="assets-negative">{totals.pending ? workspaceMessage("workspaces.money.needsReview") : money(totals.liabilities, totals.currency)}</strong></div>
                 </div>
             </div>
         {/each}
-        {#if report.unmatched.length}<p class="assets-note" role="status">有 {report.unmatched.length} 个历史账户引用未匹配，请在导入或账户明细中核对；汇总仅覆盖已关联账户。</p>{/if}
+        {#if report.unmatched.length}<p class="assets-note" role="status">{workspaceMessage("workspaces.money.thereAre")} {report.unmatched.length} {workspaceMessage("workspaces.money.unmatchedHistoricalAccountReferencesCheckTheImport")}</p>{/if}
     {/if}
     {#if activeAccounts.length}
         <section class="assets-group">
-            <h3>账户</h3>
+            <h3>{workspaceMessage("workspaces.money.accounts")}</h3>
             <div class="assets-grid">
                 {#each activeAccounts as acct (acct.accountId)}
                     {@const balance = report.balances.get(acct.accountId) ?? acct.openingBalance}
@@ -132,19 +135,19 @@
                             <strong title={acct.name}>{acct.name}</strong>
                         </div>
                         <div class="asset-card-balance" class:negative={balance < 0}>
-                            {readError || balancesLoading ? "余额未就绪" : issue ? "待核对" : money(balance, acct.currency)}
+                            {readError || balancesLoading ? workspaceMessage("workspaces.money.balanceUnavailable") : issue ? workspaceMessage("workspaces.money.needsReview") : money(balance, acct.currency)}
                         </div>
                         {#if issue}<p class="assets-note">{issue}</p>{/if}
                         <div class="asset-card-actions">
-                            <button type="button" onclick={() => startEditAsset(acct)} disabled={isAssetSaving || !!readError || balancesLoading}>编辑</button>
+                            <button type="button" onclick={() => startEditAsset(acct)} disabled={isAssetSaving || !!readError || balancesLoading}>{workspaceMessage("workspaces.habits.edit")}</button>
                             {#if onQuickTransfer && !issue}
-                                <button type="button" onclick={() => onQuickTransfer?.(acct)} disabled={!!readError || balancesLoading}>转账</button>
+                                <button type="button" onclick={() => onQuickTransfer?.(acct)} disabled={!!readError || balancesLoading}>{workspaceMessage("workspaces.money.transfer")}</button>
                                 {#if balance < 0}
-                                    <button type="button" onclick={() => onQuickTransfer?.(acct, true)} disabled={!!readError || balancesLoading}>还款</button>
+                                    <button type="button" onclick={() => onQuickTransfer?.(acct, true)} disabled={!!readError || balancesLoading}>{workspaceMessage("workspaces.money.repayment")}</button>
                                 {/if}
                             {/if}
-                            <button type="button" class="ac-del" onclick={() => archiveAsset(acct)} disabled={isAssetSaving || !!readError || balancesLoading}>关闭</button>
-                            {#if acct.balanceBackupPath}<button type="button" onclick={() => downloadBackup(acct)}>调整前快照</button>{/if}
+                            <button type="button" class="ac-del" onclick={() => archiveAsset(acct)} disabled={isAssetSaving || !!readError || balancesLoading}>{workspaceMessage("common.close")}</button>
+                            {#if acct.balanceBackupPath}<button type="button" onclick={() => downloadBackup(acct)}>{workspaceMessage("workspaces.money.preAdjustmentSnapshot")}</button>{/if}
                         </div>
                     </div>
                 {/each}
@@ -152,27 +155,27 @@
         </section>
     {/if}
     {#if closedUnsettled.length}
-        <section class="assets-group"><h3>已关闭账户</h3><p class="assets-note">这些账户仍有余额或流水异常，恢复后可纳入汇总。</p>
-            {#each closedUnsettled as acct (acct.accountId)}<div class="asset-card-actions"><span>{acct.name} · {acct.currency}</span><button type="button" onclick={() => restoreAsset(acct)} disabled={isAssetSaving || !!readError || balancesLoading}>恢复</button></div>{/each}
+        <section class="assets-group"><h3>{workspaceMessage("workspaces.money.closedAccounts")}</h3><p class="assets-note">{workspaceMessage("workspaces.money.theseAccountsStillHaveBalancesOrTransaction")}</p>
+            {#each closedUnsettled as acct (acct.accountId)}<div class="asset-card-actions"><span>{acct.name} · {acct.currency}</span><button type="button" onclick={() => restoreAsset(acct)} disabled={isAssetSaving || !!readError || balancesLoading}>{workspaceMessage("workspaces.money.restore")}</button></div>{/each}
         </section>
     {/if}
-    {#if !activeAccounts.length && !readError && !balancesLoading}<p class="assets-note">暂无启用的账户。</p>{/if}
+    {#if !activeAccounts.length && !readError && !balancesLoading}<p class="assets-note">{workspaceMessage("workspaces.money.noActiveAccounts")}</p>{/if}
     <div class="asset-form">
-        <h3>{editingAsset ? "编辑账户" : "新增账户"}</h3>
-        <label><span>账户名称</span><input type="text" bind:value={newName} placeholder="例如现金或花呗" /></label>
+        <h3>{editingAsset ? workspaceMessage("workspaces.money.editAccount") : workspaceMessage("workspaces.money.newAccount")}</h3>
+        <label><span>{workspaceMessage("workspaces.money.accountName")}</span><input type="text" bind:value={newName} placeholder={workspaceMessage("workspaces.money.eGCashOrCreditCard")} /></label>
         <div class="asset-form-row">
-            <label><span>币种</span><select bind:value={newCurrency}>
+            <label><span>{workspaceMessage("workspaces.money.currency")}</span><select bind:value={newCurrency}>
                 {#if !CURRENCY_OPTIONS.some(o => o.value === newCurrency)}<option value={newCurrency}>{newCurrency}</option>{/if}
-                {#each CURRENCY_OPTIONS as opt}<option value={opt.value}>{opt.label}</option>{/each}
+                {#each CURRENCY_OPTIONS as opt}<option value={opt.value}>{currencyNames.of(opt.value)} ({opt.value})</option>{/each}
             </select></label>
-            <label><span>期初余额</span><input type="number" step="0.01" bind:value={newBalance} /></label>
+            <label><span>{workspaceMessage("workspaces.money.openingBalance")}</span><input type="number" step="0.01" bind:value={newBalance} /></label>
         </div>
-        <p class="assets-note">欠款填负数，期初余额不包含已记流水。</p>
-        {#if previewBalance !== undefined && Number.isFinite(previewBalance)}<p class="assets-note" aria-live="polite">保存后余额 {money(previewBalance, newCurrency)}</p>{/if}
-        <label><span>备注</span><input type="text" bind:value={newNote} placeholder="选填" /></label>
+        <p class="assets-note">{workspaceMessage("workspaces.money.useANegativeNumberForDebtExclude")}</p>
+        {#if previewBalance !== undefined && Number.isFinite(previewBalance)}<p class="assets-note" aria-live="polite">{workspaceMessage("workspaces.money.balanceAfterSaving")} {money(previewBalance, newCurrency)}</p>{/if}
+        <label><span>{workspaceMessage("workspaces.calendar.notes")}</span><input type="text" bind:value={newNote} placeholder={workspaceMessage("workspaces.money.optional")} /></label>
         <div class="asset-form-actions">
-            <button type="button" onclick={saveAssetForm} disabled={isAssetSaving || !!readError || balancesLoading || !newName.trim() || !Number.isFinite(newBalance)}>{isAssetSaving ? "保存中…" : editingAsset ? "保存" : "新增账户"}</button>
-            {#if editingAsset}<button type="button" class="af-cancel" onclick={resetAssetForm}>取消</button>{/if}
+            <button type="button" onclick={saveAssetForm} disabled={isAssetSaving || !!readError || balancesLoading || !newName.trim() || !Number.isFinite(newBalance)}>{isAssetSaving ? workspaceMessage("widget.common.saving") : editingAsset ? workspaceMessage("common.save") : workspaceMessage("workspaces.money.newAccount")}</button>
+            {#if editingAsset}<button type="button" class="af-cancel" onclick={resetAssetForm}>{workspaceMessage("common.cancel")}</button>{/if}
         </div>
     </div>
 </div>

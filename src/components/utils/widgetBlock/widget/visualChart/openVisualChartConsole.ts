@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { mount } from "svelte";
 import { svelteDialog } from "@/libs/dialog";
 import { visualChartConfigFromWidgetContent, writeVisualChartConfigToWidgetContent } from "@/features/visual-chart/visual-chart-config";
@@ -40,14 +41,14 @@ export function openVisualChartConsole(options: OpenVisualChartConsoleOptions): 
 export const visualChartContextMenuActions: readonly WidgetContextMenuAction[] = Object.freeze([
     {
         id: "visual-chart.open-studio",
-        label: "打开图表工作台",
+        label: () => getHostI18n().t("workspaces.chart.openChartWorkspace"),
         icon: "iconGraph",
         order: 10,
         disabled: (context) => !context.hasPersistedConfig || !isHomepageEntitlementGranted(),
         execute: async (context) => {
-            if (!isHomepageEntitlementGranted()) throw new Error("可视化图表工作台需要高级会员权限");
+            if (!isHomepageEntitlementGranted()) throw new Error(getHostI18n().t("workspaces.chart.requiresPremium"));
             const content = await context.loadConfig();
-            if (!content) throw new Error("图表配置不存在，请先完成组件内容设置");
+            if (!content) throw new Error(getHostI18n().t("workspaces.chart.missingConfig"));
             openVisualChartConsole({ content, onSave: context.saveConfig });
         },
     },

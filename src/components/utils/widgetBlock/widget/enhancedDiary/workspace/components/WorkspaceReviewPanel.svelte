@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryWorkspaceReviewCard } from "../enhancedDiaryWorkspaceViewModel";
     import type { EnhancedDiaryWorkspaceReviewHistoryItem } from "../enhancedDiaryWorkspaceReviewHistory";
     import type { EnhancedDiaryPeriod, EnhancedDiaryStatus } from "../../enhancedDiaryTypes";
@@ -7,6 +8,16 @@
     import type { EnhancedDiaryWorkspaceTask } from "../enhancedDiaryWorkspaceTaskService";
     import WorkspaceEmptyState from "./WorkspaceEmptyState.svelte";
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
+    const statusKeys = {
+        "not_due": "workspaces.diary.notDueYet",
+        "not_created": "workspaces.diary.notCreated",
+        "missing_template": "workspaces.diary.missingTemplate",
+        "pending": "workspaces.diary.pending",
+        "completed": "workspaces.diary.done",
+        "overdue": "workspaces.diary.overdue",
+        "skipped": "workspaces.diary.skipped"
+    } as const;
 
     interface Props {
         cards: EnhancedDiaryWorkspaceReviewCard[];
@@ -98,10 +109,10 @@
 
     const periodOrder: EnhancedDiaryPeriod[] = ["day", "week", "month", "year"];
     const periodTabLabels: Record<EnhancedDiaryPeriod, string> = {
-        day: "日复盘",
-        week: "周复盘",
-        month: "月复盘",
-        year: "年复盘",
+        day: workspaceMessage("workspaces.diary.dailyReview"),
+        week: workspaceMessage("workspaces.diary.weeklyReview"),
+        month: workspaceMessage("workspaces.diary.monthlyReview"),
+        year: workspaceMessage("workspaces.diary.annualReview"),
     };
 
     const cardByPeriod = $derived(
@@ -246,8 +257,8 @@
 <section class="review-panel">
     <div class="panel-head">
         <div class="wk-page-header-main">
-            <h2 class="wk-page-title">复盘</h2>
-            <p class="wk-page-description">整理今天，留下下一步。</p>
+            <h2 class="wk-page-title">{workspaceMessage("workspaces.diary.review")}</h2>
+            <p class="wk-page-description">{workspaceMessage("workspaces.diary.reviewTodayAndPlanTheNextStep")}</p>
         </div>
         <div class="mode-tabs">
             <button
@@ -257,7 +268,7 @@
                     viewMode = "current";
                     missingHistoryKey = null;
                 }}
-            >当前复盘</button>
+            >{workspaceMessage("workspaces.diary.currentReview")}</button>
             <button
                 type="button"
                 class:active={viewMode === "history"}
@@ -266,14 +277,14 @@
                     missingHistoryKey = null;
                     void onRequestHistory?.();
                 }}
-            >历史档案</button>
+            >{workspaceMessage("workspaces.diary.reviewHistory")}</button>
         </div>
     </div>
 
     <div class="review-summary-line">
-        <span>当前：{currentCompletedCount}/{cards.length} 完成</span>
-        {#if currentPendingCount > 0}<span class="summary-warn">· {currentPendingCount} 待处理</span>{/if}
-        {#if overdueHistoryCount > 0}<span class="summary-danger">· {overdueHistoryCount} 历史逾期</span>{/if}
+        <span>{workspaceMessage("workspaces.diary.current")}{currentCompletedCount}/{cards.length} {workspaceMessage("mobile.done")}</span>
+        {#if currentPendingCount > 0}<span class="summary-warn">· {currentPendingCount} {workspaceMessage("workspaces.diary.pending")}</span>{/if}
+        {#if overdueHistoryCount > 0}<span class="summary-danger">· {overdueHistoryCount} {workspaceMessage("workspaces.diary.overdueReviews")}</span>{/if}
     </div>
 
     {#if viewMode === "current"}
@@ -288,7 +299,7 @@
                 >
                     <span class="period-tab-label">{periodTabLabels[period]}</span>
                     {#if card}
-                        <span class="status-badge status-{card.status}">{card.statusLabel}</span>
+                        <span class="status-badge status-{card.status}">{workspaceMessage(statusKeys[card.status])}</span>
                     {/if}
                 </button>
             {/each}
@@ -297,56 +308,56 @@
         {#if currentCard}
             <section class="setting-card">
                 <div class="setting-card-title">
-                    <strong>{currentCard.title}</strong>
-                    <span class="status-badge status-{currentCard.status}">{currentCard.statusLabel}</span>
+                    <strong>{periodTabLabels[currentCard.period]}</strong>
+                    <span class="status-badge status-{currentCard.status}">{workspaceMessage(statusKeys[currentCard.status])}</span>
                 </div>
                 <p class="date-range">{currentCard.dateOrRange}</p>
 
                 {#if currentCard.status === "not_due"}
                     <div class="not-due-hint">
-                        <p>还没到复盘时间。当前周期：{currentCard.dateOrRange}</p>
+                        <p>{workspaceMessage("workspaces.diary.thisReviewIsNotDueYetCurrent")}{currentCard.dateOrRange}</p>
                         {#if currentCard.docId}
-                            <button type="button" class="btn-secondary" onclick={() => onOpen(currentCard)}>打开文档</button>
+                            <button type="button" class="btn-secondary" onclick={() => onOpen(currentCard)}>{workspaceMessage("workspaces.diary.openDocument")}</button>
                         {/if}
                     </div>
                 {:else}
                     <div class="card-actions">
                         {#if currentCard.docId}
-                            <button type="button" class="btn-secondary" onclick={() => onOpen(currentCard)}>打开文档</button>
+                            <button type="button" class="btn-secondary" onclick={() => onOpen(currentCard)}>{workspaceMessage("workspaces.diary.openDocument")}</button>
                         {/if}
 
                         {#if currentCard.status === "not_created"}
-                            <button type="button" class="btn-primary" onclick={() => onCreateOrOpen(currentCard)}>创建/打开</button>
+                            <button type="button" class="btn-primary" onclick={() => onCreateOrOpen(currentCard)}>{workspaceMessage("workspaces.diary.createOrOpen")}</button>
                         {:else if currentCard.status === "missing_template"}
-                            <button type="button" class="btn-warning" onclick={() => onAppendTemplate(currentCard)}>补模板</button>
+                            <button type="button" class="btn-warning" onclick={() => onAppendTemplate(currentCard)}>{workspaceMessage("workspaces.diary.fillInTemplate2")}</button>
                         {:else if currentCard.status === "pending"}
-                            <button type="button" class="btn-primary" onclick={() => onComplete(currentCard, true)}>标记完成</button>
+                            <button type="button" class="btn-primary" onclick={() => onComplete(currentCard, true)}>{workspaceMessage("workspaces.diary.markAsDone")}</button>
                         {:else if currentCard.status === "completed"}
-                            <button type="button" class="btn-secondary" onclick={() => onComplete(currentCard, false)}>取消完成</button>
+                            <button type="button" class="btn-secondary" onclick={() => onComplete(currentCard, false)}>{workspaceMessage("workspaces.diary.markAsPending")}</button>
                         {:else if currentCard.status === "overdue"}
-                            <button type="button" class="btn-primary" onclick={() => onComplete(currentCard, true)}>标记完成</button>
-                            <button type="button" class="btn-secondary" onclick={() => onSkip(currentCard)}>跳过本周期</button>
+                            <button type="button" class="btn-primary" onclick={() => onComplete(currentCard, true)}>{workspaceMessage("workspaces.diary.markAsDone")}</button>
+                            <button type="button" class="btn-secondary" onclick={() => onSkip(currentCard)}>{workspaceMessage("workspaces.diary.skipThisPeriod")}</button>
                         {:else if currentCard.status === "skipped"}
-                            <button type="button" class="btn-secondary" onclick={() => onRestoreSkip(currentCard)}>取消跳过</button>
+                            <button type="button" class="btn-secondary" onclick={() => onRestoreSkip(currentCard)}>{workspaceMessage("workspaces.diary.undoSkip")}</button>
                         {/if}
                     </div>
 
                     {#if isContentEditable(currentCard) && onLoadContent}
                         <div class="content-editor">
                             <div class="content-editor-header">
-                                <span>复盘内容</span>
+                                <span>{workspaceMessage("workspaces.diary.reviewContent")}</span>
                             </div>
 
                             {#if (todayRecords.length > 0 || effectiveTodayTasks.length > 0)}
                                 <div class="today-materials">
-                                    <div class="materials-header">今日素材</div>
+                                    <div class="materials-header">{workspaceMessage("workspaces.diary.todaySMaterial")}</div>
                                     <div class="materials-stats">
-                                        <div class="stat-item">记录: {todayStats.recordCount}</div>
+                                        <div class="stat-item">{workspaceMessage("workspaces.diary.entries4")} {todayStats.recordCount}</div>
                                         {#if taskManagementEnabled}
-                                            <div class="stat-item">任务: {todayStats.totalTasks}</div>
-                                            <div class="stat-item">已完成: {todayStats.completedTasks}</div>
-                                            <div class="stat-item">未完成: {todayStats.incompleteTasks}</div>
-                                            <div class="stat-item">逾期: {todayStats.overdueTasks}</div>
+                                            <div class="stat-item">{workspaceMessage("workspaces.diary.tasks3")} {todayStats.totalTasks}</div>
+                                            <div class="stat-item">{workspaceMessage("workspaces.diary.done2")} {todayStats.completedTasks}</div>
+                                            <div class="stat-item">{workspaceMessage("workspaces.diary.pending2")} {todayStats.incompleteTasks}</div>
+                                            <div class="stat-item">{workspaceMessage("workspaces.diary.overdue6")} {todayStats.overdueTasks}</div>
                                         {/if}
                                     </div>
                                     <div class="materials-actions">
@@ -358,7 +369,7 @@
                                                 onclick={() => insertMaterial(
                                                     `今日任务：共 ${todayStats.totalTasks} 个，完成 ${todayStats.completedTasks} 个，未完成 ${todayStats.incompleteTasks} 个，逾期 ${todayStats.overdueTasks} 个。`
                                                 )}
-                                            >插入任务概览</button>
+                                            >{workspaceMessage("workspaces.diary.insertTaskOverview")}</button>
                                         {/if}
                                         <button
                                             type="button"
@@ -367,7 +378,7 @@
                                             onclick={() => insertMaterial(
                                                 todayRecords.map(r => `- [${r.categoryTitle}] ${r.content.split('\n').find(line => line.trim()) || r.headingTitle}`).join('\n')
                                             )}
-                                        >插入记录摘要</button>
+                                        >{workspaceMessage("workspaces.diary.insertEntrySummary")}</button>
                                         {#if taskManagementEnabled}
                                             <button
                                                 type="button"
@@ -376,7 +387,7 @@
                                                 onclick={() => insertMaterial(
                                                     effectiveTodayTasks.filter(t => t.completed).map(t => `- [x] ${t.taskname}`).join('\n')
                                                 )}
-                                            >插入已完成任务</button>
+                                            >{workspaceMessage("workspaces.diary.insertCompletedTasks")}</button>
                                             <button
                                                 type="button"
                                                 class="btn-material"
@@ -384,20 +395,20 @@
                                                 onclick={() => insertMaterial(
                                                     effectiveTodayTasks.filter(t => !t.completed).map(t => `- [ ] ${t.taskname}`).join('\n')
                                                 )}
-                                            >插入未完成任务</button>
+                                            >{workspaceMessage("workspaces.diary.insertPendingTasks")}</button>
                                         {/if}
                                     </div>
                                 </div>
                             {/if}
 
                             {#if contentLoading}
-                                <div class="content-loading">加载中...</div>
+                                <div class="content-loading">{workspaceMessage("mobile.loading")}</div>
                             {:else if contentError}
-                                <div class="content-error">复盘内容读取失败，请打开文档检查模板结构。</div>
+                                <div class="content-error">{workspaceMessage("workspaces.diary.couldNotReadTheReviewOpenThe")}</div>
                             {:else if contentReason === "missing_review_root"}
-                                <div class="content-error">当前日记缺少复盘区块，请先补充模板。</div>
+                                <div class="content-error">{workspaceMessage("workspaces.diary.fillInTheTemplateToAddThe2")}</div>
                             {:else if contentReason === "read_failed"}
-                                <div class="content-error">日记正文暂时无法读取，为保护已有内容，本次禁止编辑和保存，请稍后重试。</div>
+                                <div class="content-error">{workspaceMessage("workspaces.diary.theDiaryCouldNotBeReadEditing")}</div>
                             {:else if contentFields.length > 0}
                                 <div class="field-list">
                                     {#each contentFields as field, i}
@@ -405,7 +416,7 @@
                                             <div class="field-header">
                                                 <span class="field-label">{field.label}</span>
                                                 {#if field.missing}
-                                                    <span class="field-missing-hint">模板中缺少该小节，保存时会自动创建</span>
+                                                    <span class="field-missing-hint">{workspaceMessage("workspaces.diary.savingWillAddThisMissingTemplateSection")}</span>
                                                 {/if}
                                             </div>
                                             <textarea
@@ -413,7 +424,7 @@
                                                 rows={3}
                                                 bind:value={contentFields[i].content}
                                                 onfocus={() => (focusedFieldKey = field.key)}
-                                                placeholder="输入 {field.label} 内容..."
+                                                placeholder={workspaceMessage("workspaces.diary.enter", { value1: String(field.label) })}
                                             ></textarea>
                                         </label>
                                     {/each}
@@ -424,55 +435,55 @@
                                         class="btn-primary"
                                         onclick={handleSave}
                                         disabled={contentSaving}
-                                    >{contentSaving ? "保存中..." : "保存"}</button>
+                                    >{contentSaving ? workspaceMessage("workspaces.review.saving") : workspaceMessage("common.save")}</button>
                                 </div>
                             {:else}
-                                <div class="content-loading">暂无复盘字段。</div>
+                                <div class="content-loading">{workspaceMessage("workspaces.diary.noReviewFields")}</div>
                             {/if}
                         </div>
                     {/if}
                 {/if}
             </section>
         {:else}
-            <WorkspaceEmptyState title="未找到当前复盘" description="请稍后重试。" />
+            <WorkspaceEmptyState title={workspaceMessage("workspaces.diary.currentReviewNotFound")} description={workspaceMessage("workspaces.diary.tryAgainLater")} />
         {/if}
     {:else}
         <div class="history-toolbar">
             <select class="filter-select" bind:value={periodFilter}>
-                <option value="all">全部周期</option>
-                <option value="day">日记</option>
-                <option value="week">周记</option>
-                <option value="month">月记</option>
-                <option value="year">年记</option>
+                <option value="all">{workspaceMessage("workspaces.diary.allPeriods")}</option>
+                <option value="day">{workspaceMessage("workspaces.diary.diary")}</option>
+                <option value="week">{workspaceMessage("workspaces.diary.weeklyDiary")}</option>
+                <option value="month">{workspaceMessage("workspaces.diary.monthlyDiary")}</option>
+                <option value="year">{workspaceMessage("workspaces.diary.annualDiary")}</option>
             </select>
             <select class="filter-select" bind:value={statusFilter}>
-                <option value="all">全部状态</option>
-                <option value="not_created">未创建</option>
-                <option value="missing_template">缺少模板</option>
-                <option value="pending">待完成</option>
-                <option value="completed">已完成</option>
-                <option value="overdue">已逾期</option>
-                <option value="skipped">已跳过</option>
-                <option value="not_due">未到期</option>
+                <option value="all">{workspaceMessage("workspaces.diary.allStatuses")}</option>
+                <option value="not_created">{workspaceMessage("workspaces.diary.notCreated")}</option>
+                <option value="missing_template">{workspaceMessage("workspaces.diary.missingTemplate")}</option>
+                <option value="pending">{workspaceMessage("workspaces.diary.toDo")}</option>
+                <option value="completed">{workspaceMessage("workspaces.diary.done")}</option>
+                <option value="overdue">{workspaceMessage("workspaces.diary.overdue")}</option>
+                <option value="skipped">{workspaceMessage("workspaces.diary.skipped")}</option>
+                <option value="not_due">{workspaceMessage("workspaces.diary.notDueYet")}</option>
             </select>
-            <span class="filter-count">当前 {filteredHistory.length} / 总计 {history.length} 条</span>
+            <span class="filter-count">{workspaceMessage("workspaces.diary.current2")} {filteredHistory.length} {workspaceMessage("workspaces.diary.total2")} {history.length} {workspaceMessage("workspaces.diary.items")}</span>
         </div>
 
         {#if historyLoading}
-            <WorkspaceEmptyState title="历史复盘加载中" description="正在生成近 30 天、12 周、12 月和 5 年复盘档案。" />
+            <WorkspaceEmptyState title={workspaceMessage("workspaces.diary.loadingReviewHistory")} description={workspaceMessage("workspaces.diary.preparingReviewHistoryFor30Days12")} />
         {:else if missingHistoryDate}
             <div class="history-empty-guide">
                 <WorkspaceIcon name="review" size={28} />
                 <div>
-                    <h3>这一天还没有复盘记录</h3>
-                    <p>{missingHistoryDate} 没有可读取的日复盘档案。可以查看当天记录，或回到今日复盘继续处理当前周期。</p>
+                    <h3>{workspaceMessage("workspaces.diary.noReviewForThisDate")}</h3>
+                    <p>{missingHistoryDate} {workspaceMessage("workspaces.diary.noReadableReviewForThisDateView")}</p>
                 </div>
                 <div class="history-empty-actions">
                     {#if onOpenRecords}
-                        <button type="button" class="btn-action" onclick={() => onOpenRecords?.(missingHistoryDate)}>查看当天记录</button>
+                        <button type="button" class="btn-action" onclick={() => onOpenRecords?.(missingHistoryDate)}>{workspaceMessage("workspaces.diary.viewEntriesForThisDate2")}</button>
                     {/if}
                     {#if onOpenToday}
-                        <button type="button" class="btn-action btn-primary" onclick={onOpenToday}>返回今日日记</button>
+                        <button type="button" class="btn-action btn-primary" onclick={onOpenToday}>{workspaceMessage("workspaces.diary.returnToTodaySDiary")}</button>
                     {/if}
                     <button
                         type="button"
@@ -482,15 +493,15 @@
                             periodFilter = "all";
                             statusFilter = "all";
                         }}
-                    >查看历史列表</button>
+                    >{workspaceMessage("workspaces.diary.viewHistory")}</button>
                 </div>
             </div>
         {:else if filteredHistory.length === 0}
-            <WorkspaceEmptyState title="暂无匹配历史复盘" description="请调整筛选条件。" />
+            <WorkspaceEmptyState title={workspaceMessage("workspaces.diary.noMatchingPastReviews")} description={workspaceMessage("workspaces.diary.adjustTheFilters")} />
         {:else}
             <div class="history-layout">
                 <div class="history-list-col">
-                    <div class="list-label">历史记录 · {filteredHistory.length} 条</div>
+                    <div class="list-label">{workspaceMessage("workspaces.diary.history")} {filteredHistory.length} {workspaceMessage("workspaces.diary.items")}</div>
                     <div class="history-list-scroll">
                         {#each filteredHistory as item (item.key)}
                             <button
@@ -501,7 +512,7 @@
                             >
                                 <div class="history-item-head">
                                     <span class="history-item-period">{item.periodLabel}</span>
-                                    <span class="status-badge status-{item.status}">{item.statusLabel}</span>
+                                    <span class="status-badge status-{item.status}">{workspaceMessage(statusKeys[item.status])}</span>
                                 </div>
                                 <div class="history-item-date">{item.dateOrRange}</div>
                                 <div class="history-item-title">{item.title}</div>
@@ -520,51 +531,51 @@
                         <div class="detail-panel">
                             <div class="detail-head">
                                 <h3 class="detail-title">{selectedHistoryItem.title}</h3>
-                                <span class="status-badge status-{selectedHistoryItem.status}">{selectedHistoryItem.statusLabel}</span>
+                                <span class="status-badge status-{selectedHistoryItem.status}">{workspaceMessage(statusKeys[selectedHistoryItem.status])}</span>
                             </div>
 
                             <div class="detail-meta-grid">
                                 <div class="meta-item">
-                                    <span class="meta-label">周期类型</span>
+                                    <span class="meta-label">{workspaceMessage("workspaces.diary.periodType")}</span>
                                     <span class="meta-value">{selectedHistoryItem.periodLabel}</span>
                                 </div>
                                 <div class="meta-item">
-                                    <span class="meta-label">{selectedHistoryItem.period === "day" ? "日期" : "周期范围"}</span>
+                                    <span class="meta-label">{selectedHistoryItem.period === "day" ? workspaceMessage("widget.tasks.date") : workspaceMessage("workspaces.diary.periodRange")}</span>
                                     <span class="meta-value">{selectedHistoryItem.dateOrRange}</span>
                                 </div>
                                 <div class="meta-item">
-                                    <span class="meta-label">目标日期</span>
+                                    <span class="meta-label">{workspaceMessage("workspaces.diary.targetDate")}</span>
                                     <span class="meta-value">{selectedHistoryItem.sortDate}</span>
                                 </div>
                                 <div class="meta-item">
-                                    <span class="meta-label">文档状态</span>
-                                    <span class="meta-value">{selectedHistoryItem.docId ? "有文档" : "无文档"}</span>
+                                    <span class="meta-label">{workspaceMessage("workspaces.diary.documentStatus")}</span>
+                                    <span class="meta-value">{selectedHistoryItem.docId ? workspaceMessage("workspaces.diary.documentExists") : workspaceMessage("workspaces.diary.noDocument")}</span>
                                 </div>
                             </div>
 
                             <div class="detail-actions">
                                 {#if selectedHistoryItem.docId}
-                                    <button type="button" class="btn-action" onclick={() => onOpen(selectedHistoryItem)}>打开</button>
+                                    <button type="button" class="btn-action" onclick={() => onOpen(selectedHistoryItem)}>{workspaceMessage("settings.open")}</button>
                                 {/if}
 
                                 {#if selectedHistoryItem.status === "not_created"}
-                                    <span class="history-safe-hint">历史复盘不存在时不会自动创建。</span>
+                                    <span class="history-safe-hint">{workspaceMessage("workspaces.diary.missingPastReviewsAreOnlyCreatedManually")}</span>
                                 {:else if selectedHistoryItem.status === "missing_template"}
-                                    <button type="button" class="btn-action btn-warning" onclick={() => onAppendTemplate(selectedHistoryItem)}>补模板</button>
+                                    <button type="button" class="btn-action btn-warning" onclick={() => onAppendTemplate(selectedHistoryItem)}>{workspaceMessage("workspaces.diary.fillInTemplate2")}</button>
                                 {:else if selectedHistoryItem.status === "pending"}
-                                    <button type="button" class="btn-action btn-primary" onclick={() => onComplete(selectedHistoryItem, true)}>标记完成</button>
+                                    <button type="button" class="btn-action btn-primary" onclick={() => onComplete(selectedHistoryItem, true)}>{workspaceMessage("workspaces.diary.markAsDone")}</button>
                                 {:else if selectedHistoryItem.status === "completed"}
-                                    <button type="button" class="btn-action" onclick={() => onComplete(selectedHistoryItem, false)}>取消完成</button>
+                                    <button type="button" class="btn-action" onclick={() => onComplete(selectedHistoryItem, false)}>{workspaceMessage("workspaces.diary.markAsPending")}</button>
                                 {:else if selectedHistoryItem.status === "overdue"}
-                                    <button type="button" class="btn-action btn-primary" onclick={() => onComplete(selectedHistoryItem, true)}>标记完成</button>
-                                    <button type="button" class="btn-action" onclick={() => onSkip(selectedHistoryItem)}>跳过本周期</button>
+                                    <button type="button" class="btn-action btn-primary" onclick={() => onComplete(selectedHistoryItem, true)}>{workspaceMessage("workspaces.diary.markAsDone")}</button>
+                                    <button type="button" class="btn-action" onclick={() => onSkip(selectedHistoryItem)}>{workspaceMessage("workspaces.diary.skipThisPeriod")}</button>
                                 {:else if selectedHistoryItem.status === "skipped"}
-                                    <button type="button" class="btn-action" onclick={() => onRestoreSkip(selectedHistoryItem)}>取消跳过</button>
+                                    <button type="button" class="btn-action" onclick={() => onRestoreSkip(selectedHistoryItem)}>{workspaceMessage("workspaces.diary.undoSkip")}</button>
                                 {/if}
                             </div>
                         </div>
                     {:else}
-                        <WorkspaceEmptyState title="请选择一条记录" description="从左侧列表选择历史复盘以查看详情。" />
+                        <WorkspaceEmptyState title={workspaceMessage("workspaces.diary.selectAnEntry")} description={workspaceMessage("workspaces.diary.selectAPastReviewOnTheLeft")} />
                     {/if}
                 </div>
             </div>

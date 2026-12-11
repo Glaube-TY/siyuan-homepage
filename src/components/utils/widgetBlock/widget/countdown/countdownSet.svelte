@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import ImageSourceSetting from "../../shared/ImageSourceSetting.svelte";
   import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
   import SettingSection from "@/libs/components/SettingSection.svelte";
@@ -17,6 +18,7 @@
     type CountdownWidgetViewConfig,
   } from "./countdownData";
   import { normalizeCountdownWidgetView } from "./countdownCenterSettings";
+  const { t: workspaceMessage } = useI18n();
   interface Props {
     countdownStyle?: string;
     countdownDisplaySystem?: CountdownWidgetDisplaySystem;
@@ -50,16 +52,16 @@
     value: CountdownWidgetViewConfig["viewMode"];
     label: string;
   }[] = [
-    { value: "list", label: "列表" },
-    { value: "compact", label: "紧凑" },
-    { value: "cards", label: "卡片" },
-    { value: "timeline", label: "时间线" },
+    { value: "list", label: workspaceMessage("widget.docs.list") },
+    { value: "compact", label: workspaceMessage("widget.custom.compact") },
+    { value: "cards", label: workspaceMessage("theme.card.name") },
+    { value: "timeline", label: workspaceMessage("workspaces.countdown.timeline") },
   ];
   const classicStyleOptions = [
-    { value: "list1", label: "列表 1" },
-    { value: "list2", label: "列表 2" },
-    { value: "card1", label: "卡片 1" },
-    { value: "card2", label: "卡片 2" },
+    { value: "list1", label: workspaceMessage("workspaces.countdown.list1") },
+    { value: "list2", label: workspaceMessage("workspaces.countdown.list2") },
+    { value: "card1", label: workspaceMessage("workspaces.countdown.card1") },
+    { value: "card2", label: workspaceMessage("workspaces.countdown.card2") },
   ] as const;
   type CountdownStyleChoice =
     | (typeof classicStyleOptions)[number]["value"]
@@ -108,32 +110,32 @@
 </script>
 
 {#if advancedEnabled}
-<SettingSection title="纪念日中心"
+<SettingSection title={workspaceMessage("mobile.catalog.anniversaryCenter")}
   ><SettingRow
-    title="统一事件库"
-    description="管理所有纪念日、分类、显示偏好和通知规则。"
+    title={workspaceMessage("workspaces.countdown.eventLibrary")}
+    description={workspaceMessage("workspaces.countdown.manageAnniversariesCategoriesDisplaySettingsAndReminders")}
     ><button
       type="button"
       class="b3-button b3-button--text shp-countdown-open-center-button"
       onclick={() =>
         void openCountdownCenterDialog(plugin, { initialTab: "overview" })}
       ><CountdownIcon name="calendar" size={17} /><span
-        >打开纪念日中心</span
+        >{workspaceMessage("workspaces.countdown.openAnniversaryCenter")}</span
       ></button
     ></SettingRow
   ></SettingSection
 >
-<SettingSection title="组件样式"
-  ><SettingRow title="样式"
+<SettingSection title={workspaceMessage("shell.widget.styleTitle")}
+  ><SettingRow title={workspaceMessage("widget.media.style")}
     ><select
       class="b3-text-field control-md"
       value={selectedStyle}
       onchange={(event) => selectStyle(event.currentTarget.value)}
       >{#each classicStyleOptions as option}<option value={option.value}
           >{option.label}</option
-        >{/each}<option value="center">纪念日中心</option></select
+        >{/each}<option value="center">{workspaceMessage("mobile.catalog.anniversaryCenter")}</option></select
     ></SettingRow
-  >{#if selectedStyle === "center"}<SettingRow title="纪念日中心布局"
+  >{#if selectedStyle === "center"}<SettingRow title={workspaceMessage("workspaces.countdown.anniversaryCenterLayout")}
       ><select
         class="b3-text-field control-md"
         value={countdownView.viewMode}
@@ -146,7 +148,7 @@
             >{option.label}</option
           >{/each}</select
       ></SettingRow
-    >{/if}{#if selectedStyle === "center"}<SettingRow title="显示偏好"
+    >{/if}{#if selectedStyle === "center"}<SettingRow title={workspaceMessage("workspaces.countdown.displayPreferences")}
       ><select
         class="b3-text-field control-md"
         value={countdownView.displayMode}
@@ -162,13 +164,13 @@
                 }
               : { displayMode: "inherit" },
           )}
-        ><option value="inherit">跟随纪念日中心</option><option
-          value="custom">当前组件自定义</option></select
+        ><option value="inherit">{workspaceMessage("workspaces.countdown.followAnniversaryCenter")}</option><option
+          value="custom">{workspaceMessage("workspaces.countdown.customizeThisWidget")}</option></select
       ></SettingRow
     >{#if countdownView.displayMode === "custom"}<div
         class="shp-countdown-set-switches"
       >
-        {#each [["showWeekday", "星期"], ["showOriginalDate", "原始日期"], ["showOccurrenceDate", "发生日期"], ["showLunarDate", "农历"], ["showCategory", "分类"], ["showTags", "标签"], ["showPriority", "优先级"], ["showCountLabel", "周年/年龄"], ["showNotePreview", "备注"], ["showLinkedNoteAction", "关联笔记按钮"]] as item}<label
+        {#each [["showWeekday", workspaceMessage("workspaces.countdown.option.weekday")], ["showOriginalDate", workspaceMessage("workspaces.countdown.option.originaldate")], ["showOccurrenceDate", workspaceMessage("workspaces.countdown.option.occurrencedate")], ["showLunarDate", workspaceMessage("workspaces.countdown.lunar")], ["showCategory", workspaceMessage("workspaces.review.category2")], ["showTags", workspaceMessage("widget.tasks.tags")], ["showPriority", workspaceMessage("widget.tasks.priority")], ["showCountLabel", workspaceMessage("workspaces.countdown.option.anniversaryorage")], ["showNotePreview", workspaceMessage("workspaces.calendar.notes")], ["showLinkedNoteAction", workspaceMessage("workspaces.countdown.option.linkednotebutton")]] as item}<label
             ><span>{item[1]}</span><input
               type="checkbox"
               class="b3-switch fn__flex-center"
@@ -187,7 +189,7 @@
             /></label
           >{/each}
         <label
-          ><span>日期格式</span><select
+          ><span>{workspaceMessage("widget.time.dateFormat")}</span><select
             class="b3-text-field"
             value={countdownView.displayOverrides?.dateFormat ?? "localized"}
             onchange={(event) =>
@@ -199,26 +201,26 @@
                   >["dateFormat"],
                 },
               })}
-            ><option value="localized">中文年月日</option><option value="ymd"
+            ><option value="localized">{workspaceMessage("workspaces.countdown.chineseDate")}</option><option value="ymd"
               >YYYY-MM-DD</option
             ><option value="md">MM-DD</option></select
           ></label
         >
       </div>{/if}{/if}{#if countdownDisplaySystem === "classic" && countdownStyle === "list2"}<SettingRow
-      title="背景颜色"
+      title={workspaceMessage("mobile.backgroundColor")}
       ><input type="color" bind:value={countdownList2BgColor} /></SettingRow
     >{:else if countdownDisplaySystem === "classic" && countdownStyle === "card1"}<ImageSourceSetting
       embedded
-      title="卡片 1 背景"
+      title={workspaceMessage("workspaces.countdown.card1Background")}
       bind:source={countdownCard1BgSelect}
       bind:remoteUrl={countdownCard1RemoteBg}
       bind:localDataUrl={countdownCard1LocalBg}
-      remotePlaceholder="输入远程图片URL"
-      previewAlt="纪念日卡片背景预览"
+      remotePlaceholder={workspaceMessage("widget.time.enterARemoteImageUrl")}
+      previewAlt={workspaceMessage("workspaces.countdown.anniversaryCardBackgroundPreview")}
     />{:else if countdownDisplaySystem === "classic" && countdownStyle === "card2"}<SettingRow
-      title="背景颜色"
+      title={workspaceMessage("mobile.backgroundColor")}
       ><input type="color" bind:value={countdownCard2BgColor} /></SettingRow
-    >{/if}{#if showingCards}<SettingRow title="自动轮播"
+    >{/if}{#if showingCards}<SettingRow title={workspaceMessage("widget.media.autoAdvance")}
       ><input
         type="checkbox"
         class="b3-switch fn__flex-center"
@@ -226,7 +228,7 @@
         onchange={(event) =>
           patch({ cardAutoPlay: event.currentTarget.checked })}
       /></SettingRow
-    >{#if countdownView.cardAutoPlay}<SettingRow title="轮播秒数"
+    >{#if countdownView.cardAutoPlay}<SettingRow title={workspaceMessage("workspaces.countdown.slideIntervalS")}
         ><input
           type="number"
           min="2"
@@ -240,8 +242,8 @@
         /></SettingRow
       >{/if}{/if}</SettingSection
 >
-<SettingSection title="组件内容"
-  ><SettingRow title="数据范围"
+<SettingSection title={workspaceMessage("shell.widget.contentTitle")}
+  ><SettingRow title={workspaceMessage("workspaces.countdown.eventsShown")}
     ><select
       class="b3-text-field control-md"
       value={countdownView.scopeMode}
@@ -250,14 +252,14 @@
           scopeMode: e.currentTarget
             .value as CountdownWidgetViewConfig["scopeMode"],
         })}
-      ><option value="all">全部事件</option><option value="filter"
-        >按筛选</option
-      ><option value="selected">指定事件</option></select
+      ><option value="all">{workspaceMessage("workspaces.countdown.allEvents")}</option><option value="filter"
+        >{workspaceMessage("workspaces.countdown.filterEvents")}</option
+      ><option value="selected">{workspaceMessage("workspaces.countdown.selectedEvents")}</option></select
     ></SettingRow
   >{#if countdownView.scopeMode === "filter"}<div
       class="shp-countdown-set-chips"
     >
-      <strong>分类</strong>
+      <strong>{workspaceMessage("workspaces.review.category2")}</strong>
       <div>
         {#each categories as category}<button
             type="button"
@@ -269,7 +271,7 @@
               })}>{category.name}</button
           >{/each}
       </div>
-      <strong>标签</strong>
+      <strong>{workspaceMessage("widget.docs.tag")}</strong>
       <div>
         {#each tags as tag}<button
             type="button"
@@ -279,9 +281,9 @@
             >#{tag}</button
           >{/each}
       </div>
-      <strong>类型</strong>
+      <strong>{workspaceMessage("widget.viz.type")}</strong>
       <div>
-        {#each [["birthday", "生日"], ["anniversary", "周年"], ["deadline", "截止"], ["expiration", "到期"], ["milestone", "里程碑"], ["subscription", "订阅"], ["custom", "自定义"]] as item}<button
+        {#each [["birthday", workspaceMessage("workspaces.countdown.countdownKindKeys.birthday")], ["anniversary", workspaceMessage("workspaces.countdown.countdownKindKeys.anniversary")], ["deadline", workspaceMessage("workspaces.countdown.countdownKindKeys.deadline")], ["expiration", workspaceMessage("workspaces.countdown.countdownKindKeys.expiration")], ["milestone", workspaceMessage("workspaces.countdown.countdownKindKeys.milestone")], ["subscription", workspaceMessage("workspaces.countdown.countdownKindKeys.subscription")], ["custom", workspaceMessage("mobile.custom")]] as item}<button
             type="button"
             class:active={countdownView.kinds.includes(
               item[0] as CountdownEventKind,
@@ -298,9 +300,9 @@
               })}>{item[1]}</button
           >{/each}
       </div>
-      <strong>优先级</strong>
+      <strong>{workspaceMessage("widget.tasks.priority")}</strong>
       <div>
-        {#each [["high", "高"], ["normal", "普通"], ["low", "低"]] as item}<button
+        {#each [["high", workspaceMessage("settings.high")], ["normal", workspaceMessage("workspaces.countdown.countdownPriorityKeys.normal")], ["low", workspaceMessage("settings.low")]] as item}<button
             type="button"
             class:active={countdownView.priorities.includes(
               item[0] as CountdownPriority,
@@ -320,7 +322,7 @@
     </div>{:else if countdownView.scopeMode === "selected"}<div
       class="shp-countdown-set-chips"
     >
-      <strong>指定事件</strong>
+      <strong>{workspaceMessage("workspaces.countdown.selectedEvents")}</strong>
       <div>
         {#each events as event}<button
             type="button"
@@ -331,7 +333,7 @@
             >{event.name}</button
           >{/each}
       </div>
-    </div>{/if}<SettingRow title="时间范围"
+    </div>{/if}<SettingRow title={workspaceMessage("workspaces.countdown.dateRange")}
     ><select
       class="b3-text-field control-md"
       value={countdownView.dateRange}
@@ -340,21 +342,21 @@
           dateRange: e.currentTarget
             .value as CountdownWidgetViewConfig["dateRange"],
         })}
-      ><option value="all">全部</option><option value="today">今天</option
-      ><option value="next7">未来 7 天</option><option value="next30"
-        >未来 30 天</option
-      ><option value="next90">未来 90 天</option><option value="thisMonth"
-        >本月</option
-      ><option value="thisYear">本年</option></select
+      ><option value="all">{workspaceMessage("mobile.all")}</option><option value="today">{workspaceMessage("workspaces.calendar.today")}</option
+      ><option value="next7">{workspaceMessage("workspaces.countdown.next7Days")}</option><option value="next30"
+        >{workspaceMessage("workspaces.countdown.next30Days")}</option
+      ><option value="next90">{workspaceMessage("workspaces.countdown.next90Days")}</option><option value="thisMonth"
+        >{workspaceMessage("workspaces.countdown.thisMonth")}</option
+      ><option value="thisYear">{workspaceMessage("workspaces.countdown.thisYear")}</option></select
     ></SettingRow
-  ><SettingRow title="显示已过事件"
+  ><SettingRow title={workspaceMessage("workspaces.countdown.showPastEvents")}
     ><input
       type="checkbox"
       class="b3-switch fn__flex-center"
       checked={countdownView.includePast}
       onchange={(e) => patch({ includePast: e.currentTarget.checked })}
     /></SettingRow
-  >{#if countdownView.includePast}<SettingRow title="过去天数"
+  >{#if countdownView.includePast}<SettingRow title={workspaceMessage("workspaces.countdown.daysInThePast")}
       ><input
         type="number"
         min="0"
@@ -363,7 +365,7 @@
         value={countdownView.pastDays}
         onchange={(e) => patch({ pastDays: Number(e.currentTarget.value) })}
       /></SettingRow
-    >{/if}<SettingRow title="排序"
+    >{/if}<SettingRow title={workspaceMessage("workspaces.review.sort")}
     ><select
       class="b3-text-field control-md"
       value={countdownView.sortBy}
@@ -371,12 +373,12 @@
         patch({
           sortBy: e.currentTarget.value as CountdownWidgetViewConfig["sortBy"],
         })}
-      ><option value="nearest">最近</option><option value="priority"
-        >优先级</option
-      ><option value="manual">手动</option><option value="name">名称</option
+      ><option value="nearest">{workspaceMessage("workspaces.countdown.nearest")}</option><option value="priority"
+        >{workspaceMessage("widget.tasks.priority")}</option
+      ><option value="manual">{workspaceMessage("workspaces.countdown.manual")}</option><option value="name">{workspaceMessage("workspaces.habits.name")}</option
       ></select
     ></SettingRow
-  ><SettingRow title="最大数量"
+  ><SettingRow title={workspaceMessage("workspaces.countdown.maximumItems")}
     ><input
       type="number"
       min="1"
@@ -393,15 +395,15 @@
 >
 {:else}
   <AdvancedFeatureLock
-    title="纪念日组件"
-    subtitle="统一管理重要日期，并在主页以五类样式展示。"
+    title={workspaceMessage("workspaces.countdown.anniversaryWidget")}
+    subtitle={workspaceMessage("workspaces.countdown.manageImportantDatesAndChooseAHomepage")}
     icon="calendar"
     features={[
-      "统一纪念日、分类和显示设置",
-      "五类组件样式与自动轮播",
-      "桌面、移动和外联提醒",
+      workspaceMessage("workspaces.countdown.sharedAnniversariesCategoriesAndDisplaySettings"),
+      workspaceMessage("workspaces.countdown.fiveLayoutsAndAutomaticRotation"),
+      workspaceMessage("workspaces.countdown.desktopMobileAndExternalReminders"),
     ]}
-    highlights={["纪念日中心", "多样式", "通知提醒"]}
+    highlights={[workspaceMessage("mobile.catalog.anniversaryCenter"), workspaceMessage("widget.time.multipleStyles"), workspaceMessage("workspaces.habits.reminders")]}
     note="会员到期后已有纪念日、分类和提醒文件会完整保留，续费后可继续使用。"
   />
 {/if}

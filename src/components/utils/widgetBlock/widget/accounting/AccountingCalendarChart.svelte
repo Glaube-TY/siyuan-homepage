@@ -1,6 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    import { formatWeekdays } from "@/i18n/formatWeekdays";
     import { buildCalendarReport } from "./accountingAnalytics";
     import type { AccountingRecord } from "./accountingTypes";
+    const { t: workspaceMessage, date: formatDisplayDate } = useI18n();
 
     interface Props {
         records?: AccountingRecord[];
@@ -47,18 +50,18 @@
         return "transfer";
     }
 
-    const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+    const weekdays = formatWeekdays(formatDisplayDate, 0);
 </script>
 
 <div class="calendar-chart">
     <div class="calendar-header">
-        <button class="calendar-nav" onclick={() => void shiftMonth(-1)} aria-label="上个月" disabled={shiftingMonth}>‹</button>
-        <span class="calendar-title">{effectiveYearMonth} 收支日历</span>
-        <button class="calendar-nav" onclick={() => void shiftMonth(1)} aria-label="下个月" disabled={shiftingMonth}>›</button>
+        <button class="calendar-nav" onclick={() => void shiftMonth(-1)} aria-label={workspaceMessage("workspaces.calendar.previousMonth")} disabled={shiftingMonth}>‹</button>
+        <span class="calendar-title">{effectiveYearMonth} {workspaceMessage("workspaces.money.cashFlowCalendar")}</span>
+        <button class="calendar-nav" onclick={() => void shiftMonth(1)} aria-label={workspaceMessage("workspaces.calendar.nextMonth")} disabled={shiftingMonth}>›</button>
     </div>
     {#if empty}
         <div class="calendar-empty">
-            <span>本月暂无流水</span>
+            <span>{workspaceMessage("workspaces.money.noTransactionsThisMonth")}</span>
         </div>
     {:else}
         <div class="calendar-grid">

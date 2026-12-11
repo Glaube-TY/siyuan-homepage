@@ -1,27 +1,29 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { WorkspaceTaskSortKey } from "../enhancedDiaryWorkspaceNavigation";
     import WorkspaceTaskIcon from "./WorkspaceTaskIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props { value: WorkspaceTaskSortKey; onChange: (value: WorkspaceTaskSortKey) => void; }
     let { value, onChange }: Props = $props();
     const options: Array<{ value: WorkspaceTaskSortKey; label: string; shortLabel: string }> = [
-        { value: "smart", label: "智能排序", shortLabel: "智能" },
-        { value: "deadline", label: "截止日期最近", shortLabel: "截止" },
-        { value: "start", label: "开始日期最近", shortLabel: "开始" },
-        { value: "priority", label: "优先级最高", shortLabel: "优先级" },
-        { value: "risk", label: "风险最高", shortLabel: "风险" },
-        { value: "source", label: "来源日期最新", shortLabel: "来源" },
-        { value: "name", label: "名称 A-Z", shortLabel: "名称" },
+        { value: "smart", label: workspaceMessage("workspaces.diary.smartSort"), shortLabel: workspaceMessage("workspaces.diary.smart") },
+        { value: "deadline", label: workspaceMessage("workspaces.diary.earliestDueDate"), shortLabel: workspaceMessage("widget.tasks.due") },
+        { value: "start", label: workspaceMessage("workspaces.diary.earliestStartDate"), shortLabel: workspaceMessage("widget.time.start") },
+        { value: "priority", label: workspaceMessage("workspaces.diary.highestPriority"), shortLabel: workspaceMessage("widget.tasks.priority") },
+        { value: "risk", label: workspaceMessage("workspaces.diary.highestRisk"), shortLabel: workspaceMessage("workspaces.diary.risk") },
+        { value: "source", label: workspaceMessage("workspaces.diary.mostRecentSourceDate"), shortLabel: workspaceMessage("widget.media.source") },
+        { value: "name", label: workspaceMessage("workspaces.diary.nameAZ"), shortLabel: workspaceMessage("workspaces.habits.name") },
     ];
-    const currentLabel = $derived(options.find((option) => option.value === value)?.label || "任务排序");
+    const currentLabel = $derived(options.find((option) => option.value === value)?.label || workspaceMessage("workspaces.diary.sortTasks"));
 </script>
 
 <label class="task-sort-control" title={currentLabel}>
     <WorkspaceTaskIcon name="sort" />
-    <select class="sort-full" aria-label={`任务排序：${currentLabel}`} value={value} onchange={(event) => onChange((event.currentTarget as HTMLSelectElement).value as WorkspaceTaskSortKey)}>
+    <select class="sort-full" aria-label={workspaceMessage("workspaces.diary.taskOrder", { value1: String(currentLabel) })} value={value} onchange={(event) => onChange((event.currentTarget as HTMLSelectElement).value as WorkspaceTaskSortKey)}>
         {#each options as option}<option value={option.value}>{option.label}</option>{/each}
     </select>
-    <select class="sort-short" aria-label={`任务排序：${currentLabel}`} value={value} onchange={(event) => onChange((event.currentTarget as HTMLSelectElement).value as WorkspaceTaskSortKey)}>
+    <select class="sort-short" aria-label={workspaceMessage("workspaces.diary.taskOrder", { value1: String(currentLabel) })} value={value} onchange={(event) => onChange((event.currentTarget as HTMLSelectElement).value as WorkspaceTaskSortKey)}>
         {#each options as option}<option value={option.value}>{option.shortLabel}</option>{/each}
     </select>
 </label>

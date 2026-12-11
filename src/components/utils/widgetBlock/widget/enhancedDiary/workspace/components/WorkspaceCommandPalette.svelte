@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { closeOnMobileBack } from "@/libs/mobileDialogNavigation";
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
 
     import type { WorkspaceCommand } from "../enhancedDiaryWorkspaceSearch";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         open: boolean;
@@ -76,7 +78,7 @@
         bind:this={paletteDialog}
         use:closeOnMobileBack={closePalette}
         class="command-palette"
-        aria-label="搜索工作台"
+        aria-label={workspaceMessage("workspaces.diary.searchWorkspace")}
         onclick={closeFromBackdrop}
         onkeydown={applyPaletteShortcut}
         oncancel={(event) => { event.preventDefault(); closePalette(); }}
@@ -84,18 +86,18 @@
         <header>
             <input
                 type="search"
-                aria-label="搜索工作台内容与命令"
-                placeholder="搜索工作台内容与命令"
+                aria-label={workspaceMessage("workspaces.diary.searchWorkspaceContentAndCommands")}
+                placeholder={workspaceMessage("workspaces.diary.searchWorkspaceContentAndCommands")}
                 bind:value={query}
             />
-            <button type="button" aria-label="关闭搜索" onclick={closePalette}>
+            <button type="button" aria-label={workspaceMessage("workspaces.chart.closeSearch")} onclick={closePalette}>
                 <WorkspaceIcon name="close" size={14} />
             </button>
         </header>
 
         <div class="command-list">
             {#if filteredCommands.length === 0}
-                <div class="empty-state">没有匹配结果</div>
+                <div class="empty-state">{workspaceMessage("workspaces.diary.noMatches")}</div>
             {:else}
                 {#each filteredCommands as command (command.id)}
                     <button
@@ -115,8 +117,8 @@
         </div>
 
         <footer>
-            <span>Enter 执行</span>
-            <span>Esc 关闭</span>
+            <span>{workspaceMessage("workspaces.diary.enterToRun")}</span>
+            <span>{workspaceMessage("workspaces.diary.escToClose")}</span>
         </footer>
     </dialog>
 {/if}

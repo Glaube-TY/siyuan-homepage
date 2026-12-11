@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryProjectIndexPayload } from "../../enhancedDiaryProjectTypes";
     import { resolveEnhancedDiaryProjectTarget } from "../../enhancedDiaryProjectIndex";
     import type { ProjectRelationRepairMode } from "../enhancedDiaryWorkspaceProjectRelation";
     import WorkspaceProjectPicker from "./WorkspaceProjectPicker.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         index: EnhancedDiaryProjectIndexPayload;
@@ -41,22 +43,22 @@
     });
 </script>
 <div class="repair-dialog">
-    <p>请选择如何处理这条项目关系。插件只修改当前任务或记录，不会删除正文或项目文档。</p>
+    <p>{workspaceMessage("workspaces.diary.chooseHowToUpdateThisProjectLink")}</p>
     <dl class="relation-context">
-        <div><dt>当前内容</dt><dd>{contentLabel}</dd></div>
-        <div><dt>正式关系</dt><dd>{hiddenTarget?.pathTitles.join(" / ") || "未建立"}</dd></div>
-        <div><dt>日记引用</dt><dd>{visibleTarget?.pathTitles.join(" / ") || "引用已丢失"}</dd></div>
+        <div><dt>{workspaceMessage("workspaces.diary.currentContent")}</dt><dd>{contentLabel}</dd></div>
+        <div><dt>{workspaceMessage("workspaces.diary.projectLink")}</dt><dd>{hiddenTarget?.pathTitles.join(" / ") || workspaceMessage("workspaces.diary.noLink")}</dd></div>
+        <div><dt>{workspaceMessage("workspaces.diary.diaryReference")}</dt><dd>{visibleTarget?.pathTitles.join(" / ") || workspaceMessage("workspaces.diary.missingReference")}</dd></div>
     </dl>
     {#if status === "missing_visible_reference" || status === "target_mismatch"}
-        <button type="button" class="wk-btn wk-btn-secondary" onclick={() => onSelect("restore_hidden")}>恢复正式关系</button>
+        <button type="button" class="wk-btn wk-btn-secondary" onclick={() => onSelect("restore_hidden")}>{workspaceMessage("workspaces.diary.restoreProjectLink")}</button>
     {/if}
     {#if status === "missing_hidden_relation" || status === "target_mismatch"}
-        <button type="button" class="wk-btn wk-btn-secondary" onclick={() => onSelect("adopt_visible")}>采用日记引用</button>
+        <button type="button" class="wk-btn wk-btn-secondary" onclick={() => onSelect("adopt_visible")}>{workspaceMessage("workspaces.diary.useDiaryReference")}</button>
     {/if}
-    <div class="relink"><strong>重新关联</strong><WorkspaceProjectPicker {index} value={replacementTargetId} onChange={(id) => (replacementTargetId = id)} /><button type="button" class="wk-btn wk-btn-primary" disabled={!replacementTargetId} onclick={() => onSelect("relink", replacementTargetId)}>关联到所选项目</button></div>
+    <div class="relink"><strong>{workspaceMessage("workspaces.diary.relink")}</strong><WorkspaceProjectPicker {index} value={replacementTargetId} onChange={(id) => (replacementTargetId = id)} /><button type="button" class="wk-btn wk-btn-primary" disabled={!replacementTargetId} onclick={() => onSelect("relink", replacementTargetId)}>{workspaceMessage("workspaces.diary.linkToSelectedProject")}</button></div>
     <div class="dialog-actions">
-        <button type="button" class="wk-btn wk-btn-ghost danger" onclick={() => onSelect("cancel")}>取消项目关联（保留正文）</button>
-        <button type="button" class="wk-btn wk-btn-secondary" onclick={onClose}>关闭</button>
+        <button type="button" class="wk-btn wk-btn-ghost danger" onclick={() => onSelect("cancel")}>{workspaceMessage("workspaces.diary.unlinkProjectAndKeepContent")}</button>
+        <button type="button" class="wk-btn wk-btn-secondary" onclick={onClose}>{workspaceMessage("common.close")}</button>
     </div>
 </div>
 <style>

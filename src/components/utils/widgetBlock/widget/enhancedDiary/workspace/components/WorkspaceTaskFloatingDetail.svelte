@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy } from "svelte";
     import X from "@lucide/svelte/icons/x";
     import {
@@ -11,6 +12,7 @@
     } from "@floating-ui/dom";
     import type { WorkspaceTaskViewModel } from "../enhancedDiaryWorkspaceTaskModel";
     import WorkspaceTaskDetail from "./WorkspaceTaskDetail.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     type TaskAnchor = HTMLElement | VirtualElement;
     type WorkspaceTaskPreviewSource = "pointer" | "focus" | "click" | "keyboard";
@@ -195,14 +197,14 @@
         class="task-floating-detail"
         bind:this={floatingElement}
         role="dialog"
-        aria-label="任务详情"
+        aria-label={workspaceMessage("workspaces.diary.taskDetails")}
         tabindex="-1"
         onmouseenter={handleFloatingPointerEnter}
         onmouseleave={handleFloatingPointerLeave}
         onfocusin={handleFloatingFocusIn}
         onfocusout={handleFloatingFocusOut}
     >
-        <button type="button" class="floating-close" title="关闭任务详情" aria-label="关闭任务详情" onclick={close}><X size={17} strokeWidth={2} /></button>
+        <button type="button" class="floating-close" title={workspaceMessage("workspaces.diary.closeTaskDetails")} aria-label={workspaceMessage("workspaces.diary.closeTaskDetails")} onclick={close}><X size={17} strokeWidth={2} /></button>
         <div class="floating-content">
             <WorkspaceTaskDetail
                 {model}

@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  import { formatWeekdays } from "@/i18n/formatWeekdays";
   import { formatCalendarDate, type GlobalCalendarEvent } from "@/features/global-calendar/global-calendar-types";
+  const { t: workspaceMessage, date: formatDisplayDate } = useI18n();
   interface Props { year: number; events: GlobalCalendarEvent[]; weekStartsOn?: 0 | 1; onSelectMonth: (month: number) => void }
   let { year, events, weekStartsOn = 1, onSelectMonth }: Props = $props();
-  const weekdays = $derived(weekStartsOn ? ["一","二","三","四","五","六","日"] : ["日","一","二","三","四","五","六"]);
+  const weekdays = $derived(formatWeekdays(formatDisplayDate, weekStartsOn));
   const months = $derived.by(() => Array.from({ length: 12 }, (_, month) => {
     const first = new Date(year, month, 1); const offset = (first.getDay() - weekStartsOn + 7) % 7;
     const start = new Date(year, month, 1 - offset);
@@ -13,7 +16,7 @@
 <div class="year-grid">
   {#each months as item}
     <button type="button" class="month-card" onclick={() => onSelectMonth(item.month)}>
-      <header><strong>{item.month + 1} 月</strong>{#if item.count}<span>{item.count} 项</span>{/if}</header>
+      <header><strong>{formatDisplayDate(new Date(year, item.month, 1), { month: "long" })}</strong>{#if item.count}<span>{item.count} {workspaceMessage("settings.items")}</span>{/if}</header>
       <div class="mini-grid">{#each weekdays as day}<b>{day}</b>{/each}{#each item.cells as cell}<i class:outside={!cell.current} class:busy={cell.count > 0}>{cell.current ? cell.day : ""}{#if cell.count}<em>{Math.min(cell.count, 9)}</em>{/if}</i>{/each}</div>
     </button>
   {/each}

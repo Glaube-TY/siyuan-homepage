@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    import { accountingCategoryLabel } from "./accountingCategoryPresentation";
     import { onMount, tick } from "svelte";
     import { closeOnMobileBack } from "@/libs/mobileDialogNavigation";
     import AccountingIcon from "./AccountingIcon.svelte";
@@ -21,6 +23,7 @@
         AccountingRecord,
         AccountingRecordInput,
     } from "./accountingTypes";
+    const { t: workspaceMessage } = useI18n();
 
     type DraftRecord = {
         recordId?: string;
@@ -251,9 +254,9 @@
 
     function assetDisplayName(ref: string | undefined): string {
         if (draft.direction !== "transfer") {
-            return resolveAssetRef(ref, accounts, draft.currency)?.name || ref || "未关联账户";
+            return resolveAssetRef(ref, accounts, draft.currency)?.name || ref || workspaceMessage("workspaces.money.unlinkedAccount");
         }
-        return resolveAssetRef(ref, activeAccounts, draft.currency)?.name || "选择账户";
+        return resolveAssetRef(ref, activeAccounts, draft.currency)?.name || workspaceMessage("workspaces.money.chooseDestinationAccount");
     }
 
     function assetDisplaySub(ref: string | undefined): string {
@@ -263,8 +266,8 @@
     }
 
     function formatAssetBalance(asset: AccountingAccount): string {
-        if (balanceError) return "余额未就绪";
-        if (balanceReport.issues.has(asset.accountId)) return "余额待核对";
+        if (balanceError) return workspaceMessage("workspaces.money.balanceUnavailable");
+        if (balanceReport.issues.has(asset.accountId)) return workspaceMessage("workspaces.money.balanceNeedsReview");
         return formatAccountingCurrency(balanceReport.balances.get(asset.accountId) || 0, asset.currency);
     }
 
@@ -285,9 +288,9 @@
     function dateQuickOptions(): { label: string; value: string }[] {
         const today = new Date();
         return [
-            { label: "今天", value: formatAccountingDate(today) },
-            { label: "昨天", value: formatAccountingDate(new Date(today.getTime() - 86400000)) },
-            { label: "前天", value: formatAccountingDate(new Date(today.getTime() - 172800000)) },
+            { label: workspaceMessage("workspaces.calendar.today"), value: formatAccountingDate(today) },
+            { label: workspaceMessage("workspaces.money.yesterday"), value: formatAccountingDate(new Date(today.getTime() - 86400000)) },
+            { label: workspaceMessage("workspaces.money.twoDaysAgo"), value: formatAccountingDate(new Date(today.getTime() - 172800000)) },
         ];
     }
 
@@ -326,10 +329,10 @@
 
     async function handleSave(andContinue: boolean): Promise<void> {
         formError = "";
-        if (balanceError) { formError = balanceError + "，请重新读取账户与流水后保存"; return; }
+        if (balanceError) { formError = workspaceMessage("workspaces.money.reloadAccountsBeforeSaving", { value1: balanceError }); return; }
         const amount = currentAmount();
         if (amount <= 0) {
-            formError = "请输入金额";
+            formError = workspaceMessage("workspaces.money.enterAmount");
             return;
         }
 
@@ -337,17 +340,17 @@
             const fromId = selectedAccount?.accountId;
             const toId = selectedCounterAccount?.accountId;
             if (fromId && toId && fromId === toId) {
-                formError = "转出账户和转入账户不能相同";
+                formError = workspaceMessage("workspaces.money.differentAccounts");
                 return;
             }
             if (!toId) {
-                formError = "请选择转入账户";
+                formError = workspaceMessage("workspaces.money.chooseTransferDestination");
                 return;
             }
             const from = resolveAssetRef(fromId, activeAccounts);
             const to = resolveAssetRef(toId, activeAccounts);
-            if (!from || !to) { formError = "请选择转出和转入账户"; return; }
-            if (accountingCurrency(from.currency) !== accountingCurrency(to.currency)) { formError = "跨币种转账请按实际兑换分别记录"; return; }
+            if (!from || !to) { formError = workspaceMessage("workspaces.money.chooseTransferAccounts"); return; }
+            if (accountingCurrency(from.currency) !== accountingCurrency(to.currency)) { formError = workspaceMessage("workspaces.money.currencyTransfer"); return; }
         }
 
         const title = draft.title.trim() || draft.categoryPrimary;
@@ -371,7 +374,7 @@
                 showMore = false;
             }
         } catch (error) {
-            formError = error instanceof Error ? error.message : "保存失败";
+            formError = error instanceof Error ? error.message : workspaceMessage("workspaces.money.couldNotSaveTransaction");
         }
     }
 
@@ -385,24 +388,24 @@
 <div class="quick-entry" bind:this={entryRoot}>
     <div class="qe-phone-panel">
         <!-- Type Switch -->
-        <div class="qe-type-switch" role="radiogroup" aria-label="记账类型">
+        <div class="qe-type-switch" role="radiogroup" aria-label={workspaceMessage("workspaces.money.transactionType")}>
         <button
             class="qe-type-btn"
             class:active={draft.direction === "expense"}
             disabled={submitting || initialValues?.direction === "transfer"}
             onclick={() => selectDirection("expense")}
-        >支出</button>
+        >{workspaceMessage("workspaces.money.expenses")}</button>
         <button
             class="qe-type-btn"
             class:active={draft.direction === "income"}
             disabled={submitting || initialValues?.direction === "transfer"}
             onclick={() => selectDirection("income")}
-        >收入</button>
+        >{workspaceMessage("workspaces.money.income")}</button>
         <button
             class="qe-type-btn"
             class:active={draft.direction === "transfer"}
             onclick={() => selectDirection("transfer")}
-        >转账</button>
+        >{workspaceMessage("workspaces.money.transfer")}</button>
     </div>
 
     <!-- Category Grid (expense/income only) -->
@@ -413,12 +416,12 @@
                     class="qe-cat-btn"
                     class:selected={draft.categoryPrimary === cat.label}
                     onclick={() => selectCategory(cat)}
-                    title={cat.label}
+                    title={accountingCategoryLabel(workspaceMessage, draft.direction, cat)}
                 >
                     <span class="qe-cat-icon">
                         <AccountingIcon name={cat.icon} size={22} strokeWidth={1.8} />
                     </span>
-                    <span class="qe-cat-label">{cat.label}</span>
+                    <span class="qe-cat-label">{accountingCategoryLabel(workspaceMessage, draft.direction, cat)}</span>
                 </button>
             {/each}
         </div>
@@ -438,7 +441,7 @@
         <!-- Transfer: asset transfer panel -->
         <div class="qe-transfer">
             <button class="qe-asset-select" onclick={(event) => openAssetPicker("account", event.currentTarget)}>
-                <span class="qe-asset-select-label">转出</span>
+                <span class="qe-asset-select-label">{workspaceMessage("workspaces.money.transferOut")}</span>
                 <span class="qe-asset-select-main">
                     <span class="qe-asset-select-name">{assetDisplayName(draft.account)}</span>
                     <span class="qe-asset-select-sub">{assetDisplaySub(draft.account)}</span>
@@ -448,7 +451,7 @@
                 <AccountingIcon name="arrowRightLeft" size={20} />
             </div>
             <button class="qe-asset-select" onclick={(event) => openAssetPicker("counterAccount", event.currentTarget)}>
-                <span class="qe-asset-select-label">转入</span>
+                <span class="qe-asset-select-label">{workspaceMessage("workspaces.money.transferIn")}</span>
                 <span class="qe-asset-select-main">
                     <span class="qe-asset-select-name">{assetDisplayName(draft.counterAccount)}</span>
                     <span class="qe-asset-select-sub">{assetDisplaySub(draft.counterAccount)}</span>
@@ -463,8 +466,8 @@
             class="qe-note-input"
             type="text"
             bind:value={draft.note}
-            placeholder="点击输入备注…"
-            aria-label="备注"
+            placeholder={workspaceMessage("workspaces.money.addANote")}
+            aria-label={workspaceMessage("workspaces.calendar.notes")}
             onfocus={startTextEditing}
             onblur={leaveTextInput}
         />
@@ -490,25 +493,25 @@
             class:open={showMore}
             onclick={() => (showMore = !showMore)}
         >
-            {showMore ? "收起" : "更多"}
+            {showMore ? workspaceMessage("workspaces.money.collapse") : workspaceMessage("shell.more")}
         </button>
         {#if focusedTextInput}
             <button type="button" class="qe-action-pill qe-keyboard-done"
                 onpointerdown={(event) => event.preventDefault()}
-                onclick={finishTextEditing} onblur={leaveTextInput}>完成</button>
+                onclick={finishTextEditing} onblur={leaveTextInput}>{workspaceMessage("mobile.done")}</button>
         {/if}
     </div>
 
     {#if showMore}
         <div class="qe-more-panel">
             <label class="qe-field">
-                <span>标题</span>
-                <input type="text" bind:value={draft.title} placeholder="选填，不填则使用分类名"
+                <span>{workspaceMessage("widget.viz.heading")}</span>
+                <input type="text" bind:value={draft.title} placeholder={workspaceMessage("workspaces.money.optionalDefaultsToTheCategoryName")}
                     onfocus={startTextEditing} onblur={leaveTextInput} />
             </label>
             <label class="qe-field">
-                <span>标签</span>
-                <input type="text" bind:value={draft.tags} placeholder="逗号分隔"
+                <span>{workspaceMessage("widget.docs.tag")}</span>
+                <input type="text" bind:value={draft.tags} placeholder={workspaceMessage("workspaces.money.separateWithCommas")}
                     onfocus={startTextEditing} onblur={leaveTextInput} />
             </label>
         </div>
@@ -526,7 +529,7 @@
             <button class="qe-key" onclick={() => handleNumpadKey("1")}>1</button>
             <button class="qe-key" onclick={() => handleNumpadKey("2")}>2</button>
             <button class="qe-key" onclick={() => handleNumpadKey("3")}>3</button>
-            <button class="qe-key qe-key-fn" aria-label="退格" onclick={() => handleNumpadKey("backspace")}>
+            <button class="qe-key qe-key-fn" aria-label={workspaceMessage("workspaces.money.backspace")} onclick={() => handleNumpadKey("backspace")}>
                 <AccountingIcon name="close" size={16} strokeWidth={2.5} />
             </button>
 
@@ -534,21 +537,21 @@
             <button class="qe-key" onclick={() => handleNumpadKey("5")}>5</button>
             <button class="qe-key" onclick={() => handleNumpadKey("6")}>6</button>
             <button class="qe-key qe-key-save" onclick={() => handleSave(false)} disabled={submitting}>
-                {submitting ? "…" : draft.recordId ? "修改" : "保存"}
+                {submitting ? "…" : draft.recordId ? workspaceMessage("workspaces.money.update") : workspaceMessage("common.save")}
             </button>
 
             <button class="qe-key" onclick={() => handleNumpadKey("7")}>7</button>
             <button class="qe-key" onclick={() => handleNumpadKey("8")}>8</button>
             <button class="qe-key" onclick={() => handleNumpadKey("9")}>9</button>
             <button class="qe-key qe-key-continue" onclick={() => handleSave(true)} disabled={submitting || !!draft.recordId}>
-                再记
+                {workspaceMessage("workspaces.money.addAnother")}
             </button>
 
             <button class="qe-key" onclick={() => handleNumpadKey("clear")}>C</button>
             <button class="qe-key" onclick={() => handleNumpadKey("0")}>0</button>
             <button class="qe-key" onclick={() => handleNumpadKey(".")}>.</button>
             {#if onCancel}
-                <button class="qe-key qe-key-cancel" onclick={onCancel}>取消</button>
+                <button class="qe-key qe-key-cancel" onclick={onCancel}>{workspaceMessage("common.cancel")}</button>
             {:else}
                 <button class="qe-key qe-key-empty" disabled aria-hidden="true"></button>
             {/if}
@@ -560,18 +563,18 @@
 
 <!-- Asset Picker Modal -->
 {#if assetPickerOpen}
-    <div class="asset-picker-overlay" use:closeOnMobileBack={closeAssetPicker} onclick={closeAssetPicker} onkeydown={(e) => e.key === 'Escape' && closeAssetPicker()} role="dialog" aria-modal="true" aria-label="选择账户" tabindex="-1">
+    <div class="asset-picker-overlay" use:closeOnMobileBack={closeAssetPicker} onclick={closeAssetPicker} onkeydown={(e) => e.key === 'Escape' && closeAssetPicker()} role="dialog" aria-modal="true" aria-label={workspaceMessage("workspaces.money.chooseAccount")} tabindex="-1">
         <div class="asset-picker-panel" style={assetPickerStyle} role="presentation" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
             <div class="asset-picker-header">
-                <strong>选择账户</strong>
-                <button class="asset-picker-close" aria-label="关闭账户选择" onclick={closeAssetPicker}>
+                <strong>{workspaceMessage("workspaces.money.chooseAccount")}</strong>
+                <button class="asset-picker-close" aria-label={workspaceMessage("workspaces.money.closeAccountPicker")} onclick={closeAssetPicker}>
                     <AccountingIcon name="close" size={18} />
                 </button>
             </div>
             {#if activeAccounts.length === 0}
                 <div class="asset-picker-empty">
                     <AccountingIcon name="wallet" size={32} />
-                    <span>暂无账户，可在资产页新增</span>
+                    <span>{workspaceMessage("workspaces.money.noAccountsAddOneOnTheAssets")}</span>
                 </div>
             {:else}
                 <div class="asset-picker-list">
@@ -601,11 +604,11 @@
 {/if}
 
 {#if datePickerOpen}
-    <div class="date-picker-overlay" use:closeOnMobileBack={closeDatePicker} onclick={closeDatePicker} onkeydown={(e) => e.key === 'Escape' && closeDatePicker()} role="dialog" aria-modal="true" aria-label="选择日期" tabindex="-1">
+    <div class="date-picker-overlay" use:closeOnMobileBack={closeDatePicker} onclick={closeDatePicker} onkeydown={(e) => e.key === 'Escape' && closeDatePicker()} role="dialog" aria-modal="true" aria-label={workspaceMessage("workspaces.money.chooseDate")} tabindex="-1">
         <div class="date-picker-panel" style={datePickerStyle} role="presentation" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
             <div class="date-picker-header">
-                <strong>选择日期</strong>
-                <button class="date-picker-close" aria-label="关闭日期选择" onclick={closeDatePicker}>
+                <strong>{workspaceMessage("workspaces.money.chooseDate")}</strong>
+                <button class="date-picker-close" aria-label={workspaceMessage("workspaces.money.closeDatePicker")} onclick={closeDatePicker}>
                     <AccountingIcon name="close" size={18} />
                 </button>
             </div>
@@ -619,7 +622,7 @@
                 {/each}
             </div>
             <label class="date-picker-field">
-                <span>自定义日期</span>
+                <span>{workspaceMessage("workspaces.review.customDate")}</span>
                 <input
                     type="date"
                     bind:value={draft.date}

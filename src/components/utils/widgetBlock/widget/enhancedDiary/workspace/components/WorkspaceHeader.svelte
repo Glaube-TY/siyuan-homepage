@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { tick } from "svelte";
     import { cubicOut } from "svelte/easing";
     import { fade, fly } from "svelte/transition";
@@ -6,6 +7,7 @@
     import { floatingPopoverAction } from "@/components/utils/shared/floating-popover-action";
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
     import type { WorkspaceQuickCreateAction } from "./WorkspaceQuickCreateFab.svelte";
+    const { t: workspaceMessage, date: formatDisplayDate } = useI18n();
 
     interface Props {
         today: string;
@@ -117,8 +119,7 @@
             const [y, m, d] = dateStr.split("-").map(Number);
             if (!y || !m || !d) return dateStr;
             const dt = new Date(y, m - 1, d);
-            const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
-            return `${m} 月 ${d} 日 · ${weekdays[dt.getDay()]}`;
+            return formatDisplayDate(dt, { month: "long", day: "numeric", weekday: "long" });
         } catch {
             return dateStr;
         }
@@ -129,29 +130,29 @@
     <div class="header-top">
         <div class="header-left">
             {#if mobile && onClose}
-                <button type="button" class="workspace-mobile-close" onclick={onClose} aria-label="关闭强化日记工作台" title="返回">
+                <button type="button" class="workspace-mobile-close" onclick={onClose} aria-label={workspaceMessage("workspaces.diary.closeEnhancedDiaryWorkspace")} title={workspaceMessage("mobile.back")}>
                     <WorkspaceIcon name="previous" size={20} />
                 </button>
             {/if}
             <div class="header-brand">
                 <div>
-                    <h1>强化日记</h1>
-                    <p class="header-date" aria-live={mobile ? "polite" : undefined}>{mobile && loading ? "刷新中…" : naturalDate}</p>
+                    <h1>{workspaceMessage("widget.enhancedDiary.title")}</h1>
+                    <p class="header-date" aria-live={mobile ? "polite" : undefined}>{mobile && loading ? workspaceMessage("workspaces.diary.refreshing") : naturalDate}</p>
                 </div>
             </div>
         </div>
         <div class="header-right">
             {#if onOpenCommandPalette}
-                <button type="button" class="command-entry" onclick={onOpenCommandPalette} aria-label="搜索工作台" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title="Ctrl/Cmd + K">
+                <button type="button" class="command-entry" onclick={onOpenCommandPalette} aria-label={workspaceMessage("workspaces.diary.searchWorkspace")} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title="Ctrl/Cmd + K">
                     <WorkspaceIcon name="search" size={15} />
-                    <span class="command-label-full">搜索工作台</span>
-                    <span class="command-label-short">搜索</span>
+                    <span class="command-label-full">{workspaceMessage("workspaces.diary.searchWorkspace")}</span>
+                    <span class="command-label-short">{workspaceMessage("workspaces.favorites.search")}</span>
                     <kbd>Ctrl K</kbd>
                 </button>
             {/if}
             {#if mobile}
                 <button type="button" class="wk-icon-button quick-create-trigger" bind:this={quickCreateTrigger}
-                    aria-label="快速新建" aria-haspopup="menu" aria-expanded={quickCreateMenuOpen}
+                    aria-label={workspaceMessage("workspaces.diary.quickAdd")} aria-haspopup="menu" aria-expanded={quickCreateMenuOpen}
                     disabled={!quickCreateActions.length}
                     onclick={() => quickCreateMenuOpen ? closeQuickCreateMenu() : openQuickCreateMenu()}
                     onkeydown={(event) => {
@@ -162,18 +163,18 @@
                     <WorkspaceIcon name="create" size={18} />
                 </button>
             {:else}
-                <button type="button" class="wk-icon-button" onclick={onRefresh} disabled={loading} title="刷新">
+                <button type="button" class="wk-icon-button" onclick={onRefresh} disabled={loading} title={workspaceMessage("widget.news.refresh")}>
                     <WorkspaceIcon name="refresh" size={16} />
                 </button>
             {/if}
             <button type="button" class="wk-btn wk-btn-primary open-today-button" onclick={onOpenAndAppendTemplate}>
-                <span class="open-today-full">打开今日日记</span><span class="open-today-short">今日日记</span>
+                <span class="open-today-full">{workspaceMessage("workspaces.diary.openTodaySDiary")}</span><span class="open-today-short">{workspaceMessage("shell.button.diary")}</span>
             </button>
         </div>
     </div>
 
     {#if mobile && quickCreateMenuOpen && quickCreateActions.length}
-        <div class="quick-create-menu" role="menu" tabindex="-1" aria-label="快速新建" bind:this={quickCreateMenu}
+        <div class="quick-create-menu" role="menu" tabindex="-1" aria-label={workspaceMessage("workspaces.diary.quickAdd")} bind:this={quickCreateMenu}
             use:floatingPopoverAction={{ referenceEl: quickCreateTrigger, placement: "bottom-end", offset: 6, shiftPadding: 12, open: quickCreateMenuOpen }}
             in:fly={{ y: -4, duration: menuMotionDuration(150), easing: cubicOut }}
             out:fade={{ duration: menuMotionDuration(120) }}
@@ -193,26 +194,26 @@
     {#if showPulse}<div class="daily-pulse">
         {#if taskManagementEnabled}
             <button type="button" class="wk-inline-stat" onclick={() => onGoTasks?.("today")}>
-                <span class="wk-inline-stat-value">{todayTaskCount}</span> 今日任务
+                <span class="wk-inline-stat-value">{todayTaskCount}</span> {workspaceMessage("workspaces.diary.todaySTasks")}
             </button>
             <span class="pulse-sep">·</span>
             <button type="button" class="wk-inline-stat" onclick={() => onGoTasks?.("overdue")}>
-                <span class="wk-inline-stat-value" class:stat-danger={overdueTaskCount > 0}>{overdueTaskCount}</span> 逾期
+                <span class="wk-inline-stat-value" class:stat-danger={overdueTaskCount > 0}>{overdueTaskCount}</span> {workspaceMessage("widget.tasks.overdue")}
             </button>
             <span class="pulse-sep">·</span>
         {/if}
         <button type="button" class="wk-inline-stat" onclick={() => onGoRecords?.()}>
-            <span class="wk-inline-stat-value">{recordCount}</span> 记录
+            <span class="wk-inline-stat-value">{recordCount}</span> {workspaceMessage("workspaces.diary.entries")}
         </button>
         {#if taskManagementEnabled}
             <span class="pulse-sep">·</span>
             <button type="button" class="wk-inline-stat" onclick={() => onGoProjects?.()}>
-                <span class="wk-inline-stat-value">{projectCount}</span> 项目
+                <span class="wk-inline-stat-value">{projectCount}</span> {workspaceMessage("widget.time.project")}
             </button>
         {/if}
         <span class="pulse-sep">·</span>
         <button type="button" class="wk-inline-stat" onclick={() => onGoReview?.()}>
-            <span class="wk-inline-stat-value">{reviewStatusText}</span> 复盘
+            <span class="wk-inline-stat-value">{reviewStatusText}</span> {workspaceMessage("workspaces.diary.review")}
         </button>
     </div>{/if}
 </header>

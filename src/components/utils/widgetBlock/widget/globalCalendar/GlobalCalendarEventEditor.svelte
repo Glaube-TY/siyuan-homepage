@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { untrack } from "svelte";
   import { GLOBAL_CALENDAR_COLORS, GLOBAL_CALENDAR_NOTE_MAX_LENGTH } from "@/features/global-calendar/global-calendar-schedule-store";
   import type { GlobalCalendarSchedule } from "@/features/global-calendar/global-calendar-types";
+  const { t: workspaceMessage, date: formatDisplayDate } = useI18n();
 
   interface Props {
     initialDate: string;
@@ -65,23 +67,23 @@
 
 <div class="editor-backdrop" role="presentation" onclick={(event) => event.currentTarget === event.target && onClose()}>
   <form class="event-editor" onsubmit={submit}>
-    <header><div><small>{schedule ? "编辑" : "新建"}</small><h3>{kind === "course" ? "课程" : "日程"}</h3></div><button type="button" class="close" aria-label="关闭" onclick={onClose}>×</button></header>
+    <header><div><small>{schedule ? workspaceMessage("workspaces.habits.edit") : workspaceMessage("workspaces.calendar.new2")}</small><h3>{kind === "course" ? workspaceMessage("workspaces.calendar.class") : workspaceMessage("workspaces.calendar.events")}</h3></div><button type="button" class="close" aria-label={workspaceMessage("common.close")} onclick={onClose}>×</button></header>
     <div class="form-grid">
-      <label class="wide">标题<input required maxlength="120" bind:value={title} /></label>
-      <label>类型<select value={kind} onchange={(event) => changeKind((event.currentTarget as HTMLSelectElement).value as "schedule" | "course")}><option value="schedule">日程</option><option value="course">课程</option></select></label>
-      <label>颜色<span class="colors">{#each GLOBAL_CALENDAR_COLORS as item}<button type="button" class:selected={color === item} style={`--color:${item}`} aria-label={`选择颜色 ${item}`} onclick={() => (color = item)}></button>{/each}</span></label>
-      <label>开始日期<input required type="date" bind:value={date} /></label>
-      <label>结束日期<input type="date" min={date} bind:value={endDate} /></label>
-      <label class="check"><input type="checkbox" bind:checked={allDay} />全天</label>
-      {#if !allDay}<label>开始时间<input type="time" step="900" bind:value={startTime} /></label><label>结束时间<input type="time" step="900" bind:value={endTime} /></label>{/if}
-      <label>重复<select bind:value={recurrenceKind}><option value="none">不重复</option><option value="daily">每天</option><option value="weekly">每周</option></select></label>
-      {#if recurrenceKind !== "none"}<label>重复至<input type="date" min={date} bind:value={until} /></label>{/if}
-      {#if recurrenceKind === "weekly"}<fieldset class="wide"><legend>星期</legend><div class="weekday-options">{#each [1,2,3,4,5,6,0] as day}<button type="button" class:active={weekdays.includes(day)} onclick={() => toggleWeekday(day)}>{["日","一","二","三","四","五","六"][day]}</button>{/each}</div></fieldset>{/if}
-      <label>地点<input maxlength="120" bind:value={location} /></label>
-      <label>项目<input maxlength="120" placeholder="可选，用于日历归类" bind:value={projectTitle} /></label>
-      <label class="wide">备注<textarea rows="3" maxlength={GLOBAL_CALENDAR_NOTE_MAX_LENGTH} bind:value={note}></textarea></label>
+      <label class="wide">{workspaceMessage("widget.viz.heading")}<input required maxlength="120" bind:value={title} /></label>
+      <label>{workspaceMessage("widget.viz.type")}<select value={kind} onchange={(event) => changeKind((event.currentTarget as HTMLSelectElement).value as "schedule" | "course")}><option value="schedule">{workspaceMessage("workspaces.calendar.events")}</option><option value="course">{workspaceMessage("workspaces.calendar.class")}</option></select></label>
+      <label>{workspaceMessage("mobile.color")}<span class="colors">{#each GLOBAL_CALENDAR_COLORS as item}<button type="button" class:selected={color === item} style={`--color:${item}`} aria-label={workspaceMessage("workspaces.calendar.selectColor", { value1: String(item) })} onclick={() => (color = item)}></button>{/each}</span></label>
+      <label>{workspaceMessage("widget.tasks.startDate")}<input required type="date" bind:value={date} /></label>
+      <label>{workspaceMessage("workspaces.calendar.endDate")}<input type="date" min={date} bind:value={endDate} /></label>
+      <label class="check"><input type="checkbox" bind:checked={allDay} />{workspaceMessage("workspaces.calendar.allDay")}</label>
+      {#if !allDay}<label>{workspaceMessage("workspaces.calendar.startTime")}<input type="time" step="900" bind:value={startTime} /></label><label>{workspaceMessage("workspaces.calendar.endTime")}<input type="time" step="900" bind:value={endTime} /></label>{/if}
+      <label>{workspaceMessage("workspaces.calendar.repeat")}<select bind:value={recurrenceKind}><option value="none">{workspaceMessage("workspaces.calendar.doesNotRepeat")}</option><option value="daily">{workspaceMessage("workspaces.habits.daily")}</option><option value="weekly">{workspaceMessage("workspaces.calendar.weekly")}</option></select></label>
+      {#if recurrenceKind !== "none"}<label>{workspaceMessage("workspaces.calendar.repeatUntil")}<input type="date" min={date} bind:value={until} /></label>{/if}
+      {#if recurrenceKind === "weekly"}<fieldset class="wide"><legend>{workspaceMessage("workspaces.calendar.weekdays")}</legend><div class="weekday-options">{#each [1,2,3,4,5,6,0] as day}<button type="button" class:active={weekdays.includes(day)} onclick={() => toggleWeekday(day)}>{formatDisplayDate(new Date(2024, 11, 1 + day), { weekday: "short" })}</button>{/each}</div></fieldset>{/if}
+      <label>{workspaceMessage("workspaces.calendar.location")}<input maxlength="120" bind:value={location} /></label>
+      <label>{workspaceMessage("widget.time.project")}<input maxlength="120" placeholder={workspaceMessage("workspaces.calendar.optionalCalendarCategory")} bind:value={projectTitle} /></label>
+      <label class="wide">{workspaceMessage("workspaces.calendar.notes")}<textarea rows="3" maxlength={GLOBAL_CALENDAR_NOTE_MAX_LENGTH} bind:value={note}></textarea></label>
     </div>
-    <footer>{#if schedule && onDelete}<button type="button" class="danger" onclick={onDelete}>删除</button>{/if}<span></span><button type="button" onclick={onClose}>取消</button><button type="submit" class="primary" disabled={saving || !title.trim()}>{saving ? "保存中…" : "保存"}</button></footer>
+    <footer>{#if schedule && onDelete}<button type="button" class="danger" onclick={onDelete}>{workspaceMessage("common.delete")}</button>{/if}<span></span><button type="button" onclick={onClose}>{workspaceMessage("common.cancel")}</button><button type="submit" class="primary" disabled={saving || !title.trim()}>{saving ? workspaceMessage("widget.common.saving") : workspaceMessage("common.save")}</button></footer>
   </form>
 </div>
 

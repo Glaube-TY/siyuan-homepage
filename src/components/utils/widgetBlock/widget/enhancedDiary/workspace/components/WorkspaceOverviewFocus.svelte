@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryWorkspaceState } from "../enhancedDiaryWorkspaceData";
     import type { EnhancedDiaryWorkspaceTask } from "../enhancedDiaryWorkspaceTaskService";
     import { selectOverviewFocusTasks, taskDateLabel, taskPriorityLabel } from "../enhancedDiaryWorkspaceOverview";
     import WorkspaceOverviewIcon from "./WorkspaceOverviewIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         state: EnhancedDiaryWorkspaceState;
@@ -22,8 +24,8 @@
 
 <section class="wk-card focus-card">
     <header>
-        <h2>{taskManagementEnabled ? "今日焦点" : "今日安排"}</h2>
-        {#if taskManagementEnabled}<span class="count">显示 {focusTasks.length} / 共 {pendingTaskCount}</span>{/if}
+        <h2>{taskManagementEnabled ? workspaceMessage("workspaces.diary.todaySFocus") : workspaceMessage("workspaces.diary.todaySSchedule")}</h2>
+        {#if taskManagementEnabled}<span class="count">{workspaceMessage("workspaces.diary.showing")} {focusTasks.length} {workspaceMessage("workspaces.diary.total")} {pendingTaskCount}</span>{/if}
     </header>
 
     {#if taskManagementEnabled}
@@ -32,12 +34,12 @@
                 {#each focusTasks as task (task.blockId)}
                     <article class="task-row">
                         <label class="task-check">
-                            <input type="checkbox" checked={task.completed} aria-label={`完成任务：${task.taskname}`} title="完成任务" onchange={() => void onToggleTask(task)} />
+                            <input type="checkbox" checked={task.completed} aria-label={workspaceMessage("workspaces.diary.completeTask", { value1: String(task.taskname) })} title={workspaceMessage("workspaces.diary.completeTask2")} onchange={() => void onToggleTask(task)} />
                         </label>
                         <button type="button" class="task-body" onclick={() => onOpenTask(task)}>
                             <strong title={task.taskname}>{task.taskname}</strong>
                             <span class="task-meta">
-                                <span class:danger={task.isOverdue}>{taskDateLabel(task)}{task.isOverdue ? " · 已逾期" : ""}</span>
+                                <span class:danger={task.isOverdue}>{taskDateLabel(task)}{task.isOverdue ? workspaceMessage("workspaces.diary.overdue3") : ""}</span>
                                 {#if task.priority}<span>{taskPriorityLabel(task.priority)}</span>{/if}
                                 {#if task.projectPath?.length}<span class="project-path" title={task.projectPath.join(" / ")}><WorkspaceOverviewIcon name="folder" size={13} />{task.projectPath.join(" / ")}</span>{/if}
                             </span>
@@ -45,9 +47,9 @@
                     </article>
                 {/each}
             </div>
-            <button type="button" class="footer-action" onclick={onGoTasks}>查看全部任务</button>
+            <button type="button" class="footer-action" onclick={onGoTasks}>{workspaceMessage("workspaces.diary.viewAllTasks")}</button>
         {:else}
-            <div class="empty"><WorkspaceOverviewIcon name="check" size={27} /><strong>当前没有待处理任务</strong><button type="button" onclick={onCreateTask}>新建任务</button></div>
+            <div class="empty"><WorkspaceOverviewIcon name="check" size={27} /><strong>{workspaceMessage("workspaces.diary.noPendingTasks")}</strong><button type="button" onclick={onCreateTask}>{workspaceMessage("workspaces.diary.newTask")}</button></div>
         {/if}
     {:else if state.carryoverPlans.length}
         <div class="plan-list">
@@ -55,12 +57,12 @@
                 <article>
                     <div><strong>{plan.sourceLabel} · {plan.fieldLabel}</strong><small>{plan.sourceDateOrRange}</small></div>
                     {#each plan.lines.slice(0, 2) as line}<p title={line}>{line}</p>{/each}
-                    {#if plan.docId}<button type="button" onclick={() => onOpenDoc(plan.docId)}>打开原文 <WorkspaceOverviewIcon name="arrow" size={14} /></button>{/if}
+                    {#if plan.docId}<button type="button" onclick={() => onOpenDoc(plan.docId)}>{workspaceMessage("workspaces.diary.openOriginal")} <WorkspaceOverviewIcon name="arrow" size={14} /></button>{/if}
                 </article>
             {/each}
         </div>
     {:else}
-        <div class="empty"><WorkspaceOverviewIcon name="recordAdd" size={27} /><strong>今天还没有承接计划</strong><button type="button" onclick={onCreateRecord}>快速记录</button></div>
+        <div class="empty"><WorkspaceOverviewIcon name="recordAdd" size={27} /><strong>{workspaceMessage("workspaces.diary.noPlansCarriedForwardToday")}</strong><button type="button" onclick={onCreateRecord}>{workspaceMessage("widget.tasks.quickCapture")}</button></div>
     {/if}
 </section>
 

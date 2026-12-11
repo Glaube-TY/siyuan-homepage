@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryWorkspaceTask } from "../enhancedDiaryWorkspaceTaskService";
     import {
         relativeProjectSourcePath,
@@ -10,6 +11,7 @@
         formatWorkspaceTaskSchedule,
     } from "../enhancedDiaryWorkspaceTaskModel";
     import WorkspaceTaskIcon from "./WorkspaceTaskIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         tasks: EnhancedDiaryWorkspaceTask[];
@@ -46,8 +48,8 @@
     const modelById = $derived(new Map(buildWorkspaceTaskViewModels(tasks).map((model) => [model.task.blockId, model])));
 </script>
 
-<div class="project-list-filter wk-segmented" aria-label="任务状态筛选">
-    {#each [["all", "全部"], ["pending", "待完成"], ["completed", "已完成"], ["overdue", "逾期"]] as option}
+<div class="project-list-filter wk-segmented" aria-label={workspaceMessage("workspaces.diary.filterByTaskStatus")}>
+    {#each [["all", workspaceMessage("mobile.all")], ["pending", workspaceMessage("workspaces.diary.pending3")], ["completed", workspaceMessage("workspaces.diary.done")], ["overdue", workspaceMessage("widget.tasks.overdue")]] as option}
         <button type="button" class="wk-segmented-item" class:active={viewFilter === option[0]} onclick={() => onFilterChange?.(option[0] as ProjectTaskViewFilter)}>{option[1]}</button>
     {/each}
 </div>
@@ -64,8 +66,8 @@
                     class="task-status-checkbox"
                     type="checkbox"
                     checked={task.completed}
-                    aria-label={task.completed ? "取消完成" : "完成任务"}
-                    title={task.completed ? "取消完成" : "完成任务"}
+                    aria-label={task.completed ? workspaceMessage("workspaces.diary.markAsPending") : workspaceMessage("workspaces.diary.completeTask2")}
+                    title={task.completed ? workspaceMessage("workspaces.diary.markAsPending") : workspaceMessage("workspaces.diary.completeTask2")}
                     onclick={(event) => event.stopPropagation()}
                     onchange={() => void onToggle(task)}
                 />
@@ -80,26 +82,26 @@
                         <span class="chip-row">{#each task.tags as tag}<span class="wk-chip">#{tag}#</span>{/each}</span>
                     {/if}
                     {#if sourcePath.length}
-                        <span class="project-source"><WorkspaceProjectIcon name="tree" size={15} /><span>来自：{sourcePath.join(" / ")}</span></span>
+                        <span class="project-source"><WorkspaceProjectIcon name="tree" size={15} /><span>{workspaceMessage("workspaces.diary.from2")}{sourcePath.join(" / ")}</span></span>
                     {/if}
                 </button>
                 <div class="task-actions">
                     {#if sourcePath.length && task.projectTargetId}
-                        <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => void onOpenProject(task.projectTargetId!)}><WorkspaceProjectIcon name="open" />进入所属项目</button>
+                        <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => void onOpenProject(task.projectTargetId!)}><WorkspaceProjectIcon name="open" />{workspaceMessage("workspaces.diary.openLinkedProject")}</button>
                     {/if}
-                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => onEdit(task)}><WorkspaceProjectIcon name="edit" />编辑</button>
-                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => onEdit(task)}><WorkspaceProjectIcon name="tree" />调整归属</button>
-                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => onOpen(task)}><WorkspaceProjectIcon name="locate" />定位原文</button>
-                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm danger" onclick={() => onDelete(task)}><WorkspaceProjectIcon name="delete" />删除</button>
+                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => onEdit(task)}><WorkspaceProjectIcon name="edit" />{workspaceMessage("workspaces.habits.edit")}</button>
+                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => onEdit(task)}><WorkspaceProjectIcon name="tree" />{workspaceMessage("workspaces.diary.moveProject")}</button>
+                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => onOpen(task)}><WorkspaceProjectIcon name="locate" />{workspaceMessage("workspaces.diary.locateOriginal")}</button>
+                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm danger" onclick={() => onDelete(task)}><WorkspaceProjectIcon name="delete" />{workspaceMessage("common.delete")}</button>
                 </div>
             </article>
         {/each}
     </div>
 {:else}
     <div class="project-list-empty">
-        <strong>暂无“{projectTitle}”的项目任务</strong>
-        <span>任务仍保存在日记中，创建时会自动关联当前项目。</span>
-        {#if taskManagementEnabled && onCreate}<button type="button" class="wk-btn wk-btn-primary" onclick={onCreate}><WorkspaceProjectIcon name="taskAdd" />新建任务</button>{/if}
+        <strong>{workspaceMessage("workspaces.diary.noTasksWithStatus")}{projectTitle}{workspaceMessage("workspaces.diary.inThisProject")}</strong>
+        <span>{workspaceMessage("workspaces.diary.newTasksStayInTheDiaryAnd")}</span>
+        {#if taskManagementEnabled && onCreate}<button type="button" class="wk-btn wk-btn-primary" onclick={onCreate}><WorkspaceProjectIcon name="taskAdd" />{workspaceMessage("workspaces.diary.newTask")}</button>{/if}
     </div>
 {/if}
 

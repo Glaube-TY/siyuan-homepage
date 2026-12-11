@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryWorkspaceRecord } from "../enhancedDiaryWorkspaceRecordService";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         record: EnhancedDiaryWorkspaceRecord;
@@ -8,7 +10,7 @@
         message?: string;
     }
 
-    let { record, onConfirm, onClose, message = "删除后无法从工作台恢复。系统会在定位可靠时执行删除。" }: Props = $props();
+    let { record, onConfirm, onClose, message = workspaceMessage("workspaces.diary.thisEntryCanOnlyBeDeletedWhenTheWorkspaceCanLocateItsSourceDeletionCannotBeUndoneHere") }: Props = $props();
 </script>
 
 <div class="delete-record-content">
@@ -19,8 +21,8 @@
         <p>{record.content}</p>
     </div>
     <footer>
-        <button type="button" onclick={onClose}>取消</button>
-        <button type="button" class="danger" onclick={onConfirm}>删除记录</button>
+        <button type="button" onclick={onClose}>{workspaceMessage("common.cancel")}</button>
+        <button type="button" class="danger" onclick={onConfirm}>{workspaceMessage("workspaces.diary.deleteEntry")}</button>
     </footer>
 </div>
 

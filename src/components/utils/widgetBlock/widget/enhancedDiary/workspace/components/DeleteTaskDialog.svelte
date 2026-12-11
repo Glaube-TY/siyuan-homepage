@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryWorkspaceTask } from "../enhancedDiaryWorkspaceTaskService";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         task: EnhancedDiaryWorkspaceTask;
@@ -11,12 +13,12 @@
 </script>
 
 <div class="delete-task-content">
-    <p>删除后任务将不再出现在工作台。你可以选择在今日日记中保留一条删除记录。</p>
+    <p>{workspaceMessage("workspaces.diary.theTaskWillDisappearFromTheWorkspace")}</p>
     <div class="task-name">{task.taskname}</div>
     <footer>
-        <button type="button" onclick={onClose}>取消</button>
-        <button type="button" onclick={() => onSelect("log")}>删除并保留记录</button>
-        <button type="button" class="danger" onclick={() => onSelect("delete")}>删除任务</button>
+        <button type="button" onclick={onClose}>{workspaceMessage("common.cancel")}</button>
+        <button type="button" onclick={() => onSelect("log")}>{workspaceMessage("workspaces.diary.deleteAndKeepAnEntry")}</button>
+        <button type="button" class="danger" onclick={() => onSelect("delete")}>{workspaceMessage("workspaces.diary.deleteTask")}</button>
     </footer>
 </div>
 

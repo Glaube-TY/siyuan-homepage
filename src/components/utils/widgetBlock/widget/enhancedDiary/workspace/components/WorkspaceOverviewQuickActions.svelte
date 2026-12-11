@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import WorkspaceOverviewIcon, { type WorkspaceOverviewIconName } from "./WorkspaceOverviewIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         onCreateTask: () => void;
@@ -13,15 +15,15 @@
 
     let { onCreateTask, onCreateRecord, onOpenAndAppendTemplate, onGoProjects, taskManagementEnabled = true, todayDiaryExists = true }: Props = $props();
     const actions = $derived.by((): Action[] => [
-        ...(taskManagementEnabled ? [{ key: "task", icon: "taskAdd" as const, title: "新建任务", run: onCreateTask }] : []),
-        { key: "record", icon: "recordAdd", title: "快速记录", run: onCreateRecord },
-        { key: "diary", icon: "today", title: todayDiaryExists ? "打开今日日记" : "创建今日日记", run: onOpenAndAppendTemplate },
-        { key: "projects", icon: "projects", title: "项目中心", run: onGoProjects },
+        ...(taskManagementEnabled ? [{ key: "task", icon: "taskAdd" as const, title: workspaceMessage("workspaces.diary.newTask"), run: onCreateTask }] : []),
+        { key: "record", icon: "recordAdd", title: workspaceMessage("widget.tasks.quickCapture"), run: onCreateRecord },
+        { key: "diary", icon: "today", title: todayDiaryExists ? workspaceMessage("workspaces.diary.openTodaySDiary") : workspaceMessage("workspaces.diary.createTodaySDiary"), run: onOpenAndAppendTemplate },
+        { key: "projects", icon: "projects", title: workspaceMessage("workspaces.diary.projectCenter"), run: onGoProjects },
     ]);
 </script>
 
 <section class="wk-card quick-card">
-    <h2>快速开始</h2>
+    <h2>{workspaceMessage("workspaces.diary.quickStart")}</h2>
     <div class="quick-grid">
         {#each actions as action (action.key)}
             <button type="button" onclick={action.run}>

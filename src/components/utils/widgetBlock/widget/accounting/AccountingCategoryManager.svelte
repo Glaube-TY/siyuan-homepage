@@ -1,9 +1,11 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import AccountingIcon from "./AccountingIcon.svelte";
     import type { AccountingIconName } from "./accountingIconTypes";
     import AccountingIconPicker from "./AccountingIconPicker.svelte";
     import { generateCategoryKey } from "./accountingSettings";
     import type { CategoryItem } from "./accountingCategoryConfig";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         categories: CategoryItem[];
@@ -68,12 +70,12 @@
     function addCategory(): void {
         const cat: CategoryItem = {
             key: generateCategoryKey(),
-            label: "新分类",
+            label: workspaceMessage("workspaces.money.newCategory"),
             icon: "moreHorizontal",
             secondaries: [],
         };
         localList = [...localList, cat];
-        editLabel = { ...editLabel, [cat.key]: "新分类" };
+        editLabel = { ...editLabel, [cat.key]: cat.label };
         emitChange(localList);
     }
 
@@ -155,7 +157,7 @@
 
 <div class="ac-cat-manager">
     {#if localList.length === 0}
-        <p class="ac-cat-empty">暂无分类，点击下方"+"添加。</p>
+        <p class="ac-cat-empty">{workspaceMessage("workspaces.money.noCategoriesSelectBelowToAddOne")}</p>
     {:else}
         <div class="ac-cat-list">
             {#each localList as cat, i (cat.key)}
@@ -166,7 +168,7 @@
                     <div class="ac-cat-head">
                         <span
                             class="ac-drag-handle"
-                            title="拖动排序"
+                            title={workspaceMessage("settings.dragToReorder")}
                             role="button"
                             tabindex="0"
                             draggable="true"
@@ -177,7 +179,7 @@
                         <button
                             class="ac-cat-icon-btn"
                             onclick={() => (iconPickerFor = iconPickerFor === cat.key ? null : cat.key)}
-                            title="点击更换图标"
+                            title={workspaceMessage("workspaces.money.changeIcon")}
                         >
                             <AccountingIcon name={cat.icon} size={18} />
                         </button>
@@ -189,7 +191,7 @@
                             onchange={() => updateLabel(cat.key)}
                             onblur={() => updateLabel(cat.key)}
                         />
-                        <button class="ac-cat-del-btn" onclick={() => removeCategory(cat.key)} title="删除分类">×</button>
+                        <button class="ac-cat-del-btn" onclick={() => removeCategory(cat.key)} title={workspaceMessage("workspaces.countdown.removeCategory")}>×</button>
                     </div>
 
                     {#if iconPickerFor === cat.key}
@@ -233,7 +235,7 @@
     {/if}
 
     <button class="ac-add-cat-btn" onclick={addCategory}>
-        <AccountingIcon name="plus" size={14} /> 新增分类
+        <AccountingIcon name="plus" size={14} /> {workspaceMessage("workspaces.countdown.addCategory")}
     </button>
 </div>
 

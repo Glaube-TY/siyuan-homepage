@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount } from "svelte";
     import { showMessage } from "siyuan";
     import { formatLocalDate } from "@/components/tools/date-utils";
@@ -25,6 +26,15 @@
     import { confirmDialogBoolean, safeConfirmContent } from "@/libs/dialog";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
     import { observeCompactDesktopWidget } from "@/homepage/theme/widgetPresentation/runtime";
+    const { t: workspaceMessage } = useI18n();
+    const costPeriodSuffix = {
+        hour: workspaceMessage("workspaces.money.perHour"),
+        day: workspaceMessage("workspaces.money.perDay"),
+        week: workspaceMessage("workspaces.money.perWeek"),
+        month: workspaceMessage("workspaces.money.perMonth"),
+        quarter: workspaceMessage("workspaces.money.perQuarter"),
+        year: workspaceMessage("workspaces.money.perYear"),
+    };
 
     interface Props {
         plugin: any;
@@ -73,7 +83,7 @@
     let status = $state<FixedAssetsStoreStatus>({
         ok: false,
         missingFields: [],
-        message: "加载中",
+        message: workspaceMessage("workspaces.money.assetLoading"),
     });
     let editorOpen = $state(false);
     let editingAssetId = $state<string | null>(null);
@@ -94,22 +104,22 @@
         
         // 总资产（必显示）
         cards.push({
-            label: "总资产",
+            label: workspaceMessage("workspaces.money.totalAssets"),
             value: formatCurrency(totalCost),
         });
         
         // 日均成本（必显示）
         cards.push({
-            label: "日均",
-            value: formatCost(totalDailyCost, "/天"),
+            label: workspaceMessage("workspaces.money.daily"),
+            value: formatCost(totalDailyCost, workspaceMessage("workspaces.money.perDay")),
         });
         
         // 小时成本
         if (showHourly) {
             const totalHourlyCost = totalDailyCost * FIXED_ASSET_COST_PERIODS.hour.dailyMultiplier;
             cards.push({
-                label: "小时",
-                value: formatCost(totalHourlyCost, "/时"),
+                label: workspaceMessage("widget.time.hours"),
+                value: formatCost(totalHourlyCost, workspaceMessage("workspaces.money.perHour")),
                 subtle: true,
             });
         }
@@ -118,8 +128,8 @@
         if (showWeekly) {
             const totalWeeklyCost = totalDailyCost * FIXED_ASSET_COST_PERIODS.week.dailyMultiplier;
             cards.push({
-                label: "周均",
-                value: formatCost(totalWeeklyCost, "/周"),
+                label: workspaceMessage("workspaces.money.weekly"),
+                value: formatCost(totalWeeklyCost, workspaceMessage("workspaces.money.perWeek")),
                 subtle: true,
             });
         }
@@ -128,8 +138,8 @@
         if (showMonthly) {
             const totalMonthlyCost = totalDailyCost * FIXED_ASSET_COST_PERIODS.month.dailyMultiplier;
             cards.push({
-                label: "月均",
-                value: formatCost(totalMonthlyCost, "/月"),
+                label: workspaceMessage("workspaces.money.monthly"),
+                value: formatCost(totalMonthlyCost, workspaceMessage("workspaces.money.perMonth")),
                 subtle: true,
             });
         }
@@ -138,8 +148,8 @@
         if (showQuarterly) {
             const totalQuarterlyCost = totalDailyCost * FIXED_ASSET_COST_PERIODS.quarter.dailyMultiplier;
             cards.push({
-                label: "季均",
-                value: formatCost(totalQuarterlyCost, "/季"),
+                label: workspaceMessage("workspaces.money.quarterly"),
+                value: formatCost(totalQuarterlyCost, workspaceMessage("workspaces.money.perQuarter")),
                 subtle: true,
             });
         }
@@ -148,8 +158,8 @@
         if (showYearly) {
             const totalYearlyCost = totalDailyCost * FIXED_ASSET_COST_PERIODS.year.dailyMultiplier;
             cards.push({
-                label: "年均",
-                value: formatCost(totalYearlyCost, "/年"),
+                label: workspaceMessage("workspaces.money.yearly"),
+                value: formatCost(totalYearlyCost, workspaceMessage("workspaces.money.perYear")),
                 subtle: true,
             });
         }
@@ -251,7 +261,7 @@
             status = {
                 ok: false,
                 missingFields: [],
-                message: error instanceof Error ? error.message : "固定资产数据加载失败",
+                message: error instanceof Error ? error.message : workspaceMessage("workspaces.money.assetLoadFailed"),
             };
         } finally {
             if (!destroyed) isLoading = false;
@@ -328,11 +338,11 @@
     async function handleSaveAsset(): Promise<void> {
         if (isSaving) return;
         if (!form.name.trim()) {
-            showMessage("请输入物品名称");
+            showMessage(workspaceMessage("workspaces.money.enterAnItemName"));
             return;
         }
         if (!form.purchaseDate) {
-            showMessage("请选择购买日期");
+            showMessage(workspaceMessage("workspaces.money.chooseThePurchaseDate"));
             return;
         }
 
@@ -345,11 +355,11 @@
                 extraCost: Number(form.extraCost) || 0,
                 expectedDays: Number(form.expectedDays) || 0,
             }, { expectedUpdatedAt: form.updatedAt });
-            showMessage("固定资产已保存");
+            showMessage(workspaceMessage("workspaces.money.fixedAssetSaved"));
             closeEditor();
             await refreshAssets();
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "保存失败");
+            showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.money.couldNotSave"));
             await refreshAssets();
         } finally {
             isSaving = false;
@@ -358,17 +368,17 @@
 
     async function handleDeleteAsset(asset: FixedAssetRecord): Promise<void> {
         const confirmed = await confirmDialogBoolean({
-            title: "删除资产",
-            content: safeConfirmContent("确定删除资产「", asset.name, "」吗？"),
+            title: workspaceMessage("workspaces.money.deleteAsset"),
+            content: safeConfirmContent(workspaceMessage("workspaces.money.deleteAssetPrompt", { value1: asset.name })),
         });
         if (!confirmed) return;
 
         try {
             await archiveFixedAsset(asset.id, { expectedUpdatedAt: asset.updatedAt });
-            showMessage("资产已删除");
+            showMessage(workspaceMessage("workspaces.money.assetDeleted"));
             await refreshAssets();
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "删除失败");
+            showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.habits.couldNotDelete"));
         }
     }
 </script>
@@ -377,35 +387,35 @@
     {#if !advancedEnabled}
         <div class="content-not-advanced">
             <AdvancedFeatureLock
-                title="固定资产"
-                subtitle="资产记录与动态成本计算，量化你的消费价值。"
+                title={workspaceMessage("widget.fixedAssets.title")}
+                subtitle={workspaceMessage("workspaces.money.trackAssetsAndCalculateCostOverTime")}
                 icon="database"
                 features={[
-                    "固定资产记录和管理",
-                    "动态成本计算（日/周/月/年）",
-                    "适合资产追踪和财务分析"
+                    workspaceMessage("workspaces.money.trackAndManageFixedAssets"),
+                    workspaceMessage("workspaces.money.costOverTimeDayWeekMonthYear"),
+                    workspaceMessage("workspaces.money.assetTrackingAndFinancialAnalysis")
                 ]}
-                highlights={["资产记录", "成本计算", "财务分析"]}
+                highlights={[workspaceMessage("workspaces.money.assetTracking"), workspaceMessage("workspaces.money.costCalculation"), workspaceMessage("workspaces.money.financialAnalysis")]}
                 compact
             />
         </div>
     {:else if isLoading}
-        <div class="state-text">加载固定资产...</div>
+        <div class="state-text">{workspaceMessage("workspaces.money.loadingFixedAssets")}</div>
     {:else if !status.ok}
         <div class="setup-state">
-            <div class="setup-title">固定资产本地数据不可用</div>
+            <div class="setup-title">{workspaceMessage("workspaces.money.localFixedAssetDataIsUnavailable")}</div>
             <p>{status.message}</p>
             {#if status.missingFields.length > 0}
-                <p class="field-hint">缺少字段：{status.missingFields.join("、")}</p>
+                <p class="field-hint">{workspaceMessage("workspaces.money.missingFields")}{status.missingFields.join("、")}</p>
             {/if}
-            <p class="field-hint">请重新加载插件后重试；如仍失败，请先备份插件数据。</p>
+            <p class="field-hint">{workspaceMessage("workspaces.money.reloadThePluginAndRetryIfThe")}</p>
         </div>
     {:else}
         <div class="asset-header">
-            <WidgetSemanticTitle widgetType="fixedAssets" configuredTitle={widgetTitle} semanticLabel="固定资产" fallbackIcon="iconWorkspace" />
-            <div class="asset-subtitle">共 {assets.length} 件物品</div>
+            <WidgetSemanticTitle widgetType="fixedAssets" configuredTitle={widgetTitle} semanticLabel={workspaceMessage("widget.fixedAssets.title")} fallbackIcon="iconWorkspace" />
+            <div class="asset-subtitle">{workspaceMessage("workspaces.favorites.total")} {assets.length} {workspaceMessage("workspaces.money.items")}</div>
             {#if compactDesktop && sortedAssets.length > 0}
-                <button type="button" class="classic-asset-create" onclick={openCreateEditor}>添加资产</button>
+                <button type="button" class="classic-asset-create" onclick={openCreateEditor}>{workspaceMessage("workspaces.money.addAsset")}</button>
             {/if}
         </div>
 
@@ -421,20 +431,20 @@
 
             {#if sortedAssets.length === 0}
                 <div class="empty-state">
-                    <p>还没有资产记录</p>
-                    <button onclick={openCreateEditor}>添加第一件资产</button>
+                    <p>{workspaceMessage("workspaces.money.noAssetsYet")}</p>
+                    <button onclick={openCreateEditor}>{workspaceMessage("workspaces.money.addYourFirstAsset")}</button>
                 </div>
             {:else}
                 <div class="asset-list">
                     {#if !compactDesktop}
                         <button class="asset-create-card" onclick={openCreateEditor}>
-                            <span>添加资产</span>
+                            <span>{workspaceMessage("workspaces.money.addAsset")}</span>
                         </button>
                     {/if}
                     {#each sortedAssets as asset (asset.id)}
                         {@const iconResult = getIconResult(asset.icon)}
                         <article class="asset-card">
-                            <button class="asset-main" onclick={() => openEditEditor(asset)} title="编辑资产" aria-label={mobile ? `编辑资产 ${asset.name}` : undefined}>
+                            <button class="asset-main" onclick={() => openEditEditor(asset)} title={workspaceMessage("workspaces.money.editAsset")} aria-label={mobile ? workspaceMessage("workspaces.money.editAsset2", { value1: String(asset.name) }) : undefined}>
                                 <span class="asset-icon">
                                     {#if iconResult.type === "image"}
                                         <img class="asset-icon__image" src={iconResult.value} alt="" />
@@ -451,7 +461,7 @@
                                         </span>
                                     {:else}
                                         <span class="asset-meta">
-                                            {asset.category} · {formatCurrency(getAssetTotalCost(asset))} · {formatCost(getAssetPeriodCost(asset, itemCostPeriod, currentDate), FIXED_ASSET_COST_PERIODS[itemCostPeriod].suffix)}
+                                            {asset.category} · {formatCurrency(getAssetTotalCost(asset))} · {formatCost(getAssetPeriodCost(asset, itemCostPeriod, currentDate), costPeriodSuffix[itemCostPeriod])}
                                         </span>
                                     {/if}
                                     {#if asset.note?.trim()}
@@ -461,16 +471,16 @@
                                 <span class="asset-days">
                                     {#if compactDesktop}
                                         <strong>{formatCurrency(getAssetTotalCost(asset))}</strong>
-                                        <span>{formatCost(getAssetPeriodCost(asset, itemCostPeriod, currentDate), FIXED_ASSET_COST_PERIODS[itemCostPeriod].suffix)}</span>
-                                        <span>{getOwnedDays(asset)} 天</span>
+                                        <span>{formatCost(getAssetPeriodCost(asset, itemCostPeriod, currentDate), costPeriodSuffix[itemCostPeriod])}</span>
+                                        <span>{getOwnedDays(asset)} {workspaceMessage("workspaces.habits.days")}</span>
                                     {:else}
                                         <strong>{getOwnedDays(asset)}</strong>
-                                        <span>天</span>
+                                        <span>{workspaceMessage("workspaces.habits.days")}</span>
                                     {/if}
-                                    {#if mobile}<span class="asset-edit-label">编辑</span>{/if}
+                                    {#if mobile}<span class="asset-edit-label">{workspaceMessage("workspaces.habits.edit")}</span>{/if}
                                 </span>
                             </button>
-                            <button class="asset-delete" onclick={() => handleDeleteAsset(asset)} title="删除资产" aria-label={mobile || compactDesktop ? `删除资产 ${asset.name}` : undefined}>删除</button>
+                            <button class="asset-delete" onclick={() => handleDeleteAsset(asset)} title={workspaceMessage("workspaces.money.deleteAsset")} aria-label={mobile || compactDesktop ? workspaceMessage("workspaces.money.deleteAsset2", { value1: String(asset.name) }) : undefined}>{workspaceMessage("common.delete")}</button>
                         </article>
                     {/each}
                 </div>
@@ -482,28 +492,28 @@
             <div class="asset-editor-backdrop">
                 <form class="asset-editor" onsubmit={handleFormSubmit}>
                     <div class="editor-header">
-                        <strong>{editingAssetId ? "编辑资产" : "添加资产"}</strong>
+                        <strong>{editingAssetId ? workspaceMessage("workspaces.money.editAsset") : workspaceMessage("workspaces.money.addAsset")}</strong>
                     </div>
 
                     <label>
-                        <span>物品名称</span>
-                        <input type="text" bind:value={form.name} placeholder="例如：笔记本电脑" />
+                        <span>{workspaceMessage("workspaces.money.itemName")}</span>
+                        <input type="text" bind:value={form.name} placeholder={workspaceMessage("workspaces.money.eGLaptop")} />
                     </label>
 
                     <div class="editor-grid">
                         <label>
-                            <span>分类</span>
-                            <input type="text" bind:value={form.category} placeholder="数码产品" />
+                            <span>{workspaceMessage("workspaces.review.category2")}</span>
+                            <input type="text" bind:value={form.category} placeholder={workspaceMessage("workspaces.money.eGElectronics")} />
                         </label>
                         <label>
-                            <span>图标</span>
+                            <span>{workspaceMessage("workspaces.countdown.icon")}</span>
                             <div class="asset-icon-field">
                                 <button
                                     bind:this={iconPickerButtonRef}
                                     type="button"
                                     class="asset-icon-picker"
                                     onclick={handlePickAssetIcon}
-                                    title="点击选择图标"
+                                    title={workspaceMessage("widget.common.chooseIcon")}
                                 >
                                     <span class="asset-icon-picker-preview">
                                         {#if formIconResult.type === "image"}
@@ -512,7 +522,7 @@
                                             <span class="asset-icon-picker-preview__text">{formIconResult.value}</span>
                                         {/if}
                                     </span>
-                                    <span class="asset-icon-picker-text">点击选择图标</span>
+                                    <span class="asset-icon-picker-text">{workspaceMessage("widget.common.chooseIcon")}</span>
                                 </button>
                             </div>
                         </label>
@@ -520,64 +530,64 @@
 
                     <div class="editor-grid">
                         <label>
-                            <span>购买价格</span>
+                            <span>{workspaceMessage("workspaces.money.purchasePrice")}</span>
                             <input type="number" min="0" step="0.01" bind:value={form.purchasePrice} />
                         </label>
                         <label>
-                            <span>附加成本</span>
+                            <span>{workspaceMessage("workspaces.money.additionalCosts")}</span>
                             <input type="number" min="0" step="0.01" bind:value={form.extraCost} />
                         </label>
                     </div>
 
                     <div class="editor-grid">
                         <label>
-                            <span>购买日期</span>
+                            <span>{workspaceMessage("workspaces.money.purchaseDate")}</span>
                             <input type="date" bind:value={form.purchaseDate} />
                         </label>
                         <label>
-                            <span>退役日期</span>
+                            <span>{workspaceMessage("workspaces.money.retirementDate")}</span>
                             <input type="date" bind:value={form.retireDate} />
                         </label>
                     </div>
 
                     <div class="editor-grid">
                         <label>
-                            <span>过保日期</span>
+                            <span>{workspaceMessage("workspaces.money.warrantyExpiry")}</span>
                             <input type="date" bind:value={form.warrantyDate} />
                         </label>
                         <label>
-                            <span>预计天数</span>
+                            <span>{workspaceMessage("workspaces.money.expectedDaysOfUse")}</span>
                             <input type="number" min="0" bind:value={form.expectedDays} />
                         </label>
                     </div>
 
                     <label>
-                        <span>均价方式</span>
+                        <span>{workspaceMessage("workspaces.money.averageCostBasis")}</span>
                         <select bind:value={form.costMode}>
-                            <option value="elapsed">按已拥有时间</option>
-                            <option value="expectedLife">按预计使用天数</option>
-                            <option value="retireDate">按购买到退役日期</option>
+                            <option value="elapsed">{workspaceMessage("workspaces.money.timeOwned")}</option>
+                            <option value="expectedLife">{workspaceMessage("workspaces.money.expectedDaysOfUse2")}</option>
+                            <option value="retireDate">{workspaceMessage("workspaces.money.purchaseToRetirement")}</option>
                         </select>
                     </label>
 
                     <label>
-                        <span>备注</span>
-                        <textarea bind:value={form.note} placeholder="维修、配件、购买渠道等"></textarea>
+                        <span>{workspaceMessage("workspaces.calendar.notes")}</span>
+                        <textarea bind:value={form.note} placeholder={workspaceMessage("workspaces.money.repairsAccessoriesOrStore")}></textarea>
                     </label>
 
                     <div class="editor-preview">
-                        <span>当前日均</span>
+                        <span>{workspaceMessage("workspaces.money.currentDailyCost")}</span>
                         <strong>{formatCost(getAssetTotalCost(form) / Math.max(1, getAssetCostDays({
                             ...form,
                             id: form.id || "preview",
                             createdAt: form.createdAt || "",
                             updatedAt: form.updatedAt || "",
-                        }, currentDate)), "/天")}</strong>
+                        }, currentDate)), workspaceMessage("workspaces.money.perDay"))}</strong>
                     </div>
 
                     <div class="editor-actions">
-                        <button type="button" class="ghost" onclick={closeEditor}>取消</button>
-                        <button type="submit" disabled={isSaving}>{isSaving ? "保存中..." : "保存"}</button>
+                        <button type="button" class="ghost" onclick={closeEditor}>{workspaceMessage("common.cancel")}</button>
+                        <button type="submit" disabled={isSaving}>{isSaving ? workspaceMessage("workspaces.review.saving") : workspaceMessage("common.save")}</button>
                     </div>
                 </form>
             </div>

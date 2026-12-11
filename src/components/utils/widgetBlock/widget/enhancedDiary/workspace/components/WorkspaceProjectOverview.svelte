@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryProjectRecordIndexItem } from "../../enhancedDiaryProjectRecordIndex";
     import type { EnhancedDiaryProjectContentField, EnhancedDiaryProjectOverviewSnapshot } from "../enhancedDiaryWorkspaceProjectContent";
     import type { EnhancedDiaryWorkspaceTask } from "../enhancedDiaryWorkspaceTaskService";
@@ -6,6 +7,7 @@
     import WorkspaceProjectCharts from "./WorkspaceProjectCharts.svelte";
     import WorkspaceProjectIcon from "./WorkspaceProjectIcon.svelte";
     import WorkspaceProjectTimeline from "./WorkspaceProjectTimeline.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         analytics: ProjectAnalytics;
@@ -42,9 +44,9 @@
     }: Props = $props();
 
     const directions = $derived([
-        { field: "项目概览" as const, title: "项目概览", value: snapshot.overview },
-        { field: "项目目标" as const, title: "项目目标", value: snapshot.goal },
-        { field: "当前重点" as const, title: "当前重点", value: snapshot.focus },
+        { field: "项目概览" as const, title: workspaceMessage("workspaces.diary.projectOverview"), value: snapshot.overview },
+        { field: "项目目标" as const, title: workspaceMessage("workspaces.diary.projectGoal"), value: snapshot.goal },
+        { field: "当前重点" as const, title: workspaceMessage("workspaces.diary.currentFocus"), value: snapshot.focus },
     ]);
 
     function recordTime(record: EnhancedDiaryProjectRecordIndexItem): string {
@@ -58,23 +60,23 @@
         {#if taskManagementEnabled}
             <button type="button" class="stat-card" onclick={() => onShowTasks("all")}>
                 <span class="stat-icon"><WorkspaceProjectIcon name="completed" /></span>
-                <span><small>任务进度</small><strong>{analytics.completedTasks} / {analytics.taskTotal}</strong><em>{analytics.completionRate}% 完成</em></span>
+                <span><small>{workspaceMessage("workspaces.diary.taskProgress")}</small><strong>{analytics.completedTasks} / {analytics.taskTotal}</strong><em>{analytics.completionRate}{workspaceMessage("workspaces.diary.complete")}</em></span>
             </button>
             <button type="button" class="stat-card" onclick={() => onShowTasks(analytics.overdueTasks ? "overdue" : "pending")}>
                 <span class="stat-icon"><WorkspaceProjectIcon name="alert" /></span>
-                <span><small>待处理</small><strong>{analytics.pendingTasks}</strong><em class:danger={analytics.overdueTasks > 0}>{analytics.overdueTasks ? `${analytics.overdueTasks} 条逾期` : "当前无逾期"}</em></span>
+                <span><small>{workspaceMessage("workspaces.diary.pending")}</small><strong>{analytics.pendingTasks}</strong><em class:danger={analytics.overdueTasks > 0}>{analytics.overdueTasks ? workspaceMessage("workspaces.diary.overdue4", { value1: String(analytics.overdueTasks) }) : workspaceMessage("workspaces.diary.noOverdueTasks")}</em></span>
             </button>
         {/if}
         <article class="stat-card record-stat">
             <button type="button" class="stat-main" onclick={() => onShowRecords("all")}>
                 <span class="stat-icon"><WorkspaceProjectIcon name="records" /></span>
-                <span><small>项目记录</small><strong>{analytics.recordTotal}</strong></span>
+                <span><small>{workspaceMessage("workspaces.diary.projectEntries")}</small><strong>{analytics.recordTotal}</strong></span>
             </button>
-            <button type="button" class="key-entry" onclick={() => onShowRecords("key")}><WorkspaceProjectIcon name="key" size={14} />{analytics.keyRecordTotal} 条关键记录</button>
+            <button type="button" class="key-entry" onclick={() => onShowRecords("key")}><WorkspaceProjectIcon name="key" size={14} />{analytics.keyRecordTotal} {workspaceMessage("workspaces.diary.keyEntries")}</button>
         </article>
         <button type="button" class="stat-card" onclick={() => onShowTimeline()}>
             <span class="stat-icon"><WorkspaceProjectIcon name="activity" /></span>
-            <span><small>项目活跃</small><strong>{analytics.activeDays30} 天</strong><em>{analytics.lastActivityDate || "暂无活动"}</em></span>
+            <span><small>{workspaceMessage("workspaces.diary.projectActivity")}</small><strong>{analytics.activeDays30} {workspaceMessage("workspaces.habits.days")}</strong><em>{analytics.lastActivityDate || workspaceMessage("workspaces.diary.noActivity")}</em></span>
         </button>
     </div>
 
@@ -92,44 +94,44 @@
 
     <div class="overview-grid">
         <section class="overview-section direction-section">
-            <header><WorkspaceProjectIcon name="target" /><h4>项目内容</h4></header>
+            <header><WorkspaceProjectIcon name="target" /><h4>{workspaceMessage("workspaces.diary.projectContent")}</h4></header>
             <div class="direction-list overview-scroll direction-scroll">
                 {#each directions as item}
-                    <article><div><strong>{item.title}</strong>{#if item.value}<p>{item.value}</p>{:else}<p class="empty-copy">尚未填写。</p>{/if}</div><button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => onEditField(item.field)}><WorkspaceProjectIcon name="edit" />填写</button></article>
+                    <article><div><strong>{item.title}</strong>{#if item.value}<p>{item.value}</p>{:else}<p class="empty-copy">{workspaceMessage("workspaces.diary.noContentYet")}</p>{/if}</div><button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => onEditField(item.field)}><WorkspaceProjectIcon name="edit" />{workspaceMessage("workspaces.diary.add2")}</button></article>
                 {/each}
             </div>
         </section>
 
         {#if taskManagementEnabled}
             <section class="overview-section next-section">
-                <header><WorkspaceProjectIcon name="next" /><h4>项目任务</h4></header>
+                <header><WorkspaceProjectIcon name="next" /><h4>{workspaceMessage("workspaces.diary.projectTasks")}</h4></header>
                 {#if analytics.nextTasks.length}
-                    <div class="compact-list overview-scroll next-scroll">{#each analytics.nextTasks as task}<button type="button" onclick={() => onOpenTask(task)}><strong>{task.taskname}</strong><span class:danger={task.isOverdue}>{task.deadline || task.startDate || task.sourceDate || "无日期"}{task.isOverdue ? " · 逾期" : ""}</span></button>{/each}</div>
-                {:else}<p class="section-empty">当前没有待完成任务。</p>{/if}
+                    <div class="compact-list overview-scroll next-scroll">{#each analytics.nextTasks as task}<button type="button" onclick={() => onOpenTask(task)}><strong>{task.taskname}</strong><span class:danger={task.isOverdue}>{task.deadline || task.startDate || task.sourceDate || workspaceMessage("workspaces.diary.noDate")}{task.isOverdue ? workspaceMessage("workspaces.diary.overdue5") : ""}</span></button>{/each}</div>
+                {:else}<p class="section-empty">{workspaceMessage("workspaces.diary.noPendingTasks2")}</p>{/if}
             </section>
         {/if}
 
         <section class="overview-section recent-section">
-            <header><WorkspaceProjectIcon name="records" /><h4>最近记录</h4></header>
+            <header><WorkspaceProjectIcon name="records" /><h4>{workspaceMessage("workspaces.diary.recentEntries")}</h4></header>
             {#if analytics.recentRecords.length}
-                <div class="compact-list overview-scroll recent-scroll">{#each analytics.recentRecords as record}<button type="button" class:key={record.isKeyRecord} onclick={() => onOpenRecord(record)}><strong>{#if record.isKeyRecord}<WorkspaceProjectIcon name="key" size={15} />{/if}{record.preview || "空记录"}</strong><span>{recordTime(record)} · {record.category}</span></button>{/each}</div>
-            {:else}<p class="section-empty">当前项目暂无记录。</p>{/if}
+                <div class="compact-list overview-scroll recent-scroll">{#each analytics.recentRecords as record}<button type="button" class:key={record.isKeyRecord} onclick={() => onOpenRecord(record)}><strong>{#if record.isKeyRecord}<WorkspaceProjectIcon name="key" size={15} />{/if}{record.preview || workspaceMessage("workspaces.diary.emptyEntry")}</strong><span>{recordTime(record)} · {record.category}</span></button>{/each}</div>
+            {:else}<p class="section-empty">{workspaceMessage("workspaces.diary.noEntriesInThisProject")}</p>{/if}
         </section>
 
         <section class="overview-section activity-section">
-            <header><WorkspaceProjectIcon name="clock" /><h4>最近活动</h4><button type="button" class="wk-btn wk-btn-ghost wk-btn-sm section-heading-action" onclick={() => onShowTimeline()}>查看全部</button></header>
+            <header><WorkspaceProjectIcon name="clock" /><h4>{workspaceMessage("workspaces.diary.recentActivity")}</h4><button type="button" class="wk-btn wk-btn-ghost wk-btn-sm section-heading-action" onclick={() => onShowTimeline()}>{workspaceMessage("workspaces.diary.viewAll")}</button></header>
             <WorkspaceProjectTimeline events={analytics.timeline} compact onOpen={onOpenBlock} />
         </section>
     </div>
 
     {#if analytics.childProgress.length}
         <section class="overview-section child-section">
-            <header><WorkspaceProjectIcon name="tree" /><h4>子项目进展</h4></header>
+            <header><WorkspaceProjectIcon name="tree" /><h4>{workspaceMessage("workspaces.diary.subprojectProgress")}</h4></header>
             <div class="child-list overview-scroll child-scroll">
                 {#each analytics.childProgress as child}
                     <button type="button" onclick={() => onSelectChild(child.id)}>
                         <span class="child-head"><strong>{child.title}</strong><WorkspaceProjectIcon name="next" /></span>
-                        <span class="child-meta">{child.completedTasks} / {child.totalTasks} 任务 · {child.recordCount} 条记录 · {child.lastActivityDate || "暂无活动"}</span>
+                        <span class="child-meta">{child.completedTasks} / {child.totalTasks} {workspaceMessage("workspaces.diary.tasks2")} {child.recordCount} {workspaceMessage("workspaces.diary.entries3")} {child.lastActivityDate || workspaceMessage("workspaces.diary.noActivity")}</span>
                         <span class="progress-track"><span style={`width:${child.completionRate}%`}></span></span>
                     </button>
                 {/each}
@@ -138,7 +140,7 @@
     {/if}
 
     {#if tags.length}
-        <div class="tag-summary"><WorkspaceProjectIcon name="tags" /><span>标签</span>{#each tags as item}<button type="button" class="wk-chip" class:selected={activeTag === item.tag} onclick={() => onSelectTag(activeTag === item.tag ? "" : item.tag)}>#{item.tag}# <small>{item.count}</small></button>{/each}</div>
+        <div class="tag-summary"><WorkspaceProjectIcon name="tags" /><span>{workspaceMessage("widget.docs.tag")}</span>{#each tags as item}<button type="button" class="wk-chip" class:selected={activeTag === item.tag} onclick={() => onSelectTag(activeTag === item.tag ? "" : item.tag)}>#{item.tag}# <small>{item.count}</small></button>{/each}</div>
     {/if}
 </div>
 

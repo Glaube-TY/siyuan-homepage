@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import * as echarts from "@/utils/charts/echarts";
     import {
@@ -9,6 +10,7 @@
         toLocalDateString,
     } from "./reviewDocsSchedule";
     import type { ReviewItem } from "./reviewDocsTypes";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         item: ReviewItem;
@@ -164,7 +166,7 @@
             },
             series: [
                 {
-                    name: "一次都不复习",
+                    name: workspaceMessage("workspaces.review.withoutReviews"),
                     type: "line",
                     smooth: true,
                     showSymbol: false,
@@ -176,7 +178,7 @@
                     },
                 },
                 {
-                    name: "当前进度估计",
+                    name: workspaceMessage("workspaces.review.estimatedProgress"),
                     type: "line",
                     smooth: true,
                     showSymbol: false,
@@ -190,7 +192,7 @@
                     },
                 },
                 {
-                    name: "按计划复习",
+                    name: workspaceMessage("workspaces.review.plannedReviews"),
                     type: "line",
                     smooth: true,
                     showSymbol: false,
@@ -203,7 +205,7 @@
                         symbol: "none",
                         silent: true,
                         label: {
-                            formatter: "今天",
+                            formatter: workspaceMessage("workspaces.calendar.today"),
                             color: colors.planned,
                         },
                         lineStyle: {
@@ -214,7 +216,8 @@
                     },
                 },
                 {
-                    name: "复习节点",
+                    id: "review-milestones",
+                    name: workspaceMessage("workspaces.review.reviewMilestones"),
                     type: "scatter",
                     symbolSize: 9,
                     data: model.markerPoints,
@@ -253,7 +256,7 @@
             .filter((entry: any) => Array.isArray(entry?.value))
             .map((entry: any) => {
                 const value = entry.value?.[1];
-                const label = entry.seriesName === "复习节点"
+                const label = entry.seriesId === "review-milestones"
                     ? entry.name
                     : `${Math.round(Number(value) || 0)}%`;
                 return `<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;">
@@ -277,7 +280,7 @@
         const completedEvents = buildCompletedEvents(anchorDate, lastReviewedDate, intervals, attrs.reviewCount, attrs.intervalIndex);
         const futureEvents = buildFutureEvents(attrs.nextDate, intervals, attrs.intervalIndex);
         const events = uniqueEvents([
-            { date: anchorDate, label: "开始", kind: "start" },
+            { date: anchorDate, label: workspaceMessage("widget.tasks.starts"), kind: "start" },
             ...completedEvents,
             ...futureEvents,
         ]);
@@ -367,7 +370,7 @@
 
             return dates.slice(-count).map((date, index) => ({
                 date,
-                label: `已复习 ${index + 1}`,
+                label: workspaceMessage("workspaces.review.reviewed", { value1: String(index + 1) }),
                 kind: "done",
             }));
         }
@@ -377,7 +380,7 @@
             cursor = addDays(cursor, Math.max(0, intervals[index] || (index === 0 ? 0 : 1)));
             return {
                 date: cursor,
-                label: `已复习 ${index + 1}`,
+                label: workspaceMessage("workspaces.review.reviewed", { value1: String(index + 1) }),
                 kind: "done" as const,
             };
         });
@@ -388,7 +391,7 @@
 
         const events: CurveEvent[] = [{
             date: nextDate,
-            label: "下次复习",
+            label: workspaceMessage("workspaces.review.nextReview"),
             kind: "next",
         }];
         let cursor = nextDate;
@@ -396,7 +399,7 @@
             cursor = addDays(cursor, Math.max(1, intervals[index] || 1));
             events.push({
                 date: cursor,
-                label: `预计第 ${index + 1} 次`,
+                label: workspaceMessage("workspaces.review.reviewPlanned", { value1: String(index + 1) }),
                 kind: "future",
             });
         }
@@ -521,34 +524,34 @@
     <div class="curve-header">
         <div class="title-block">
             <h3>{item.title}</h3>
-            <p>{item.hpath || item.path || "复习内容"}</p>
+            <p>{item.hpath || item.path || workspaceMessage("workspaces.review.reviewContent")}</p>
         </div>
-        <div class="plan-badge">艾宾浩斯</div>
+        <div class="plan-badge">{workspaceMessage("workspaces.review.ebbinghaus")}</div>
     </div>
 
     <div class="metrics-grid">
         <div class="metric-card primary">
-            <span>当前估计</span>
+            <span>{workspaceMessage("workspaces.review.currentEstimate")}</span>
             <strong>{model.currentActualRetention}%</strong>
         </div>
         <div class="metric-card">
-            <span>按计划今天</span>
+            <span>{workspaceMessage("workspaces.review.withTodaySReview")}</span>
             <strong>{model.currentPlannedRetention}%</strong>
         </div>
         <div class="metric-card muted">
-            <span>不复习估计</span>
+            <span>{workspaceMessage("workspaces.review.withoutAReview")}</span>
             <strong>{model.currentNoReviewRetention}%</strong>
         </div>
         <div class="metric-card">
-            <span>下一次</span>
+            <span>{workspaceMessage("workspaces.review.next")}</span>
             <strong>{model.nextDate}</strong>
         </div>
         <div class="metric-card">
-            <span>计划进度</span>
+            <span>{workspaceMessage("workspaces.review.planProgress")}</span>
             <strong>{model.progressText}</strong>
         </div>
         <div class="metric-card">
-            <span>未来节点</span>
+            <span>{workspaceMessage("workspaces.review.upcomingReviews")}</span>
             <strong>{model.futureEventCount}</strong>
         </div>
     </div>
@@ -557,7 +560,7 @@
         <div class="chart-container" bind:this={chartContainer}></div>
     </div>
 
-    <div class="timeline-strip" aria-label="复习节点">
+    <div class="timeline-strip" aria-label={workspaceMessage("workspaces.review.reviewSteps")}>
         {#each model.events as event}
             <span class={`timeline-pill ${event.kind}`} class:past={event.date < model.today} class:today={event.date === model.today}>
                 {event.date} · {event.label}

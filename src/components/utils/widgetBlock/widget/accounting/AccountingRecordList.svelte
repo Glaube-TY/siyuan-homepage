@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import AccountingIcon from "./AccountingIcon.svelte";
     import { getCategoryIcon } from "./accountingCategoryConfig";
     import {
@@ -16,6 +17,8 @@
         AccountingFilter,
         AccountingRecord,
     } from "./accountingTypes";
+    const i18n = useI18n();
+    const { t: workspaceMessage } = i18n;
 
     interface Props {
         records?: AccountingRecord[];
@@ -74,9 +77,9 @@
     }
 
     function directionLabel(value: AccountingDirection): string {
-        if (value === "income") return "收入";
-        if (value === "transfer") return "转账";
-        return "支出";
+        if (value === "income") return workspaceMessage("workspaces.money.income");
+        if (value === "transfer") return workspaceMessage("workspaces.money.transfer");
+        return workspaceMessage("workspaces.money.expense");
     }
 
     function amountPrefix(value: AccountingDirection): string {
@@ -96,7 +99,7 @@
     }
 
     function primaryLabel(record: AccountingRecord): string {
-        return record.title?.trim() || record.categoryPrimary || "其他";
+        return record.title?.trim() || record.categoryPrimary || workspaceMessage("workspaces.money.otherCategory");
     }
 
     function secondaryLabel(record: AccountingRecord): string {
@@ -125,16 +128,16 @@
                 }}
             >
                 {#each availableYears as year}
-                    <option value={year}>{year} 年</option>
+                    <option value={year}>{year} {workspaceMessage("widget.media.year")}</option>
                 {/each}
             </select>
         {/if}
 
         <div class="filter-chips">
-            <button class="filter-chip" class:active={filter.direction === "all" || !filter.direction} onclick={() => setDirection("all")}>全部</button>
-            <button class="filter-chip" class:active={filter.direction === "expense"} onclick={() => setDirection("expense")}>支出</button>
-            <button class="filter-chip" class:active={filter.direction === "income"} onclick={() => setDirection("income")}>收入</button>
-            <button class="filter-chip" class:active={filter.direction === "transfer"} onclick={() => setDirection("transfer")}>转账</button>
+            <button class="filter-chip" class:active={filter.direction === "all" || !filter.direction} onclick={() => setDirection("all")}>{workspaceMessage("mobile.all")}</button>
+            <button class="filter-chip" class:active={filter.direction === "expense"} onclick={() => setDirection("expense")}>{workspaceMessage("workspaces.money.expenses")}</button>
+            <button class="filter-chip" class:active={filter.direction === "income"} onclick={() => setDirection("income")}>{workspaceMessage("workspaces.money.income")}</button>
+            <button class="filter-chip" class:active={filter.direction === "transfer"} onclick={() => setDirection("transfer")}>{workspaceMessage("workspaces.money.transfer")}</button>
         </div>
 
         {#if monthOptions.length > 0}
@@ -147,7 +150,7 @@
                     onMonthChange?.(value);
                 }}
             >
-                <option value="">全部月份</option>
+                <option value="">{workspaceMessage("workspaces.money.allMonths")}</option>
                 {#each monthOptions as month}
                     <option value={month}>{month}</option>
                 {/each}
@@ -156,7 +159,7 @@
 
         {#if categories.length > 0}
             <select class="filter-select" value={filter.categoryPrimary || ""} onchange={(e) => (filter = { ...filter, categoryPrimary: e.currentTarget.value || undefined })}>
-                <option value="">全部分类</option>
+                <option value="">{workspaceMessage("workspaces.review.allCategories")}</option>
                 {#each categories as category}
                     <option value={category}>{category}</option>
                 {/each}
@@ -167,26 +170,26 @@
     {#if visibleRecords.length === 0}
         <div class="empty-list">
             <AccountingIcon name="records" size={28} />
-            <span>暂无匹配流水</span>
+            <span>{workspaceMessage("workspaces.money.noMatchingTransactions")}</span>
         </div>
     {:else}
         <div class="record-groups">
             {#each groupedRecords as group (group.date)}
                 <section class="record-group">
                     <header class="group-header">
-                        <span class="group-date">{relativeDateLabel(group.date)}</span>
+                        <span class="group-date">{relativeDateLabel(group.date, new Date(), i18n)}</span>
                         <span class="group-summary">
                             {#if group.summary.expense > 0}
-                                <span class="group-expense">支 {formatAccountingCurrency(group.summary.expense, defaultCurrency)}</span>
+                                <span class="group-expense">{workspaceMessage("workspaces.money.out")} {formatAccountingCurrency(group.summary.expense, defaultCurrency)}</span>
                             {/if}
                             {#if group.summary.income > 0}
-                                <span class="group-income">收 {formatAccountingCurrency(group.summary.income, defaultCurrency)}</span>
+                                <span class="group-income">{workspaceMessage("workspaces.money.in")} {formatAccountingCurrency(group.summary.income, defaultCurrency)}</span>
                             {/if}
                         </span>
                     </header>
                     <div class="group-items">
                         {#each group.records as record (record.recordId)}
-                            <button class="record-row" onclick={() => onEdit(record)} title="编辑流水">
+                            <button class="record-row" onclick={() => onEdit(record)} title={workspaceMessage("workspaces.money.editTransaction")}>
                                 <span class="record-icon" class:income={record.direction === "income"} class:expense={record.direction === "expense"} class:transfer={record.direction === "transfer"}>
                                     <AccountingIcon name={getCategoryIcon(record.direction, record.categoryPrimary || "其他")} size={18} />
                                 </span>
@@ -208,8 +211,8 @@
                                         class="record-delete"
                                         role="button"
                                         tabindex="0"
-                                        title="删除"
-                                        aria-label="删除流水"
+                                        title={workspaceMessage("common.delete")}
+                                        aria-label={workspaceMessage("workspaces.money.deleteTransaction")}
                                         onclick={(event) => {
                                             event.stopPropagation();
                                             void onDelete(record);

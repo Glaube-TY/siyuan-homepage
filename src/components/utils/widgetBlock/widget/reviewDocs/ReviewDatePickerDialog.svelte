@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { showMessage } from "siyuan";
     import { addDaysFromToday, isValidDateText } from "./reviewDocsSchedule";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         defaultDate?: string;
@@ -9,7 +11,7 @@
         onCancel: () => void;
     }
 
-    let { defaultDate = addDaysFromToday(0), title = "选择下次复习日期", onConfirm, onCancel }: Props = $props();
+    let { defaultDate = addDaysFromToday(0), title = workspaceMessage("workspaces.review.chooseNextReviewDate"), onConfirm, onCancel }: Props = $props();
 
     let selectedDate = $state("");
 
@@ -25,7 +27,7 @@
 
     function handleConfirm() {
         if (!selectedDate || !isValidDateText(selectedDate)) {
-            showMessage("请选择有效的日期", 3000);
+            showMessage(workspaceMessage("workspaces.review.enterAValidDate"), 3000);
             return;
         }
         onConfirm(selectedDate);
@@ -43,20 +45,20 @@
     <p class="date-picker-title">{title}</p>
 
     <label class="date-picker-field">
-        <span>日期</span>
+        <span>{workspaceMessage("widget.tasks.date")}</span>
         <input type="date" bind:value={selectedDate} />
     </label>
 
     <div class="date-picker-quick">
-        <button type="button" onclick={() => setQuickDate(0)}>今天</button>
-        <button type="button" onclick={() => setQuickDate(1)}>明天</button>
-        <button type="button" onclick={() => setQuickDate(3)}>三天后</button>
-        <button type="button" onclick={() => setQuickDate(7)}>一周后</button>
+        <button type="button" onclick={() => setQuickDate(0)}>{workspaceMessage("workspaces.calendar.today")}</button>
+        <button type="button" onclick={() => setQuickDate(1)}>{workspaceMessage("workspaces.review.tomorrow")}</button>
+        <button type="button" onclick={() => setQuickDate(3)}>{workspaceMessage("workspaces.review.inThreeDays")}</button>
+        <button type="button" onclick={() => setQuickDate(7)}>{workspaceMessage("workspaces.review.inOneWeek")}</button>
     </div>
 
     <div class="date-picker-actions">
-        <button type="button" class="date-picker-cancel" onclick={onCancel}>取消</button>
-        <button type="button" class="date-picker-confirm" onclick={handleConfirm}>确定</button>
+        <button type="button" class="date-picker-cancel" onclick={onCancel}>{workspaceMessage("common.cancel")}</button>
+        <button type="button" class="date-picker-confirm" onclick={handleConfirm}>{workspaceMessage("widget.common.ok")}</button>
     </div>
 </div>
 

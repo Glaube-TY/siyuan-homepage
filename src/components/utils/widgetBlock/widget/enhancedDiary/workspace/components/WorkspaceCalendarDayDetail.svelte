@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryWorkspaceDayDetail } from "../enhancedDiaryWorkspaceDayDetail";
     import type { EnhancedDiaryCalendarMetadata } from "../enhancedDiaryWorkspaceCalendar";
     import type { EnhancedDiaryWorkspaceCalendarSettings } from "../../enhancedDiaryTypes";
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         detail: EnhancedDiaryWorkspaceDayDetail | null;
@@ -25,9 +27,9 @@
 
 <section class="day-detail-panel" aria-busy={loading}>
     <div class="detail-header">
-        <span class="detail-title">日期详情</span>
+        <span class="detail-title">{workspaceMessage("workspaces.diary.dateDetails")}</span>
         {#if onClose}
-            <button type="button" class="close-btn" onclick={onClose} aria-label="关闭详情">
+            <button type="button" class="close-btn" onclick={onClose} aria-label={workspaceMessage("workspaces.diary.closeDetails")}>
                 <WorkspaceIcon name="close" size={13} />
             </button>
         {/if}
@@ -36,7 +38,7 @@
     {#if loading}
         <div class="detail-loading">
             <span class="loading-spinner"></span>
-            日期详情加载中...
+            {workspaceMessage("workspaces.diary.loadingDateDetails")}
         </div>
     {:else if error}
         <div class="empty-state" role="alert">
@@ -44,20 +46,20 @@
             <WorkspaceIcon name="warning" size={30} />
             <p>{error}</p>
             {#if onRetry}
-                <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={onRetry}>重试</button>
+                <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={onRetry}>{workspaceMessage("common.retry")}</button>
             {/if}
         </div>
     {:else if !detail}
         <div class="empty-state">
             <WorkspaceIcon name="calendar" size={30} className="empty-icon" />
-            <p>请选择一个日期查看详情</p>
+            <p>{workspaceMessage("workspaces.diary.selectADateToViewDetails")}</p>
         </div>
     {:else}
         <div class="detail-content">
             <div class="detail-date-row">
                 <span class="detail-date-text">{detail.date}</span>
                 <span class="badge" class:badge-diary={detail.hasDiary} class:badge-no-diary={!detail.hasDiary}>
-                    {detail.hasDiary ? "有日记" : "无日记"}
+                    {detail.hasDiary ? workspaceMessage("widget.docs.dailyNoteExists") : workspaceMessage("widget.docs.noDailyNote")}
                 </span>
             </div>
 
@@ -74,16 +76,16 @@
                 {#if taskManagementEnabled}
                     <div class="stat-card">
                         <span class="stat-value">{detail.newTaskCount}</span>
-                        <span class="stat-label">新建任务</span>
+                        <span class="stat-label">{workspaceMessage("workspaces.diary.newTask")}</span>
                     </div>
                     <div class="stat-card">
                         <span class="stat-value">{detail.migratedTaskCount}</span>
-                        <span class="stat-label">迁移任务</span>
+                        <span class="stat-label">{workspaceMessage("workspaces.diary.carryOverTask")}</span>
                     </div>
                 {/if}
                 <div class="stat-card">
                     <span class="stat-value">{detail.quickRecordCount}</span>
-                    <span class="stat-label">快速记录</span>
+                    <span class="stat-label">{workspaceMessage("widget.tasks.quickCapture")}</span>
                 </div>
             </div>
 
@@ -95,7 +97,7 @@
                 <div class="warning-box">
                     <div class="warning-title">
                         <WorkspaceIcon name="warning" size={14} />
-                        <span>这天日记模板结构不完整</span>
+                        <span>{workspaceMessage("workspaces.diary.theDiaryTemplateIsIncompleteForThis")}</span>
                     </div>
                     <ul class="missing-list">
                         {#each detail.missingSections.slice(0, 5) as item}
@@ -108,24 +110,24 @@
             <div class="detail-actions">
                 {#if detail.docId}
                     <button type="button" class="open-doc-btn" onclick={() => onOpenDoc(detail.docId)}>
-                        打开这天日记
+                        {workspaceMessage("workspaces.diary.openDiaryForThisDate")}
                     </button>
                 {:else}
-                    <span class="no-diary-hint">这天暂无日记</span>
+                    <span class="no-diary-hint">{workspaceMessage("workspaces.diary.noDiaryForThisDate")}</span>
                 {/if}
                 {#if detail.quickRecordCount > 0 && onOpenRecords}
                     <button type="button" class="open-records-btn" onclick={() => onOpenRecords(detail.date)}>
-                        查看这天记录
+                        {workspaceMessage("workspaces.diary.viewEntriesForThisDate")}
                     </button>
                 {/if}
                 {#if taskManagementEnabled && (detail.newTaskCount + detail.migratedTaskCount) > 0 && onOpenTasks}
                     <button type="button" class="open-tasks-btn" onclick={() => onOpenTasks(detail.date)}>
-                        查看这天任务
+                        {workspaceMessage("workspaces.diary.viewTasksForThisDate")}
                     </button>
                 {/if}
                 {#if detail.hasDiary && onOpenReview}
                     <button type="button" class="open-review-btn" onclick={() => onOpenReview(detail.date)}>
-                        查看复盘中心
+                        {workspaceMessage("workspaces.diary.openReviewCenter")}
                     </button>
                 {/if}
             </div>

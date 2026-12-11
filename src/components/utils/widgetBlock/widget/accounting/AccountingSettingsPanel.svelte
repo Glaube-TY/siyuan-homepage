@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import AccountingIcon from "./AccountingIcon.svelte";
     import AccountingCategoryManager from "./AccountingCategoryManager.svelte";
     import AccountingDataPortPanel from "./AccountingDataPortPanel.svelte";
@@ -6,6 +7,8 @@
     import { CURRENCY_OPTIONS, normalizeAccountingCurrency } from "./accountingConstants";
     import type { AccountingPeriod } from "./accountingTypes";
     import type { CategoryItem } from "./accountingCategoryConfig";
+    const { t: workspaceMessage, language } = useI18n();
+    const currencyNames = new Intl.DisplayNames(language, { type: "currency" });
 
     interface Props {
         plugin: any;
@@ -71,7 +74,7 @@
             setTimeout(() => (saved = false), 2000);
             onChanged?.();
         } catch (e) {
-            saveError = e instanceof Error ? e.message : "保存失败";
+            saveError = e instanceof Error ? e.message : workspaceMessage("workspaces.money.couldNotSave");
         }
     }
 </script>
@@ -81,42 +84,42 @@
         <div class="sp-error">{saveError}</div>
     {/if}
     {#if saved}
-        <div class="sp-saved">设置已保存</div>
+        <div class="sp-saved">{workspaceMessage("mobile.settingsSaved")}</div>
     {/if}
 
     <!-- Preferences -->
     <section class="sp-section">
-        <h3><AccountingIcon name="check" size={16} /> 偏好设置</h3>
+        <h3><AccountingIcon name="check" size={16} /> {workspaceMessage("workspaces.money.preferences")}</h3>
         <div class="sp-row">
             <label class="sp-field">
-                <span>默认币种</span>
+                <span>{workspaceMessage("workspaces.money.defaultCurrency")}</span>
                 <select bind:value={defaultCurrency2} class="sp-sm">
                     {#each CURRENCY_OPTIONS as opt}
-                        <option value={opt.value}>{opt.label}</option>
+                        <option value={opt.value}>{currencyNames.of(opt.value)} ({opt.value})</option>
                     {/each}
                 </select>
             </label>
             <label class="sp-field">
-                <span>月预算</span>
+                <span>{workspaceMessage("workspaces.money.monthlyBudget")}</span>
                 <input type="number" min="0" step="0.01" bind:value={monthlyBudget2} class="sp-sm" />
             </label>
         </div>
         <label class="sp-field">
-            <span>默认统计周期</span>
+            <span>{workspaceMessage("workspaces.money.defaultReportingPeriod")}</span>
             <select bind:value={defaultPeriod2} class="sp-md">
-                <option value="month">本月</option>
-                <option value="recent30">近 30 天</option>
-                <option value="year">本年</option>
+                <option value="month">{workspaceMessage("workspaces.countdown.thisMonth")}</option>
+                <option value="recent30">{workspaceMessage("workspaces.money.last30Days")}</option>
+                <option value="year">{workspaceMessage("workspaces.countdown.thisYear")}</option>
             </select>
         </label>
     </section>
 
     <!-- Category Management -->
     <section class="sp-section">
-        <h3><AccountingIcon name="tags" size={16} /> 分类管理</h3>
+        <h3><AccountingIcon name="tags" size={16} /> {workspaceMessage("workspaces.countdown.manageCategories")}</h3>
         <div class="sp-cat-tabs">
-            <button class:active={activeDirection === "expense"} onclick={() => (activeDirection = "expense")}>支出</button>
-            <button class:active={activeDirection === "income"} onclick={() => (activeDirection = "income")}>收入</button>
+            <button class:active={activeDirection === "expense"} onclick={() => (activeDirection = "expense")}>{workspaceMessage("workspaces.money.expenses")}</button>
+            <button class:active={activeDirection === "income"} onclick={() => (activeDirection = "income")}>{workspaceMessage("workspaces.money.income")}</button>
         </div>
         {#if appSettings}
             <AccountingCategoryManager
@@ -133,7 +136,7 @@
     {/if}
 
     <button class="sp-save-btn" onclick={saveAll}>
-        <AccountingIcon name="check" size={16} /> 保存所有设置
+        <AccountingIcon name="check" size={16} /> {workspaceMessage("workspaces.money.saveAllSettings")}
     </button>
 </div>
 

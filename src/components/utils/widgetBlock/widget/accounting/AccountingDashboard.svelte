@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import AccountingIcon from "./AccountingIcon.svelte";
     import { getCategoryIcon } from "./accountingCategoryConfig";
     import { formatAccountingCurrency } from "./accountingAnalytics";
     import type { AccountingRecord, AccountingSummary } from "./accountingTypes";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         summary: AccountingSummary;
@@ -27,10 +29,10 @@
     );
 
     const cards = $derived([
-        { label: "本月结余", value: summary.balance, icon: "wallet" as const, tone: "balance" },
-        { label: "本月收入", value: summary.incomeTotal, icon: "income" as const, tone: "income" },
-        { label: "本月支出", value: summary.expenseTotal, icon: "expense" as const, tone: "expense" },
-        { label: "今日支出", value: summary.todayExpense, icon: "calendar" as const, tone: "expense" },
+        { label: workspaceMessage("workspaces.money.monthlyBalance"), value: summary.balance, icon: "wallet" as const, tone: "balance" },
+        { label: workspaceMessage("workspaces.money.monthlyIncome"), value: summary.incomeTotal, icon: "income" as const, tone: "income" },
+        { label: workspaceMessage("workspaces.money.monthlyExpenses"), value: summary.expenseTotal, icon: "expense" as const, tone: "expense" },
+        { label: workspaceMessage("workspaces.money.todaySExpenses"), value: summary.todayExpense, icon: "calendar" as const, tone: "expense" },
     ]);
 </script>
 
@@ -52,7 +54,7 @@
     {#if monthlyBudget > 0}
         <div class="budget-panel">
             <div class="budget-head">
-                <span><AccountingIcon name="budget" size={15} /> 月预算</span>
+                <span><AccountingIcon name="budget" size={15} /> {workspaceMessage("workspaces.money.monthlyBudget")}</span>
                 <strong>{budgetPercent}%</strong>
             </div>
             <div class="budget-track">
@@ -64,17 +66,17 @@
 
     <div class="recent-panel">
         <div class="recent-head">
-            <strong>最近流水</strong>
+            <strong>{workspaceMessage("workspaces.money.recentTransactions")}</strong>
             {#if onAdd}
                 <button type="button" onclick={onAdd}>
                     <AccountingIcon name="plus" size={15} />
-                    <span>记一笔</span>
+                    <span>{workspaceMessage("mobile.action.accounting.label")}</span>
                 </button>
             {/if}
         </div>
 
         {#if records.length === 0}
-            <div class="empty-recent">暂无流水</div>
+            <div class="empty-recent">{workspaceMessage("workspaces.money.noTransactions")}</div>
         {:else}
             <div class="recent-list">
                 {#each records as record (record.recordId)}

@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { mount } from "svelte";
 import { showMessage } from "siyuan";
 import { isSiyuanMobileFrontend, svelteDialog } from "@/libs/dialog";
@@ -9,7 +10,7 @@ import {
 
 export async function openFavoritesManagerDialog(plugin: any): Promise<void> {
     if (!await ensureHomepageEntitlementGranted(plugin)) {
-        showMessage(resolveHomepageEntitlementMessage("收藏文档管理与分组"), 5000, "error");
+        showMessage(resolveHomepageEntitlementMessage(getHostI18n().t("workspaces.favorites.manageFavorites")), 5000, "error");
         return;
     }
     try {
@@ -34,7 +35,7 @@ export async function openFavoritesManagerDialog(plugin: any): Promise<void> {
     } catch (error) {
         console.warn("[favorites-manager] 打开失败", error);
         showMessage(
-            error instanceof Error ? error.message : "收藏文档管理打开失败",
+            error instanceof Error ? error.message : getHostI18n().t("workspaces.favorites.openFailed"),
             5000,
             "error",
         );

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  import { formatWeekdays } from "@/i18n/formatWeekdays";
   import { SolarDay } from "tyme4ts";
   import {
     getCountdownOccurrencesInRange,
@@ -11,6 +13,8 @@
   } from "@/components/utils/widgetBlock/widget/countdown/countdownTypes";
   import CountdownEmptyState from "./CountdownEmptyState.svelte";
   import CountdownIconButton from "./CountdownIconButton.svelte";
+  const i18n = useI18n();
+  const { t: workspaceMessage, date: formatDisplayDate } = i18n;
   interface Props {
     events: CountdownEventRecord[];
     displayPreferences: CountdownDisplayPreferences;
@@ -83,7 +87,7 @@
     cells.find((cell) => cell.key === selected)?.events ?? [],
   );
   const selectedLabel = $derived(
-    formatCountdownSolarDate(selected, displayPreferences, false),
+    formatCountdownSolarDate(selected, displayPreferences, false, i18n),
   );
   function move(offset: number): void {
     cursor = new Date(cursor.getFullYear(), cursor.getMonth() + offset, 1);
@@ -100,17 +104,17 @@
     <header>
       <CountdownIconButton
         name="chevron-left"
-        label="上个月"
+        label={workspaceMessage("workspaces.calendar.previousMonth")}
         onclick={() => move(-1)}
-      /><strong>{cursor.getFullYear()} 年 {cursor.getMonth() + 1} 月</strong
-      ><button type="button" class="today" onclick={today}>今天</button><CountdownIconButton
+      /><strong>{formatDisplayDate(cursor, { year: "numeric", month: "long" })}</strong
+      ><button type="button" class="today" onclick={today}>{workspaceMessage("workspaces.calendar.today")}</button><CountdownIconButton
         name="chevron-right"
-        label="下个月"
+        label={workspaceMessage("workspaces.calendar.nextMonth")}
         onclick={() => move(1)}
       />
     </header>
     <div class="shp-countdown-calendar-week">
-      {#each ["日", "一", "二", "三", "四", "五", "六"] as day}<span>{day}</span
+      {#each formatWeekdays(formatDisplayDate, 0) as day}<span>{day}</span
         >{/each}
     </div>
     <div class="shp-countdown-calendar-grid">
@@ -129,10 +133,10 @@
     </div>
   </section>
   <aside>
-    <h3>{selectedLabel} 的事件</h3>
+    <h3>{selectedLabel} {workspaceMessage("workspaces.countdown.events")}</h3>
     {#if selectedEvents.length === 0}<CountdownEmptyState
-        title="当天没有事件"
-        description="选择有标记的日期，或新增一个重要日期。"
+        title={workspaceMessage("workspaces.countdown.noEventsOnThisDay")}
+        description={workspaceMessage("workspaces.countdown.chooseAMarkedDateOrAddAn")}
       />{:else}<div>
         {#each selectedEvents as event (event.id)}<button
             type="button"
@@ -140,7 +144,7 @@
             ><span
               style={`background:${event.color || "var(--b3-theme-primary)"}`}
             ></span><strong>{event.name}</strong><small
-              >{event.calendar === "lunar" ? "农历" : "公历"}</small
+              >{event.calendar === "lunar" ? workspaceMessage("workspaces.countdown.lunar") : workspaceMessage("workspaces.countdown.gregorian")}</small
             ></button
           >{/each}
       </div>{/if}

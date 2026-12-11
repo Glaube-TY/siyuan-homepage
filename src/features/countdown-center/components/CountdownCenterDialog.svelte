@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { onMount } from "svelte";
   import { showMessage } from "siyuan";
   import {
@@ -57,6 +58,8 @@
   import CountdownIcon from "./CountdownIcon.svelte";
   import CountdownIconButton from "./CountdownIconButton.svelte";
   import PremiumMark from "@/components/utils/shared/PremiumMark.svelte";
+  const i18n = useI18n();
+  const { t: workspaceMessage } = i18n;
   interface Props {
     plugin: any;
     mobile: boolean;
@@ -101,6 +104,7 @@
           },
           new Date(Date.now() + refreshVersion * 0),
           settings.displayDefaults,
+          i18n,
         )
       : [],
   );
@@ -110,7 +114,7 @@
       coreDataError = null;
     } catch (error) {
       coreDataError =
-        error instanceof Error ? error.message : "纪念日数据读取失败";
+        error instanceof Error ? error.message : workspaceMessage("workspaces.countdown.loadFailed");
     }
   }
   async function reloadSettings() {
@@ -119,7 +123,7 @@
       centerSettingsError = null;
     } catch (error) {
       centerSettingsError =
-        error instanceof Error ? error.message : "显示设置读取失败";
+        error instanceof Error ? error.message : workspaceMessage("workspaces.countdown.displaySettingsLoadFailed");
     }
   }
   async function reloadNotify() {
@@ -129,7 +133,7 @@
       notificationSettingsError = null;
     } catch (error) {
       notificationSettingsError =
-        error instanceof Error ? error.message : "通知设置读取失败";
+        error instanceof Error ? error.message : workspaceMessage("workspaces.countdown.notificationSettingsLoadFailed");
     }
   }
   async function reloadAll() {
@@ -151,7 +155,7 @@
       saved = await saveCountdownEvent(draft);
     } catch (error) {
       showMessage(
-        `纪念日保存失败：${error instanceof Error ? error.message : String(error)}`,
+        workspaceMessage("workspaces.countdown.couldNotSaveAnniversary", { value1: String(error instanceof Error ? error.message : String(error)) }),
         6000,
         "error",
       );
@@ -176,7 +180,7 @@
       } catch (error) {
         if (
           error instanceof CountdownEventConflictError &&
-          window.confirm("该事件已在其他窗口修改。是否明确覆盖最新版本？")
+          window.confirm(workspaceMessage("workspaces.countdown.theEventChangedInAnotherWindowOverwrite"))
         )
           saved = await saveCountdownEvent(
             draft,
@@ -187,7 +191,7 @@
       }
     } catch (error) {
       showMessage(
-        `纪念日保存失败：${error instanceof Error ? error.message : String(error)}`,
+        workspaceMessage("workspaces.countdown.couldNotSaveAnniversary", { value1: String(error instanceof Error ? error.message : String(error)) }),
         6000,
         "error",
       );
@@ -203,12 +207,12 @@
     override: Omit<CountdownEventNotifyOverride, "eventId">,
   ): Promise<void> {
     if (!advancedEnabled) {
-      showMessage("纪念日已保存");
+      showMessage(workspaceMessage("workspaces.countdown.anniversarySaved"));
       return;
     }
     if (notificationSettingsError) {
       showMessage(
-        `纪念日已保存，但提醒设置保存失败：${notificationSettingsError}`,
+        workspaceMessage("workspaces.countdown.anniversarySavedCouldNotSaveReminders", { value1: String(notificationSettingsError) }),
         7000,
         "error",
       );
@@ -219,10 +223,10 @@
         saved.id,
         override,
       );
-      showMessage("纪念日已保存");
+      showMessage(workspaceMessage("workspaces.countdown.anniversarySaved"));
     } catch (error) {
       showMessage(
-        `纪念日已保存，但提醒设置保存失败：${error instanceof Error ? error.message : String(error)}`,
+        workspaceMessage("workspaces.countdown.anniversarySavedCouldNotSaveReminders", { value1: String(error instanceof Error ? error.message : String(error)) }),
         7000,
         "error",
       );
@@ -235,21 +239,21 @@
       await reloadCore();
     } catch (error) {
       showMessage(
-        error instanceof Error ? error.message : "操作失败",
+        error instanceof Error ? error.message : workspaceMessage("workspaces.review.actionFailed"),
         5000,
         "error",
       );
     }
   }
   async function permanentDelete(event: CountdownEventRecord) {
-    if (!window.confirm(`永久删除“${event.name}”？此操作不可恢复。`)) return;
+    if (!window.confirm(workspaceMessage("workspaces.countdown.permanentlyDeleteThisCannotBeUndone", { value1: String(event.name) }))) return;
     try {
       await deleteCountdownEventPermanently(event.id);
       try {
         await deleteCountdownNotifyOverrideForCleanup(event.id);
       } catch (error) {
         showMessage(
-          `事件已删除，但通知覆盖清理失败：${error instanceof Error ? error.message : String(error)}`,
+          workspaceMessage("workspaces.countdown.eventDeletedCouldNotRemoveItsReminder", { value1: String(error instanceof Error ? error.message : String(error)) }),
           7000,
           "error",
         );
@@ -257,7 +261,7 @@
       await reloadCore();
     } catch (error) {
       showMessage(
-        error instanceof Error ? error.message : "删除失败",
+        error instanceof Error ? error.message : workspaceMessage("workspaces.habits.couldNotDelete"),
         5000,
         "error",
       );
@@ -286,7 +290,7 @@
       await reloadCore();
     } catch (error) {
       showMessage(
-        error instanceof Error ? error.message : "批量操作失败",
+        error instanceof Error ? error.message : workspaceMessage("workspaces.countdown.bulkActionFailed"),
         5000,
         "error",
       );
@@ -305,7 +309,7 @@
       await reloadCore();
     } catch (error) {
       showMessage(
-        error instanceof Error ? error.message : "分类创建失败",
+        error instanceof Error ? error.message : workspaceMessage("workspaces.countdown.couldNotCreateCategory"),
         5000,
         "error",
       );
@@ -320,7 +324,7 @@
       await reloadCore();
     } catch (error) {
       showMessage(
-        error instanceof Error ? error.message : "分类更新失败",
+        error instanceof Error ? error.message : workspaceMessage("workspaces.countdown.couldNotUpdateCategory"),
         5000,
         "error",
       );
@@ -333,38 +337,24 @@
       await reloadCore();
     } catch (error) {
       showMessage(
-        error instanceof Error ? error.message : "分类操作失败",
+        error instanceof Error ? error.message : workspaceMessage("workspaces.countdown.categoryActionFailed"),
         5000,
         "error",
       );
     }
   }
-  async function removeCategory(category: CountdownCategoryRecord) {
-    const target = window.prompt(
-      `删除“${category.name}”前，请输入目标分类名称；输入“未分类”移到未分类，取消则不删除。`,
-      "未分类",
-    );
-    if (target === null) return;
-    const destination =
-      target.trim() === "未分类"
-        ? undefined
-        : data?.categories.find(
-            (item) => item.name === target.trim() && item.id !== category.id,
-          )?.id;
-    if (target.trim() !== "未分类" && !destination) {
-      showMessage("未找到目标分类", 4000, "error");
-      return;
-    }
-    if (!window.confirm("确认删除分类并移动其事件？")) return;
+  async function removeCategory(category: CountdownCategoryRecord, destinationId: string | undefined) {
     try {
-      await deleteCountdownCategory(category.id, destination);
+      await deleteCountdownCategory(category.id, destinationId);
       await reloadCore();
+      return true;
     } catch (error) {
       showMessage(
-        error instanceof Error ? error.message : "分类删除失败",
+        error instanceof Error ? error.message : workspaceMessage("workspaces.countdown.couldNotDeleteCategory"),
         5000,
         "error",
       );
+      return false;
     }
   }
   onMount(() => {
@@ -418,11 +408,11 @@
     };
   });
   const nav: [CountdownCenterTab, string, string][] = [
-    ["overview", "概览", "overview"],
-    ["events", "事件", "events"],
-    ["calendar", "日历", "calendar"],
-    ["notifications", "通知", "bell"],
-    ["settings", "设置", "settings"],
+    ["overview", workspaceMessage("workspaces.money.overview"), "overview"],
+    ["events", workspaceMessage("workspaces.countdown.option.events"), "events"],
+    ["calendar", workspaceMessage("workspaces.diary.calendar"), "calendar"],
+    ["notifications", workspaceMessage("workspaces.diary.notifications"), "bell"],
+    ["settings", workspaceMessage("mobile.action.settings.label"), "settings"],
   ];
 </script>
 
@@ -440,16 +430,16 @@
   </nav>
   <main>
     {#if loading}<div class="shp-countdown-center-state">
-        纪念日中心加载中…
+        {workspaceMessage("workspaces.countdown.loadingAnniversaryCenter")}
       </div>{:else if coreDataError && tab !== "notifications"}<div
         class="shp-countdown-center-error"
       >
-        <strong>纪念日数据无法安全读取</strong>
+        <strong>{workspaceMessage("workspaces.countdown.couldNotSafelyReadAnniversaryData")}</strong>
         <p>{coreDataError}</p>
-        <p>为避免覆盖原文件，事件、概览和日历已禁用。请先备份插件数据。</p>
+        <p>{workspaceMessage("workspaces.countdown.backUpThePluginDataFirstThe")}</p>
         <CountdownIconButton
           name="refresh"
-          label="重新加载纪念日数据"
+          label={workspaceMessage("workspaces.countdown.reloadAnniversaryData")}
           onclick={() => void reloadCore()}
         />
       </div>{:else if tab === "overview" && data}<CountdownCenterOverview
@@ -489,18 +479,18 @@
       />{:else if tab === "notifications"}{#if !advancedEnabled}<div
           class="shp-countdown-center-locked"
         >
-          <strong>纪念日通知 <PremiumMark /></strong>
+          <strong>{workspaceMessage("workspaces.countdown.anniversaryReminders")} <PremiumMark /></strong>
           <p>
-            开通后可使用桌面、手机和外联提醒。已有通知设置会保留，不会被读取或重置。
+            {workspaceMessage("workspaces.countdown.activateMembershipForDesktopMobileAndExternal")}
           </p>
         </div>{:else if notificationSettingsError}<div
           class="shp-countdown-center-error"
         >
-          <strong>通知设置读取失败</strong>
+          <strong>{workspaceMessage("workspaces.countdown.couldNotReadReminderSettings")}</strong>
           <p>{notificationSettingsError}</p>
           <CountdownIconButton
             name="refresh"
-            label="重新加载通知设置"
+            label={workspaceMessage("workspaces.countdown.reloadReminderSettings")}
             onclick={() => void reloadNotify()}
           />
         </div>{:else if data}<CountdownNotifySettingsPanel
@@ -510,12 +500,12 @@
         />{/if}{:else if tab === "settings"}{#if centerSettingsError}<div
           class="shp-countdown-center-error"
         >
-          <strong>全局显示设置读取失败</strong>
+          <strong>{workspaceMessage("workspaces.countdown.couldNotReadGlobalDisplaySettings")}</strong>
           <p>{centerSettingsError}</p>
-          <p>事件数据仍然安全可用，但此设置区已禁用。</p>
+          <p>{workspaceMessage("workspaces.countdown.eventsAreAvailableThisSettingsSectionIs")}</p>
           <CountdownIconButton
             name="refresh"
-            label="重新加载全局显示设置"
+            label={workspaceMessage("workspaces.countdown.reloadGlobalDisplaySettings")}
             onclick={() => void reloadSettings()}
           />
         </div>{:else if data}<CountdownCenterSettings

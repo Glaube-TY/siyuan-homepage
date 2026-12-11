@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { registerMobileDialogNavigation } from "@/libs/mobileDialogNavigation";
   import { onMount, untrack } from "svelte";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
@@ -25,6 +26,7 @@
   import GlobalCalendarTimeGrid from "./GlobalCalendarTimeGrid.svelte";
   import GlobalCalendarYearView from "./GlobalCalendarYearView.svelte";
   import GlobalCalendarEventEditor from "./GlobalCalendarEventEditor.svelte";
+  const { t: workspaceMessage, date: formatDisplayDate } = useI18n();
 
   interface Props {
     plugin: any;
@@ -52,12 +54,12 @@
   let loadToken = 0;
 
   const sourceMeta: Record<string, { label: string }> = {
-    tasks: { label: "任务" },
-    diary: { label: "日记" },
-    countdown: { label: "纪念日" },
-    schedule: { label: "日程" },
+    tasks: { label: workspaceMessage("widget.time.task") },
+    diary: { label: workspaceMessage("workspaces.calendar.dailyNotes") },
+    countdown: { label: workspaceMessage("widget.countdown.title") },
+    schedule: { label: workspaceMessage("workspaces.calendar.events") },
   };
-  const monthLabel = $derived(view === "year" ? `${year} 年` : `${year} 年 ${month + 1} 月`);
+  const monthLabel = $derived(formatDisplayDate(new Date(year, month, 1), view === "year" ? { year: "numeric" } : { year: "numeric", month: "long" }));
   const selectedEvents = $derived(events.filter((event) => eventOccursOn(event, selectedDate)));
   const selectedMetadata = $derived.by(() => {
     const date = new Date(`${selectedDate}T00:00:00`);
@@ -200,32 +202,32 @@
 <div class="calendar-detail" bind:this={calendarRoot}>
   <header class="detail-header">
     <div class="title-block">
-      <span class="eyebrow">全局日历</span>
+      <span class="eyebrow">{workspaceMessage("widget.globalCalendar.title")}</span>
       <h2>{monthLabel}</h2>
     </div>
     <div class="primary-controls">
-      <div class="month-nav" aria-label="月份导航">
-        <button type="button" class="icon-button" title="上个月" aria-label="上个月" onclick={() => changeMonth(-1)}><SiyuanIcon name="previous" size={16} /></button>
-        <button type="button" class="today-button" onclick={goToday}>今天</button>
-        <button type="button" class="icon-button" title="下个月" aria-label="下个月" onclick={() => changeMonth(1)}><SiyuanIcon name="next" size={16} /></button>
+      <div class="month-nav" aria-label={workspaceMessage("workspaces.calendar.monthNavigation")}>
+        <button type="button" class="icon-button" title={workspaceMessage("workspaces.calendar.previousMonth")} aria-label={workspaceMessage("workspaces.calendar.previousMonth")} onclick={() => changeMonth(-1)}><SiyuanIcon name="previous" size={16} /></button>
+        <button type="button" class="today-button" onclick={goToday}>{workspaceMessage("workspaces.calendar.today")}</button>
+        <button type="button" class="icon-button" title={workspaceMessage("workspaces.calendar.nextMonth")} aria-label={workspaceMessage("workspaces.calendar.nextMonth")} onclick={() => changeMonth(1)}><SiyuanIcon name="next" size={16} /></button>
       </div>
-      <div class="view-switch" aria-label="日历视图">
-        <button type="button" class:active={view === "month"} onclick={() => (view = "month")}>月历</button>
-        <button type="button" class:active={view === "week"} onclick={() => (view = "week")}>周</button>
-        <button type="button" class:active={view === "day"} onclick={() => (view = "day")}>日</button>
-        <button type="button" class:active={view === "year"} onclick={() => (view = "year")}>年</button>
-        <button type="button" class:active={view === "agenda"} onclick={() => (view = "agenda")}>日程</button>
+      <div class="view-switch" aria-label={workspaceMessage("workspaces.calendar.calendarView")}>
+        <button type="button" class:active={view === "month"} onclick={() => (view = "month")}>{workspaceMessage("workspaces.calendar.month")}</button>
+        <button type="button" class:active={view === "week"} onclick={() => (view = "week")}>{workspaceMessage("workspaces.habits.week")}</button>
+        <button type="button" class:active={view === "day"} onclick={() => (view = "day")}>{workspaceMessage("widget.media.day")}</button>
+        <button type="button" class:active={view === "year"} onclick={() => (view = "year")}>{workspaceMessage("widget.media.year")}</button>
+        <button type="button" class:active={view === "agenda"} onclick={() => (view = "agenda")}>{workspaceMessage("workspaces.calendar.events")}</button>
       </div>
-      <button type="button" class="create-button" onclick={() => createEvent()}>＋ 新建</button>
-      <button type="button" class="icon-button close-button" title="关闭" aria-label="关闭全局日历" onclick={onClose}>
+      <button type="button" class="create-button" onclick={() => createEvent()}>{workspaceMessage("workspaces.calendar.new")}</button>
+      <button type="button" class="icon-button close-button" title={workspaceMessage("common.close")} aria-label={workspaceMessage("workspaces.calendar.closeCalendar")} onclick={onClose}>
         <SiyuanIcon name="close" size={18} />
       </button>
     </div>
   </header>
 
   <div class="filter-bar">
-    <span class="filter-label">显示</span>
-    <div class="source-filters" aria-label="数据来源">
+    <span class="filter-label">{workspaceMessage("workspaces.calendar.show")}</span>
+    <div class="source-filters" aria-label={workspaceMessage("settings.source")}>
       {#each GLOBAL_CALENDAR_SOURCES as source}
         <button
           type="button"
@@ -238,11 +240,11 @@
         </button>
       {/each}
     </div>
-    {#if loading}<span class="loading-label">正在更新…</span>{/if}
+    {#if loading}<span class="loading-label">{workspaceMessage("workspaces.calendar.updating")}</span>{/if}
   </div>
 
   {#if failedSources.length}
-    <button type="button" class="source-warning" onclick={reload}>{failedSources.map(sourceLabel).join("、")}读取失败，点击重试</button>
+    <button type="button" class="source-warning" onclick={reload}>{failedSources.map(sourceLabel).join("、")}{workspaceMessage("workspaces.calendar.couldNotLoadSelectToRetry")}</button>
   {/if}
 
   <main class:agenda-view={view === "agenda"} class:scroll-view={["week", "day", "year"].includes(view)}>
@@ -261,14 +263,14 @@
         />
       </section>
       {#if dayPanelOpen}
-        <button class="panel-backdrop" type="button" aria-label="关闭当天详情" onclick={() => (dayPanelOpen = false)}></button>
-        <aside class="day-panel" aria-label={`${selectedDate} 的事项`}>
+        <button class="panel-backdrop" type="button" aria-label={workspaceMessage("workspaces.calendar.closeDayDetails")} onclick={() => (dayPanelOpen = false)}></button>
+        <aside class="day-panel" aria-label={workspaceMessage("workspaces.calendar.entriesFor", { value1: String(selectedDate) })}>
           <div class="day-panel-header">
             <div>
-              <strong>{selectedDate}</strong>
+              <strong>{formatDisplayDate(new Date(selectedDate + "T00:00:00"), { month: "long", day: "numeric", weekday: "short" })}</strong>
               {#if selectedMetadata}<span>{selectedMetadata.solarFestivalName || selectedMetadata.lunarFestivalName || selectedMetadata.solarTermName || selectedMetadata.lunarDayName}</span>{/if}
             </div>
-            <button type="button" class="icon-button" title="关闭当天详情" aria-label="关闭当天详情" onclick={() => (dayPanelOpen = false)}><SiyuanIcon name="close" size={15} /></button>
+            <button type="button" class="icon-button" title={workspaceMessage("workspaces.calendar.closeDayDetails")} aria-label={workspaceMessage("workspaces.calendar.closeDayDetails")} onclick={() => (dayPanelOpen = false)}><SiyuanIcon name="close" size={15} /></button>
           </div>
           <div class="event-list">
             {#each selectedEvents as event (event.id)}
@@ -278,7 +280,7 @@
                 {#if event.target}<SiyuanIcon name="open" size={14} />{/if}
               </button>
             {:else}
-              <div class="empty-state"><SiyuanIcon name="calendar" size={28} /><span>当天暂无事项</span></div>
+              <div class="empty-state"><SiyuanIcon name="calendar" size={28} /><span>{workspaceMessage("workspaces.calendar.noEntriesOnThisDay")}</span></div>
             {/each}
           </div>
         </aside>
@@ -317,7 +319,7 @@
             </div>
           </article>
         {:else}
-          <div class="empty-state large"><SiyuanIcon name="calendar" size={34} /><span>本月暂无日历事项</span></div>
+          <div class="empty-state large"><SiyuanIcon name="calendar" size={34} /><span>{workspaceMessage("workspaces.calendar.noEntriesThisMonth")}</span></div>
         {/each}
       </section>
     {/if}

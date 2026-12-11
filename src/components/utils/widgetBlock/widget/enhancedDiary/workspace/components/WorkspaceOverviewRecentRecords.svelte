@@ -1,31 +1,33 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryWorkspaceRecord } from "../enhancedDiaryWorkspaceRecordService";
     import { sortTodayRecords } from "../enhancedDiaryWorkspaceOverview";
     import WorkspaceOverviewIcon from "./WorkspaceOverviewIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props { records: EnhancedDiaryWorkspaceRecord[]; onOpenRecord: (record: EnhancedDiaryWorkspaceRecord) => void; onGoRecords: () => void; onCreateRecord: () => void; }
     let { records, onOpenRecord, onGoRecords, onCreateRecord }: Props = $props();
     const visibleRecords = $derived(sortTodayRecords(records));
-    function preview(record: EnhancedDiaryWorkspaceRecord): string { return record.content.trim().replace(/\s+/g, " ") || record.headingTitle || "空记录"; }
+    function preview(record: EnhancedDiaryWorkspaceRecord): string { return record.content.trim().replace(/\s+/g, " ") || record.headingTitle || workspaceMessage("workspaces.diary.emptyEntry"); }
 </script>
 
 <section class="wk-card records-card">
     <header>
-        <h2>今日记录</h2>
-        <button type="button" onclick={onGoRecords}>查看全部</button>
+        <h2>{workspaceMessage("workspaces.diary.todaySEntries")}</h2>
+        <button type="button" onclick={onGoRecords}>{workspaceMessage("workspaces.diary.viewAll")}</button>
     </header>
     {#if visibleRecords.length}
         <div class="record-list">
             {#each visibleRecords as record (record.headingBlockId || record.id || record.timeText)}
                 <button type="button" class="record-row" onclick={() => onOpenRecord(record)}>
                     <span class="record-time">{record.timeText || "--:--"}</span>
-                    <span class="record-copy"><strong title={preview(record)}>{preview(record)}</strong><small><span>{record.categoryTitle || "未分类"}</span>{#if record.projectPath?.length}<span title={record.projectPath.join(" / ")}><WorkspaceOverviewIcon name="folder" size={12} />{record.projectPath.join(" / ")}</span>{/if}</small></span>
-                    {#if record.isKeyRecord}<span class="key" title="关键记录" aria-label="关键记录"><WorkspaceOverviewIcon name="star" size={15} /></span>{/if}
+                    <span class="record-copy"><strong title={preview(record)}>{preview(record)}</strong><small><span>{record.categoryTitle || workspaceMessage("workspaces.countdown.uncategorized")}</span>{#if record.projectPath?.length}<span title={record.projectPath.join(" / ")}><WorkspaceOverviewIcon name="folder" size={12} />{record.projectPath.join(" / ")}</span>{/if}</small></span>
+                    {#if record.isKeyRecord}<span class="key" title={workspaceMessage("workspaces.diary.keyEntry")} aria-label={workspaceMessage("workspaces.diary.keyEntry")}><WorkspaceOverviewIcon name="star" size={15} /></span>{/if}
                 </button>
             {/each}
         </div>
     {:else}
-        <div class="empty"><WorkspaceOverviewIcon name="recordAdd" size={25} /><strong>今天还没有记录</strong><button type="button" onclick={onCreateRecord}>快速记录</button></div>
+        <div class="empty"><WorkspaceOverviewIcon name="recordAdd" size={25} /><strong>{workspaceMessage("workspaces.diary.noEntriesToday")}</strong><button type="button" onclick={onCreateRecord}>{workspaceMessage("widget.tasks.quickCapture")}</button></div>
     {/if}
 </section>
 

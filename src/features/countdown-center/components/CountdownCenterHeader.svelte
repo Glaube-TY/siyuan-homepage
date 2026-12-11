@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import CountdownIcon from "./CountdownIcon.svelte";
   import CountdownIconButton from "./CountdownIconButton.svelte";
+  const { t: workspaceMessage } = useI18n();
   interface Props {
     mobile: boolean;
     onAdd: () => void;
@@ -16,14 +18,14 @@
   <div class="shp-countdown-center-title">
     <CountdownIcon name="calendar" size={24} />
     <div>
-      <strong>纪念日中心</strong>{#if !mobile}<small
-          >统一管理所有重要日期、展示和提醒</small
+      <strong>{workspaceMessage("mobile.catalog.anniversaryCenter")}</strong>{#if !mobile}<small
+          >{workspaceMessage("workspaces.countdown.manageImportantDatesDisplaySettingsAndReminders")}</small
         >{/if}
     </div>
   </div>
   <div class="shp-countdown-center-header-actions">
-    <CountdownIconButton name="add" label="新增纪念日" onclick={onAdd} />
-    <CountdownIconButton name="close" label="关闭纪念日中心" onclick={onClose} />
+    <CountdownIconButton name="add" label={workspaceMessage("workspaces.countdown.addAnniversary")} onclick={onAdd} />
+    <CountdownIconButton name="close" label={workspaceMessage("workspaces.countdown.closeAnniversaryCenter")} onclick={onClose} />
   </div>
 </header>
 

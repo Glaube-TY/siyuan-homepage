@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryWorkspaceProject, EnhancedDiaryWorkspaceState } from "../enhancedDiaryWorkspaceData";
     import { selectOverviewFocusTasks, sortOverviewProjects } from "../enhancedDiaryWorkspaceOverview";
     import WorkspaceOverviewIcon from "./WorkspaceOverviewIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props { state: EnhancedDiaryWorkspaceState; onOpenProject: (targetId: string) => void; onGoProjects: () => void; }
     let { state, onOpenProject, onGoProjects }: Props = $props();
@@ -12,15 +14,15 @@
     }
     function nextStep(project: EnhancedDiaryWorkspaceProject): string {
         const task = selectOverviewFocusTasks(state.tasks.filter((item) => item.projectTargetId === project.targetId || item.projectAncestorTargetIds?.includes(project.targetId)))[0];
-        return task?.taskname || project.progressMarkdown?.trim() || "暂无明确下一步";
+        return task?.taskname || project.progressMarkdown?.trim() || workspaceMessage("workspaces.diary.noNextStepYet");
     }
     function lastActivity(project: EnhancedDiaryWorkspaceProject): string {
-        return project.lastActivityDate ? `最近活动 ${project.lastActivityDate}` : "暂无活动记录";
+        return project.lastActivityDate ? `最近活动 ${project.lastActivityDate}` : workspaceMessage("workspaces.diary.noActivityYet");
     }
 </script>
 
 <section class="wk-card pulse-card">
-    <header><h2>进行中项目</h2></header>
+    <header><h2>{workspaceMessage("workspaces.diary.activeProjects")}</h2></header>
     {#if projects.length}
         <div class="project-list">
             {#each projects as project (project.targetId)}
@@ -32,16 +34,16 @@
                         </div>
                     </div>
                     <div class="row-metrics">
-                        <span><b>{project.openTaskCount}</b> 待完成</span>
-                        <span class:danger={project.overdueTaskCount > 0}><b>{project.overdueTaskCount}</b> 逾期</span>
-                        <span><b>{project.recordCount}</b> 记录</span>
+                        <span><b>{project.openTaskCount}</b> {workspaceMessage("workspaces.diary.toDo")}</span>
+                        <span class:danger={project.overdueTaskCount > 0}><b>{project.overdueTaskCount}</b> {workspaceMessage("widget.tasks.overdue")}</span>
+                        <span><b>{project.recordCount}</b> {workspaceMessage("workspaces.diary.entries")}</span>
                     </div>
                     <div class="row-progress">
                         {#if project.taskCount}
                             <span class="progress"><span class:danger={project.healthTone === "danger"} style={`width: ${completion(project)}%`}></span></span>
                             <b>{completion(project)}%</b>
                         {:else}
-                            <span class="no-task">暂无任务</span>
+                            <span class="no-task">{workspaceMessage("widget.tasks.noTasks")}</span>
                         {/if}
                     </div>
                     <div class="foot">
@@ -51,9 +53,9 @@
                 </button>
             {/each}
         </div>
-        <button type="button" class="footer-action" onclick={onGoProjects}>查看全部项目</button>
+        <button type="button" class="footer-action" onclick={onGoProjects}>{workspaceMessage("workspaces.diary.viewAllProjects")}</button>
     {:else}
-        <div class="empty"><WorkspaceOverviewIcon name="projects" size={25} /><strong>当前没有进行中项目</strong><button type="button" onclick={onGoProjects}>进入项目中心</button></div>
+        <div class="empty"><WorkspaceOverviewIcon name="projects" size={25} /><strong>{workspaceMessage("workspaces.diary.noActiveProjects")}</strong><button type="button" onclick={onGoProjects}>{workspaceMessage("workspaces.diary.openProjectCenter")}</button></div>
     {/if}
 </section>
 

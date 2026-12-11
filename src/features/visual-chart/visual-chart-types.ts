@@ -1,3 +1,5 @@
+import type { StaticMessageKey } from "@/i18n/createI18n";
+
 export type VisualChartType =
     | "line"
     | "area"
@@ -149,20 +151,20 @@ export interface VisualChartDatabaseView {
     unsupportedReason: string;
 }
 
-export const VISUAL_CHART_TYPE_OPTIONS: ReadonlyArray<{ value: VisualChartType; label: string; group: string }> = [
-    { value: "line", label: "折线图", group: "趋势" },
-    { value: "area", label: "面积图", group: "趋势" },
-    { value: "bar", label: "柱状图", group: "比较" },
-    { value: "horizontalBar", label: "横向条形图", group: "比较" },
-    { value: "progress", label: "进度图", group: "进度" },
-    { value: "pie", label: "饼图", group: "占比" },
-    { value: "donut", label: "环形图", group: "占比" },
-    { value: "scatter", label: "散点图", group: "关系" },
-    { value: "radar", label: "雷达图", group: "关系" },
-    { value: "heatmap", label: "热力图", group: "高级" },
-    { value: "funnel", label: "漏斗图", group: "高级" },
-    { value: "gauge", label: "仪表盘", group: "高级" },
-    { value: "treemap", label: "矩形树图", group: "层级" },
-    { value: "sunburst", label: "旭日图", group: "层级" },
-    { value: "wordCloud", label: "词云", group: "文本" },
+export const VISUAL_CHART_TYPE_OPTIONS: ReadonlyArray<{ value: VisualChartType; labelKey: StaticMessageKey; groupKey: StaticMessageKey }> = [
+    { value: "line", labelKey: "workspaces.chart.type.line", groupKey: "workspaces.chart.group.trend" },
+    { value: "area", labelKey: "workspaces.chart.type.area", groupKey: "workspaces.chart.group.trend" },
+    { value: "bar", labelKey: "workspaces.chart.type.bar", groupKey: "workspaces.chart.group.comparison" },
+    { value: "horizontalBar", labelKey: "workspaces.chart.type.horizontalBar", groupKey: "workspaces.chart.group.comparison" },
+    { value: "progress", labelKey: "workspaces.chart.type.progress", groupKey: "workspaces.chart.group.progress" },
+    { value: "pie", labelKey: "workspaces.chart.type.pie", groupKey: "workspaces.chart.group.share" },
+    { value: "donut", labelKey: "workspaces.chart.type.donut", groupKey: "workspaces.chart.group.share" },
+    { value: "scatter", labelKey: "workspaces.chart.type.scatter", groupKey: "workspaces.chart.group.relationship" },
+    { value: "radar", labelKey: "workspaces.chart.type.radar", groupKey: "workspaces.chart.group.relationship" },
+    { value: "heatmap", labelKey: "workspaces.chart.type.heatmap", groupKey: "workspaces.chart.group.advanced" },
+    { value: "funnel", labelKey: "workspaces.chart.type.funnel", groupKey: "workspaces.chart.group.advanced" },
+    { value: "gauge", labelKey: "workspaces.chart.type.gauge", groupKey: "workspaces.chart.group.advanced" },
+    { value: "treemap", labelKey: "workspaces.chart.type.treemap", groupKey: "workspaces.chart.group.hierarchy" },
+    { value: "sunburst", labelKey: "workspaces.chart.type.sunburst", groupKey: "workspaces.chart.group.hierarchy" },
+    { value: "wordCloud", labelKey: "workspaces.chart.type.wordCloud", groupKey: "workspaces.chart.group.text" },
 ];

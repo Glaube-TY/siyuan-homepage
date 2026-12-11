@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryWorkspaceState } from "../enhancedDiaryWorkspaceData";
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         state: EnhancedDiaryWorkspaceState;
@@ -21,10 +23,10 @@
                     <WorkspaceIcon name={state.templateValid ? "diary" : "warning"} size={28} />
                 </span>
                 <div class="today-status-text">
-                    <strong>今天已经开始</strong>
+                    <strong>{workspaceMessage("workspaces.diary.dayStarted")}</strong>
                     <span>
-                        {state.templateValid ? "日记结构完整" : "结构需要补充"}
-                        {#if !state.templateValid} — 打开日记后自动补全{/if}
+                        {state.templateValid ? workspaceMessage("workspaces.diary.diaryStructureComplete") : workspaceMessage("workspaces.diary.incompleteStructure")}
+                        {#if !state.templateValid} {workspaceMessage("workspaces.diary.openTheDiaryToFillItIn")}{/if}
                     </span>
                 </div>
             {:else}
@@ -32,21 +34,21 @@
                     <WorkspaceIcon name="diary" size={28} />
                 </span>
                 <div class="today-status-text">
-                    <strong>今天还没有留下记录</strong>
-                    <span>创建今日日记，开始记录今天的任务、过程和复盘。</span>
+                    <strong>{workspaceMessage("workspaces.diary.noEntriesToday2")}</strong>
+                    <span>{workspaceMessage("workspaces.diary.createTodaySDiaryToLogTasks")}</span>
                 </div>
             {/if}
         </div>
         <button type="button" class="wk-btn wk-btn-primary" onclick={onOpenAndAppendTemplate}>
-            {state.todayDiaryExists ? "打开今日日记" : "开始今天"}
+            {state.todayDiaryExists ? workspaceMessage("workspaces.diary.openTodaySDiary") : workspaceMessage("workspaces.diary.startToday")}
         </button>
     </div>
 
     {#if state.todayDiaryExists}
         <div class="today-summary-strip">
-            {state.summary.quickRecordCount} 条记录
-            {#if taskManagementEnabled} · {state.summary.newTaskCount + state.summary.migratedTaskCount} 个任务{/if}
-            · 复盘 {reviewCompleted}/{state.reviewCards.length}
+            {state.summary.quickRecordCount} {workspaceMessage("workspaces.diary.entries2")}
+            {#if taskManagementEnabled} · {state.summary.newTaskCount + state.summary.migratedTaskCount} {workspaceMessage("workspaces.diary.tasks")}{/if}
+            {workspaceMessage("workspaces.diary.review5")} {reviewCompleted}/{state.reviewCards.length}
         </div>
     {/if}
 </div>

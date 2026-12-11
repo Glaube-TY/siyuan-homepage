@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { mount, onMount } from "svelte";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
   import { svelteDialog } from "@/libs/dialog";
@@ -18,6 +19,7 @@
   import GlobalCalendarChart from "./GlobalCalendarChart.svelte";
   import GlobalCalendarDetailDialog from "./GlobalCalendarDetailDialog.svelte";
   import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+  const { t: workspaceMessage, date: formatDisplayDate } = useI18n();
 
   interface Props {
     plugin: any;
@@ -44,7 +46,7 @@
   let mobileAccent = $state<string | null>(null);
   let classicDesktop = $state(false);
 
-  const monthLabel = $derived(`${year} 年 ${month + 1} 月`);
+  const monthLabel = $derived(formatDisplayDate(new Date(year, month, 1), { year: "numeric", month: "long" }));
   const compact = $derived(width < 330 || height < 285 || placement === "mobile");
 
   $effect(() => {
@@ -141,20 +143,20 @@
 
 <div class="global-calendar-widget" bind:this={root} data-widget-part="root" class:compact class:mobile-calendar-card={placement === "mobile"}>
   {#if !advancedEnabled}
-    <AdvancedFeatureLock compact title="全局日历" subtitle="汇总任务、日记和重要日期" icon="calendar" />
+    <AdvancedFeatureLock compact title={workspaceMessage("widget.globalCalendar.title")} subtitle={workspaceMessage("mobile.catalog.globalCalendar")} icon="calendar" />
   {:else}
   <header class="widget-header" data-widget-part="header">
     <WidgetSemanticTitle
       widgetType="globalCalendar"
       configuredTitle={config.title}
-      semanticLabel="全局日历"
+      semanticLabel={workspaceMessage("widget.globalCalendar.title")}
       fallbackIcon="calendar"
     />
     <div class="widget-actions" data-widget-part="actions">
-      <button type="button" title="上个月" aria-label="上个月" onclick={() => changeMonth(-1)}><SiyuanIcon name="previous" size={14} /></button>
-      <button type="button" class="month-button" title="打开详细日历" onclick={openDetail}>{monthLabel}</button>
-      <button type="button" title="下个月" aria-label="下个月" onclick={() => changeMonth(1)}><SiyuanIcon name="next" size={14} /></button>
-      {#if classicDesktop}<button type="button" class="today-button" onclick={goToday}>今天</button>{/if}
+      <button type="button" title={workspaceMessage("workspaces.calendar.previousMonth")} aria-label={workspaceMessage("workspaces.calendar.previousMonth")} onclick={() => changeMonth(-1)}><SiyuanIcon name="previous" size={14} /></button>
+      <button type="button" class="month-button" title={workspaceMessage("workspaces.calendar.openFullCalendar")} onclick={openDetail}>{monthLabel}</button>
+      <button type="button" title={workspaceMessage("workspaces.calendar.nextMonth")} aria-label={workspaceMessage("workspaces.calendar.nextMonth")} onclick={() => changeMonth(1)}><SiyuanIcon name="next" size={14} /></button>
+      {#if classicDesktop}<button type="button" class="today-button" onclick={goToday}>{workspaceMessage("workspaces.calendar.today")}</button>{/if}
     </div>
   </header>
 
@@ -175,8 +177,8 @@
   </div>
 
   {#if failedSources.length}
-    <button type="button" class="source-warning" title="部分数据来源读取失败，点击重试" onclick={reload}>
-      <SiyuanIcon name="warning" size={13} />部分来源未载入
+    <button type="button" class="source-warning" title={workspaceMessage("workspaces.calendar.someSourcesCouldNotLoadSelectTo")} onclick={reload}>
+      <SiyuanIcon name="warning" size={13} />{workspaceMessage("workspaces.calendar.someSourcesAreUnavailable")}
     </button>
   {/if}
   {/if}

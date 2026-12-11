@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { showMessage } from "siyuan";
     import {
@@ -18,6 +19,7 @@
         toLocalDateString,
     } from "./reviewDocsSchedule";
     import type { ReviewPlanType, ReviewPriority, ReviewTargetInfo, ReviewTargetType } from "./reviewDocsTypes";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -71,7 +73,7 @@
                 note = attrs.note || "";
             }
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "读取复习目标失败", 4000);
+            showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.review.couldNotLoadTheItemForReview"), 4000);
         } finally {
             isLoading = false;
         }
@@ -83,11 +85,11 @@
 
     async function saveReviewPlan() {
         if (!advancedEnabled) {
-            showMessage("复习文档为高级会员专属功能", 3000);
+            showMessage(workspaceMessage("workspaces.review.documentReviewRequiresAdvancedMembership"), 3000);
             return;
         }
         if (!nextDate) {
-            showMessage("请选择复习日期", 3000);
+            showMessage(workspaceMessage("workspaces.review.chooseAReviewDate"), 3000);
             return;
         }
 
@@ -95,7 +97,7 @@
         try {
             intervals = plan === "manual" ? [] : parseIntervalsText(intervalsText);
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "间隔配置格式错误", 4000);
+            showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.review.invalidIntervalFormat"), 4000);
             return;
         }
 
@@ -121,11 +123,11 @@
                     input,
                 });
 
-            showMessage(result.logWarning ? `${result.message}；复习计划已完成，但本地操作日志写入失败：${result.logWarning}` : result.message, 4000);
+            showMessage(result.logWarning ? workspaceMessage("workspaces.review.theReviewIsCompleteButTheActivity", { value1: String(result.message), value2: String(result.logWarning) }) : result.message, 4000);
             onSaved();
             close();
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "保存复习计划失败", 4000);
+            showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.review.couldNotSaveTheReviewPlan"), 4000);
         } finally {
             isSaving = false;
         }
@@ -135,71 +137,71 @@
 <div class="review-docs-dialog">
     <div class="dialog-header">
         {#if targetInfo}
-            <p class="dialog-target-info">{targetInfo.type === "doc" ? "文档" : "块"} · {targetInfo.title}</p>
+            <p class="dialog-target-info">{targetInfo.type === "doc" ? workspaceMessage("widget.viz.document") : workspaceMessage("workspaces.review.block")} · {targetInfo.title}</p>
         {/if}
     </div>
 
     {#if !advancedEnabled}
         <div class="lock-panel">
-            复习文档为高级会员专属功能，当前账号不能写入复习属性。
+            {workspaceMessage("workspaces.review.activateAdvancedMembershipToChangeReviewProperties")}
         </div>
     {:else if isLoading}
-        <div class="loading">加载中...</div>
+        <div class="loading">{workspaceMessage("mobile.loading")}</div>
     {:else}
         <div class="form-grid">
             <label class="field">
-                <span>复习日期</span>
+                <span>{workspaceMessage("workspaces.review.reviewDate")}</span>
                 <input type="date" bind:value={nextDate} />
             </label>
 
-            <div class="quick-dates" aria-label="快捷日期">
-                <button type="button" onclick={() => setQuickDate(0)}>今天</button>
-                <button type="button" onclick={() => setQuickDate(1)}>明天</button>
-                <button type="button" onclick={() => setQuickDate(3)}>三天后</button>
-                <button type="button" onclick={() => setQuickDate(7)}>一周后</button>
+            <div class="quick-dates" aria-label={workspaceMessage("workspaces.review.dateShortcuts")}>
+                <button type="button" onclick={() => setQuickDate(0)}>{workspaceMessage("workspaces.calendar.today")}</button>
+                <button type="button" onclick={() => setQuickDate(1)}>{workspaceMessage("workspaces.review.tomorrow")}</button>
+                <button type="button" onclick={() => setQuickDate(3)}>{workspaceMessage("workspaces.review.inThreeDays")}</button>
+                <button type="button" onclick={() => setQuickDate(7)}>{workspaceMessage("workspaces.review.inOneWeek")}</button>
             </div>
 
             <label class="field">
-                <span>复习计划</span>
+                <span>{workspaceMessage("workspaces.review.reviewPlan")}</span>
                 <select bind:value={plan}>
-                    <option value="manual">手动计划</option>
-                    <option value="ebbinghaus">艾宾浩斯</option>
-                    <option value="custom">自定义间隔</option>
+                    <option value="manual">{workspaceMessage("workspaces.review.manualPlan")}</option>
+                    <option value="ebbinghaus">{workspaceMessage("workspaces.review.ebbinghaus")}</option>
+                    <option value="custom">{workspaceMessage("workspaces.review.customIntervals")}</option>
                 </select>
             </label>
 
             {#if plan !== "manual"}
                 <label class="field">
-                    <span>间隔天数</span>
+                    <span>{workspaceMessage("workspaces.review.intervalInDays")}</span>
                     <input type="text" bind:value={intervalsText} placeholder="0,1,2,4,7,15,30,60" />
                 </label>
             {/if}
 
             <label class="field">
-                <span>分类</span>
-                <input type="text" bind:value={category} placeholder="课程、论文、项目..." />
+                <span>{workspaceMessage("workspaces.review.category2")}</span>
+                <input type="text" bind:value={category} placeholder={workspaceMessage("workspaces.review.forExampleClassPaperOrProject")} />
             </label>
 
             <label class="field">
-                <span>优先级</span>
+                <span>{workspaceMessage("widget.tasks.priority")}</span>
                 <select bind:value={priority}>
-                    <option value="high">高</option>
-                    <option value="medium">中</option>
-                    <option value="low">低</option>
+                    <option value="high">{workspaceMessage("settings.high")}</option>
+                    <option value="medium">{workspaceMessage("settings.medium")}</option>
+                    <option value="low">{workspaceMessage("settings.low")}</option>
                 </select>
             </label>
 
             <label class="field field-full">
-                <span>备注</span>
-                <textarea bind:value={note} rows="4" placeholder="这次复习需要重点看的内容"></textarea>
+                <span>{workspaceMessage("workspaces.calendar.notes")}</span>
+                <textarea bind:value={note} rows="4" placeholder={workspaceMessage("workspaces.review.whatShouldYouFocusOnInThis")}></textarea>
             </label>
         </div>
     {/if}
 
     <div class="dialog-actions">
-        <button type="button" class="secondary" onclick={close}>取消</button>
+        <button type="button" class="secondary" onclick={close}>{workspaceMessage("common.cancel")}</button>
         <button type="button" class="primary" disabled={isSaving || isLoading || !advancedEnabled} onclick={saveReviewPlan}>
-            {isSaving ? "保存中..." : "保存"}
+            {isSaving ? workspaceMessage("workspaces.review.saving") : workspaceMessage("common.save")}
         </button>
     </div>
 </div>

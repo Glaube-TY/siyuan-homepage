@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    import { projectWidgetTitle } from "@/homepage/theme/widgetPresentation/titleCompatibility";
     import { onMount } from "svelte";
     import { fitMobileDialogViewport } from "@/libs/mobileDialogPortal";
     import { confirmDialogBoolean, safeConfirmContent } from "@/libs/dialog";
@@ -35,6 +37,7 @@
         AccountingStoreStatus,
         AccountingWidgetConfig,
     } from "./accountingTypes";
+    const { t: workspaceMessage } = useI18n();
 
     type DialogTab = "overview" | "transactions" | "record" | "analytics" | "settings" | "assets";
 
@@ -76,7 +79,7 @@
     let status = $state<AccountingStoreStatus>({
         ok: false,
         missingFields: [],
-        message: "加载中...",
+        message: workspaceMessage("workspaces.money.ledgerState12"),
     });
     let isLoading = $state(true);
     let isSaving = $state(false);
@@ -103,12 +106,12 @@
     }));
 
     const tabs: Array<{ key: DialogTab; label: string; icon?: AccountingIconName }> = [
-        { key: "overview", label: "概览", icon: "wallet" },
-        { key: "transactions", label: "流水", icon: "records" },
-        { key: "record", label: "记一笔", icon: "plus" },
-        { key: "analytics", label: "分析", icon: "chartColumn" },
-        { key: "settings", label: "设置", icon: "settings" },
-        { key: "assets", label: "资产", icon: "landmark" },
+        { key: "overview", label: workspaceMessage("workspaces.money.overview"), icon: "wallet" },
+        { key: "transactions", label: workspaceMessage("workspaces.money.transactions"), icon: "records" },
+        { key: "record", label: workspaceMessage("mobile.action.accounting.label"), icon: "plus" },
+        { key: "analytics", label: workspaceMessage("workspaces.money.analysis"), icon: "chartColumn" },
+        { key: "settings", label: workspaceMessage("mobile.action.settings.label"), icon: "settings" },
+        { key: "assets", label: workspaceMessage("workspaces.money.assets"), icon: "landmark" },
     ];
 
     onMount(() => {
@@ -153,7 +156,7 @@
 
     async function refreshAssets(): Promise<void> {
         if (!plugin) {
-            assetDataError = "插件未就绪，无法读取账户";
+            assetDataError = workspaceMessage("workspaces.money.ledgerState2");
             return;
         }
         try {
@@ -162,7 +165,7 @@
             localAccounts = result.accounts;
             assetDataError = "";
         } catch (error) {
-            assetDataError = error instanceof Error ? error.message : "读取账户失败";
+            assetDataError = error instanceof Error ? error.message : workspaceMessage("workspaces.money.ledgerState3");
         }
     }
 
@@ -192,7 +195,7 @@
             status = {
                 ok: false,
                 missingFields: [],
-                message: error instanceof Error ? error.message : "加载记账数据失败",
+                message: error instanceof Error ? error.message : workspaceMessage("workspaces.money.ledgerState4"),
             };
         } finally {
             isLoading = false;
@@ -201,7 +204,7 @@
 
     async function refreshAssetBalanceRecords(): Promise<void> {
         if (!plugin) {
-            assetBalanceError = "插件未就绪，无法核对历史流水";
+            assetBalanceError = workspaceMessage("workspaces.money.ledgerState5");
             balancesLoading = false;
             return;
         }
@@ -212,7 +215,7 @@
             assetBalanceRecords = result.records;
             assetBalanceError = "";
         } catch (error) {
-            assetBalanceError = error instanceof Error ? error.message : "读取历史流水失败";
+            assetBalanceError = error instanceof Error ? error.message : workspaceMessage("workspaces.money.ledgerState6");
         } finally {
             balancesLoading = false;
         }
@@ -271,7 +274,7 @@
         editingRecord = null;
         initialValues = {
             direction: "transfer",
-            title: repay ? `还款 · ${account.name}` : "",
+            title: repay ? workspaceMessage("workspaces.money.repayment2", { value1: String(account.name) }) : "",
             categoryPrimary: repay ? "还款" : "转账",
             currency,
             account: repay ? fund?.accountId || "" : account.accountId,
@@ -303,7 +306,7 @@
             await refreshAssetBalanceRecords();
             await onChanged?.();
         } catch (error) {
-            actionError = (saved ? "流水已保存，刷新失败，请重新读取。" : "") + (error instanceof Error ? error.message : "保存记账流水失败");
+            actionError = (saved ? workspaceMessage("workspaces.money.ledgerState7") : "") + (error instanceof Error ? error.message : workspaceMessage("workspaces.money.ledgerState8"));
             if (!saved) throw error;
         } finally {
             isSaving = false;
@@ -313,8 +316,8 @@
     async function handleDeleteRecord(record: AccountingRecord): Promise<void> {
         if (!plugin) return;
         const confirmed = await confirmDialogBoolean({
-            title: "删除流水",
-            content: safeConfirmContent("确定归档流水「", record.title, "」吗？"),
+            title: workspaceMessage("workspaces.money.deleteTransaction"),
+            content: safeConfirmContent(workspaceMessage("workspaces.money.archiveTransactionPrompt", { value1: record.title })),
         });
         if (!confirmed) return;
 
@@ -328,27 +331,27 @@
             await refreshAssetBalanceRecords();
             await onChanged?.();
         } catch (error) {
-            actionError = error instanceof Error ? error.message : "删除流水失败";
+            actionError = error instanceof Error ? error.message : workspaceMessage("workspaces.money.ledgerState9");
         }
     }
 </script>
 
-<div class="accounting-dialog" role="dialog" aria-label="记账详情" use:fitMobileDialogViewport>
+<div class="accounting-dialog" role="dialog" aria-label={workspaceMessage("workspaces.money.ledger")} use:fitMobileDialogViewport>
         <header class="dialog-header">
             <div class="dialog-title">
                 <span class="dialog-icon"><AccountingIcon name="wallet" size={19} /></span>
                 <div>
-                    <h2>{config.title || "记账"}</h2>
-                    <p>{records.length} 条未归档流水 · {formatAccountingCurrency(summary.balance, statsCurrency)} 结余</p>
+                    <h2>{projectWidgetTitle("accounting", config.title, workspaceMessage("widget.accounting.title")) || workspaceMessage("widget.accounting.title")}</h2>
+                    <p>{records.length} {workspaceMessage("workspaces.money.unarchivedTransactions")} {formatAccountingCurrency(summary.balance, statsCurrency)} {workspaceMessage("workspaces.money.balance")}</p>
                 </div>
             </div>
-            <button type="button" class="dialog-close" onclick={onClose} title="关闭" aria-label="关闭记账">
+            <button type="button" class="dialog-close" onclick={onClose} title={workspaceMessage("common.close")} aria-label={workspaceMessage("workspaces.money.closeLedger")}>
                 <AccountingIcon name="close" size={15} />
             </button>
         </header>
 
         <div class="dialog-tabs-shell">
-            <nav class="dialog-tabs" aria-label="记账页签">
+            <nav class="dialog-tabs" aria-label={workspaceMessage("workspaces.money.ledgerTabs")}>
                 {#each tabs as tab}
                     <button
                         type="button"
@@ -383,16 +386,16 @@
 
         <div class="dialog-body" bind:this={dialogBodyEl}>
             {#if statsCurrencies.length > 1 && (activeTab === "overview" || activeTab === "analytics")}
-                <label class="currency-filter">统计币种 <select bind:value={statsCurrency}>{#each statsCurrencies as currency}<option value={currency}>{currency}</option>{/each}</select></label>
+                <label class="currency-filter">{workspaceMessage("workspaces.money.reportingCurrency")} <select bind:value={statsCurrency}>{#each statsCurrencies as currency}<option value={currency}>{currency}</option>{/each}</select></label>
             {/if}
             {#if isLoading}
-                <div class="dialog-state">加载记账数据...</div>
+                <div class="dialog-state">{workspaceMessage("workspaces.money.loadingTransactions")}</div>
             {:else if !status.ok}
                 <div class="dialog-state error">
                     <strong>{status.message}</strong>
-                    <button type="button" onclick={initializeYearsAndRecords}>重新读取</button>
+                    <button type="button" onclick={initializeYearsAndRecords}>{workspaceMessage("workspaces.habits.reload")}</button>
                     {#if status.missingFields.length > 0}
-                        <span>缺少字段：{status.missingFields.join("、")}</span>
+                        <span>{workspaceMessage("workspaces.money.missingFields")}{status.missingFields.join("、")}</span>
                     {/if}
                 </div>
             {:else if activeTab === "overview"}
@@ -426,7 +429,7 @@
                 <AccountingRecordForm
                     record={editingRecord}
                     {initialValues}
-                    balanceError={assetDataError || assetBalanceError || (balancesLoading ? "余额核对中" : "")}
+                    balanceError={assetDataError || assetBalanceError || (balancesLoading ? workspaceMessage("workspaces.money.ledgerState10") : "")}
                     defaultCurrency={effectiveCurrency}
                     submitting={isSaving}
                     appSettings={localAppSettings}
@@ -442,14 +445,14 @@
             {:else if activeTab === "analytics"}
                 <div class="analytics-head">
                     <label>
-                        <span>统计周期</span>
+                        <span>{workspaceMessage("workspaces.money.reportingPeriod")}</span>
                         <select bind:value={period}>
-                            <option value="month">本月</option>
-                            <option value="recent30">近 30 天</option>
-                            <option value="year">本年</option>
+                            <option value="month">{workspaceMessage("workspaces.countdown.thisMonth")}</option>
+                            <option value="recent30">{workspaceMessage("workspaces.money.last30Days")}</option>
+                            <option value="year">{workspaceMessage("workspaces.countdown.thisYear")}</option>
                         </select>
                     </label>
-                    <p>转账记录已保存，但趋势和分类统计默认只统计收入与支出。</p>
+                    <p>{workspaceMessage("workspaces.money.transferSavedTrendsAndCategoryReportsCount")}</p>
                 </div>
                 <AccountingCharts
                     records={records.filter(r => accountingCurrency(r.currency) === statsCurrency)}

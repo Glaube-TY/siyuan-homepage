@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { onMount } from "svelte";
   import * as echarts from "@/utils/charts/echarts";
   import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
   import { HABIT_COLOR_OPTIONS, type HabitDefinition, type HabitLog } from "@/features/habit-tracker/habit-tracker-store";
   import { buildHabitAnalytics } from "@/features/habit-tracker/habit-tracker-math";
+  const { t: workspaceMessage } = useI18n();
 
   interface Props { habits: HabitDefinition[]; logs: HabitLog[]; mobile?: boolean }
   let { habits, logs, mobile = false }: Props = $props();
@@ -44,7 +46,7 @@
       animationDuration,
       tooltip: { trigger: "item" },
       legend: { bottom: 0, textStyle: { color: axisColor } },
-      series: [{ type: "pie", radius: ["56%", "76%"], center: ["50%", "44%"], label: { show: false }, data: [{ name: "已达标", value: analytics.completed, itemStyle: { color: "#34a66f" } }, { name: "待完成", value: Math.max(0, analytics.due - analytics.completed), itemStyle: { color: "#d9dee7" } }] }],
+      series: [{ type: "pie", radius: ["56%", "76%"], center: ["50%", "44%"], label: { show: false }, data: [{ name: workspaceMessage("workspaces.habits.goalReached"), value: analytics.completed, itemStyle: { color: "#34a66f" } }, { name: workspaceMessage("workspaces.habits.goalPending"), value: Math.max(0, analytics.due - analytics.completed), itemStyle: { color: "#d9dee7" } }] }],
     }, true);
   }
 
@@ -67,26 +69,26 @@
 </script>
 
 <section class="analytics">
-  <div class="analytics-toolbar"><div><small>最近 30 天</small><strong>坚持不靠感觉，要看得到趋势</strong></div><select bind:value={selectedId} aria-label="筛选习惯"><option value="">全部习惯</option>{#each habits as habit}<option value={habit.id}>{habit.name}</option>{/each}</select></div>
+  <div class="analytics-toolbar"><div><small>{workspaceMessage("workspaces.habits.last30Days")}</small><strong>{workspaceMessage("workspaces.habits.trackProgressOverTime")}</strong></div><select bind:value={selectedId} aria-label={workspaceMessage("workspaces.habits.filterHabits")}><option value="">{workspaceMessage("workspaces.habits.allHabits")}</option>{#each habits as habit}<option value={habit.id}>{habit.name}</option>{/each}</select></div>
   <div class="metrics">
-    <article><span>综合完成率</span><strong>{analytics.rate}<small>%</small></strong></article>
-    <article><span>达标次数</span><strong>{analytics.completed}<small> / {analytics.due}</small></strong></article>
-    <article><span>最长连续</span><strong>{analytics.longestStreak}<small> 天</small></strong></article>
-    <article><span>累计记录</span><strong>{analytics.totalValue.toLocaleString("zh-CN")}</strong></article>
+    <article><span>{workspaceMessage("workspaces.habits.overallCompletion")}</span><strong>{analytics.rate}<small>%</small></strong></article>
+    <article><span>{workspaceMessage("workspaces.habits.goalsMet")}</span><strong>{analytics.completed}<small> / {analytics.due}</small></strong></article>
+    <article><span>{workspaceMessage("workspaces.habits.longestStreak")}</span><strong>{analytics.longestStreak}<small> {workspaceMessage("workspaces.habits.days")}</small></strong></article>
+    <article><span>{workspaceMessage("workspaces.habits.totalEntries")}</span><strong>{analytics.totalValue.toLocaleString("zh-CN")}</strong></article>
   </div>
   <div class="charts">
-    <article class="line-card"><header><strong>完成趋势</strong><span>每日目标完成率</span></header><div class="chart" bind:this={lineElement}></div></article>
-    <article><header><strong>习惯表现</strong><span>各习惯完成率</span></header><div class="chart" bind:this={barElement}></div></article>
-    <article><header><strong>目标构成</strong><span>已达标与待完成</span></header><div class="chart" bind:this={pieElement}></div></article>
+    <article class="line-card"><header><strong>{workspaceMessage("workspaces.habits.completionTrends")}</strong><span>{workspaceMessage("workspaces.habits.dailyGoalCompletion")}</span></header><div class="chart" bind:this={lineElement}></div></article>
+    <article><header><strong>{workspaceMessage("workspaces.habits.habitPerformance")}</strong><span>{workspaceMessage("workspaces.habits.completionByHabit")}</span></header><div class="chart" bind:this={barElement}></div></article>
+    <article><header><strong>{workspaceMessage("workspaces.habits.goals")}</strong><span>{workspaceMessage("workspaces.habits.metAndRemaining")}</span></header><div class="chart" bind:this={pieElement}></div></article>
   </div>
   <div class="habit-performance">
-    <header><strong>习惯明细</strong><span>频率、完成率与当前连续天数</span></header>
+    <header><strong>{workspaceMessage("workspaces.habits.habitDetails")}</strong><span>{workspaceMessage("workspaces.habits.frequencyCompletionRateAndCurrentStreak")}</span></header>
     <div class="performance-list">
       {#each allAnalytics.habits as item}
         <button type="button" class:selected={selectedId === item.id} onclick={() => selectedId = selectedId === item.id ? "" : item.id}>
-          <i style={`--color:${colorMap[item.color] || "#4f86e8"}`}></i><strong>{item.name}</strong><span>{item.completed} / {item.due} 次</span><em>{item.streak} 天连续</em><b>{item.rate}%</b>
+          <i style={`--color:${colorMap[item.color] || "#4f86e8"}`}></i><strong>{item.name}</strong><span>{item.completed} / {item.due} {workspaceMessage("widget.media.plays")}</span><em>{item.streak} {workspaceMessage("workspaces.habits.dayStreak")}</em><b>{item.rate}%</b>
         </button>
-      {:else}<div class="empty">创建习惯后，这里会开始积累趋势。</div>{/each}
+      {:else}<div class="empty">{workspaceMessage("workspaces.habits.createAHabitToStartTrackingProgress")}</div>{/each}
     </div>
   </div>
 </section>

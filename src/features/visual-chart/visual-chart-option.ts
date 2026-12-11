@@ -1,3 +1,4 @@
+import type { I18n } from "@/i18n/createI18n";
 import type { EChartsOption } from "echarts";
 import type { VisualChartConfig, VisualChartDataset } from "./visual-chart-types";
 
@@ -23,10 +24,10 @@ function legendPosition(position: VisualChartConfig["appearance"]["legendPositio
     return { top: 0, left: "center" };
 }
 
-function hierarchicalData(rows: Array<Record<string, unknown>>, nameField: string, valueField: string): any[] {
+function hierarchicalData(rows: Array<Record<string, unknown>>, nameField: string, valueField: string, untitled: string): any[] {
     const root: any[] = [];
     for (const row of rows) {
-        const path = String(row[nameField] ?? "未命名").split(/[/>]/).map((item) => item.trim()).filter(Boolean);
+        const path = String(row[nameField] ?? untitled).split(/[/>]/).map((item) => item.trim()).filter(Boolean);
         let level = root;
         path.forEach((name, index) => {
             let node = level.find((item: any) => item.name === name);
@@ -58,7 +59,8 @@ function readableNumber(value: number): string {
     return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 }).format(value);
 }
 
-export function buildVisualChartOption(dataset: VisualChartDataset, config: VisualChartConfig, theme: VisualChartTheme): EChartsOption {
+export function buildVisualChartOption(dataset: VisualChartDataset, config: VisualChartConfig, theme: VisualChartTheme, i18n?: I18n): EChartsOption {
+    const untitled = i18n?.t("workspaces.chart.untitledSeries") ?? "未命名";
     const { chartType, appearance, detail, interaction, mapping } = config;
     const categoryField = mapping.category || mapping.name || dataset.columns[0] || "category";
     const valueFields = mapping.values.length ? mapping.values : [mapping.value || dataset.columns[1] || dataset.columns[0]].filter(Boolean);
@@ -104,12 +106,12 @@ export function buildVisualChartOption(dataset: VisualChartDataset, config: Visu
         const progressRows = dataset.rows.map((row, index) => {
             const { actual, target, dateBased } = progressValues(row, valueField, targetField, detail.progressDefaultTarget);
             const percent = target > 0 ? Math.max(0, actual / target * 100) : 0;
-            const suffix = dateBased ? "天" : "";
+            const suffix = dateBased ? i18n?.t("workspaces.chart.daysUnit") ?? "天" : "";
             const label = detail.progressLabelMode === "percent" ? `${readableNumber(percent)}%`
                 : detail.progressLabelMode === "value" ? `${readableNumber(actual)}${suffix}`
                     : `${readableNumber(actual)}${suffix} / ${readableNumber(target)}${suffix}`;
             return {
-                name: String(row[nameField] ?? `项目 ${index + 1}`),
+                name: String(row[nameField] ?? (i18n?.t("workspaces.chart.defaultItem", { value1: index + 1 }) ?? `项目 ${index + 1}`)),
                 value: Math.min(100, percent),
                 label,
                 itemStyle: { color: color?.[index % color.length] },
@@ -121,7 +123,7 @@ export function buildVisualChartOption(dataset: VisualChartDataset, config: Visu
         base.xAxis = { type: "value", min: 0, max: 100, show: false };
         base.yAxis = { type: "category", inverse: true, data: progressRows.map((item) => item.name), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: textColor, width: 130, overflow: "truncate" } };
         base.series = [{
-            name: "完成进度",
+            name: i18n?.t("workspaces.chart.completionProgress") ?? "完成进度",
             type: "bar",
             data: progressRows,
             barWidth: detail.progressBarHeight,
@@ -139,7 +141,7 @@ export function buildVisualChartOption(dataset: VisualChartDataset, config: Visu
     }
 
     if (["pie", "donut", "funnel", "gauge", "treemap", "sunburst", "wordCloud"].includes(chartType)) {
-        const commonData = dataset.rows.map((row) => ({ name: String(row[nameField] ?? "未命名"), value: numeric(row[valueField]) }));
+        const commonData = dataset.rows.map((row) => ({ name: String(row[nameField] ?? untitled), value: numeric(row[valueField]) }));
         if (chartType === "pie" || chartType === "donut") {
             const labelFormat = detail.pieLabelContent === "value" ? "{c}"
                 : detail.pieLabelContent === "percent" ? "{d}%"
@@ -161,9 +163,9 @@ export function buildVisualChartOption(dataset: VisualChartDataset, config: Visu
             const item = commonData[0] || { name: valueField, value: 0 };
             base.series = [{ type: "gauge", min: detail.gaugeMin, max: detail.gaugeMax, center: ["50%", "58%"], radius: "78%", progress: { show: true, width: detail.gaugeProgressWidth }, pointer: { show: detail.gaugeShowPointer }, axisLine: { lineStyle: { width: detail.gaugeProgressWidth } }, splitLine: { length: 8 }, detail: { valueAnimation: true, formatter: "{value}", color: textColor, fontSize: appearance.fontSize + 8 }, data: [item] }];
         } else if (chartType === "treemap") {
-            base.series = [{ type: "treemap", top: titleSpace, bottom: 8, left: 8, right: 8, roam: detail.treemapRoam, breadcrumb: { show: detail.treemapBreadcrumb }, label: { show: appearance.showLabels, color: "#fff" }, upperLabel: { show: appearance.showLabels }, itemStyle: { gapWidth: detail.treemapGap }, data: hierarchicalData(dataset.rows, nameField, valueField) }];
+            base.series = [{ type: "treemap", top: titleSpace, bottom: 8, left: 8, right: 8, roam: detail.treemapRoam, breadcrumb: { show: detail.treemapBreadcrumb }, label: { show: appearance.showLabels, color: "#fff" }, upperLabel: { show: appearance.showLabels }, itemStyle: { gapWidth: detail.treemapGap }, data: hierarchicalData(dataset.rows, nameField, valueField, untitled) }];
         } else if (chartType === "sunburst") {
-            base.series = [{ type: "sunburst", top: titleSpace, radius: [`${detail.sunburstInnerRadius}%`, "76%"], emphasis: { focus: "ancestor" }, label: { show: appearance.showLabels, rotate: detail.sunburstLabelRotate === "none" ? 0 : detail.sunburstLabelRotate, color: textColor }, data: hierarchicalData(dataset.rows, nameField, valueField) }];
+            base.series = [{ type: "sunburst", top: titleSpace, radius: [`${detail.sunburstInnerRadius}%`, "76%"], emphasis: { focus: "ancestor" }, label: { show: appearance.showLabels, rotate: detail.sunburstLabelRotate === "none" ? 0 : detail.sunburstLabelRotate, color: textColor }, data: hierarchicalData(dataset.rows, nameField, valueField, untitled) }];
         } else {
             const rotationRange = detail.wordCloudRotation === "none" ? [0, 0] : detail.wordCloudRotation === "rightAngle" ? [0, 90] : [-45, 45];
             base.series = [{ type: "wordCloud", shape: detail.wordCloudShape, left: "center", top: titleSpace, width: "94%", height: `calc(100% - ${titleSpace}px)`, sizeRange: [detail.wordCloudMinSize, Math.max(detail.wordCloudMinSize, detail.wordCloudMaxSize)], rotationRange, rotationStep: detail.wordCloudRotation === "free" ? 15 : 90, gridSize: detail.wordCloudGap, drawOutOfBound: false, textStyle: { color: (_params: any) => color?.[Math.floor(Math.random() * color.length)] || textColor }, data: commonData }];
@@ -187,7 +189,7 @@ export function buildVisualChartOption(dataset: VisualChartDataset, config: Visu
     if (chartType === "radar") {
         const maxByField = valueFields.map((field) => Math.max(1, ...dataset.rows.map((row) => numeric(row[field]))));
         base.radar = { center: ["50%", "58%"], radius: "68%", shape: detail.radarShape, splitNumber: detail.radarSplitNumber, indicator: valueFields.map((field, index) => ({ name: field, max: maxByField[index] * 1.15 })), axisName: { color: theme.muted }, splitLine: { lineStyle: { color: theme.border } } };
-        base.series = [{ type: "radar", areaStyle: detail.radarFillOpacity > 0 ? { opacity: detail.radarFillOpacity / 100 } : undefined, data: dataset.rows.map((row) => ({ name: String(row[categoryField] ?? "数据"), value: valueFields.map((field) => numeric(row[field])) })) }];
+        base.series = [{ type: "radar", areaStyle: detail.radarFillOpacity > 0 ? { opacity: detail.radarFillOpacity / 100 } : undefined, data: dataset.rows.map((row) => ({ name: String(row[categoryField] ?? (i18n?.t("workspaces.chart.seriesData") ?? "数据")), value: valueFields.map((field) => numeric(row[field])) })) }];
         return base;
     }
 

@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy, tick } from "svelte";
     import * as echarts from "@/utils/charts/echarts";
     import type { EnhancedDiaryCalendarDay } from "../enhancedDiaryWorkspaceCalendar";
     import type { EnhancedDiaryWorkspaceCalendarSettings } from "../../enhancedDiaryTypes";
+    const { t: workspaceMessage, date: formatDisplayDate } = useI18n();
 
     interface Props {
         days: EnhancedDiaryCalendarDay[];
@@ -48,7 +50,7 @@
     let observedHeight = 0;
 
     const isCompact = $derived(variant === "compact");
-    const monthLabel = $derived(`${year} 年 ${month + 1} 月`);
+    const monthLabel = $derived(formatDisplayDate(new Date(year, month, 1), { year: "numeric", month: "long" }));
 
     $effect(() => {
         days;
@@ -272,12 +274,12 @@
                         displaySettings?.showLegalHoliday !== false ? meta.legalHolidayName : "",
                     ].filter(Boolean).join(" · ");
                     if (calendarText) html += `${calendarText}<br/>`;
-                    if (d.hasDiary) html += "已有日记<br/>";
-                    if (taskManagementEnabled && d.newTaskCount) html += `新建任务: ${d.newTaskCount}<br/>`;
-                    if (taskManagementEnabled && d.migratedTaskCount) html += `迁移任务: ${d.migratedTaskCount}<br/>`;
-                    if (d.quickRecordCount) html += `快速记录: ${d.quickRecordCount}<br/>`;
+                    if (d.hasDiary) html += workspaceMessage("workspaces.diary.diaryExists") + "<br/>";
+                    if (taskManagementEnabled && d.newTaskCount) html += workspaceMessage("workspaces.diary.calendarNewTasks", { value1: d.newTaskCount }) + "<br/>";
+                    if (taskManagementEnabled && d.migratedTaskCount) html += workspaceMessage("workspaces.diary.calendarCarriedOver", { value1: d.migratedTaskCount }) + "<br/>";
+                    if (d.quickRecordCount) html += workspaceMessage("workspaces.diary.calendarEntries", { value1: d.quickRecordCount }) + "<br/>";
                     if (d.completedReviewCount || d.pendingReviewCount) {
-                        html += `复盘: ${d.completedReviewCount || 0}/${(d.completedReviewCount || 0) + (d.pendingReviewCount || 0)}<br/>`;
+                        html += workspaceMessage("workspaces.diary.calendarReviews", { value1: d.completedReviewCount || 0, value2: (d.completedReviewCount || 0) + (d.pendingReviewCount || 0) }) + "<br/>";
                     }
                     return html;
                 },
@@ -390,9 +392,9 @@
         <div class="chart-nav">
             <span class="chart-month">{monthLabel}</span>
             <div class="chart-nav-actions">
-                <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={onPrev} disabled={loading}>← 上月</button>
-                <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={onToday}>今天</button>
-                <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={onNext} disabled={loading}>下月 →</button>
+                <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={onPrev} disabled={loading}>{workspaceMessage("workspaces.diary.previousMonth")}</button>
+                <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={onToday}>{workspaceMessage("workspaces.calendar.today")}</button>
+                <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={onNext} disabled={loading}>{workspaceMessage("workspaces.diary.nextMonth")}</button>
             </div>
         </div>
     {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { mount, onMount } from "svelte";
   import { showMessage } from "siyuan";
   import { svelteDialog } from "@/libs/dialog";
@@ -11,7 +12,6 @@
     deleteHabitDefinition,
     formatHabitDate,
     getHabitValue,
-    habitGoalLabel,
     habitProgress,
     isHabitDue,
     loadHabitTracker,
@@ -20,6 +20,13 @@
     type HabitLog,
   } from "@/features/habit-tracker/habit-tracker-store";
   import { deleteHabitReminder } from "@/features/habit-tracker/habit-reminder";
+  const { t: workspaceMessage } = useI18n();
+
+  function formatHabitGoal(habit: HabitDefinition): string {
+    if (habit.goalType === "check") return workspaceMessage("workspaces.habits.completeOnce2");
+    if (habit.goalType === "duration" && habit.unit === "分钟") return workspaceMessage("workspaces.habits.durationMinutes", { value1: habit.target });
+    return habit.target + " " + habit.unit;
+  }
 
   interface Props { onClose: () => void; mobile?: boolean }
   let { onClose, mobile = false }: Props = $props();
@@ -44,7 +51,7 @@
       logs = data.logs;
       loadError = "";
     } catch (error) {
-      loadError = error instanceof Error ? error.message : "习惯数据读取失败，原文件未改动。";
+      loadError = error instanceof Error ? error.message : workspaceMessage("workspaces.habits.couldNotReadHabitDataTheOriginal");
     } finally { loading = false; }
   }
 
@@ -52,7 +59,7 @@
     if (loading || loadError) return;
     let ref: ReturnType<typeof svelteDialog>;
     ref = svelteDialog({
-      title: habit ? "编辑习惯" : "新建习惯",
+      title: habit ? workspaceMessage("workspaces.habits.editHabit") : workspaceMessage("workspaces.habits.newHabit"),
       width: "560px",
       height: "min(720px, calc(100vh - 56px))",
       constructor: (container) => mount(HabitTrackerEditorDialog, {
@@ -67,9 +74,9 @@
     try {
       await deleteHabitDefinition(habit.id);
       try { await deleteHabitReminder(habit.id); }
-      catch { showMessage("习惯已删除，但取消提醒失败，请在通知中心检查该习惯的提醒。", 5000, "error"); }
+      catch { showMessage(workspaceMessage("workspaces.habits.habitDeletedCheckNotificationCenterForReminders"), 5000, "error"); }
       await reload();
-    } catch (error) { showMessage(error instanceof Error ? error.message : "删除失败", 4000, "error"); await reload(); }
+    } catch (error) { showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.habits.couldNotDelete"), 4000, "error"); await reload(); }
   }
 
   async function changeValue(habit: HabitDefinition, delta: number): Promise<void> {
@@ -77,7 +84,7 @@
       const current = getHabitValue(logs, habit.id, today);
       const next = habit.goalType === "check" ? (current >= 1 ? 0 : 1) : Math.max(0, current + delta);
       await setHabitValue(habit.id, today, next);
-    } catch (error) { showMessage(error instanceof Error ? error.message : "打卡保存失败", 4000, "error"); }
+    } catch (error) { showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.habits.couldNotSaveCheckIn"), 4000, "error"); }
     await reload();
   }
 
@@ -89,33 +96,33 @@
 
 <div class="habit-center" class:mobile>
   <header>
-    <div><span class="eyebrow">习惯中心</span><h2>让重复变成节奏</h2></div>
-    <div class="header-actions"><button class="primary" type="button" disabled={loading || !!loadError} onclick={() => openEditor()}>+ 新建习惯</button><button class="icon" type="button" aria-label="关闭习惯中心" onclick={onClose}><SiyuanIcon name="close" size={18} /></button></div>
+    <div><span class="eyebrow">{workspaceMessage("workspaces.habits.habitCenter")}</span><h2>{workspaceMessage("workspaces.habits.keepAConsistentSchedule")}</h2></div>
+    <div class="header-actions"><button class="primary" type="button" disabled={loading || !!loadError} onclick={() => openEditor()}>{workspaceMessage("workspaces.habits.newHabit2")}</button><button class="icon" type="button" aria-label={workspaceMessage("workspaces.habits.closeHabitCenter")} onclick={onClose}><SiyuanIcon name="close" size={18} /></button></div>
   </header>
 
-  <nav aria-label="习惯中心视图">
-    <button class:active={tab === "today"} onclick={() => tab = "today"}>今日</button>
-    <button class:active={tab === "manage"} onclick={() => tab = "manage"}>管理</button>
-    <button class:active={tab === "analytics"} onclick={() => tab = "analytics"}>数据</button>
+  <nav aria-label={workspaceMessage("workspaces.habits.habitCenterView")}>
+    <button class:active={tab === "today"} onclick={() => tab = "today"}>{workspaceMessage("workspaces.habits.today")}</button>
+    <button class:active={tab === "manage"} onclick={() => tab = "manage"}>{workspaceMessage("workspaces.habits.manage")}</button>
+    <button class:active={tab === "analytics"} onclick={() => tab = "analytics"}>{workspaceMessage("workspaces.habits.statistics")}</button>
   </nav>
 
   {#if loading}
-    <div class="empty">正在读取习惯…</div>
+    <div class="empty">{workspaceMessage("workspaces.habits.loadingHabits")}</div>
   {:else if loadError}
-    <div class="empty" role="alert"><p>{loadError}</p><button class="primary" type="button" onclick={reload}>重新读取</button></div>
+    <div class="empty" role="alert"><p>{loadError}</p><button class="primary" type="button" onclick={reload}>{workspaceMessage("workspaces.habits.reload")}</button></div>
   {:else if tab === "today"}
     <section class="today-layout">
-      <div class="summary"><strong>{completedToday}<small> / {dueHabits.length}</small></strong><span>今日完成</span><div class="summary-track"><i style:width={`${completion * 100}%`}></i></div></div>
+      <div class="summary"><strong>{completedToday}<small> / {dueHabits.length}</small></strong><span>{workspaceMessage("workspaces.habits.completedToday")}</span><div class="summary-track"><i style:width={`${completion * 100}%`}></i></div></div>
       <div class="habit-list">
         {#each dueHabits as habit (habit.id)}
           {@const value = getHabitValue(logs, habit.id, today)}
           {@const done = habitProgress(habit, value) >= 1}
           <article class:done data-color={habit.color}>
-            <button class="check" type="button" aria-label={done ? "取消完成" : "完成"} onclick={() => changeValue(habit, habit.step)}>{done ? "✓" : ""}</button>
-            <div class="habit-copy"><strong>{habit.name}</strong><span>{value} / {habitGoalLabel(habit)} · 连续 {currentHabitStreak(habit, logs)} 天</span><div class="progress"><i style:width={`${habitProgress(habit, value) * 100}%`}></i></div></div>
+            <button class="check" type="button" aria-label={done ? workspaceMessage("workspaces.habits.undoCompletion") : workspaceMessage("mobile.done")} onclick={() => changeValue(habit, habit.step)}>{done ? "✓" : ""}</button>
+            <div class="habit-copy"><strong>{habit.name}</strong><span>{value} / {formatHabitGoal(habit)} {workspaceMessage("workspaces.habits.streak2")} {currentHabitStreak(habit, logs)} {workspaceMessage("workspaces.habits.days")}</span><div class="progress"><i style:width={`${habitProgress(habit, value) * 100}%`}></i></div></div>
             {#if habit.goalType !== "check"}<div class="stepper"><button onclick={() => changeValue(habit, -habit.step)}>−</button><button onclick={() => changeValue(habit, habit.step)}>+</button></div>{/if}
           </article>
-        {:else}<div class="empty">今天没有待完成的习惯</div>{/each}
+        {:else}<div class="empty">{workspaceMessage("workspaces.habits.noHabitsLeftForToday")}</div>{/each}
       </div>
     </section>
   {:else if tab === "manage"}
@@ -125,12 +132,12 @@
           {@const habitLogs = logs.filter((log) => log.habitId === habit.id)}
           <article data-color={habit.color}>
             <span class="color-dot"></span>
-            <div class="manage-copy"><strong>{habit.name}</strong><span>{habitGoalLabel(habit)} · {habit.schedule.kind === "daily" ? "每天" : habit.schedule.kind === "weekdays" ? "指定星期" : `每周 ${habit.schedule.targetDays} 天`}{habit.reminder.enabled ? ` · ${habit.reminder.time} 提醒` : ""}</span></div>
-            <div class="manage-stat"><strong>{currentHabitStreak(habit, logs)}</strong><span>连续天数</span></div>
-            <div class="manage-stat"><strong>{habitLogs.length}</strong><span>记录次数</span></div>
-            <button onclick={() => openEditor(habit)}>编辑</button><button class="danger" onclick={() => remove(habit)}>删除</button>
+            <div class="manage-copy"><strong>{habit.name}</strong><span>{formatHabitGoal(habit)} · {habit.schedule.kind === "daily" ? workspaceMessage("workspaces.habits.daily") : habit.schedule.kind === "weekdays" ? workspaceMessage("workspaces.habits.selectedWeekdays") : workspaceMessage("workspaces.habits.daysPerWeek", { value1: String(habit.schedule.targetDays) })}{habit.reminder.enabled ? workspaceMessage("workspaces.habits.reminderAt", { value1: String(habit.reminder.time) }) : ""}</span></div>
+            <div class="manage-stat"><strong>{currentHabitStreak(habit, logs)}</strong><span>{workspaceMessage("workspaces.habits.streakDays")}</span></div>
+            <div class="manage-stat"><strong>{habitLogs.length}</strong><span>{workspaceMessage("workspaces.habits.entries")}</span></div>
+            <button onclick={() => openEditor(habit)}>{workspaceMessage("workspaces.habits.edit")}</button><button class="danger" onclick={() => remove(habit)}>{workspaceMessage("common.delete")}</button>
           </article>
-        {:else}<div class="empty">还没有习惯，先创建第一个吧</div>{/each}
+        {:else}<div class="empty">{workspaceMessage("workspaces.habits.noHabitsYetCreateOneToBegin")}</div>{/each}
       </div>
     </section>
   {:else}

@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { showMessage } from "siyuan";
     import type { FavoriteGroupRecord } from "../types";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         groups: FavoriteGroupRecord[];
@@ -21,7 +23,7 @@
     async function handleCreate() {
         const name = newGroupName.trim();
         if (!name) {
-            showMessage("请输入分组名称", 2000, "info");
+            showMessage(workspaceMessage("workspaces.favorites.enterAGroupName"), 2000, "info");
             return;
         }
         creating = true;
@@ -58,7 +60,7 @@
     }
 
     async function handleDelete(groupId: string, groupName: string) {
-        if (!confirm(`确定要删除分组"${groupName}"吗？\n\n该组内的收藏将保留并归入"默认分组（未分组）"。`)) return;
+        if (!confirm(workspaceMessage("workspaces.favorites.deleteItsFavoritesWillMoveToUngrouped", { value1: String(groupName) }))) return;
         try {
             await onDelete(groupId);
         } catch {
@@ -72,17 +74,17 @@
         <input
             type="text"
             bind:value={newGroupName}
-            placeholder="输入新分组名称"
+            placeholder={workspaceMessage("workspaces.favorites.enterTheNewGroupName")}
             class="control-md"
             onkeydown={(e) => { if (e.key === "Enter") handleCreate(); }}
         />
         <button type="button" class="fm-btn-primary" onclick={handleCreate} disabled={creating || !newGroupName.trim()}>
-            {creating ? "创建中..." : "创建分组"}
+            {creating ? workspaceMessage("workspaces.favorites.creating") : workspaceMessage("workspaces.favorites.createGroup")}
         </button>
     </div>
 
     {#if groups.length === 0}
-        <div class="fm-empty">暂无自定义分组</div>
+        <div class="fm-empty">{workspaceMessage("widget.docs.noCustomGroups")}</div>
     {:else}
         <div class="fm-group-list">
             {#each groups.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) as group (group.id)}
@@ -95,14 +97,14 @@
                             onkeydown={(e) => { if (e.key === "Enter") confirmRename(); if (e.key === "Escape") cancelRename(); }}
                         />
                         <div class="fm-group-actions">
-                            <button type="button" class="fm-btn-sm" onclick={confirmRename}>保存</button>
-                            <button type="button" class="fm-btn-sm" onclick={cancelRename}>取消</button>
+                            <button type="button" class="fm-btn-sm" onclick={confirmRename}>{workspaceMessage("common.save")}</button>
+                            <button type="button" class="fm-btn-sm" onclick={cancelRename}>{workspaceMessage("common.cancel")}</button>
                         </div>
                     {:else}
                         <span class="fm-group-name">{group.name}</span>
                         <div class="fm-group-actions">
-                            <button type="button" class="fm-btn-sm" onclick={() => startRename(group)}>重命名</button>
-                            <button type="button" class="fm-btn-danger-sm" onclick={() => handleDelete(group.id, group.name)}>删除</button>
+                            <button type="button" class="fm-btn-sm" onclick={() => startRename(group)}>{workspaceMessage("widget.media.rename")}</button>
+                            <button type="button" class="fm-btn-danger-sm" onclick={() => handleDelete(group.id, group.name)}>{workspaceMessage("common.delete")}</button>
                         </div>
                     {/if}
                 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount, untrack } from "svelte";
     import * as echarts from "@/utils/charts/echarts";
     import AccountingIcon from "./AccountingIcon.svelte";
@@ -13,6 +14,7 @@
         summarizeRecordsForRange,
     } from "./accountingAnalytics";
     import type { AccountingPeriod, AccountingRecord } from "./accountingTypes";
+    const { t: workspaceMessage } = useI18n();
 
     type AnalyticsView = "overview" | "calendar";
 
@@ -249,7 +251,7 @@
                 },
                 legend: {
                     top: 0,
-                    data: ["收入", "支出"],
+                    data: [workspaceMessage("workspaces.money.income"), workspaceMessage("workspaces.money.expense")],
                 },
                 xAxis: {
                     type: "category",
@@ -261,12 +263,12 @@
                     axisLabel: { formatter: (value: number) => String(value) },
                 },
                 series: [
-                    { name: "收入", type: "bar", data: trendData.income, barMaxWidth: 18 },
-                    { name: "支出", type: "bar", data: trendData.expense, barMaxWidth: 18 },
+                    { name: workspaceMessage("workspaces.money.income"), type: "bar", data: trendData.income, barMaxWidth: 18 },
+                    { name: workspaceMessage("workspaces.money.expense"), type: "bar", data: trendData.expense, barMaxWidth: 18 },
                 ],
             }, true);
         } catch (error) {
-            chartError = error instanceof Error ? error.message : "图表初始化失败";
+            chartError = error instanceof Error ? error.message : workspaceMessage("workspaces.money.chartUnavailable");
         }
     }
 </script>
@@ -279,32 +281,32 @@
     <!-- Period Navigator -->
     <section class="month-navigator">
         {#if period === "year"}
-            <button class="month-nav-btn" onclick={() => shiftYear(-1)} aria-label="上一年">‹</button>
+            <button class="month-nav-btn" onclick={() => shiftYear(-1)} aria-label={workspaceMessage("workspaces.money.previousYear")}>‹</button>
             <span class="month-nav-title">{selectedYear}</span>
-            <button class="month-nav-btn" onclick={() => shiftYear(1)} aria-label="下一年">›</button>
+            <button class="month-nav-btn" onclick={() => shiftYear(1)} aria-label={workspaceMessage("workspaces.money.nextYear")}>›</button>
         {:else}
-            <button class="month-nav-btn" onclick={() => shiftMonth(-1)} aria-label="上个月">‹</button>
+            <button class="month-nav-btn" onclick={() => shiftMonth(-1)} aria-label={workspaceMessage("workspaces.calendar.previousMonth")}>‹</button>
             <span class="month-nav-title">{selectedMonth}</span>
-            <button class="month-nav-btn" onclick={() => shiftMonth(1)} aria-label="下个月">›</button>
+            <button class="month-nav-btn" onclick={() => shiftMonth(1)} aria-label={workspaceMessage("workspaces.calendar.nextMonth")}>›</button>
         {/if}
     </section>
 
     <!-- Summary Cards -->
     <section class="summary-cards">
         <div class="summary-card expense">
-            <span class="summary-label">支出</span>
+            <span class="summary-label">{workspaceMessage("workspaces.money.expenses")}</span>
             <span class="summary-value">{formatAccountingCurrency(summary.expense, defaultCurrency)}</span>
         </div>
         <div class="summary-card income">
-            <span class="summary-label">收入</span>
+            <span class="summary-label">{workspaceMessage("workspaces.money.income")}</span>
             <span class="summary-value">{formatAccountingCurrency(summary.income, defaultCurrency)}</span>
         </div>
         <div class="summary-card balance">
-            <span class="summary-label">结余</span>
+            <span class="summary-label">{workspaceMessage("workspaces.money.balance")}</span>
             <span class="summary-value">{formatAccountingCurrency(summary.balance, defaultCurrency)}</span>
         </div>
         <div class="summary-card average">
-            <span class="summary-label">{period === "year" ? "月均支出" : "日均支出"}</span>
+            <span class="summary-label">{period === "year" ? workspaceMessage("workspaces.money.averageMonthlySpending") : workspaceMessage("workspaces.money.averageDailySpending")}</span>
             <span class="summary-value">
                 {formatAccountingCurrency(
                     period === "year" ? summary.expense / 12 : summary.averageExpense,
@@ -314,20 +316,20 @@
         </div>
     </section>
 
-    <section class="analytics-subnav" aria-label="分析视图">
+    <section class="analytics-subnav" aria-label={workspaceMessage("workspaces.money.analysisView")}>
         <button
             type="button"
             class:active={analyticsView === "overview"}
             onclick={() => (analyticsView = "overview")}
         >
-            趋势统计
+            {workspaceMessage("workspaces.money.trends")}
         </button>
         <button
             type="button"
             class:active={analyticsView === "calendar"}
             onclick={() => (analyticsView = "calendar")}
         >
-            日历明细
+            {workspaceMessage("workspaces.money.calendar")}
         </button>
     </section>
 
@@ -336,7 +338,7 @@
         <section class="chart-section trend-section">
             <header>
                 <AccountingIcon name="chartColumn" size={16} />
-                <strong>收支趋势</strong>
+                <strong>{workspaceMessage("workspaces.money.incomeAndExpenses")}</strong>
             </header>
             <div bind:this={trendContainer} class="chart-box"></div>
         </section>

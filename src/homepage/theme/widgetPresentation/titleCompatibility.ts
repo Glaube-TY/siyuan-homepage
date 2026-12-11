@@ -12,6 +12,9 @@ const HISTORICAL_WIDGET_TITLES: Readonly<Record<string, readonly string[]>> = Ob
     sql: Object.freeze(["SQL 查询结果"]),
     fixedAssets: Object.freeze(["固定资产"]),
     reviewDocs: Object.freeze(["📚复习文档", "复习文档"]),
+    enhancedDiary: Object.freeze(["强化日记"]),
+    accounting: Object.freeze(["记账"]),
+    globalCalendar: Object.freeze(["全局日历"]),
 });
 
 export function getHistoricalWidgetTitles(widgetType: string): readonly string[] | undefined {

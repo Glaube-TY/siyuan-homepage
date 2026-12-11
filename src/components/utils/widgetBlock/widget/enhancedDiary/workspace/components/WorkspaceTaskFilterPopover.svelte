@@ -1,9 +1,11 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { Snippet } from "svelte";
     import type { EnhancedDiaryWorkspaceProject } from "../enhancedDiaryWorkspaceData";
     import type { WorkspaceTaskPriorityLevel } from "../enhancedDiaryWorkspaceTaskModel";
     import type { WorkspaceTaskScheduleFilter } from "../enhancedDiaryWorkspaceNavigation";
     import WorkspaceTaskIcon from "./WorkspaceTaskIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     type RiskFilter = "all" | "risk" | "stale" | "deadline" | "relation";
     type SourceKind = "new" | "migrated" | "normal";
@@ -39,8 +41,8 @@
     let tagSearch = $state("");
     const visibleTags = $derived(tagOptions.filter((tag) => tag.toLocaleLowerCase().includes(tagSearch.trim().toLocaleLowerCase())));
     const priorityOptions: Array<{ value: WorkspaceTaskPriorityLevel; label: string }> = [
-        { value: 0, label: "无" }, { value: 1, label: "低" }, { value: 2, label: "中" },
-        { value: 3, label: "高" }, { value: 4, label: "紧急" },
+        { value: 0, label: workspaceMessage("widget.tasks.none") }, { value: 1, label: workspaceMessage("settings.low") }, { value: 2, label: workspaceMessage("settings.medium") },
+        { value: 3, label: workspaceMessage("settings.high") }, { value: 4, label: workspaceMessage("widget.tasks.urgent") },
     ];
 
     function toggleTag(tag: string): void {
@@ -79,54 +81,54 @@
 
 <details class="task-filter-popover" bind:this={detailsElement} bind:open>
     <summary class:active={activeCount > 0} class:compact-active={compactActiveCount > 0} aria-expanded={open}>
-        <WorkspaceTaskIcon name="filter" />筛选
+        <WorkspaceTaskIcon name="filter" />{workspaceMessage("workspaces.diary.filter")}
         {#if activeCount}<span class="wide-count">{activeCount}</span>{/if}
         {#if compactActiveCount}<span class="compact-count">{compactActiveCount}</span>{/if}
     </summary>
     <div class="popover-panel">
         <div class="popover-heading">
-            <strong>任务筛选</strong>
-            <button type="button" class="popover-close" onclick={closePopover}>关闭</button>
+            <strong>{workspaceMessage("workspaces.diary.taskFilters")}</strong>
+            <button type="button" class="popover-close" onclick={closePopover}>{workspaceMessage("common.close")}</button>
         </div>
         {@render shortcuts?.()}
-        <label>项目
+        <label>{workspaceMessage("widget.time.project")}
             <select value={projectTargetId} onchange={(event) => onProjectChange((event.currentTarget as HTMLSelectElement).value)}>
-                <option value="">全部项目</option><option value="__none__">未关联项目</option>
+                <option value="">{workspaceMessage("workspaces.diary.allProjects")}</option><option value="__none__">{workspaceMessage("workspaces.diary.noLinkedProject")}</option>
                 {#each projects as project}
-                    <option value={project.targetId}>{"　".repeat(project.level)}{project.name}{project.status === "archived" ? "（已归档）" : ""}</option>
+                    <option value={project.targetId}>{"　".repeat(project.level)}{project.name}{project.status === "archived" ? workspaceMessage("workspaces.diary.archived3") : ""}</option>
                 {/each}
             </select>
         </label>
 
-        <fieldset><legend>标签（匹配任意）</legend>
-            {#if tagOptions.length > 8}<input class="tag-search" type="search" bind:value={tagSearch} placeholder="搜索标签" />{/if}
+        <fieldset><legend>{workspaceMessage("workspaces.diary.tagsMatchAny")}</legend>
+            {#if tagOptions.length > 8}<input class="tag-search" type="search" bind:value={tagSearch} placeholder={workspaceMessage("workspaces.diary.searchTags")} />{/if}
             <div class="check-grid tag-grid">
                 {#each visibleTags as tag}
                     <label><input type="checkbox" checked={selectedTags.includes(tag)} onchange={() => toggleTag(tag)} />#{tag}#</label>
                 {/each}
-                {#if visibleTags.length === 0}<span class="empty">暂无匹配标签</span>{/if}
+                {#if visibleTags.length === 0}<span class="empty">{workspaceMessage("workspaces.diary.noMatchingTags")}</span>{/if}
             </div>
         </fieldset>
 
-        <fieldset><legend>优先级</legend><div class="check-grid">
+        <fieldset><legend>{workspaceMessage("widget.tasks.priority")}</legend><div class="check-grid">
             {#each priorityOptions as option}<label><input type="checkbox" checked={priorityLevels.includes(option.value)} onchange={() => togglePriority(option.value)} />{option.label}</label>{/each}
         </div></fieldset>
 
-        <fieldset><legend>任务来源（匹配任意）</legend><div class="check-grid source-grid">
-            {#each [["new", "今日新建"], ["migrated", "今日迁入"], ["normal", "历史任务"]] as option}
+        <fieldset><legend>{workspaceMessage("workspaces.diary.taskSourcesMatchAny")}</legend><div class="check-grid source-grid">
+            {#each [["new", workspaceMessage("workspaces.diary.addedToday")], ["migrated", workspaceMessage("workspaces.diary.carriedOverToday")], ["normal", workspaceMessage("workspaces.diary.pastTasks")]] as option}
                 <label><input type="checkbox" checked={sources.includes(option[0] as SourceKind)} onchange={() => toggleSource(option[0] as SourceKind)} />{option[1]}</label>
             {/each}
         </div></fieldset>
 
         <div class="select-grid">
-            <label>排期<select value={schedule} onchange={(event) => onScheduleChange((event.currentTarget as HTMLSelectElement).value as WorkspaceTaskScheduleFilter)}>
-                <option value="all">全部</option><option value="range">完整范围</option><option value="start_only">只有开始</option><option value="deadline_only">只有截止</option><option value="unscheduled">未排期</option><option value="invalid">日期异常</option>
+            <label>{workspaceMessage("workspaces.diary.schedule")}<select value={schedule} onchange={(event) => onScheduleChange((event.currentTarget as HTMLSelectElement).value as WorkspaceTaskScheduleFilter)}>
+                <option value="all">{workspaceMessage("mobile.all")}</option><option value="range">{workspaceMessage("workspaces.diary.startAndDueDates")}</option><option value="start_only">{workspaceMessage("workspaces.diary.startDateOnly")}</option><option value="deadline_only">{workspaceMessage("workspaces.diary.dueDateOnly")}</option><option value="unscheduled">{workspaceMessage("workspaces.diary.unscheduled")}</option><option value="invalid">{workspaceMessage("workspaces.diary.dateIssues")}</option>
             </select></label>
-            <label>风险<select value={risk} onchange={(event) => onRiskChange((event.currentTarget as HTMLSelectElement).value as RiskFilter)}>
-                <option value="all">全部</option><option value="risk">高风险</option><option value="stale">停滞</option><option value="deadline">截止风险</option><option value="relation">项目关系需维护</option>
+            <label>{workspaceMessage("workspaces.diary.risk")}<select value={risk} onchange={(event) => onRiskChange((event.currentTarget as HTMLSelectElement).value as RiskFilter)}>
+                <option value="all">{workspaceMessage("mobile.all")}</option><option value="risk">{workspaceMessage("workspaces.diary.highRisk")}</option><option value="stale">{workspaceMessage("workspaces.diary.stalled")}</option><option value="deadline">{workspaceMessage("workspaces.diary.deadlineAtRisk")}</option><option value="relation">{workspaceMessage("workspaces.diary.checkProjectLink")}</option>
             </select></label>
         </div>
-        <button type="button" class="clear" onclick={handleClear} disabled={!canClear}>清除全部筛选</button>
+        <button type="button" class="clear" onclick={handleClear} disabled={!canClear}>{workspaceMessage("workspaces.diary.clearAllFilters")}</button>
     </div>
 </details>
 

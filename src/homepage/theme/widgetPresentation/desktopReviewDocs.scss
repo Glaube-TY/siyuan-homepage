@@ -269,7 +269,10 @@
         .review-desktop-status-detail { display: none; }
     }
 
+    .review-desktop-complete-short { display: none; }
+
     @container review-docs (max-width: 180px) {
+        .review-desktop-complete-short { display: inline; }
         .review-desktop-complete-detail { display: none; }
     }
 }

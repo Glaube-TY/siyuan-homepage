@@ -1,12 +1,14 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { WorkspaceTaskViewModel, WorkspaceTaskKanbanBucket } from "../enhancedDiaryWorkspaceTaskModel";
     import WorkspaceTaskItem from "./WorkspaceTaskItem.svelte";
+    const { t: workspaceMessage } = useI18n();
     interface Props { models: WorkspaceTaskViewModel[]; selectedTaskId: string; onSelect: (model: WorkspaceTaskViewModel) => void; onToggle: (model: WorkspaceTaskViewModel) => void | Promise<void>; onTagClick: (tag: string) => void; onProjectClick?: (id: string) => void; onPreview?: (model: WorkspaceTaskViewModel, anchor: HTMLElement, source: "pointer" | "focus" | "click" | "keyboard") => void; onPreviewPointerLeave?: (model: WorkspaceTaskViewModel) => void; onPreviewFocusLeave?: (model: WorkspaceTaskViewModel) => void; }
     let { models, selectedTaskId, onSelect, onToggle, onTagClick, onProjectClick, onPreview, onPreviewPointerLeave, onPreviewFocusLeave }: Props = $props();
     const definitions: Array<{ key: WorkspaceTaskKanbanBucket; title: string; description: string }> = [
-        { key: "overdue", title: "逾期", description: "已经超过截止日期" }, { key: "today", title: "今天", description: "今天需要行动" },
-        { key: "recent", title: "近期", description: "未来 7 天内" }, { key: "future", title: "以后", description: "7 天以后" },
-        { key: "unscheduled", title: "未排期", description: "没有有效日期" }, { key: "completed", title: "已完成", description: "当前已完成任务" },
+        { key: "overdue", title: workspaceMessage("widget.tasks.overdue"), description: workspaceMessage("workspaces.diary.pastTheDueDate") }, { key: "today", title: workspaceMessage("workspaces.calendar.today"), description: workspaceMessage("workspaces.diary.needsActionToday") },
+        { key: "recent", title: workspaceMessage("workspaces.diary.upcoming"), description: workspaceMessage("workspaces.diary.withinTheNext7Days") }, { key: "future", title: workspaceMessage("workspaces.diary.later"), description: workspaceMessage("workspaces.diary.moreThan7DaysAway") },
+        { key: "unscheduled", title: workspaceMessage("workspaces.diary.unscheduled"), description: workspaceMessage("workspaces.diary.noValidDates") }, { key: "completed", title: workspaceMessage("workspaces.diary.done"), description: workspaceMessage("workspaces.diary.completedTasks") },
     ];
     const groups = $derived(definitions.map((definition) => ({ ...definition, models: models.filter((model) => model.kanbanBucket === definition.key) })).filter((group) => group.models.length > 0));
 </script>

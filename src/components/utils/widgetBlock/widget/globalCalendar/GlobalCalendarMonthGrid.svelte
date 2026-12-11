@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  import { formatWeekdays } from "@/i18n/formatWeekdays";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
   import { getCalendarDateMetadata } from "@/utils/calendar-metadata";
   import {
@@ -13,6 +15,7 @@
     type GlobalCalendarEvent,
     type GlobalCalendarTaskColorMode,
   } from "@/features/global-calendar/global-calendar-types";
+  const { t: workspaceMessage, date: formatDisplayDate } = useI18n();
 
   interface Props {
     year: number;
@@ -38,9 +41,7 @@
     onOpenEvent,
   }: Props = $props();
 
-  const weekdays = $derived(weekStartsOn === 1
-    ? ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
-    : ["周日", "周一", "周二", "周三", "周四", "周五", "周六"]);
+  const weekdays = $derived(formatWeekdays(formatDisplayDate, weekStartsOn));
   const today = formatCalendarDate(new Date());
   const weeks = $derived.by(() => {
     const first = new Date(year, month, 1);
@@ -87,7 +88,7 @@
   }
 </script>
 
-<div class="month-grid" role="grid" aria-label={`${year} 年 ${month + 1} 月日历`}>
+<div class="month-grid" role="grid" aria-label={workspaceMessage("workspaces.calendar.calendarFor", { value1: String(year), value2: String(month + 1) })}>
   <div class="weekday-row" role="row">
     {#each weekdays as weekday}<div class="weekday" role="columnheader">{weekday}</div>{/each}
   </div>
@@ -104,7 +105,7 @@
           class:last={column === 6}
           role="gridcell"
           tabindex={cell.current || showAdjacentDays ? 0 : -1}
-          aria-label={`${cell.key}，${cell.eventCount} 项`}
+          aria-label={workspaceMessage("workspaces.calendar.entries2", { value1: String(cell.key), value2: String(cell.eventCount) })}
           onclick={(event) => selectCell(event, cell.key)}
           onkeydown={(event) => selectCell(event, cell.key)}
         >
@@ -114,11 +115,11 @@
               <span class="date-meta">{#if cell.metaLabel}<span class:special={Boolean(cell.metadata.solarFestivalName || cell.metadata.lunarFestivalName || cell.metadata.solarTermName)}>{cell.metaLabel}</span>{/if}</span>
             </div>
             {#if cell.anniversary}<button type="button" class="anniversary-marker" title={cell.anniversary.title} onclick={(event) => { event.stopPropagation(); onOpenEvent?.(cell.anniversary!); }}><SiyuanIcon name="iconHeart" size={11} /><span>{cell.anniversary.title}</span></button>{/if}
-            {#if cell.diary}<button type="button" class="diary-marker" title={`打开 ${cell.diary.title}`} aria-label={`打开 ${cell.diary.title}`} onclick={(event) => { event.stopPropagation(); onOpenEvent?.(cell.diary!); }}><SiyuanIcon name="iconFile" size={12} /></button>{/if}
+            {#if cell.diary}<button type="button" class="diary-marker" title={workspaceMessage("workspaces.calendar.open", { value1: String(cell.diary.title) })} aria-label={workspaceMessage("workspaces.calendar.open", { value1: String(cell.diary.title) })} onclick={(event) => { event.stopPropagation(); onOpenEvent?.(cell.diary!); }}><SiyuanIcon name="iconFile" size={12} /></button>{/if}
           {/if}
         </div>
       {/each}
-      <div class="range-layer" aria-label={`第 ${weekIndex + 1} 周事项`}>
+      <div class="range-layer" aria-label={workspaceMessage("workspaces.calendar.weekEntries", { value1: String(weekIndex + 1) })}>
         {#each week.segments.filter((segment) => segment.lane < 4) as segment (`${segment.event.id}:${segment.startColumn}`)}
           <button
             type="button"

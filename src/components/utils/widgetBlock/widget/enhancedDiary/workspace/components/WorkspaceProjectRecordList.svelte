@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryProjectRecordIndexItem } from "../../enhancedDiaryProjectRecordIndex";
     import {
         relativeProjectSourcePath,
         type ProjectRecordViewFilter,
     } from "../enhancedDiaryWorkspaceProjectAnalytics";
     import WorkspaceProjectIcon from "./WorkspaceProjectIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         records: EnhancedDiaryProjectRecordIndexItem[];
@@ -46,9 +48,9 @@
     }
 </script>
 
-<div class="project-list-filter wk-segmented" aria-label="记录筛选">
-    <button type="button" class="wk-segmented-item" class:active={viewFilter === "all"} onclick={() => onFilterChange?.("all")}>全部</button>
-    <button type="button" class="wk-segmented-item" class:active={viewFilter === "key"} onclick={() => onFilterChange?.("key")}><WorkspaceProjectIcon name="key" size={15} />关键</button>
+<div class="project-list-filter wk-segmented" aria-label={workspaceMessage("workspaces.diary.entryFilters")}>
+    <button type="button" class="wk-segmented-item" class:active={viewFilter === "all"} onclick={() => onFilterChange?.("all")}>{workspaceMessage("mobile.all")}</button>
+    <button type="button" class="wk-segmented-item" class:active={viewFilter === "key"} onclick={() => onFilterChange?.("key")}><WorkspaceProjectIcon name="key" size={15} />{workspaceMessage("workspaces.diary.key")}</button>
 </div>
 
 {#if records.length}
@@ -59,37 +61,37 @@
                 : []}
             <article class="project-record-item">
                 <button type="button" class="record-body" onclick={() => onOpen(record)}>
-                    <strong>{record.preview || "空记录"}</strong>
+                    <strong>{record.preview || workspaceMessage("workspaces.diary.emptyEntry")}</strong>
                     <span class="record-meta">
                         <span>{record.date}{blockTime(record.headingBlockId) ? ` ${blockTime(record.headingBlockId)}` : ""}</span>
-                        <span>{record.category || "未分类"}</span>
-                        {#if record.isKeyRecord}<span class="key-mark"><WorkspaceProjectIcon name="key" size={14} />关键记录</span>{/if}
+                        <span>{record.category || workspaceMessage("workspaces.countdown.uncategorized")}</span>
+                        {#if record.isKeyRecord}<span class="key-mark"><WorkspaceProjectIcon name="key" size={14} />{workspaceMessage("workspaces.diary.keyEntry")}</span>{/if}
                     </span>
                     {#if record.tags.length}
                         <span class="chip-row">{#each record.tags as tag}<span class="wk-chip">#{tag}#</span>{/each}</span>
                     {/if}
                     {#if sourcePath.length}
-                        <span class="project-source"><WorkspaceProjectIcon name="tree" size={15} /><span>来自：{sourcePath.join(" / ")}</span></span>
+                        <span class="project-source"><WorkspaceProjectIcon name="tree" size={15} /><span>{workspaceMessage("workspaces.diary.from2")}{sourcePath.join(" / ")}</span></span>
                     {/if}
                 </button>
                 <div class="record-actions">
                     {#if sourcePath.length}
-                        <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => void onOpenProject(record.projectTargetId)}><WorkspaceProjectIcon name="open" />进入所属项目</button>
+                        <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => void onOpenProject(record.projectTargetId)}><WorkspaceProjectIcon name="open" />{workspaceMessage("workspaces.diary.openLinkedProject")}</button>
                     {/if}
-                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => void onEdit(record)}><WorkspaceProjectIcon name="edit" />编辑</button>
-                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => void onEdit(record)}><WorkspaceProjectIcon name="tree" />调整归属</button>
-                    {#if taskManagementEnabled && allowCreateTask}<button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => void onConvertToTask(record)}><WorkspaceProjectIcon name="taskAdd" />转为任务</button>{/if}
-                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => onOpen(record)}><WorkspaceProjectIcon name="locate" />定位原文</button>
-                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm danger" onclick={() => void onDelete(record)}><WorkspaceProjectIcon name="delete" />删除</button>
+                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => void onEdit(record)}><WorkspaceProjectIcon name="edit" />{workspaceMessage("workspaces.habits.edit")}</button>
+                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => void onEdit(record)}><WorkspaceProjectIcon name="tree" />{workspaceMessage("workspaces.diary.moveProject")}</button>
+                    {#if taskManagementEnabled && allowCreateTask}<button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => void onConvertToTask(record)}><WorkspaceProjectIcon name="taskAdd" />{workspaceMessage("workspaces.diary.convertToTask")}</button>{/if}
+                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={() => onOpen(record)}><WorkspaceProjectIcon name="locate" />{workspaceMessage("workspaces.diary.locateOriginal")}</button>
+                    <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm danger" onclick={() => void onDelete(record)}><WorkspaceProjectIcon name="delete" />{workspaceMessage("common.delete")}</button>
                 </div>
             </article>
         {/each}
     </div>
 {:else}
     <div class="project-list-empty">
-        <strong>{viewFilter === "key" ? `“${projectTitle}”暂无关键记录` : `暂无“${projectTitle}”的项目记录`}</strong>
-        <span>{viewFilter === "key" ? "可在创建或编辑项目记录时开启“关键记录”。" : "记录仍保存在日记中，创建时会自动关联当前项目。"}</span>
-        {#if viewFilter !== "key" && onCreate}<button type="button" class="wk-btn wk-btn-primary" onclick={onCreate}><WorkspaceProjectIcon name="recordAdd" />快速记录</button>{/if}
+        <strong>{viewFilter === "key" ? workspaceMessage("workspaces.diary.noKeyEntriesIn", { value1: String(projectTitle) }) : workspaceMessage("workspaces.diary.noProjectEntriesIn", { value1: String(projectTitle) })}</strong>
+        <span>{viewFilter === "key" ? workspaceMessage("workspaces.diary.markAnEntryAsKeyEntryWhen") : workspaceMessage("workspaces.diary.newEntriesStayInTheDiaryAnd")}</span>
+        {#if viewFilter !== "key" && onCreate}<button type="button" class="wk-btn wk-btn-primary" onclick={onCreate}><WorkspaceProjectIcon name="recordAdd" />{workspaceMessage("widget.tasks.quickCapture")}</button>{/if}
     </div>
 {/if}
 

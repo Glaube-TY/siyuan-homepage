@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import {
     formatCountdownOccurrenceDate,
     formatCountdownOriginalDate,
@@ -12,6 +13,9 @@
     wrapCountdownSvgText,
   } from "./countdownCardSvgText";
 
+  const i18n = useI18n();
+  const { t: workspaceMessage } = i18n;
+
   type CountdownCardVariant = "image" | "classic" | "center";
 
   interface Props {
@@ -24,15 +28,15 @@
 
   const countdownText = $derived(
     model.occurrence.daysDelta === 0
-      ? "今天"
+      ? workspaceMessage("workspaces.calendar.today")
       : String(Math.abs(model.occurrence.daysDelta)),
   );
   const relativeSuffix = $derived(
     model.occurrence.daysDelta === 0
       ? ""
       : model.occurrence.daysDelta > 0
-        ? "天后"
-        : "天前",
+        ? workspaceMessage("workspaces.countdown.daysAfterShort")
+        : workspaceMessage("workspaces.countdown.daysBeforeShort"),
   );
   const countdownFontSize = $derived.by(() => {
     const length = Array.from(countdownText).length;
@@ -53,12 +57,12 @@
   );
   const originalDate = $derived(
     preferences.showOriginalDate
-      ? formatCountdownOriginalDate(model.event, preferences)
+      ? formatCountdownOriginalDate(model.event, preferences, i18n)
       : "",
   );
   const occurrenceDate = $derived(
     preferences.showOccurrenceDate
-      ? formatCountdownOccurrenceDate(model.occurrence, preferences)
+      ? formatCountdownOccurrenceDate(model.occurrence, preferences, i18n)
       : "",
   );
   const primaryDate = $derived(
@@ -107,15 +111,15 @@
     const isYearly = model.event.recurrence === "yearly";
     if (isYearly) {
       return preferences.showOriginalDate
-        ? formatCountdownOriginalDate(model.event, preferences)
+        ? formatCountdownOriginalDate(model.event, preferences, i18n)
         : "";
     }
     return (
       (preferences.showOccurrenceDate
-        ? formatCountdownOccurrenceDate(model.occurrence, preferences)
+        ? formatCountdownOccurrenceDate(model.occurrence, preferences, i18n)
         : "") ||
       (preferences.showOriginalDate
-        ? formatCountdownOriginalDate(model.event, preferences)
+        ? formatCountdownOriginalDate(model.event, preferences, i18n)
         : "")
     );
   });

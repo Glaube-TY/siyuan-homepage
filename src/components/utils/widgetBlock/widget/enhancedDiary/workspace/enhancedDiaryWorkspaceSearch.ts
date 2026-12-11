@@ -1,3 +1,4 @@
+import type { I18n } from "@/i18n/createI18n";
 import type { EnhancedDiaryWorkspaceState } from "./enhancedDiaryWorkspaceData";
 import type { EnhancedDiaryWorkspaceTask } from "./enhancedDiaryWorkspaceTaskService";
 import type { GoRecordsOptions } from "./enhancedDiaryWorkspaceNavigation";
@@ -25,6 +26,7 @@ export function searchWorkspaceContent(
     query: string,
     workspaceState: EnhancedDiaryWorkspaceState,
     taskManagementEnabled: boolean,
+    translate: I18n["t"],
     searchActions: WorkspaceSearchActions,
 ): WorkspaceCommand[] {
     const keyword = query.trim().toLowerCase();
@@ -39,9 +41,9 @@ export function searchWorkspaceContent(
             if (!matches(task.taskname, task.tags.join(" "), task.projectPath?.join(" / "), task.sourceDate, task.sourceDocTitle, task.markdown)) return;
             matchingCommands.push({
                 id: `task-${task.blockId}`,
-                group: "任务",
+                group: translate("workspaces.diary.tasks5"),
                 title: task.taskname,
-                description: [task.sourceDate, task.deadline ? `截止 ${task.deadline}` : "", task.tags.map((tag) => `#${tag}#`).join(" ")]
+                description: [task.sourceDate, task.deadline ? translate("workspaces.diary.taskDueAt", { value1: task.deadline }) : "", task.tags.map((tag) => `#${tag}#`).join(" ")]
                     .filter(Boolean)
                     .join(" · "),
                 run: () => searchActions.onOpenTask(task),
@@ -54,7 +56,7 @@ export function searchWorkspaceContent(
         const recordId = record.id || `${record.docId}-${record.headingTitle}`;
         matchingCommands.push({
             id: `record-${recordId}`,
-            group: "记录",
+            group: translate("workspaces.diary.entries"),
             title: record.headingTitle,
             description: [record.date, record.categoryTitle, record.tags.map((tag) => `#${tag}#`).join(" "), record.projectPath?.join(" / "), record.content.slice(0, 60)]
                 .filter(Boolean)
@@ -78,7 +80,7 @@ export function searchWorkspaceContent(
             if (!matches(project.title, project.path.join(" / "), "项目概览", "项目目标", "当前重点", "阶段总结", "最终总结")) return;
             matchingCommands.push({
                 id: `project-${project.id}`,
-                group: "项目",
+                group: translate("workspaces.diary.projects"),
                 title: project.title,
                 description: project.path.join(" / "),
                 run: () => searchActions.onOpenProject(project.id),
@@ -90,7 +92,7 @@ export function searchWorkspaceContent(
         if (!matches(reviewCard.title, reviewCard.statusLabel, reviewCard.dateOrRange)) return;
         matchingCommands.push({
             id: `review-${reviewCard.period}`,
-            group: "复盘",
+            group: translate("workspaces.diary.review"),
             title: reviewCard.title,
             description: `${reviewCard.statusLabel} · ${reviewCard.dateOrRange}`,
             run: () => (reviewCard.docId ? searchActions.onOpenDoc(reviewCard.docId) : searchActions.onGoReview()),
@@ -101,7 +103,7 @@ export function searchWorkspaceContent(
         if (!matches(notification.title, notification.description, notification.type, notification.level)) return;
         matchingCommands.push({
             id: `notification-${notification.id}`,
-            group: "通知",
+            group: translate("workspaces.diary.notifications"),
             title: notification.title,
             description: notification.description,
             run: () => searchActions.onOpenNotification(notification.id),

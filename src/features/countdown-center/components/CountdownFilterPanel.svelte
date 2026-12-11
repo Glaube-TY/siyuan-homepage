@@ -1,13 +1,14 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  import { countdownKindKeys, countdownPriorityKeys } from "@/components/utils/widgetBlock/widget/countdown/countdownPresentation";
   import {
     COUNTDOWN_EVENT_KINDS,
-    COUNTDOWN_KIND_LABELS,
-    COUNTDOWN_PRIORITY_LABELS,
     type CountdownCategoryRecord,
     type CountdownEventKind,
     type CountdownPriority,
   } from "@/components/utils/widgetBlock/widget/countdown/countdownTypes";
   import CountdownIconButton from "./CountdownIconButton.svelte";
+  const { t: workspaceMessage } = useI18n();
   interface Props {
     categories: CountdownCategoryRecord[];
     selectedKinds: CountdownEventKind[];
@@ -64,26 +65,26 @@
 
 <aside class="shp-countdown-filter">
   <header>
-    <strong>筛选</strong><CountdownIconButton
+    <strong>{workspaceMessage("workspaces.review.filters")}</strong><CountdownIconButton
       name="close"
-      label="关闭筛选"
+      label={workspaceMessage("workspaces.countdown.closeFilters")}
       onclick={onClose}
     />
   </header>
   <section>
-    <h4>类型</h4>
+    <h4>{workspaceMessage("widget.viz.type")}</h4>
     <div>
       {#each COUNTDOWN_EVENT_KINDS as kind}<button
           type="button"
           aria-pressed={selectedKinds.includes(kind)}
           class:active={selectedKinds.includes(kind)}
           onclick={() => onKinds(toggle(selectedKinds, kind))}
-          >{COUNTDOWN_KIND_LABELS[kind]}</button
+          >{workspaceMessage(countdownKindKeys[kind])}</button
         >{/each}
     </div>
   </section>
   {#if availableTags.length}<section>
-      <h4>标签</h4>
+      <h4>{workspaceMessage("widget.docs.tag")}</h4>
       <div>
         {#each availableTags as tag}<button
             type="button"
@@ -94,16 +95,16 @@
       </div>
     </section>{/if}
   <section>
-    <h4>日期属性</h4>
+    <h4>{workspaceMessage("workspaces.countdown.dateProperties")}</h4>
     <div>
-      {#each [["solar", "公历"], ["lunar", "农历"]] as item}<button
+      {#each [["solar", workspaceMessage("workspaces.countdown.option.solar")], ["lunar", workspaceMessage("workspaces.countdown.lunar")]] as item}<button
           type="button"
           class:active={calendars.includes(item[0] as "solar" | "lunar")}
           aria-pressed={calendars.includes(item[0] as "solar" | "lunar")}
           onclick={() =>
             onCalendars(toggle(calendars, item[0] as "solar" | "lunar"))}
           >{item[1]}</button
-        >{/each}{#each [["none", "一次性"], ["yearly", "每年重复"]] as item}<button
+        >{/each}{#each [["none", workspaceMessage("workspaces.countdown.option.once")], ["yearly", workspaceMessage("workspaces.countdown.option.repeatyearly")]] as item}<button
           type="button"
           class:active={recurrences.includes(item[0] as "none" | "yearly")}
           aria-pressed={recurrences.includes(item[0] as "none" | "yearly")}
@@ -114,9 +115,9 @@
     </div>
   </section>
   <section>
-    <h4>相对日期</h4>
+    <h4>{workspaceMessage("workspaces.countdown.relativeDate")}</h4>
     <div>
-      {#each [["today", "今天"], ["next7", "未来 7 天"], ["next30", "未来 30 天"], ["expired", "已过期"]] as item}<button
+      {#each [["today", workspaceMessage("workspaces.calendar.today")], ["next7", workspaceMessage("workspaces.countdown.next7Days")], ["next30", workspaceMessage("workspaces.countdown.next30Days")], ["expired", workspaceMessage("workspaces.countdown.option.pastevents")]] as item}<button
           type="button"
           class:active={statuses.includes(item[0] as (typeof statuses)[number])}
           aria-pressed={statuses.includes(item[0] as (typeof statuses)[number])}
@@ -127,17 +128,17 @@
         type="button"
         class:active={linkedOnly}
         aria-pressed={linkedOnly}
-        onclick={() => onLinkedOnly(!linkedOnly)}>有关联笔记</button
+        onclick={() => onLinkedOnly(!linkedOnly)}>{workspaceMessage("workspaces.countdown.hasALinkedNote")}</button
       ><button
         type="button"
         class:active={customOnly}
         aria-pressed={customOnly}
-        onclick={() => onCustomOnly(!customOnly)}>自定义提醒</button
+        onclick={() => onCustomOnly(!customOnly)}>{workspaceMessage("workspaces.countdown.customReminders")}</button
       >
     </div>
   </section>
   <section>
-    <h4>优先级</h4>
+    <h4>{workspaceMessage("widget.tasks.priority")}</h4>
     <div>
       {#each ["high", "normal", "low"] as priority}<button
           type="button"
@@ -151,12 +152,12 @@
             onPriorities(
               toggle(selectedPriorities, priority as CountdownPriority),
             )}
-          >{COUNTDOWN_PRIORITY_LABELS[priority as CountdownPriority]}</button
+          >{workspaceMessage(countdownPriorityKeys[priority as CountdownPriority])}</button
         >{/each}
     </div>
   </section>
   <section>
-    <h4>分类</h4>
+    <h4>{workspaceMessage("workspaces.review.category2")}</h4>
     <div>
       {#each categories as category}<button
           type="button"
@@ -181,9 +182,9 @@
         onStatuses([]);
         onLinkedOnly(false);
         onCustomOnly(false);
-      }}>清空</button
+      }}>{workspaceMessage("settings.clear")}</button
     ><button type="button" class="b3-button b3-button--text" onclick={onClose}
-      >完成</button
+      >{workspaceMessage("mobile.done")}</button
     >
   </footer>
 </aside>

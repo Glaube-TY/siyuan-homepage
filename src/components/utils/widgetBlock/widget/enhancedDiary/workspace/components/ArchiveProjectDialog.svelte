@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import WorkspaceProjectIcon from "./WorkspaceProjectIcon.svelte";
     import type { ArchiveProjectActionMode, ArchiveProjectActionResult } from "../enhancedDiaryWorkspaceDialogs";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         projectName: string;
@@ -39,18 +41,18 @@
         <span>{projectPath.join(" / ")}</span>
     </div>
     <dl>
-        <div><dt>一并归档的后代项目</dt><dd>{descendantCount}</dd></div>
-        <div><dt>范围内未完成任务</dt><dd>{currentPendingTaskCount}</dd></div>
+        <div><dt>{workspaceMessage("workspaces.diary.descendantProjectsToArchive")}</dt><dd>{descendantCount}</dd></div>
+        <div><dt>{workspaceMessage("workspaces.diary.openTasksInScope")}</dt><dd>{currentPendingTaskCount}</dd></div>
     </dl>
     {#if notice}<p class="notice" role="status">{notice}</p>{/if}
-    <p>项目归档本身不会移动或删除项目文档、任务和记录。选择“完成全部任务并归档”时，只会将项目范围内未完成任务标记为已完成，并保留原有项目关系。</p>
+    <p>{workspaceMessage("workspaces.diary.archivingKeepsTheProjectDocumentsTasksAnd")}</p>
     <footer>
-        <button type="button" class="wk-btn wk-btn-secondary" onclick={onClose} disabled={busy}>取消</button>
+        <button type="button" class="wk-btn wk-btn-secondary" onclick={onClose} disabled={busy}>{workspaceMessage("common.cancel")}</button>
         {#if currentPendingTaskCount > 0}
-            <button type="button" class="wk-btn wk-btn-secondary" onclick={() => void select("archive")} disabled={busy}><WorkspaceProjectIcon name="archive" />归档但保留任务</button>
-            <button type="button" class="wk-btn wk-btn-primary" onclick={() => void select("complete_and_archive")} disabled={busy}><WorkspaceProjectIcon name="completed" />完成全部任务并归档</button>
+            <button type="button" class="wk-btn wk-btn-secondary" onclick={() => void select("archive")} disabled={busy}><WorkspaceProjectIcon name="archive" />{workspaceMessage("workspaces.diary.archiveAndKeepTasks")}</button>
+            <button type="button" class="wk-btn wk-btn-primary" onclick={() => void select("complete_and_archive")} disabled={busy}><WorkspaceProjectIcon name="completed" />{workspaceMessage("workspaces.diary.completeAllTasksAndArchive")}</button>
         {:else}
-            <button type="button" class="wk-btn wk-btn-primary" onclick={() => void select("verify_and_archive")} disabled={busy}><WorkspaceProjectIcon name="archive" />归档项目</button>
+            <button type="button" class="wk-btn wk-btn-primary" onclick={() => void select("verify_and_archive")} disabled={busy}><WorkspaceProjectIcon name="archive" />{workspaceMessage("workspaces.diary.archiveProject")}</button>
         {/if}
     </footer>
 </div>

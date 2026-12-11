@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount, untrack } from "svelte";
     import { showMessage } from "siyuan";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
@@ -8,6 +9,7 @@
     import { VISUAL_CHART_TYPE_OPTIONS, type VisualChartConfig, type VisualChartDatabaseView, type VisualChartDataset } from "@/features/visual-chart/visual-chart-types";
     import VisualChartCanvas from "./VisualChartCanvas.svelte";
     import VisualChartStyleInspector from "./VisualChartStyleInspector.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         initialConfig: VisualChartConfig;
@@ -69,7 +71,7 @@
         } catch (reason) {
             if (generation !== reloadGeneration) return;
             dataset = { columns: [], rows: [], sourceLabel: "" };
-            error = reason instanceof Error ? reason.message : "数据读取失败";
+            error = reason instanceof Error ? reason.message : workspaceMessage("workspaces.chart.couldNotReadData");
         } finally {
             if (generation === reloadGeneration) loading = false;
         }
@@ -90,7 +92,7 @@
             databaseViews = result;
         } catch (reason) {
             if (destroyed || generation !== viewsGeneration) return;
-            viewsError = reason instanceof Error ? reason.message : "数据库视图读取失败";
+            viewsError = reason instanceof Error ? reason.message : workspaceMessage("workspaces.chart.viewLoadFailed");
         } finally {
             if (!destroyed && generation === viewsGeneration) viewsLoading = false;
         }
@@ -125,7 +127,7 @@
         } catch (reason) {
             if (destroyed || generation !== searchGeneration) return;
             searchResults = [];
-            searchError = reason instanceof Error ? reason.message : "数据库搜索失败";
+            searchError = reason instanceof Error ? reason.message : workspaceMessage("workspaces.chart.searchFailed");
         } finally {
             if (!destroyed && generation === searchGeneration) searchLoading = false;
         }
@@ -148,10 +150,10 @@
         saving = true;
         try {
             await onSave(normalizeVisualChartConfig(config));
-            showMessage("可视化图表已保存", 2200, "info");
+            showMessage(workspaceMessage("workspaces.chart.chartSaved"), 2200, "info");
             onClose();
         } catch (reason) {
-            showMessage(reason instanceof Error ? reason.message : "图表保存失败", 4000, "error");
+            showMessage(reason instanceof Error ? reason.message : workspaceMessage("workspaces.chart.couldNotSaveChart"), 4000, "error");
         } finally { saving = false; }
     }
 
@@ -182,7 +184,7 @@
             if (/^[0-9]{14}-[a-z0-9]{7}$/.test(input)) {
                 viewsLoading = true;
                 viewsTimer = setTimeout(() => void reloadViews(input), 450);
-            } else viewsError = "数据库 ID 无效：请填写完整的数据库块 ID 或属性视图 ID。";
+            } else viewsError = workspaceMessage("workspaces.chart.invalidDatabaseId");
         }
         return () => { if (viewsTimer) clearTimeout(viewsTimer); viewsTimer = null; };
     });
@@ -224,107 +226,107 @@
 
 <div class="chart-studio">
     <header>
-        <div class="heading"><span>VISUAL CHART STUDIO</span><h2>可视化图表工作台</h2><p>连接数据、映射字段并实时调整呈现效果</p></div>
-        <div class="header-actions"><button type="button" class="primary" onclick={save} disabled={saving}>{saving ? "保存中…" : "保存图表"}</button><button type="button" class="icon" aria-label="关闭可视化图表工作台" onclick={onClose}><SiyuanIcon name="close" size={18} /></button></div>
+        <div class="heading"><span>VISUAL CHART STUDIO</span><h2>{workspaceMessage("workspaces.chart.chartWorkspace")}</h2><p>{workspaceMessage("workspaces.chart.connectDataMapFieldsAndPreviewThe")}</p></div>
+        <div class="header-actions"><button type="button" class="primary" onclick={save} disabled={saving}>{saving ? workspaceMessage("widget.common.saving") : workspaceMessage("workspaces.chart.saveChart")}</button><button type="button" class="icon" aria-label={workspaceMessage("workspaces.chart.closeChartWorkspace")} onclick={onClose}><SiyuanIcon name="close" size={18} /></button></div>
     </header>
 
     <div class="studio-body">
-        <aside class="chart-picker" aria-label="图表类型">
-            <strong>图表类型</strong>
+        <aside class="chart-picker" aria-label={workspaceMessage("workspaces.chart.chartType")}>
+            <strong>{workspaceMessage("workspaces.chart.chartType")}</strong>
             <div class="chart-types">
                 {#each VISUAL_CHART_TYPE_OPTIONS as item (item.value)}
-                    <button class:active={config.chartType === item.value} type="button" onclick={() => config.chartType = item.value}><span>{item.label}</span><small>{item.group}</small></button>
+                    <button class:active={config.chartType === item.value} type="button" onclick={() => config.chartType = item.value}><span>{workspaceMessage(item.labelKey)}</span><small>{workspaceMessage(item.groupKey)}</small></button>
                 {/each}
             </div>
         </aside>
 
         <main class="preview-panel">
-            <div class="preview-meta"><div><strong>{config.appearance.title || "未命名图表"}</strong><span>{dataset.sourceLabel || "等待数据"} · {previewData.rows.length} 行</span></div><button type="button" onclick={() => autoMap(true)}>自动映射</button></div>
+            <div class="preview-meta"><div><strong>{config.appearance.title || workspaceMessage("workspaces.chart.untitledChart")}</strong><span>{dataset.sourceLabel || workspaceMessage("workspaces.chart.waitingForData")} · {previewData.rows.length} {workspaceMessage("widget.common.rows")}</span></div><button type="button" onclick={() => autoMap(true)}>{workspaceMessage("workspaces.chart.mapFieldsAutomatically")}</button></div>
             <div class="preview-stage">
-                {#if loading}<div class="state">正在读取并分析数据…</div>
-                {:else if error}<div class="state error"><strong>数据暂时无法呈现</strong><span>{error}</span><button type="button" onclick={() => reload(false)}>重试</button></div>
-                {:else if !previewData.rows.length}<div class="state"><strong>没有可绘制的数据</strong><span>检查数据源或查询条件，修改后会自动重新读取</span></div>
+                {#if loading}<div class="state">{workspaceMessage("workspaces.chart.readingAndAnalyzingData")}</div>
+                {:else if error}<div class="state error"><strong>{workspaceMessage("workspaces.chart.couldNotDisplayData")}</strong><span>{error}</span><button type="button" onclick={() => reload(false)}>{workspaceMessage("common.retry")}</button></div>
+                {:else if !previewData.rows.length}<div class="state"><strong>{workspaceMessage("workspaces.chart.noDataToPlot")}</strong><span>{workspaceMessage("workspaces.chart.checkTheDataSourceOrQueryChanges")}</span></div>
                 {:else}<VisualChartCanvas config={previewConfig} dataset={previewData} />{/if}
             </div>
         </main>
 
         <aside class="inspector">
-            <nav aria-label="图表设置"><button class:active={tab === "data"} onclick={() => tab = "data"}>数据</button><button class:active={tab === "mapping"} onclick={() => tab = "mapping"}>字段</button><button class:active={tab === "style"} onclick={() => tab = "style"}>外观</button><button class:active={tab === "interaction"} onclick={() => tab = "interaction"}>动态</button></nav>
+            <nav aria-label={workspaceMessage("workspaces.chart.chartSettings")}><button class:active={tab === "data"} onclick={() => tab = "data"}>{workspaceMessage("workspaces.chart.data")}</button><button class:active={tab === "mapping"} onclick={() => tab = "mapping"}>{workspaceMessage("workspaces.chart.fields")}</button><button class:active={tab === "style"} onclick={() => tab = "style"}>{workspaceMessage("workspaces.chart.appearance")}</button><button class:active={tab === "interaction"} onclick={() => tab = "interaction"}>{workspaceMessage("workspaces.chart.updates")}</button></nav>
             <div class="settings-scroll">
                 {#if tab === "data"}
-                    <section><h3>数据来源</h3><div class="source-grid">
-                        {#each [{value:"database",label:"思源数据库"},{value:"sql",label:"SQL 结果"},{value:"documents",label:"文档信息"},{value:"tags",label:"笔记标签"},{value:"manual",label:"手动数据"}] as source}
+                    <section><h3>{workspaceMessage("settings.source")}</h3><div class="source-grid">
+                        {#each [{value:"database",label:workspaceMessage("workspaces.chart.option.siyuanDatabase")},{value:"sql",label:workspaceMessage("workspaces.chart.option.sqlResult")},{value:"documents",label:workspaceMessage("workspaces.chart.option.documentInformation")},{value:"tags",label:workspaceMessage("workspaces.chart.option.noteTags")},{value:"manual",label:workspaceMessage("workspaces.chart.option.manualData")}] as source}
                             <button class:active={config.source.type === source.value} type="button" onclick={() => config.source.type = source.value as any}>{source.label}</button>
                         {/each}
                     </div></section>
                     {#if config.source.type === "database"}<section>
-                        <label>数据库块 ID / 属性视图 ID<input bind:value={config.source.databaseId} placeholder="粘贴数据库块 ID，系统会自动解析" /></label>
-                        <p class="hint">数据库块 ID 会保留当前文档的上下文筛选；属性视图 ID 按独立数据库读取。</p>
-                        <button class="search-button" type="button" aria-expanded={searchOpen} onclick={() => searchOpen ? closeSearch() : searchOpen = true}>搜索数据库</button>
-                        {#if searchOpen}<div class="database-search" role="region" aria-label="搜索数据库">
-                            <div class="search-header"><strong>按名称搜索</strong><button class="search-button" type="button" onclick={closeSearch}>关闭搜索</button></div>
-                            <label>搜索关键词<input bind:value={searchKeyword} placeholder="至少输入 2 个字符" onkeydown={(event) => { if (event.key === "Escape") closeSearch(); }} /></label>
+                        <label>{workspaceMessage("workspaces.chart.databaseBlockOrAttributeViewId")}<input bind:value={config.source.databaseId} placeholder={workspaceMessage("workspaces.chart.pasteADatabaseBlockIdToResolve")} /></label>
+                        <p class="hint">{workspaceMessage("workspaces.chart.aDatabaseBlockIdKeepsTheCurrent")}</p>
+                        <button class="search-button" type="button" aria-expanded={searchOpen} onclick={() => searchOpen ? closeSearch() : searchOpen = true}>{workspaceMessage("workspaces.chart.searchDatabases")}</button>
+                        {#if searchOpen}<div class="database-search" role="region" aria-label={workspaceMessage("workspaces.chart.searchDatabases")}>
+                            <div class="search-header"><strong>{workspaceMessage("workspaces.chart.searchByName")}</strong><button class="search-button" type="button" onclick={closeSearch}>{workspaceMessage("workspaces.chart.closeSearch")}</button></div>
+                            <label>{workspaceMessage("workspaces.chart.searchTerm")}<input bind:value={searchKeyword} placeholder={workspaceMessage("workspaces.chart.enterAtLeast2Characters")} onkeydown={(event) => { if (event.key === "Escape") closeSearch(); }} /></label>
                             <div aria-live="polite" aria-busy={searchLoading}>
-                                {#if searchLoading}<p class="hint">正在搜索数据库…</p>
-                                {:else if searchError}<p class="hint">{searchError}</p><p class="hint">请检查 Kernel 连接、登录状态及只读权限。</p><button class="search-button" type="button" onclick={() => searchDatabases(searchKeyword.trim())}>重试搜索</button>
-                                {:else if searchHasSearched && !searchResults.length}<p class="hint">当前可检索范围没有匹配的数据库。加密或权限不可访问的数据库可能不在结果中。</p>
-                                {:else if Array.from(searchKeyword.trim()).length < 2}<p class="hint">输入至少 2 个字符后搜索，不会列举全部数据库。</p>{/if}
+                                {#if searchLoading}<p class="hint">{workspaceMessage("workspaces.chart.searchingDatabases")}</p>
+                                {:else if searchError}<p class="hint">{searchError}</p><p class="hint">{workspaceMessage("workspaces.chart.checkTheKernelConnectionSignInAnd")}</p><button class="search-button" type="button" onclick={() => searchDatabases(searchKeyword.trim())}>{workspaceMessage("workspaces.chart.retrySearch")}</button>
+                                {:else if searchHasSearched && !searchResults.length}<p class="hint">{workspaceMessage("workspaces.chart.noAccessibleDatabasesMatchEncryptedOrRestricted")}</p>
+                                {:else if Array.from(searchKeyword.trim()).length < 2}<p class="hint">{workspaceMessage("workspaces.chart.enterAtLeast2CharactersToSearch")}</p>{/if}
                             </div>
                             {#if searchResults.length}<ul class="search-results">
-                                {#each searchResults as result (result.avID)}<li><div><strong>{result.avName || "未命名数据库"}</strong><span>{result.hPath || "文档路径未提供"}</span></div><button class="search-button" type="button" aria-label={`选择数据库：${result.avName || "未命名数据库"}`} onclick={() => selectDatabase(result)}>选择</button></li>{/each}
+                                {#each searchResults as result (result.avID)}<li><div><strong>{result.avName || workspaceMessage("workspaces.chart.untitledDatabase")}</strong><span>{result.hPath || workspaceMessage("workspaces.chart.documentPathUnavailable")}</span></div><button class="search-button" type="button" aria-label={workspaceMessage("workspaces.chart.chooseDatabase", { value1: result.avName || workspaceMessage("workspaces.chart.untitledDatabase") })} onclick={() => selectDatabase(result)}>{workspaceMessage("workspaces.countdown.select")}</button></li>{/each}
                             </ul>{/if}
-                            {#if searchResults.length === ATTRIBUTE_VIEW_SEARCH_LIMIT}<p class="hint">已达到 12 个数据库的结果上限，请输入更具体的名称继续筛选。</p>{/if}
+                            {#if searchResults.length === ATTRIBUTE_VIEW_SEARCH_LIMIT}<p class="hint">{workspaceMessage("workspaces.chart.showingUpTo12DatabasesEnterA")}</p>{/if}
                         </div>{/if}
-                        <label>数据库视图<select aria-label="数据库视图" bind:value={config.source.databaseViewId} disabled={viewsLoading || !databaseViews.length}>
-                            <option value="">自动（沿用数据库块当前视图或数据库默认视图）</option>
-                            {#if config.source.databaseViewId && !selectedDatabaseView}<option value={config.source.databaseViewId} disabled>已保存视图 · {config.source.databaseViewId}</option>{/if}
-                            {#each databaseViews as view (view.id)}<option value={view.id} disabled={!!view.unsupportedReason}>{view.name} · {view.typeLabel}{view.unsupportedReason ? "（暂不支持）" : ""}</option>{/each}
+                        <label>{workspaceMessage("workspaces.chart.databaseView")}<select aria-label={workspaceMessage("workspaces.chart.databaseView")} bind:value={config.source.databaseViewId} disabled={viewsLoading || !databaseViews.length}>
+                            <option value="">{workspaceMessage("workspaces.chart.automaticCurrentOrDefaultView")}</option>
+                            {#if config.source.databaseViewId && !selectedDatabaseView}<option value={config.source.databaseViewId} disabled>{workspaceMessage("workspaces.chart.savedView")} {config.source.databaseViewId}</option>{/if}
+                            {#each databaseViews as view (view.id)}<option value={view.id} disabled={!!view.unsupportedReason}>{view.name} · {view.typeLabel}{view.unsupportedReason ? workspaceMessage("workspaces.chart.unsupported") : ""}</option>{/each}
                         </select></label>
                         <div aria-live="polite">
-                            {#if viewsLoading}<p class="hint">正在读取数据库视图…</p>
-                            {:else if viewsError}<p class="hint">{viewsError}</p><button type="button" onclick={() => reloadViews(config.source.databaseId)}>重试读取视图</button>
-                            {:else if !config.source.databaseId.trim()}<p class="hint">填写数据库 ID 后读取可用视图。</p>
-                            {:else if config.source.databaseViewId && !selectedDatabaseView}<p class="hint">已保存的视图不存在或已删除，请主动选择其他视图。原配置已保留。</p>
+                            {#if viewsLoading}<p class="hint">{workspaceMessage("workspaces.chart.loadingDatabaseViews")}</p>
+                            {:else if viewsError}<p class="hint">{viewsError}</p><button type="button" onclick={() => reloadViews(config.source.databaseId)}>{workspaceMessage("workspaces.chart.retryLoadingViews")}</button>
+                            {:else if !config.source.databaseId.trim()}<p class="hint">{workspaceMessage("workspaces.chart.enterADatabaseIdToLoadAvailable")}</p>
+                            {:else if config.source.databaseViewId && !selectedDatabaseView}<p class="hint">{workspaceMessage("workspaces.chart.theSavedViewIsUnavailableChooseAnother")}</p>
                             {:else if selectedDatabaseView?.unsupportedReason}<p class="hint">{selectedDatabaseView.unsupportedReason}</p>{/if}
                         </div>
-                        {#if databaseViews.some((view) => view.unsupportedReason)}<p class="hint">支持未分组的表格、列表。日历按日期范围读取并排除无日期条目；画廊、看板和分组视图使用不同条目结构，暂不支持。</p>{/if}
+                        {#if databaseViews.some((view) => view.unsupportedReason)}<p class="hint">{workspaceMessage("workspaces.chart.supportsUngroupedTablesAndListsCalendarsRead")}</p>{/if}
                     </section>
-                    {:else if config.source.type === "sql"}<section><label>SQL 查询<textarea bind:value={config.source.sql} rows="9" spellcheck="false"></textarea></label><p class="hint">查询结果的每一列都会成为可映射字段。</p></section>
-                    {:else if config.source.type === "documents"}<section><label>限定笔记本<select multiple bind:value={config.source.notebookIds}>{#each notebooks as notebook}<option value={notebook.id}>{notebook.name}</option>{/each}</select></label><label>标题关键词<input bind:value={config.source.documentKeyword} placeholder="留空表示全部文档" /></label><label>排序<select bind:value={config.source.documentSort}><option value="updated">最近更新</option><option value="created">最近创建</option><option value="title">标题</option></select></label></section>
-                    {:else if config.source.type === "tags"}<section><p class="hint">读取思源中的标签名称和引用数量，可映射为词云、条形图、饼图等任意图表。</p></section>
-                    {:else}<section><label>JSON 或 CSV<textarea bind:value={config.source.manualData} rows="12" spellcheck="false"></textarea></label><p class="hint">支持对象数组、二维数组，以及首行为字段名的 CSV。</p></section>{/if}
-                    <section class="live-hint"><strong>实时预览已开启</strong><span>数据源变化后会自动读取并重新映射有效字段，无需手动刷新。</span></section>
+                    {:else if config.source.type === "sql"}<section><label>{workspaceMessage("widget.sql.title")}<textarea bind:value={config.source.sql} rows="9" spellcheck="false"></textarea></label><p class="hint">{workspaceMessage("workspaces.chart.mapAnyColumnInTheQueryResults")}</p></section>
+                    {:else if config.source.type === "documents"}<section><label>{workspaceMessage("workspaces.chart.limitToNotebooks")}<select multiple bind:value={config.source.notebookIds}>{#each notebooks as notebook}<option value={notebook.id}>{notebook.name}</option>{/each}</select></label><label>{workspaceMessage("workspaces.chart.titleKeyword")}<input bind:value={config.source.documentKeyword} placeholder={workspaceMessage("workspaces.chart.leaveBlankForAllDocuments")} /></label><label>{workspaceMessage("workspaces.review.sort")}<select bind:value={config.source.documentSort}><option value="updated">{workspaceMessage("workspaces.review.recentlyUpdated")}</option><option value="created">{workspaceMessage("workspaces.chart.recentlyCreated")}</option><option value="title">{workspaceMessage("widget.viz.heading")}</option></select></label></section>
+                    {:else if config.source.type === "tags"}<section><p class="hint">{workspaceMessage("workspaces.chart.readSiyuanTagNamesAndReferenceCounts")}</p></section>
+                    {:else}<section><label>{workspaceMessage("workspaces.chart.jsonOrCsv")}<textarea bind:value={config.source.manualData} rows="12" spellcheck="false"></textarea></label><p class="hint">{workspaceMessage("workspaces.chart.useAnArrayOfObjectsATwo")}</p></section>{/if}
+                    <section class="live-hint"><strong>{workspaceMessage("workspaces.chart.livePreviewIsOn")}</strong><span>{workspaceMessage("workspaces.chart.changingTheSourceReloadsTheDataAnd")}</span></section>
                 {:else if tab === "mapping"}
-                    <section><h3>{VISUAL_CHART_TYPE_OPTIONS.find((item) => item.value === config.chartType)?.label}需要哪些字段</h3>{#if !dataset.columns.length}<p class="hint">先在“数据”中载入数据源。</p>{:else if config.chartType === "progress"}
-                        <label>项目名称来自<select bind:value={config.mapping.name}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
-                        <label>当前值来自<select bind:value={config.mapping.value}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
-                        <label>目标值来自<select bind:value={config.mapping.secondaryValue}><option value="">使用固定目标值</option>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
-                        <p class="hint">没有目标值列时，会使用“样式 → 进度图设置”中的固定目标值。</p>
+                    <section><h3>{workspaceMessage((VISUAL_CHART_TYPE_OPTIONS.find((item) => item.value === config.chartType) || VISUAL_CHART_TYPE_OPTIONS[0]).labelKey)} {workspaceMessage("workspaces.chart.requiredFields")}</h3>{#if !dataset.columns.length}<p class="hint">{workspaceMessage("workspaces.chart.loadASourceInDataFirst")}</p>{:else if config.chartType === "progress"}
+                        <label>{workspaceMessage("workspaces.chart.itemNameField")}<select bind:value={config.mapping.name}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.currentValueField")}<select bind:value={config.mapping.value}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.targetValueField")}<select bind:value={config.mapping.secondaryValue}><option value="">{workspaceMessage("workspaces.chart.useAFixedTarget")}</option>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <p class="hint">{workspaceMessage("workspaces.chart.withNoTargetFieldUseTheFixed")}</p>
                     {:else if simpleMapping}
-                        <label>名称来自哪一列<select bind:value={config.mapping.name}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
-                        <label>数值来自哪一列<select bind:value={config.mapping.value}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
-                        {#if config.chartType === "gauge"}<p class="hint">仪表盘读取第一行数值；可以在“字段”下方设置排序，决定使用哪一行。</p>{:else if config.chartType === "treemap" || config.chartType === "sunburst"}<p class="hint">名称中使用“/”分隔层级，例如“工作/项目 A”。</p>{/if}
+                        <label>{workspaceMessage("workspaces.chart.nameField")}<select bind:value={config.mapping.name}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.valueField")}<select bind:value={config.mapping.value}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        {#if config.chartType === "gauge"}<p class="hint">{workspaceMessage("workspaces.chart.theGaugeUsesTheFirstRowChange")}</p>{:else if config.chartType === "treemap" || config.chartType === "sunburst"}<p class="hint">{workspaceMessage("workspaces.chart.useToSeparateLevelsInAName")}</p>{/if}
                     {:else if config.chartType === "scatter"}
-                        <label>横轴数值来自<select bind:value={config.mapping.category}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
-                        <label>纵轴数值来自<select multiple bind:value={config.mapping.values}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
-                        <label>数据点名称来自<select bind:value={config.mapping.name}><option value="">不显示名称</option>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.xValueField")}<select bind:value={config.mapping.category}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.yValueField")}<select multiple bind:value={config.mapping.values}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.pointNameField")}<select bind:value={config.mapping.name}><option value="">{workspaceMessage("workspaces.chart.hideNames")}</option>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
                     {:else if config.chartType === "heatmap"}
-                        <label>横向分类来自<select bind:value={config.mapping.category}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
-                        <label>纵向分类来自<select bind:value={config.mapping.secondaryValue}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
-                        <label>颜色深浅根据<select bind:value={config.mapping.value}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.horizontalCategoryField")}<select bind:value={config.mapping.category}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.verticalCategoryField")}<select bind:value={config.mapping.secondaryValue}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.colorValueField")}<select bind:value={config.mapping.value}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
                     {:else if config.chartType === "radar"}
-                        <label>对比对象名称来自<select bind:value={config.mapping.category}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
-                        <label>需要比较的指标<select multiple bind:value={config.mapping.values}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.comparisonItemField")}<select bind:value={config.mapping.category}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.metricsToCompare")}<select multiple bind:value={config.mapping.values}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
                     {:else}
-                        <label>横轴分类来自<select bind:value={config.mapping.category}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
-                        <label>需要展示的数值<select multiple bind:value={config.mapping.values}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.xCategoryField")}<select bind:value={config.mapping.category}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
+                        <label>{workspaceMessage("workspaces.chart.valuesToPlot")}<select multiple bind:value={config.mapping.values}>{#each dataset.columns as column}<option value={column}>{column}</option>{/each}</select></label>
                     {/if}</section>
-                    <section><h3>数据处理</h3><label>聚合方式<select bind:value={config.transform.aggregate}><option value="none">不聚合</option><option value="count">计数</option><option value="sum">求和</option><option value="average">平均值</option><option value="min">最小值</option><option value="max">最大值</option></select></label><label>排序<select bind:value={config.transform.sort}><option value="none">原始顺序</option><option value="categoryAsc">分类升序</option><option value="categoryDesc">分类降序</option><option value="valueAsc">数值升序</option><option value="valueDesc">数值降序</option></select></label><label>最多显示<input type="number" min="1" max="5000" bind:value={config.transform.limit} /></label><label class="check"><input type="checkbox" bind:checked={config.transform.emptyAsZero} />空值按 0 处理</label></section>
+                    <section><h3>{workspaceMessage("workspaces.chart.dataProcessing")}</h3><label>{workspaceMessage("workspaces.chart.aggregation")}<select bind:value={config.transform.aggregate}><option value="none">{workspaceMessage("workspaces.chart.none")}</option><option value="count">{workspaceMessage("workspaces.chart.count")}</option><option value="sum">{workspaceMessage("workspaces.chart.sum")}</option><option value="average">{workspaceMessage("workspaces.chart.average")}</option><option value="min">{workspaceMessage("workspaces.chart.minimum")}</option><option value="max">{workspaceMessage("workspaces.chart.maximum")}</option></select></label><label>{workspaceMessage("workspaces.review.sort")}<select bind:value={config.transform.sort}><option value="none">{workspaceMessage("workspaces.chart.originalOrder")}</option><option value="categoryAsc">{workspaceMessage("workspaces.chart.categoryAscending")}</option><option value="categoryDesc">{workspaceMessage("workspaces.chart.categoryDescending")}</option><option value="valueAsc">{workspaceMessage("workspaces.chart.valueAscending")}</option><option value="valueDesc">{workspaceMessage("workspaces.chart.valueDescending")}</option></select></label><label>{workspaceMessage("workspaces.chart.itemLimit")}<input type="number" min="1" max="5000" bind:value={config.transform.limit} /></label><label class="check"><input type="checkbox" bind:checked={config.transform.emptyAsZero} />{workspaceMessage("workspaces.chart.treatEmptyValuesAsZero")}</label></section>
                 {:else if tab === "style"}
                     <VisualChartStyleInspector bind:config />
                 {:else}
-                    <section><h3>动态刷新</h3><label>自动刷新间隔（秒）<input type="number" min="0" max="3600" bind:value={config.source.refreshSeconds} /></label><p class="hint">设为 0 关闭；数据库、SQL 与文档数据会按间隔重新获取。</p></section>
-                    <section><h3>交互</h3><label class="check"><input type="checkbox" bind:checked={config.interaction.animation} />启用动态图形过渡</label>{#if config.interaction.animation}<label>动画速度<input type="range" min="150" max="1800" step="50" bind:value={config.interaction.animationDuration} /><output>{config.interaction.animationDuration <= 400 ? "轻快" : config.interaction.animationDuration <= 900 ? "自然" : "舒缓"}</output></label>{/if}<label class="check"><input type="checkbox" bind:checked={config.interaction.tooltip} />鼠标指向时显示详细数值</label>{#if zoomSupported}<label class="check"><input type="checkbox" bind:checked={config.interaction.dataZoom} />允许缩放与滑动查看</label>{/if}<label class="check"><input type="checkbox" bind:checked={config.interaction.toolbox} />显示保存图片等工具</label></section>
+                    <section><h3>{workspaceMessage("workspaces.chart.automaticRefresh")}</h3><label>{workspaceMessage("workspaces.chart.refreshIntervalS")}<input type="number" min="0" max="3600" bind:value={config.source.refreshSeconds} /></label><p class="hint">{workspaceMessage("workspaces.chart.setTo0ToStopRefreshDatabase")}</p></section>
+                    <section><h3>{workspaceMessage("workspaces.chart.interaction")}</h3><label class="check"><input type="checkbox" bind:checked={config.interaction.animation} />{workspaceMessage("workspaces.chart.animateChartTransitions")}</label>{#if config.interaction.animation}<label>{workspaceMessage("workspaces.chart.animationSpeed")}<input type="range" min="150" max="1800" step="50" bind:value={config.interaction.animationDuration} /><output>{config.interaction.animationDuration <= 400 ? workspaceMessage("workspaces.chart.fast") : config.interaction.animationDuration <= 900 ? workspaceMessage("workspaces.chart.normal") : workspaceMessage("workspaces.chart.slow")}</output></label>{/if}<label class="check"><input type="checkbox" bind:checked={config.interaction.tooltip} />{workspaceMessage("workspaces.chart.showValuesOnHover")}</label>{#if zoomSupported}<label class="check"><input type="checkbox" bind:checked={config.interaction.dataZoom} />{workspaceMessage("workspaces.chart.enableZoomAndPan")}</label>{/if}<label class="check"><input type="checkbox" bind:checked={config.interaction.toolbox} />{workspaceMessage("workspaces.chart.showToolsSuchAsSaveImage")}</label></section>
                 {/if}
             </div>
         </aside>

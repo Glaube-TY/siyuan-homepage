@@ -1,3 +1,4 @@
+import type { I18n } from "@/i18n/createI18n";
 import {
   formatCountdownOccurrenceDate,
   resolveCountdownOccurrence,
@@ -62,6 +63,7 @@ export function queryCountdownWidgetEvents(
   anchor = new Date(),
   displayPreferences: CountdownDisplayPreferences =
     DEFAULT_COUNTDOWN_DISPLAY_PREFERENCES,
+  i18n?: I18n,
 ): CountdownEventViewModel[] {
   const config = {
     ...DEFAULT_COUNTDOWN_WIDGET_VIEW,
@@ -113,10 +115,10 @@ export function queryCountdownWidgetEvents(
         ? undefined
         : event.countLabelMode === "age" ||
             (event.countLabelMode === "auto" && event.kind === "birthday")
-          ? `${count} 岁`
+          ? i18n?.t("workspaces.countdown.ageYears", { count }) ?? `${count} 岁`
           : event.countLabelMode === "anniversary" ||
               (event.countLabelMode === "auto" && event.kind === "anniversary")
-            ? `第 ${count} 周年`
+            ? i18n?.t("workspaces.countdown.anniversaryYears", { count }) ?? `第 ${count} 周年`
             : undefined;
     values.push({
       event,
@@ -126,8 +128,9 @@ export function queryCountdownWidgetEvents(
       displayDate: formatCountdownOccurrenceDate(
         occurrence,
         displayPreferences,
+        i18n,
       ),
-      relativeLabel: relative(occurrence.daysDelta),
+      relativeLabel: i18n?.relativeTime(occurrence.daysDelta, "day", { numeric: "auto" }) ?? relative(occurrence.daysDelta),
       countLabel,
       categoryLabel: category?.name,
       icon: event.icon,

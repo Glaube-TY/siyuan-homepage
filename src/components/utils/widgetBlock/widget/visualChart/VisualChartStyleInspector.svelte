@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { VISUAL_CHART_PALETTE_PRESETS, VISUAL_CHART_TYPE_HELP } from "@/features/visual-chart/visual-chart-presets";
     import { VISUAL_CHART_TYPE_OPTIONS, type VisualChartConfig } from "@/features/visual-chart/visual-chart-types";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props { config: VisualChartConfig }
     let { config = $bindable() }: Props = $props();
@@ -50,166 +52,166 @@
 
 <div class="style-inspector">
     <section class="chart-context">
-        <div><span>{chartMeta.group}图表</span><strong>{chartMeta.label}专属外观</strong><p>{VISUAL_CHART_TYPE_HELP[config.chartType]}</p></div>
-        <span class="live-badge">实时预览</span>
+        <div><span>{workspaceMessage(chartMeta.groupKey)}</span><strong>{workspaceMessage(chartMeta.labelKey)} {workspaceMessage("workspaces.chart.chartAppearance")}</strong><p>{workspaceMessage(VISUAL_CHART_TYPE_HELP[config.chartType])}</p></div>
+        <span class="live-badge">{workspaceMessage("workspaces.chart.livePreview")}</span>
     </section>
 
     <section class="specific-settings">
-        <div class="section-heading"><div><h3>{chartMeta.label}设置</h3><p>这里只显示当前图表真正支持的选项。</p></div></div>
+        <div class="section-heading"><div><h3>{workspaceMessage(chartMeta.labelKey)} {workspaceMessage("mobile.action.settings.label")}</h3><p>{workspaceMessage("workspaces.chart.optionsForTheCurrentChartType")}</p></div></div>
 
-        {#if axisChart}<div class="two-fields axis-titles"><label>横轴标题<input bind:value={config.detail.xAxisTitle} placeholder="可留空" /></label><label>纵轴标题<input bind:value={config.detail.yAxisTitle} placeholder="可留空" /></label></div>{/if}
+        {#if axisChart}<div class="two-fields axis-titles"><label>{workspaceMessage("workspaces.chart.xAxisTitle")}<input bind:value={config.detail.xAxisTitle} placeholder={workspaceMessage("workspaces.chart.optional")} /></label><label>{workspaceMessage("workspaces.chart.yAxisTitle")}<input bind:value={config.detail.yAxisTitle} placeholder={workspaceMessage("workspaces.chart.optional")} /></label></div>{/if}
 
         {#if lineChart}
-            <fieldset><legend>线条走向</legend><div class="choice-grid three">
-                {#each [{value:"straight",label:"直线"},{value:"smooth",label:"平滑"},{value:"step",label:"阶梯"}] as item}
+            <fieldset><legend>{workspaceMessage("workspaces.chart.lineShape")}</legend><div class="choice-grid three">
+                {#each [{value:"straight",label:workspaceMessage("workspaces.chart.option.straight")},{value:"smooth",label:workspaceMessage("workspaces.chart.option.smooth")},{value:"step",label:workspaceMessage("workspaces.chart.option.step")}] as item}
                     <button type="button" class:active={config.detail.lineCurve === item.value} aria-pressed={config.detail.lineCurve === item.value} onclick={() => config.detail.lineCurve = item.value as typeof config.detail.lineCurve}>{item.label}</button>
                 {/each}
             </div></fieldset>
-            <fieldset><legend>线条样式</legend><div class="choice-grid three">
-                {#each [{value:"solid",label:"实线"},{value:"dashed",label:"虚线"},{value:"dotted",label:"点线"}] as item}
+            <fieldset><legend>{workspaceMessage("workspaces.chart.lineStyle")}</legend><div class="choice-grid three">
+                {#each [{value:"solid",label:workspaceMessage("workspaces.chart.option.solid")},{value:"dashed",label:workspaceMessage("workspaces.chart.option.dashed")},{value:"dotted",label:workspaceMessage("workspaces.chart.option.dotted")}] as item}
                     <button type="button" class:active={config.detail.lineStyle === item.value} aria-pressed={config.detail.lineStyle === item.value} onclick={() => config.detail.lineStyle = item.value as typeof config.detail.lineStyle}>{item.label}</button>
                 {/each}
             </div></fieldset>
-            <label class="range-field"><span>线条粗细 <output>{config.appearance.lineWidth}px</output></span><input type="range" min="1" max="10" bind:value={config.appearance.lineWidth} /></label>
-            <label class="switch-row"><span><strong>显示数据点</strong><small>在每个数据位置显示标记</small></span><input type="checkbox" bind:checked={config.detail.lineShowSymbols} /></label>
-            {#if config.detail.lineShowSymbols}<fieldset><legend>数据点形状</legend><div class="choice-grid three">
-                {#each [{value:"circle",label:"圆形"},{value:"rect",label:"方形"},{value:"triangle",label:"三角"},{value:"diamond",label:"菱形"},{value:"pin",label:"图钉"},{value:"arrow",label:"箭头"}] as item}
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.lineWidth")} <output>{config.appearance.lineWidth}px</output></span><input type="range" min="1" max="10" bind:value={config.appearance.lineWidth} /></label>
+            <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.showDataPoints")}</strong><small>{workspaceMessage("workspaces.chart.markEachDataPoint")}</small></span><input type="checkbox" bind:checked={config.detail.lineShowSymbols} /></label>
+            {#if config.detail.lineShowSymbols}<fieldset><legend>{workspaceMessage("workspaces.chart.pointShape")}</legend><div class="choice-grid three">
+                {#each [{value:"circle",label:workspaceMessage("settings.circle")},{value:"rect",label:workspaceMessage("settings.square")},{value:"triangle",label:workspaceMessage("workspaces.chart.option.triangle")},{value:"diamond",label:workspaceMessage("workspaces.chart.option.diamond")},{value:"pin",label:workspaceMessage("workspaces.chart.option.pin")},{value:"arrow",label:workspaceMessage("workspaces.chart.option.arrow")}] as item}
                     <button type="button" class:active={config.detail.lineSymbol === item.value} aria-pressed={config.detail.lineSymbol === item.value} onclick={() => config.detail.lineSymbol = item.value as typeof config.detail.lineSymbol}>{item.label}</button>
                 {/each}
-            </div></fieldset><label class="range-field"><span>数据点大小 <output>{config.appearance.symbolSize}px</output></span><input type="range" min="2" max="30" bind:value={config.appearance.symbolSize} /></label>{/if}
-            {#if config.chartType === "line"}<label class="switch-row"><span><strong>填充线下区域</strong><small>让折线图同时表现数值规模</small></span><input type="checkbox" bind:checked={config.appearance.showArea} /></label>{/if}
-            {#if config.chartType === "area" || config.appearance.showArea}<label class="range-field"><span>填充深浅 <output>{config.detail.lineAreaOpacity}%</output></span><input type="range" min="5" max="70" bind:value={config.detail.lineAreaOpacity} /></label>{/if}
-            <label class="switch-row"><span><strong>堆叠多个系列</strong><small>把各系列累加展示</small></span><input type="checkbox" bind:checked={config.appearance.stacked} /></label>
+            </div></fieldset><label class="range-field"><span>{workspaceMessage("workspaces.chart.pointSize")} <output>{config.appearance.symbolSize}px</output></span><input type="range" min="2" max="30" bind:value={config.appearance.symbolSize} /></label>{/if}
+            {#if config.chartType === "line"}<label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.fillBelowTheLine")}</strong><small>{workspaceMessage("workspaces.chart.fillTheAreaToShowTheScale")}</small></span><input type="checkbox" bind:checked={config.appearance.showArea} /></label>{/if}
+            {#if config.chartType === "area" || config.appearance.showArea}<label class="range-field"><span>{workspaceMessage("workspaces.chart.fillOpacity")} <output>{config.detail.lineAreaOpacity}%</output></span><input type="range" min="5" max="70" bind:value={config.detail.lineAreaOpacity} /></label>{/if}
+            <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.stackSeries")}</strong><small>{workspaceMessage("workspaces.chart.displayCumulativeValuesAcrossSeries")}</small></span><input type="checkbox" bind:checked={config.appearance.stacked} /></label>
         {:else if barChart}
-            <label class="range-field"><span>柱条宽度 <output>{config.detail.barWidth}px</output></span><input type="range" min="8" max="100" bind:value={config.detail.barWidth} /></label>
-            <label class="range-field"><span>柱条间距 <output>{config.detail.barGap}%</output></span><input type="range" min="-50" max="100" bind:value={config.detail.barGap} /></label>
-            <label class="range-field"><span>圆角大小 <output>{config.appearance.barRadius}px</output></span><input type="range" min="0" max="30" bind:value={config.appearance.barRadius} /></label>
-            <label class="switch-row"><span><strong>显示柱条背景</strong><small>更容易看出各项剩余空间</small></span><input type="checkbox" bind:checked={config.detail.barShowBackground} /></label>
-            <label class="switch-row"><span><strong>堆叠多个系列</strong><small>适合比较总量与内部构成</small></span><input type="checkbox" bind:checked={config.appearance.stacked} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.barWidth")} <output>{config.detail.barWidth}px</output></span><input type="range" min="8" max="100" bind:value={config.detail.barWidth} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.barGap")} <output>{config.detail.barGap}%</output></span><input type="range" min="-50" max="100" bind:value={config.detail.barGap} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.cornerRadius")} <output>{config.appearance.barRadius}px</output></span><input type="range" min="0" max="30" bind:value={config.appearance.barRadius} /></label>
+            <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.showBarTracks")}</strong><small>{workspaceMessage("workspaces.chart.showRemainingSpaceForEachItem")}</small></span><input type="checkbox" bind:checked={config.detail.barShowBackground} /></label>
+            <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.stackSeries")}</strong><small>{workspaceMessage("workspaces.chart.compareTotalsAndIndividualParts")}</small></span><input type="checkbox" bind:checked={config.appearance.stacked} /></label>
         {:else if config.chartType === "progress"}
-            <fieldset><legend>数值显示</legend><div class="choice-grid three">
-                {#each [{value:"valueTarget",label:"当前值 / 目标"},{value:"percent",label:"完成百分比"},{value:"value",label:"仅当前值"}] as item}
+            <fieldset><legend>{workspaceMessage("workspaces.chart.values")}</legend><div class="choice-grid three">
+                {#each [{value:"valueTarget",label:workspaceMessage("workspaces.chart.option.valueTarget")},{value:"percent",label:workspaceMessage("workspaces.chart.option.percentComplete")},{value:"value",label:workspaceMessage("workspaces.chart.option.valueOnly")}] as item}
                     <button type="button" class:active={config.detail.progressLabelMode === item.value} aria-pressed={config.detail.progressLabelMode === item.value} onclick={() => config.detail.progressLabelMode = item.value as typeof config.detail.progressLabelMode}>{item.label}</button>
                 {/each}
             </div></fieldset>
-            <fieldset><legend>数值位置</legend><div class="choice-grid two-column"><button type="button" class:active={config.detail.progressLabelPosition === "right"} aria-pressed={config.detail.progressLabelPosition === "right"} onclick={() => config.detail.progressLabelPosition = "right"}>进度条右侧</button><button type="button" class:active={config.detail.progressLabelPosition === "inside"} aria-pressed={config.detail.progressLabelPosition === "inside"} onclick={() => config.detail.progressLabelPosition = "inside"}>进度条内部</button></div></fieldset>
-            <label>没有目标字段时，默认目标值<input type="number" min="0.000001" bind:value={config.detail.progressDefaultTarget} /></label>
-            <label class="range-field"><span>进度条粗细 <output>{config.detail.progressBarHeight}px</output></span><input type="range" min="6" max="48" bind:value={config.detail.progressBarHeight} /></label>
-            <label class="range-field"><span>轨道深浅 <output>{config.detail.progressTrackOpacity}%</output></span><input type="range" min="5" max="60" bind:value={config.detail.progressTrackOpacity} /></label>
-            <label class="switch-row"><span><strong>使用圆角进度条</strong><small>关闭后显示为直角条形</small></span><input type="checkbox" bind:checked={config.detail.progressRounded} /></label>
+            <fieldset><legend>{workspaceMessage("workspaces.chart.valuePosition")}</legend><div class="choice-grid two-column"><button type="button" class:active={config.detail.progressLabelPosition === "right"} aria-pressed={config.detail.progressLabelPosition === "right"} onclick={() => config.detail.progressLabelPosition = "right"}>{workspaceMessage("workspaces.chart.toTheRightOfTheBar")}</button><button type="button" class:active={config.detail.progressLabelPosition === "inside"} aria-pressed={config.detail.progressLabelPosition === "inside"} onclick={() => config.detail.progressLabelPosition = "inside"}>{workspaceMessage("workspaces.chart.insideTheBar")}</button></div></fieldset>
+            <label>{workspaceMessage("workspaces.chart.fixedTargetWhenNoFieldIsMapped")}<input type="number" min="0.000001" bind:value={config.detail.progressDefaultTarget} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.barThickness")} <output>{config.detail.progressBarHeight}px</output></span><input type="range" min="6" max="48" bind:value={config.detail.progressBarHeight} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.trackOpacity")} <output>{config.detail.progressTrackOpacity}%</output></span><input type="range" min="5" max="60" bind:value={config.detail.progressTrackOpacity} /></label>
+            <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.roundBarEnds")}</strong><small>{workspaceMessage("workspaces.chart.turnOffForSquaredBars")}</small></span><input type="checkbox" bind:checked={config.detail.progressRounded} /></label>
         {:else if pieChart}
-            <fieldset><legend>扇区形态</legend><div class="choice-grid three">
-                {#each [{value:"none",label:"标准"},{value:"radius",label:"半径玫瑰"},{value:"area",label:"面积玫瑰"}] as item}
+            <fieldset><legend>{workspaceMessage("workspaces.chart.sliceShape")}</legend><div class="choice-grid three">
+                {#each [{value:"none",label:workspaceMessage("widget.custom.standard")},{value:"radius",label:workspaceMessage("workspaces.chart.option.radiusRose")},{value:"area",label:workspaceMessage("workspaces.chart.option.areaRose")}] as item}
                     <button type="button" class:active={config.detail.pieRoseType === item.value} aria-pressed={config.detail.pieRoseType === item.value} onclick={() => config.detail.pieRoseType = item.value as typeof config.detail.pieRoseType}>{item.label}</button>
                 {/each}
             </div></fieldset>
-            <fieldset><legend>标签内容</legend><div class="choice-grid two-column">
-                {#each [{value:"namePercent",label:"名称 + 占比"},{value:"name",label:"仅名称"},{value:"percent",label:"仅占比"},{value:"value",label:"仅数值"}] as item}
+            <fieldset><legend>{workspaceMessage("workspaces.chart.labelContents")}</legend><div class="choice-grid two-column">
+                {#each [{value:"namePercent",label:workspaceMessage("workspaces.chart.option.nameAndShare")},{value:"name",label:workspaceMessage("workspaces.chart.option.nameOnly")},{value:"percent",label:workspaceMessage("workspaces.chart.option.shareOnly")},{value:"value",label:workspaceMessage("workspaces.chart.option.valueOnly2")}] as item}
                     <button type="button" class:active={config.detail.pieLabelContent === item.value} aria-pressed={config.detail.pieLabelContent === item.value} onclick={() => config.detail.pieLabelContent = item.value as typeof config.detail.pieLabelContent}>{item.label}</button>
                 {/each}
             </div></fieldset>
-            <label class="range-field"><span>图形大小 <output>{config.detail.pieOuterRadius}%</output></span><input type="range" min="40" max="90" value={config.detail.pieOuterRadius} oninput={setPieOuterRadius} /></label>
-            {#if config.chartType === "donut"}<label class="range-field"><span>中心留白 <output>{config.appearance.donutInnerRadius}%</output></span><input type="range" min="10" max={config.detail.pieOuterRadius - 5} bind:value={config.appearance.donutInnerRadius} /></label>{/if}
-            <label class="range-field"><span>扇区间隔 <output>{config.detail.pieBorderWidth}px</output></span><input type="range" min="0" max="12" bind:value={config.detail.pieBorderWidth} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.chartSize")} <output>{config.detail.pieOuterRadius}%</output></span><input type="range" min="40" max="90" value={config.detail.pieOuterRadius} oninput={setPieOuterRadius} /></label>
+            {#if config.chartType === "donut"}<label class="range-field"><span>{workspaceMessage("workspaces.chart.centerGap")} <output>{config.appearance.donutInnerRadius}%</output></span><input type="range" min="10" max={config.detail.pieOuterRadius - 5} bind:value={config.appearance.donutInnerRadius} /></label>{/if}
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.sliceGap")} <output>{config.detail.pieBorderWidth}px</output></span><input type="range" min="0" max="12" bind:value={config.detail.pieBorderWidth} /></label>
         {:else if config.chartType === "scatter"}
-            <fieldset><legend>数据点形状</legend><div class="choice-grid three">
-                {#each [{value:"circle",label:"圆形"},{value:"rect",label:"方形"},{value:"triangle",label:"三角"},{value:"diamond",label:"菱形"},{value:"pin",label:"图钉"}] as item}
+            <fieldset><legend>{workspaceMessage("workspaces.chart.pointShape")}</legend><div class="choice-grid three">
+                {#each [{value:"circle",label:workspaceMessage("settings.circle")},{value:"rect",label:workspaceMessage("settings.square")},{value:"triangle",label:workspaceMessage("workspaces.chart.option.triangle")},{value:"diamond",label:workspaceMessage("workspaces.chart.option.diamond")},{value:"pin",label:workspaceMessage("workspaces.chart.option.pin")}] as item}
                     <button type="button" class:active={config.detail.scatterSymbol === item.value} aria-pressed={config.detail.scatterSymbol === item.value} onclick={() => config.detail.scatterSymbol = item.value as typeof config.detail.scatterSymbol}>{item.label}</button>
                 {/each}
             </div></fieldset>
-            <label class="range-field"><span>数据点大小 <output>{config.appearance.symbolSize}px</output></span><input type="range" min="3" max="30" bind:value={config.appearance.symbolSize} /></label>
-            <label class="range-field"><span>数据点透明度 <output>{config.detail.scatterOpacity}%</output></span><input type="range" min="10" max="100" bind:value={config.detail.scatterOpacity} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.pointSize")} <output>{config.appearance.symbolSize}px</output></span><input type="range" min="3" max="30" bind:value={config.appearance.symbolSize} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.pointOpacity")} <output>{config.detail.scatterOpacity}%</output></span><input type="range" min="10" max="100" bind:value={config.detail.scatterOpacity} /></label>
         {:else if config.chartType === "radar"}
-            <fieldset><legend>网格形状</legend><div class="choice-grid two-column">
-                <button type="button" class:active={config.detail.radarShape === "polygon"} aria-pressed={config.detail.radarShape === "polygon"} onclick={() => config.detail.radarShape = "polygon"}>多边形</button>
-                <button type="button" class:active={config.detail.radarShape === "circle"} aria-pressed={config.detail.radarShape === "circle"} onclick={() => config.detail.radarShape = "circle"}>圆形</button>
+            <fieldset><legend>{workspaceMessage("workspaces.chart.gridShape")}</legend><div class="choice-grid two-column">
+                <button type="button" class:active={config.detail.radarShape === "polygon"} aria-pressed={config.detail.radarShape === "polygon"} onclick={() => config.detail.radarShape = "polygon"}>{workspaceMessage("workspaces.chart.polygon")}</button>
+                <button type="button" class:active={config.detail.radarShape === "circle"} aria-pressed={config.detail.radarShape === "circle"} onclick={() => config.detail.radarShape = "circle"}>{workspaceMessage("settings.circle")}</button>
             </div></fieldset>
-            <label class="range-field"><span>网格层数 <output>{config.detail.radarSplitNumber}</output></span><input type="range" min="2" max="10" bind:value={config.detail.radarSplitNumber} /></label>
-            <label class="range-field"><span>区域填充 <output>{config.detail.radarFillOpacity}%</output></span><input type="range" min="0" max="70" bind:value={config.detail.radarFillOpacity} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.gridLevels")} <output>{config.detail.radarSplitNumber}</output></span><input type="range" min="2" max="10" bind:value={config.detail.radarSplitNumber} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.fillArea")} <output>{config.detail.radarFillOpacity}%</output></span><input type="range" min="0" max="70" bind:value={config.detail.radarFillOpacity} /></label>
         {:else if config.chartType === "heatmap"}
-            <label class="switch-row"><span><strong>显示颜色刻度</strong><small>帮助理解颜色代表的数值范围</small></span><input type="checkbox" bind:checked={config.detail.heatmapShowScale} /></label>
-            <label class="switch-row"><span><strong>反转颜色方向</strong><small>让低值与高值交换颜色</small></span><input type="checkbox" bind:checked={config.detail.heatmapReverse} /></label>
-            <label class="range-field"><span>单元格间隔 <output>{config.detail.heatmapBorderWidth}px</output></span><input type="range" min="0" max="8" bind:value={config.detail.heatmapBorderWidth} /></label>
+            <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.showColorScale")}</strong><small>{workspaceMessage("workspaces.chart.showTheValuesRepresentedByEachColor")}</small></span><input type="checkbox" bind:checked={config.detail.heatmapShowScale} /></label>
+            <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.reverseColorScale")}</strong><small>{workspaceMessage("workspaces.chart.swapColorsForLowAndHighValues")}</small></span><input type="checkbox" bind:checked={config.detail.heatmapReverse} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.cellGap")} <output>{config.detail.heatmapBorderWidth}px</output></span><input type="range" min="0" max="8" bind:value={config.detail.heatmapBorderWidth} /></label>
         {:else if config.chartType === "funnel"}
-            <fieldset><legend>阶段顺序</legend><div class="choice-grid three">
-                {#each [{value:"descending",label:"从大到小"},{value:"ascending",label:"从小到大"},{value:"none",label:"按数据顺序"}] as item}
+            <fieldset><legend>{workspaceMessage("workspaces.chart.stageOrder")}</legend><div class="choice-grid three">
+                {#each [{value:"descending",label:workspaceMessage("workspaces.chart.option.largestFirst")},{value:"ascending",label:workspaceMessage("workspaces.chart.option.smallestFirst")},{value:"none",label:workspaceMessage("workspaces.chart.option.dataOrder")}] as item}
                     <button type="button" class:active={config.detail.funnelSort === item.value} aria-pressed={config.detail.funnelSort === item.value} onclick={() => config.detail.funnelSort = item.value as typeof config.detail.funnelSort}>{item.label}</button>
                 {/each}
             </div></fieldset>
-            <fieldset><legend>对齐方式</legend><div class="choice-grid three">
-                {#each [{value:"left",label:"靠左"},{value:"center",label:"居中"},{value:"right",label:"靠右"}] as item}
+            <fieldset><legend>{workspaceMessage("workspaces.chart.alignment")}</legend><div class="choice-grid three">
+                {#each [{value:"left",label:workspaceMessage("workspaces.chart.option.left")},{value:"center",label:workspaceMessage("settings.center")},{value:"right",label:workspaceMessage("workspaces.chart.option.right")}] as item}
                     <button type="button" class:active={config.detail.funnelAlign === item.value} aria-pressed={config.detail.funnelAlign === item.value} onclick={() => config.detail.funnelAlign = item.value as typeof config.detail.funnelAlign}>{item.label}</button>
                 {/each}
             </div></fieldset>
-            <label class="range-field"><span>阶段间距 <output>{config.detail.funnelGap}px</output></span><input type="range" min="0" max="30" bind:value={config.detail.funnelGap} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.stageGap")} <output>{config.detail.funnelGap}px</output></span><input type="range" min="0" max="30" bind:value={config.detail.funnelGap} /></label>
         {:else if config.chartType === "gauge"}
-            <div class="two-fields"><label>最小值<input type="number" bind:value={config.detail.gaugeMin} /></label><label>最大值<input type="number" min={config.detail.gaugeMin + 1} bind:value={config.detail.gaugeMax} /></label></div>
-            <label class="range-field"><span>仪表环宽度 <output>{config.detail.gaugeProgressWidth}px</output></span><input type="range" min="4" max="40" bind:value={config.detail.gaugeProgressWidth} /></label>
-            <label class="switch-row"><span><strong>显示指针</strong><small>关闭后只显示进度环和数值</small></span><input type="checkbox" bind:checked={config.detail.gaugeShowPointer} /></label>
+            <div class="two-fields"><label>{workspaceMessage("workspaces.chart.minimum")}<input type="number" bind:value={config.detail.gaugeMin} /></label><label>{workspaceMessage("workspaces.chart.maximum")}<input type="number" min={config.detail.gaugeMin + 1} bind:value={config.detail.gaugeMax} /></label></div>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.gaugeRingWidth")} <output>{config.detail.gaugeProgressWidth}px</output></span><input type="range" min="4" max="40" bind:value={config.detail.gaugeProgressWidth} /></label>
+            <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.showNeedle")}</strong><small>{workspaceMessage("workspaces.chart.turnOffToShowTheRingAnd")}</small></span><input type="checkbox" bind:checked={config.detail.gaugeShowPointer} /></label>
         {:else if config.chartType === "treemap"}
-            <label class="range-field"><span>矩形间距 <output>{config.detail.treemapGap}px</output></span><input type="range" min="0" max="16" bind:value={config.detail.treemapGap} /></label>
-            <label class="switch-row"><span><strong>允许缩放和平移</strong><small>查看层级较深的数据</small></span><input type="checkbox" bind:checked={config.detail.treemapRoam} /></label>
-            <label class="switch-row"><span><strong>显示层级路径</strong><small>显示当前所处的数据层级</small></span><input type="checkbox" bind:checked={config.detail.treemapBreadcrumb} /></label>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.rectangleGap")} <output>{config.detail.treemapGap}px</output></span><input type="range" min="0" max="16" bind:value={config.detail.treemapGap} /></label>
+            <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.enableZoomAndPan2")}</strong><small>{workspaceMessage("workspaces.chart.navigateDeeperLevelsOfTheData")}</small></span><input type="checkbox" bind:checked={config.detail.treemapRoam} /></label>
+            <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.showHierarchyPath")}</strong><small>{workspaceMessage("workspaces.chart.showTheSelectedLevelAndItsParents")}</small></span><input type="checkbox" bind:checked={config.detail.treemapBreadcrumb} /></label>
         {:else if config.chartType === "sunburst"}
-            <label class="range-field"><span>中心留白 <output>{config.detail.sunburstInnerRadius}%</output></span><input type="range" min="0" max="70" bind:value={config.detail.sunburstInnerRadius} /></label>
-            <fieldset><legend>标签方向</legend><div class="choice-grid three">
-                {#each [{value:"radial",label:"沿半径"},{value:"tangential",label:"沿圆弧"},{value:"none",label:"水平"}] as item}
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.centerGap")} <output>{config.detail.sunburstInnerRadius}%</output></span><input type="range" min="0" max="70" bind:value={config.detail.sunburstInnerRadius} /></label>
+            <fieldset><legend>{workspaceMessage("workspaces.chart.labelDirection")}</legend><div class="choice-grid three">
+                {#each [{value:"radial",label:workspaceMessage("workspaces.chart.option.radial")},{value:"tangential",label:workspaceMessage("workspaces.chart.option.tangential")},{value:"none",label:workspaceMessage("workspaces.chart.option.horizontal")}] as item}
                     <button type="button" class:active={config.detail.sunburstLabelRotate === item.value} aria-pressed={config.detail.sunburstLabelRotate === item.value} onclick={() => config.detail.sunburstLabelRotate = item.value as typeof config.detail.sunburstLabelRotate}>{item.label}</button>
                 {/each}
             </div></fieldset>
         {:else if config.chartType === "wordCloud"}
-            <fieldset><legend>词云轮廓</legend><div class="choice-grid three">
-                {#each [{value:"circle",label:"圆形"},{value:"cardioid",label:"心形"},{value:"diamond",label:"菱形"},{value:"triangle-forward",label:"三角形"},{value:"pentagon",label:"五边形"},{value:"star",label:"星形"}] as item}
+            <fieldset><legend>{workspaceMessage("workspaces.chart.wordCloudShape")}</legend><div class="choice-grid three">
+                {#each [{value:"circle",label:workspaceMessage("settings.circle")},{value:"cardioid",label:workspaceMessage("workspaces.chart.option.heart")},{value:"diamond",label:workspaceMessage("workspaces.chart.option.diamond")},{value:"triangle-forward",label:workspaceMessage("workspaces.chart.option.triangle2")},{value:"pentagon",label:workspaceMessage("workspaces.chart.option.pentagon")},{value:"star",label:workspaceMessage("workspaces.chart.option.star")}] as item}
                     <button type="button" class:active={config.detail.wordCloudShape === item.value} aria-pressed={config.detail.wordCloudShape === item.value} onclick={() => config.detail.wordCloudShape = item.value as typeof config.detail.wordCloudShape}>{item.label}</button>
                 {/each}
             </div></fieldset>
-            <fieldset><legend>文字方向</legend><div class="choice-grid three">
-                {#each [{value:"none",label:"全部水平"},{value:"rightAngle",label:"横竖混排"},{value:"free",label:"自由旋转"}] as item}
+            <fieldset><legend>{workspaceMessage("workspaces.chart.textDirection")}</legend><div class="choice-grid three">
+                {#each [{value:"none",label:workspaceMessage("workspaces.chart.option.allHorizontal")},{value:"rightAngle",label:workspaceMessage("workspaces.chart.option.horizontalAndVertical")},{value:"free",label:workspaceMessage("workspaces.chart.option.freeRotation")}] as item}
                     <button type="button" class:active={config.detail.wordCloudRotation === item.value} aria-pressed={config.detail.wordCloudRotation === item.value} onclick={() => config.detail.wordCloudRotation = item.value as typeof config.detail.wordCloudRotation}>{item.label}</button>
                 {/each}
             </div></fieldset>
-            <div class="two-ranges"><label class="range-field"><span>最小字号 <output>{config.detail.wordCloudMinSize}px</output></span><input type="range" min="8" max="60" bind:value={config.detail.wordCloudMinSize} /></label><label class="range-field"><span>最大字号 <output>{config.detail.wordCloudMaxSize}px</output></span><input type="range" min="12" max="160" bind:value={config.detail.wordCloudMaxSize} /></label></div>
-            <label class="range-field"><span>词语间距 <output>{config.detail.wordCloudGap}px</output></span><input type="range" min="2" max="30" bind:value={config.detail.wordCloudGap} /></label>
+            <div class="two-ranges"><label class="range-field"><span>{workspaceMessage("workspaces.chart.minimumFontSize")} <output>{config.detail.wordCloudMinSize}px</output></span><input type="range" min="8" max="60" bind:value={config.detail.wordCloudMinSize} /></label><label class="range-field"><span>{workspaceMessage("workspaces.chart.maximumFontSize")} <output>{config.detail.wordCloudMaxSize}px</output></span><input type="range" min="12" max="160" bind:value={config.detail.wordCloudMaxSize} /></label></div>
+            <label class="range-field"><span>{workspaceMessage("workspaces.chart.wordSpacing")} <output>{config.detail.wordCloudGap}px</output></span><input type="range" min="2" max="30" bind:value={config.detail.wordCloudGap} /></label>
         {/if}
     </section>
 
     <section>
-        <div class="section-heading"><div><h3>一键配色</h3><p>选择喜欢的方案，也可以逐个调整颜色。</p></div></div>
+        <div class="section-heading"><div><h3>{workspaceMessage("workspaces.chart.colorPreset")}</h3><p>{workspaceMessage("workspaces.chart.chooseAPresetOrCustomizeIndividualColors")}</p></div></div>
         <div class="palette-presets">
             {#each VISUAL_CHART_PALETTE_PRESETS as preset}
-                <button type="button" aria-label={`使用${preset.label}配色`} onclick={() => applyPalette(preset.colors)}><span class="palette-dots">{#each preset.colors.slice(0, 5) as color}<i style={`--swatch:${color}`}></i>{/each}</span><strong>{preset.label}</strong></button>
+                <button type="button" aria-label={workspaceMessage("workspaces.chart.useColors", { value1: workspaceMessage(preset.labelKey) })} onclick={() => applyPalette(preset.colors)}><span class="palette-dots">{#each preset.colors.slice(0, 5) as color}<i style={`--swatch:${color}`}></i>{/each}</span><strong>{workspaceMessage(preset.labelKey)}</strong></button>
             {/each}
         </div>
-        <div class="custom-palette"><span>系列颜色</span><div class="color-list">
+        <div class="custom-palette"><span>{workspaceMessage("workspaces.chart.seriesColors")}</span><div class="color-list">
             {#each config.appearance.palette as color, index (index)}
-                <div class="color-item" style={`--swatch:${color}`}><input type="color" value={color} aria-label={`调整第 ${index + 1} 个系列颜色`} oninput={(event) => setPaletteColor(index, event)} /><button type="button" aria-label={`删除第 ${index + 1} 个系列颜色`} disabled={config.appearance.palette.length <= 2} onclick={() => removePaletteColor(index)}>×</button></div>
+                <div class="color-item" style={`--swatch:${color}`}><input type="color" value={color} aria-label={workspaceMessage("workspaces.chart.changeSeriesColor", { value1: String(index + 1) })} oninput={(event) => setPaletteColor(index, event)} /><button type="button" aria-label={workspaceMessage("workspaces.chart.removeSeriesColor", { value1: String(index + 1) })} disabled={config.appearance.palette.length <= 2} onclick={() => removePaletteColor(index)}>×</button></div>
             {/each}
-            {#if config.appearance.palette.length < 12}<button type="button" class="add-color" onclick={addPaletteColor}>+ 添加颜色</button>{/if}
+            {#if config.appearance.palette.length < 12}<button type="button" class="add-color" onclick={addPaletteColor}>{workspaceMessage("workspaces.chart.addColor")}</button>{/if}
         </div></div>
     </section>
 
     <section>
-        <div class="section-heading"><div><h3>标题与文字</h3><p>留空即可隐藏标题。</p></div></div>
-        <label>图表标题<input bind:value={config.appearance.title} /></label>
-        <label>副标题<input bind:value={config.appearance.subtitle} /></label>
-        <label class="range-field"><span>文字大小 <output>{config.appearance.fontSize}px</output></span><input type="range" min="9" max="28" bind:value={config.appearance.fontSize} /></label>
-        <label class="switch-row"><span><strong>文字跟随主题</strong><small>自动适配浅色和深色主题</small></span><input type="checkbox" checked={!config.appearance.textColor} onchange={setThemeText} /></label>
-        {#if config.appearance.textColor}<label class="color-field"><span>文字颜色</span><input type="color" bind:value={config.appearance.textColor} /></label>{/if}
+        <div class="section-heading"><div><h3>{workspaceMessage("workspaces.chart.titlesAndText")}</h3><p>{workspaceMessage("workspaces.chart.leaveBlankToHideTheTitle")}</p></div></div>
+        <label>{workspaceMessage("workspaces.chart.chartTitle")}<input bind:value={config.appearance.title} /></label>
+        <label>{workspaceMessage("workspaces.chart.subtitle")}<input bind:value={config.appearance.subtitle} /></label>
+        <label class="range-field"><span>{workspaceMessage("workspaces.chart.textSize")} <output>{config.appearance.fontSize}px</output></span><input type="range" min="9" max="28" bind:value={config.appearance.fontSize} /></label>
+        <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.useThemeTextColor")}</strong><small>{workspaceMessage("workspaces.chart.adaptsToLightAndDarkThemes")}</small></span><input type="checkbox" checked={!config.appearance.textColor} onchange={setThemeText} /></label>
+        {#if config.appearance.textColor}<label class="color-field"><span>{workspaceMessage("widget.tasks.textColor")}</span><input type="color" bind:value={config.appearance.textColor} /></label>{/if}
     </section>
 
     <section>
-        <div class="section-heading"><div><h3>显示内容</h3><p>控制图表周围的信息，不影响数据本身。</p></div></div>
-        {#if supportsLabels}<label class="switch-row"><span><strong>显示数据标签</strong><small>直接在图形旁显示名称或数值</small></span><input type="checkbox" bind:checked={config.appearance.showLabels} /></label>{/if}
+        <div class="section-heading"><div><h3>{workspaceMessage("workspaces.chart.content")}</h3><p>{workspaceMessage("workspaces.chart.chooseWhatAppearsAroundTheChart")}</p></div></div>
+        {#if supportsLabels}<label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.showDataLabels")}</strong><small>{workspaceMessage("workspaces.chart.showNamesOrValuesNextToThe")}</small></span><input type="checkbox" bind:checked={config.appearance.showLabels} /></label>{/if}
         {#if supportsLegend}
-            <label class="switch-row"><span><strong>显示图例</strong><small>帮助区分不同数据系列</small></span><input type="checkbox" bind:checked={config.appearance.showLegend} /></label>
-            {#if config.appearance.showLegend}<fieldset><legend>图例位置</legend><div class="choice-grid four">
-                {#each [{value:"top",label:"顶部"},{value:"bottom",label:"底部"},{value:"left",label:"左侧"},{value:"right",label:"右侧"}] as item}
+            <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.showLegend")}</strong><small>{workspaceMessage("workspaces.chart.identifyTheDataSeries")}</small></span><input type="checkbox" bind:checked={config.appearance.showLegend} /></label>
+            {#if config.appearance.showLegend}<fieldset><legend>{workspaceMessage("workspaces.chart.legendPosition")}</legend><div class="choice-grid four">
+                {#each [{value:"top",label:workspaceMessage("workspaces.chart.option.top")},{value:"bottom",label:workspaceMessage("workspaces.chart.option.bottom")},{value:"left",label:workspaceMessage("workspaces.chart.option.left2")},{value:"right",label:workspaceMessage("workspaces.chart.option.right2")}] as item}
                     <button type="button" class:active={config.appearance.legendPosition === item.value} aria-pressed={config.appearance.legendPosition === item.value} onclick={() => config.appearance.legendPosition = item.value as typeof config.appearance.legendPosition}>{item.label}</button>
                 {/each}
             </div></fieldset>{/if}
         {/if}
-        <label class="switch-row"><span><strong>透明背景</strong><small>让图表自然融入组件主题</small></span><input type="checkbox" checked={config.appearance.background === "transparent"} onchange={setTransparent} /></label>
-        {#if config.appearance.background !== "transparent"}<label class="color-field"><span>背景颜色</span><input type="color" bind:value={config.appearance.background} /></label>{/if}
+        <label class="switch-row"><span><strong>{workspaceMessage("workspaces.chart.transparentBackground")}</strong><small>{workspaceMessage("workspaces.chart.useTheWidgetSBackground")}</small></span><input type="checkbox" checked={config.appearance.background === "transparent"} onchange={setTransparent} /></label>
+        {#if config.appearance.background !== "transparent"}<label class="color-field"><span>{workspaceMessage("mobile.backgroundColor")}</span><input type="color" bind:value={config.appearance.background} /></label>{/if}
     </section>
 </div>
 

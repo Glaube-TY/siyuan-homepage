@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryCarryoverItem, EnhancedDiaryCarryoverPeriod } from "../enhancedDiaryWorkspaceCarryover";
     import WorkspaceOverviewIcon from "./WorkspaceOverviewIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         plans: EnhancedDiaryCarryoverItem[];
@@ -11,16 +13,16 @@
 
     const PERIOD_ORDER: EnhancedDiaryCarryoverPeriod[] = ["day", "week", "month", "year"];
     const PERIOD_LABEL: Record<EnhancedDiaryCarryoverPeriod, string> = {
-        day: "日计划",
-        week: "周计划",
-        month: "月计划",
-        year: "年计划",
+        day: workspaceMessage("workspaces.diary.dailyPlan"),
+        week: workspaceMessage("workspaces.diary.weeklyPlan"),
+        month: workspaceMessage("workspaces.diary.monthlyPlan"),
+        year: workspaceMessage("workspaces.diary.annualPlan"),
     };
     const PERIOD_TITLE: Record<EnhancedDiaryCarryoverPeriod, string> = {
-        day: "今日重点",
-        week: "本周重点",
-        month: "本月重点",
-        year: "年度方向",
+        day: workspaceMessage("workspaces.diary.todaySFocus2"),
+        week: workspaceMessage("workspaces.diary.thisWeekSFocus"),
+        month: workspaceMessage("workspaces.diary.thisMonthSFocus"),
+        year: workspaceMessage("workspaces.diary.annualDirection"),
     };
 
     let { plans, taskManagementEnabled = true, onOpenDoc, onConvertToTask }: Props = $props();
@@ -39,11 +41,11 @@
 
 <section class="wk-card plan-panel">
     <header>
-        <h2>计划</h2>
-        <p class="subtitle">把还没有具体化的未来方向，安排到合适的周期。</p>
+        <h2>{workspaceMessage("workspaces.diary.plan")}</h2>
+        <p class="subtitle">{workspaceMessage("workspaces.diary.assignFutureGoalsToTheAppropriatePeriod")}</p>
     </header>
 
-    <div class="period-tabs" role="tablist" aria-label="计划周期">
+    <div class="period-tabs" role="tablist" aria-label={workspaceMessage("workspaces.diary.planningPeriod")}>
         {#each PERIOD_ORDER as period (period)}
             <button
                 type="button"
@@ -76,8 +78,8 @@
                                 <button
                                     type="button"
                                     class="action-btn"
-                                    title="转为任务"
-                                    aria-label="将计划项转为任务"
+                                    title={workspaceMessage("workspaces.diary.convertToTask")}
+                                    aria-label={workspaceMessage("workspaces.diary.convertPlanItemToTask")}
                                     onclick={() => onConvertToTask(line)}
                                 >
                                     <WorkspaceOverviewIcon name="taskAdd" size={14} />
@@ -86,8 +88,8 @@
                             <button
                                 type="button"
                                 class="action-btn"
-                                title="打开来源"
-                                aria-label="打开来源文档"
+                                title={workspaceMessage("workspaces.diary.openSource")}
+                                aria-label={workspaceMessage("workspaces.diary.openSourceDocument")}
                                 onclick={() => onOpenDoc(currentPlan.docId)}
                             >
                                 <WorkspaceOverviewIcon name="arrow" size={14} />
@@ -98,12 +100,12 @@
             </ul>
 
             {#if currentPlan.lines.length > 8}
-                <div class="more-hint">共 {currentPlan.lines.length} 项计划，显示前 8 项</div>
+                <div class="more-hint">{workspaceMessage("workspaces.favorites.total")} {currentPlan.lines.length} {workspaceMessage("workspaces.diary.plansShowingTheFirst8")}</div>
             {/if}
         {:else}
             <div class="empty-state">
                 <WorkspaceOverviewIcon name="target" size={24} />
-                <strong>当前没有可承接的{PERIOD_LABEL[activePeriod]}</strong>
+                <strong>{workspaceMessage("workspaces.diary.nothingToCarryForwardFor")}{PERIOD_LABEL[activePeriod]}</strong>
             </div>
         {/if}
     </div>

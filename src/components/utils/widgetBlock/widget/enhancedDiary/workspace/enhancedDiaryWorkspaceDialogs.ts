@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { mount } from "svelte";
 import { svelteDialog } from "@/libs/dialog";
 import TaskEditorDialog from "./components/TaskEditorDialog.svelte";
@@ -151,7 +152,7 @@ export function openTaskEditorSvelteDialog(options: OpenTaskEditorOptions): void
     }
 
     dialogRef = svelteDialog({
-        title: mode === "create" ? "新建任务" : "编辑任务",
+        title: mode === "create" ? getHostI18n().t("workspaces.diary.newTask") : getHostI18n().t("workspaces.diary.editTask"),
         width: presentation.width,
         height: presentation.height,
         mobilePresentation: presentation.layout === "full" ? "workspace" : "prompt",
@@ -203,7 +204,7 @@ export function openQuickRecordSvelteDialog(options: OpenQuickRecordOptions): vo
     }
 
     dialogRef = svelteDialog({
-        title: mode === "edit" ? "编辑记录" : "快速记录",
+        title: mode === "edit" ? getHostI18n().t("workspaces.diary.editEntry") : getHostI18n().t("workspaces.diary.quickEntry"),
         width: presentation.width,
         height: presentation.height,
         mobilePresentation: presentation.layout === "full" ? "workspace" : "prompt",
@@ -246,7 +247,7 @@ export function openProjectRelationRepairDialog(options: OpenProjectRelationRepa
     let dialogRef: ReturnType<typeof svelteDialog> | null = null;
     const closeDialog = () => dialogRef?.close();
     dialogRef = svelteDialog({
-        title: "修复项目关系", width: presentation.width, height: presentation.height,
+        title: getHostI18n().t("workspaces.diary.repairProjectLink"), width: presentation.width, height: presentation.height,
         mobilePresentation: presentation.layout === "full" ? "workspace" : "prompt", callback: notifyClose,
         constructor: (container: HTMLElement) => {
             prepareWorkspaceDialogContainer(container);
@@ -273,7 +274,7 @@ export function openArchiveProjectDialog(options: OpenArchiveProjectOptions): vo
     let dialogRef: ReturnType<typeof svelteDialog> | null = null;
     const closeDialog = () => dialogRef?.close();
     dialogRef = svelteDialog({
-        title: "归档项目",
+        title: getHostI18n().t("workspaces.diary.archiveProject"),
         width: presentation.width,
         mobilePresentation: presentation.layout === "full" ? "workspace" : "prompt",
         callback: notifyClose,
@@ -306,7 +307,7 @@ export function openProjectMoveDialog(options: OpenProjectMoveOptions): void {
     let dialogRef: ReturnType<typeof svelteDialog> | null = null;
     const closeDialog = () => dialogRef?.close();
     dialogRef = svelteDialog({
-        title: "调整项目归属",
+        title: getHostI18n().t("workspaces.diary.moveProject2"),
         width: presentation.width,
         height: presentation.height,
         mobilePresentation: presentation.layout === "full" ? "workspace" : "prompt",
@@ -343,7 +344,7 @@ export function openDeleteTaskSvelteDialog(options: OpenDeleteTaskOptions): void
     }
 
     dialogRef = svelteDialog({
-        title: "删除任务",
+        title: getHostI18n().t("workspaces.diary.deleteTask"),
         width: presentation.width,
         mobilePresentation: presentation.layout === "full" ? "workspace" : "prompt",
         callback: notifyClose,
@@ -420,7 +421,7 @@ export function openMigrateTaskSvelteDialog(options: OpenMigrateTaskOptions): vo
     }
 
     dialogRef = svelteDialog({
-        title: "迁移到今日日记",
+        title: getHostI18n().t("workspaces.diary.carryOverDiary"),
         width: presentation.width,
         mobilePresentation: presentation.layout === "full" ? "workspace" : "prompt",
         callback: notifyClose,

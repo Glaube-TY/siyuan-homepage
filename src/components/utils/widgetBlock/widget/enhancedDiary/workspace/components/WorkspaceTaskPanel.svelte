@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { untrack } from "svelte";
     import type { VirtualElement } from "@floating-ui/dom";
     import type { EnhancedDiaryWorkspaceProject } from "../enhancedDiaryWorkspaceData";
@@ -34,8 +35,9 @@
     import WorkspaceTaskKanbanView from "./WorkspaceTaskKanbanView.svelte";
     import WorkspaceTaskListView from "./WorkspaceTaskListView.svelte";
     import WorkspaceTaskMatrixView from "./WorkspaceTaskMatrixView.svelte";
-    import WorkspaceTaskToolbar, { completionScopeLabels, quickFilterLabels } from "./WorkspaceTaskToolbar.svelte";
+    import WorkspaceTaskToolbar, { completionScopeKeys, quickFilterKeys } from "./WorkspaceTaskToolbar.svelte";
     import WorkspaceTaskTimelineView from "./WorkspaceTaskTimelineView.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     type RiskFilter = "all" | "risk" | "stale" | "deadline" | "relation";
     type SourceKind = EnhancedDiaryWorkspaceTask["sourceKind"];
@@ -293,7 +295,8 @@
     const relationCount = $derived(allModels.filter((model) => !model.task.completed && model.relationNeedsAttention).length);
     const filterCount = $derived((projectTargetId ? 1 : 0) + selectedTags.length + priorityLevels.length + sources.length + (schedule !== "all" ? 1 : 0) + (risk !== "all" ? 1 : 0));
 
-    const activeQuickFilterLabel = $derived(quickFilterLabels[quickFilter]);
+    const activeQuickFilterKey = $derived(quickFilterKeys[quickFilter]);
+    const activeQuickFilterLabel = $derived(activeQuickFilterKey ? workspaceMessage(activeQuickFilterKey) : undefined);
     const activeFilterCount = $derived(filterCount + [
         search.trim(), activeQuickFilterLabel, completionScope !== defaultScopeForView, dateFilter, analyticsFilter,
     ].filter(Boolean).length);
@@ -315,13 +318,13 @@
         if (normalized && !selectedTags.some((value) => value.toLocaleLowerCase() === normalized.toLocaleLowerCase())) selectedTags = [...selectedTags, normalized];
     }
     function priorityFilterLabel(level: WorkspaceTaskPriorityLevel): string {
-        return ["无", "低", "中", "高", "紧急"][level];
+        return [workspaceMessage("widget.tasks.none"), workspaceMessage("settings.low"), workspaceMessage("settings.medium"), workspaceMessage("settings.high"), workspaceMessage("widget.tasks.urgent")][level];
     }
     function scheduleFilterLabel(value: WorkspaceTaskScheduleFilter): string {
-        return ({ range: "完整范围", start_only: "只有开始", deadline_only: "只有截止", unscheduled: "未排期", invalid: "日期异常" } as Record<string, string>)[value] || value;
+        return ({ range: workspaceMessage("workspaces.diary.startAndDueDates"), start_only: workspaceMessage("workspaces.diary.startDateOnly"), deadline_only: workspaceMessage("workspaces.diary.dueDateOnly"), unscheduled: workspaceMessage("workspaces.diary.unscheduled"), invalid: workspaceMessage("workspaces.diary.dateIssues") } as Record<string, string>)[value] || value;
     }
     function riskFilterLabel(value: RiskFilter): string {
-        return ({ risk: "高风险", stale: "停滞", deadline: "截止风险", relation: "项目关系需维护" } as Record<string, string>)[value] || value;
+        return ({ risk: workspaceMessage("workspaces.diary.highRisk"), stale: workspaceMessage("workspaces.diary.stalled"), deadline: workspaceMessage("workspaces.diary.deadlineAtRisk"), relation: workspaceMessage("workspaces.diary.checkProjectLink") } as Record<string, string>)[value] || value;
     }
     function clearAdvancedFilters(): void {
         closeFloatingTask();
@@ -364,8 +367,8 @@
 
 <section class="task-panel">
     <header class="page-heading">
-        <h2>任务</h2>
-        <button type="button" class="wk-btn wk-btn-primary" onclick={onCreate}>新建任务</button>
+        <h2>{workspaceMessage("widget.time.task")}</h2>
+        <button type="button" class="wk-btn wk-btn-primary" onclick={onCreate}>{workspaceMessage("workspaces.diary.newTask")}</button>
     </header>
     <WorkspaceTaskToolbar
         {search} {completionScope} {view} {sort} {quickFilter} {activeCount} {completedCount}
@@ -382,46 +385,46 @@
     />
 
     {#if activeFilterCount}
-        <div class="active-filters" role="group" aria-label="当前筛选">
+        <div class="active-filters" role="group" aria-label={workspaceMessage("workspaces.diary.activeFilters")}>
             {#if search.trim()}
-                <button type="button" title={search.trim()} aria-label={`移除搜索：${search.trim()}`}
-                    onclick={() => updateTaskControls(() => (search = ""))}>搜索：{search.trim()} ×</button>
+                <button type="button" title={search.trim()} aria-label={workspaceMessage("workspaces.diary.removeSearch", { value1: String(search.trim()) })}
+                    onclick={() => updateTaskControls(() => (search = ""))}>{workspaceMessage("workspaces.diary.search")}{search.trim()} ×</button>
             {/if}
             {#if activeQuickFilterLabel}
-                <button type="button" aria-label={`移除筛选：${activeQuickFilterLabel}`}
+                <button type="button" aria-label={workspaceMessage("workspaces.diary.removeFilter", { value1: String(activeQuickFilterLabel) })}
                     onclick={() => updateTaskControls(() => (quickFilter = "active"))}>{activeQuickFilterLabel} ×</button>
             {/if}
             {#if completionScope !== defaultScopeForView}
-                <button type="button" aria-label={`移除完成范围：${completionScopeLabels[completionScope]}`}
-                    onclick={() => updateTaskControls(resetCompletionScope)}>{completionScopeLabels[completionScope]} ×</button>
+                <button type="button" aria-label={workspaceMessage("workspaces.diary.removeCompletionFilter", { value1: String(workspaceMessage(completionScopeKeys[completionScope])) })}
+                    onclick={() => updateTaskControls(resetCompletionScope)}>{workspaceMessage(completionScopeKeys[completionScope])} ×</button>
             {/if}
-            {#if projectTargetId}<button type="button" onclick={() => updateTaskControls(() => (projectTargetId = ""))}>项目：{projectTargetId === "__none__" ? "未关联" : projectTargets.find((project) => project.targetId === projectTargetId)?.name || projectTargetId} ×</button>{/if}
+            {#if projectTargetId}<button type="button" onclick={() => updateTaskControls(() => (projectTargetId = ""))}>{workspaceMessage("workspaces.diary.project")}{projectTargetId === "__none__" ? workspaceMessage("workspaces.diary.unlinked") : projectTargets.find((project) => project.targetId === projectTargetId)?.name || projectTargetId} ×</button>{/if}
             {#each selectedTags as tag}<button type="button" onclick={() => updateTaskControls(() => (selectedTags = selectedTags.filter((value) => value !== tag)))}>#{tag}# ×</button>{/each}
-            {#each priorityLevels as level}<button type="button" onclick={() => updateTaskControls(() => (priorityLevels = priorityLevels.filter((value) => value !== level)))}>优先级：{priorityFilterLabel(level)} ×</button>{/each}
-            {#if sources.length}<button type="button" onclick={() => updateTaskControls(() => (sources = []))}>来源：{sources.map((source) => source === "new" ? "今日新建" : source === "migrated" ? "今日迁入" : "历史任务").join("、")} ×</button>{/if}
-            {#if schedule !== "all"}<button type="button" onclick={() => updateTaskControls(() => (schedule = "all"))}>排期：{scheduleFilterLabel(schedule)} ×</button>{/if}
-            {#if risk !== "all"}<button type="button" onclick={() => updateTaskControls(() => (risk = "all"))}>风险：{riskFilterLabel(risk)} ×</button>{/if}
-            {#if dateFilter}<button type="button" onclick={() => updateTaskControls(() => (dateFilter = ""))}>日期：{dateFilter} ×</button>{/if}
+            {#each priorityLevels as level}<button type="button" onclick={() => updateTaskControls(() => (priorityLevels = priorityLevels.filter((value) => value !== level)))}>{workspaceMessage("workspaces.review.priority")}{priorityFilterLabel(level)} ×</button>{/each}
+            {#if sources.length}<button type="button" onclick={() => updateTaskControls(() => (sources = []))}>{workspaceMessage("workspaces.diary.source")}{sources.map((source) => source === "new" ? workspaceMessage("workspaces.diary.addedToday") : source === "migrated" ? workspaceMessage("workspaces.diary.carriedOverToday") : workspaceMessage("workspaces.diary.pastTasks")).join("、")} ×</button>{/if}
+            {#if schedule !== "all"}<button type="button" onclick={() => updateTaskControls(() => (schedule = "all"))}>{workspaceMessage("workspaces.diary.schedule3")}{scheduleFilterLabel(schedule)} ×</button>{/if}
+            {#if risk !== "all"}<button type="button" onclick={() => updateTaskControls(() => (risk = "all"))}>{workspaceMessage("workspaces.diary.risk2")}{riskFilterLabel(risk)} ×</button>{/if}
+            {#if dateFilter}<button type="button" onclick={() => updateTaskControls(() => (dateFilter = ""))}>{workspaceMessage("workspaces.diary.date")}{dateFilter} ×</button>{/if}
             {#if analyticsFilter}<button type="button" onclick={() => updateTaskControls(() => (analyticsFilter = null))}>{analyticsFilter.label || analyticsFilter.key} ×</button>{/if}
-            <button type="button" class="clear-all" onclick={resetAllTaskFilters}>清除全部</button>
+            <button type="button" class="clear-all" onclick={resetAllTaskFilters}>{workspaceMessage("workspaces.diary.clearAll")}</button>
         </div>
     {/if}
 
     {#if batchSelecting}
-        <div class="batch-bar"><strong>已选择 {selectedBatchModels.length} 条</strong><button type="button" onclick={() => (selectedTaskIds = filteredModels.map((model) => model.task.blockId))}>全选当前结果</button><button type="button" onclick={() => (selectedTaskIds = [])}>清空</button><button type="button" disabled={!selectedBatchModels.some((model) => !model.task.completed)} onclick={() => onBatchComplete(selectedBatchModels.filter((model) => !model.task.completed).map((model) => model.task))}>批量完成</button><button type="button" disabled={selectedBatchModels.length === 0} onclick={() => onBatchPostpone(selectedBatchModels.map((model) => model.task), "tomorrow")}>推迟明天</button><button type="button" disabled={selectedBatchModels.length === 0} onclick={() => onBatchPostpone(selectedBatchModels.map((model) => model.task), "nextWeek")}>推迟下周</button></div>
+        <div class="batch-bar"><strong>{workspaceMessage("settings.selected")} {selectedBatchModels.length} {workspaceMessage("workspaces.diary.items")}</strong><button type="button" onclick={() => (selectedTaskIds = filteredModels.map((model) => model.task.blockId))}>{workspaceMessage("workspaces.diary.selectAllVisibleResults")}</button><button type="button" onclick={() => (selectedTaskIds = [])}>{workspaceMessage("settings.clear")}</button><button type="button" disabled={!selectedBatchModels.some((model) => !model.task.completed)} onclick={() => onBatchComplete(selectedBatchModels.filter((model) => !model.task.completed).map((model) => model.task))}>{workspaceMessage("workspaces.diary.completeSelected")}</button><button type="button" disabled={selectedBatchModels.length === 0} onclick={() => onBatchPostpone(selectedBatchModels.map((model) => model.task), "tomorrow")}>{workspaceMessage("workspaces.diary.postponeToTomorrow")}</button><button type="button" disabled={selectedBatchModels.length === 0} onclick={() => onBatchPostpone(selectedBatchModels.map((model) => model.task), "nextWeek")}>{workspaceMessage("workspaces.diary.postponeToNextWeek")}</button></div>
     {/if}
 
     {#if allModels.length === 0}
-        <WorkspaceEmptyState title="暂无任务" actionLabel="新建任务" onAction={onCreate} />
+        <WorkspaceEmptyState title={workspaceMessage("widget.tasks.noTasks")} actionLabel={workspaceMessage("workspaces.diary.newTask")} onAction={onCreate} />
     {:else if filteredModels.length === 0}
         {#if activeFilterCount}
-            <WorkspaceEmptyState title="没有匹配的任务" actionLabel="清除筛选" onAction={resetAllTaskFilters} />
+            <WorkspaceEmptyState title={workspaceMessage("widget.tasks.noTasksMatchTheFilters")} actionLabel={workspaceMessage("workspaces.diary.clearFilters")} onAction={resetAllTaskFilters} />
         {:else}
             <WorkspaceEmptyState
-                title={`暂无${completionScopeLabels[completionScope]}任务`}
-                actionLabel={canViewActive ? "查看待办" : completionScope !== "all" ? "查看全部" : undefined}
+                title={workspaceMessage("workspaces.diary.noTasks", { value1: String(workspaceMessage(completionScopeKeys[completionScope])) })}
+                actionLabel={canViewActive ? workspaceMessage("workspaces.diary.viewToDoTasks") : completionScope !== "all" ? workspaceMessage("workspaces.diary.viewAll") : undefined}
                 onAction={() => handleCompletionScopeChange(canViewActive ? "active" : "all")}
-                secondaryActionLabel={canViewActive && completionScope !== "all" ? "查看全部" : undefined}
+                secondaryActionLabel={canViewActive && completionScope !== "all" ? workspaceMessage("workspaces.diary.viewAll") : undefined}
                 onSecondaryAction={() => handleCompletionScopeChange("all")}
             />
         {/if}

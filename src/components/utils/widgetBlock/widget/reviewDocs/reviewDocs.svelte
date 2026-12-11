@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { mount, onMount } from "svelte";
     import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
@@ -48,6 +49,7 @@
         type ReviewSortBy,
         type ReviewView,
     } from "./reviewDocsTypes";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -150,7 +152,7 @@
             logStatusMessage = stats.statusMessage;
         } catch (error) {
             if (isDestroyed) return;
-            const message = error instanceof Error ? error.message : "复习文档加载失败";
+            const message = error instanceof Error ? error.message : workspaceMessage("workspaces.review.loadFailed");
             if (!indexRead) {
                 reviewIndexStatus = "error";
                 reviewIndexMessage = message;
@@ -216,11 +218,11 @@
 
     const desktopFilterCount = $derived(reviewFilterCount(selectedCategory, selectedPriority, currentSortBy, config.reviewDocsSortBy));
     const desktopMetrics = $derived([
-        { label: "今日", value: summary.today },
-        { label: "逾期", value: summary.overdue, overdue: summary.overdue > 0 },
-        { label: `未来 ${config.reviewDocsFutureDays} 天`, value: summary.future },
-        { label: "今日已复习", value: todayReviewed ?? "--" },
-        { label: "总计划", value: summary.total },
+        { label: workspaceMessage("workspaces.habits.today"), value: summary.today },
+        { label: workspaceMessage("widget.tasks.overdue"), value: summary.overdue, overdue: summary.overdue > 0 },
+        { label: workspaceMessage("workspaces.review.nextDays", { value1: String(config.reviewDocsFutureDays) }), value: summary.future },
+        { label: workspaceMessage("workspaces.review.reviewedToday"), value: todayReviewed ?? "--" },
+        { label: workspaceMessage("workspaces.review.total"), value: summary.total },
     ]);
 
     function closeDesktopPanel(panel = desktopPanel): void {
@@ -284,7 +286,7 @@
 
     function showOperationResult(result: ReviewOperationResult) {
         showMessage(
-            result.logWarning ? `${result.message}；复习计划已完成，但本地操作日志写入失败：${result.logWarning}` : result.message,
+            result.logWarning ? workspaceMessage("workspaces.review.theReviewIsCompleteButTheActivity", { value1: String(result.message), value2: String(result.logWarning) }) : result.message,
             4000
         );
     }
@@ -296,13 +298,13 @@
             showOperationResult(result);
             await refreshAll();
         } catch (error) {
-            showMessage(error instanceof Error ? error.message : "操作失败", 4000);
+            showMessage(error instanceof Error ? error.message : workspaceMessage("workspaces.review.actionFailed"), 4000);
         } finally {
             actionTargetId = "";
         }
     }
 
-    function askNextDate(defaultDate = getDefaultManualNextDate(), dialogTitle = "选择下次复习日期"): Promise<string | null> {
+    function askNextDate(defaultDate = getDefaultManualNextDate(), dialogTitle = workspaceMessage("workspaces.review.chooseNextReviewDate")): Promise<string | null> {
         return new Promise<string | null>((resolve) => {
             let settled = false;
             const settle = (value: string | null) => {
@@ -347,8 +349,8 @@
             }
 
             const shouldFinish = await confirmDialogBoolean({
-                title: "复习间隔已完成",
-                content: "已完成全部复习间隔，是否移除复习计划？取消后可以选择下一次复习日期。",
+                title: workspaceMessage("workspaces.review.allReviewIntervalsAreComplete"),
+                content: workspaceMessage("workspaces.review.finishIntervals"),
                 width: "440px",
             });
             if (shouldFinish) {
@@ -409,8 +411,8 @@
 
     async function handleClear(item: ReviewItem) {
         const confirmed = await confirmDialogBoolean({
-            title: "删除复习计划",
-            content: "确定要删除这个复习计划吗？这会清空目标文档或块上的复习属性。",
+            title: workspaceMessage("workspaces.review.deleteReviewPlan"),
+            content: workspaceMessage("workspaces.review.deletePlanPrompt"),
             width: "420px",
         });
         if (!confirmed) return;
@@ -450,7 +452,7 @@
 
     function openEditDialog(item: ReviewItem) {
         const dialog = svelteDialog({
-            title: "编辑复习计划",
+            title: workspaceMessage("workspaces.review.editReviewPlan"),
             width: "min(860px, calc(100vw - 32px))",
             constructor: (containerEl: HTMLElement) => {
                 return mount(ReviewDocsDialog as any, {
@@ -471,7 +473,7 @@
 
     function openForgettingCurveDialog(item: ReviewItem) {
         svelteDialog({
-            title: "遗忘曲线",
+            title: workspaceMessage("workspaces.review.forgettingCurve"),
             width: "min(960px, calc(100vw - 32px))",
             constructor: (containerEl: HTMLElement) => {
                 return mount(ReviewForgettingCurveDialog as any, {
@@ -486,8 +488,8 @@
 
     async function handleInlineNoteEdit(item: ReviewItem) {
         const nextNote = await inputDialogSync({
-            title: "编辑复习备注",
-            placeholder: "备注",
+            title: workspaceMessage("workspaces.review.editReviewNotes"),
+            placeholder: workspaceMessage("workspaces.calendar.notes"),
             defaultText: item.attrs.note,
             width: "460px",
         });
@@ -515,53 +517,53 @@
     }
 
     function statusLabel(item: ReviewItem): string {
-        if (item.dueStatus === "today") return "今日到期";
-        if (item.dueStatus === "overdue") return `逾期 ${item.overdueDays} 天`;
-        return "未来复习";
+        if (item.dueStatus === "today") return workspaceMessage("workspaces.review.dueToday");
+        if (item.dueStatus === "overdue") return workspaceMessage("workspaces.review.overdueDays", { value1: item.overdueDays });
+        return workspaceMessage("workspaces.review.futureReview");
     }
 
     function priorityLabel(priority: ReviewPriority): string {
-        if (priority === "high") return "高";
-        if (priority === "medium") return "中";
-        if (priority === "low") return "低";
-        return "未设";
+        if (priority === "high") return workspaceMessage("workspaces.review.high");
+        if (priority === "medium") return workspaceMessage("workspaces.review.medium");
+        if (priority === "low") return workspaceMessage("workspaces.review.low");
+        return workspaceMessage("workspaces.review.unset");
     }
 
     function planLabel(plan: string): string {
-        if (plan === "ebbinghaus") return "艾宾浩斯";
-        if (plan === "custom") return "自定义";
-        return "手动";
+        if (plan === "ebbinghaus") return workspaceMessage("workspaces.review.ebbinghaus");
+        if (plan === "custom") return workspaceMessage("workspaces.review.custom");
+        return workspaceMessage("workspaces.review.manual");
     }
 </script>
 
 {#snippet viewOptions()}
-    <option value="due">待复习</option>
-    <option value="today">今日</option>
-    <option value="overdue">逾期</option>
-    <option value="future">未来</option>
-    <option value="all">全部</option>
+    <option value="due">{workspaceMessage("workspaces.review.due")}</option>
+    <option value="today">{workspaceMessage("workspaces.habits.today")}</option>
+    <option value="overdue">{workspaceMessage("widget.tasks.overdue")}</option>
+    <option value="future">{workspaceMessage("workspaces.review.upcoming")}</option>
+    <option value="all">{workspaceMessage("mobile.all")}</option>
 {/snippet}
 
 {#snippet categoryOptions()}
-    <option value="">全部分类</option>
+    <option value="">{workspaceMessage("workspaces.review.allCategories")}</option>
     {#each categories as category}
         <option value={category}>{category}</option>
     {/each}
 {/snippet}
 
 {#snippet priorityOptions()}
-    <option value="all">全部优先级</option>
-    <option value="high">高</option>
-    <option value="medium">中</option>
-    <option value="low">低</option>
+    <option value="all">{workspaceMessage("workspaces.review.allPriorities")}</option>
+    <option value="high">{workspaceMessage("settings.high")}</option>
+    <option value="medium">{workspaceMessage("settings.medium")}</option>
+    <option value="low">{workspaceMessage("settings.low")}</option>
 {/snippet}
 
 {#snippet sortOptions()}
-    <option value="dueAsc">到期优先</option>
-    <option value="priorityDesc">优先级</option>
-    <option value="updatedDesc">更新</option>
-    <option value="createdDesc">标记</option>
-    <option value="reviewCountAsc">次数少</option>
+    <option value="dueAsc">{workspaceMessage("workspaces.review.dueFirst")}</option>
+    <option value="priorityDesc">{workspaceMessage("widget.tasks.priority")}</option>
+    <option value="updatedDesc">{workspaceMessage("widget.docs.updated3")}</option>
+    <option value="createdDesc">{workspaceMessage("workspaces.review.marked")}</option>
+    <option value="reviewCountAsc">{workspaceMessage("workspaces.review.fewestReviews")}</option>
 {/snippet}
 
 {#snippet desktopMenuItem(label: string, action: (item: ReviewItem) => void | Promise<void>, disabled = false, danger = false)}
@@ -572,27 +574,27 @@
 <div class="review-docs-widget" class:mobile-review={isMobilePlacement} data-widget-part="root">
     {#if !advancedEnabled}
         <AdvancedFeatureLock
-            title="复习文档"
-            subtitle="手动标记文档和块的复习日期，在主页集中提醒。"
+            title={workspaceMessage("widget.reviewDocs.title")}
+            subtitle={workspaceMessage("workspaces.review.setReviewDatesForDocumentsAndBlocks")}
             icon="review"
-            features={["文档和块复习计划", "到期提醒", "操作日志"]}
-            highlights={["复习计划"]}
+            features={[workspaceMessage("workspaces.review.documentAndBlockReviewPlans"), workspaceMessage("workspaces.review.dueReminders"), workspaceMessage("workspaces.review.activityLog")]}
+            highlights={[workspaceMessage("workspaces.review.reviewPlan")]}
             compact
         />
     {:else if reviewIndexStatus === "disabled"}
-        <LocalIndexEmptyState title="复习索引未建立" state="unindexed" {plugin} indexFocusKey="index-review" />
+        <LocalIndexEmptyState title={workspaceMessage("workspaces.review.theReviewIndexHasNotBeenBuilt")} state="unindexed" {plugin} indexFocusKey="index-review" />
     {:else}
         <div class="review-docs-header" class:mobile-titlebar={isMobilePlacement}>
             <WidgetSemanticTitle
                 widgetType="reviewDocs"
                 configuredTitle={config.reviewDocsTitle}
-                semanticLabel="复习文档"
+                semanticLabel={workspaceMessage("widget.reviewDocs.title")}
                 fallbackIcon="iconFile"
                 compact={isMobilePlacement}
-                summary={isMobilePlacement ? `${summary.today + summary.overdue} 待复习` : undefined}
+                summary={isMobilePlacement ? workspaceMessage("workspaces.review.dueCount", { value1: summary.today + summary.overdue }) : undefined}
             />
             {#if isMobilePlacement}
-                <button class="review-filter-toggle" type="button" aria-label="筛选与排序" title="筛选与排序"
+                <button class="review-filter-toggle" type="button" aria-label={workspaceMessage("workspaces.review.filtersAndSorting")} title={workspaceMessage("workspaces.review.filtersAndSorting")}
                     aria-expanded={showMobileFilters} onclick={() => (showMobileFilters = !showMobileFilters)}>
                     <SiyuanIcon name="settings" size={16} />
                 </button>
@@ -604,28 +606,28 @@
             {#if isMobilePlacement}
             <div class="stats-grid">
                 <div class="stat-card">
-                    <span>今日</span>
+                    <span>{workspaceMessage("workspaces.habits.today")}</span>
                     <strong>{summary.today}</strong>
                 </div>
                 <div class="stat-card danger">
-                    <span>逾期</span>
+                    <span>{workspaceMessage("widget.tasks.overdue")}</span>
                     <strong>{summary.overdue}</strong>
                 </div>
                 <div class="stat-card">
-                    <span>未来 {config.reviewDocsFutureDays} 天</span>
+                    <span>{workspaceMessage("workspaces.review.upcoming")} {config.reviewDocsFutureDays} {workspaceMessage("workspaces.habits.days")}</span>
                     <strong>{summary.future}</strong>
                 </div>
                 <div class="stat-card">
-                    <span>今日已复习</span>
+                    <span>{workspaceMessage("workspaces.review.reviewedToday")}</span>
                     <strong>{todayReviewed === null ? "--" : todayReviewed}</strong>
                 </div>
                 <div class="stat-card">
-                    <span>总计划</span>
+                    <span>{workspaceMessage("workspaces.review.total")}</span>
                     <strong>{summary.total}</strong>
                 </div>
             </div>
             {:else}
-                <dl class="review-desktop-stats" aria-label="复习统计">
+                <dl class="review-desktop-stats" aria-label={workspaceMessage("workspaces.review.reviewStatistics")}>
                     {#each desktopMetrics as metric (metric.label)}
                         <div class="review-desktop-metric" class:is-overdue={metric.overdue}>
                             <dt>{metric.label}</dt>
@@ -641,10 +643,10 @@
 
         {#if !isMobilePlacement}
             <div class="review-desktop-toolbar" data-widget-part="actions">
-                <select bind:value={currentView} aria-label="复习视图">
+                <select bind:value={currentView} aria-label={workspaceMessage("workspaces.review.reviewView")}>
                     {@render viewOptions()}
                 </select>
-                <input type="search" bind:value={searchText} placeholder="搜索标题、路径、备注" aria-label="搜索标题、路径、备注" />
+                <input type="search" bind:value={searchText} placeholder={workspaceMessage("workspaces.review.searchTitlePathOrNotes")} aria-label={workspaceMessage("workspaces.review.searchTitlePathOrNotes")} />
                 <button
                     class="review-desktop-filter"
                     class:has-active-filters={desktopFilterCount > 0}
@@ -655,49 +657,49 @@
                     aria-expanded={desktopPanel?.kind === "filters"}
                     onclick={(event) => toggleDesktopPanel(event.currentTarget, { kind: "filters" })}
                 >
-                    筛选{#if desktopFilterCount > 0} · {desktopFilterCount}{/if}
+                    {workspaceMessage("workspaces.review.filters")}{#if desktopFilterCount > 0} · {desktopFilterCount}{/if}
                 </button>
             </div>
         {:else if showMobileFilters}
         <div class="toolbar" data-widget-part="actions">
-            <select bind:value={currentView} aria-label="复习视图">
+            <select bind:value={currentView} aria-label={workspaceMessage("workspaces.review.reviewView")}>
                 {@render viewOptions()}
             </select>
 
-            <select bind:value={selectedCategory} aria-label="分类筛选">
+            <select bind:value={selectedCategory} aria-label={workspaceMessage("workspaces.review.filterByCategory")}>
                 {@render categoryOptions()}
             </select>
 
-            <select bind:value={selectedPriority} aria-label="优先级筛选">
+            <select bind:value={selectedPriority} aria-label={workspaceMessage("workspaces.review.filterByPriority")}>
                 {@render priorityOptions()}
             </select>
 
-            <select bind:value={currentSortBy} aria-label="排序">
+            <select bind:value={currentSortBy} aria-label={workspaceMessage("workspaces.review.sort")}>
                 {@render sortOptions()}
             </select>
 
-            <input type="search" bind:value={searchText} placeholder="搜索标题、路径、备注" />
+            <input type="search" bind:value={searchText} placeholder={workspaceMessage("workspaces.review.searchTitlePathOrNotes")} />
         </div>
         {/if}
 
         <div class="review-list" class:review-desktop-list={!isMobilePlacement} data-widget-part="list" aria-busy={isLoading}>
             {#if isLoading}
-                <div class="empty-state">加载复习计划...</div>
+                <div class="empty-state">{workspaceMessage("workspaces.review.loadingReviewPlans")}</div>
             {:else if visibleItems.length === 0}
                 {#if reviewIndexStatus === "error" || reviewIndexStatus === "unsupported"}
-                    <LocalIndexEmptyState title="复习索引暂不可用" message={reviewIndexMessage} state="error"
+                    <LocalIndexEmptyState title={workspaceMessage("workspaces.review.theReviewIndexIsTemporarilyUnavailable")} message={reviewIndexMessage} state="error"
                         {plugin} indexFocusKey="index-review" onRetry={() => refreshAll(true)} />
                 {:else if allItems.length}
-                    <LocalIndexEmptyState title="没有匹配的复习计划" {plugin} indexFocusKey="index-review"
-                        actionLabel="查看全部" onAction={() => {
+                    <LocalIndexEmptyState title={workspaceMessage("workspaces.review.noPlansMatchTheFilters")} {plugin} indexFocusKey="index-review"
+                        actionLabel={workspaceMessage("workspaces.review.viewAll")} onAction={() => {
                             currentView = "all";
                             selectedCategory = "";
                             selectedPriority = "all";
                             searchText = "";
                         }} />
                 {:else}
-                    <LocalIndexEmptyState title="暂无复习计划"
-                        message={reviewIndexStatus === "limited" ? reviewIndexMessage : "可从文档或块菜单加入复习计划。"}
+                    <LocalIndexEmptyState title={workspaceMessage("workspaces.review.noReviewPlans")}
+                        message={reviewIndexStatus === "limited" ? reviewIndexMessage : workspaceMessage("workspaces.review.addAReviewPlanFromTheDocument")}
                         {plugin} indexFocusKey="index-review" />
                 {/if}
             {:else if isMobilePlacement}
@@ -720,7 +722,7 @@
                                 </span>
                             </button>
                             <button class="review-item-toggle" type="button"
-                                aria-label={mobileItemDetails === item.id ? "收起复习操作" : "展开复习操作"}
+                                aria-label={mobileItemDetails === item.id ? workspaceMessage("workspaces.review.hideReviewActions") : workspaceMessage("workspaces.review.showReviewActions")}
                                 aria-expanded={mobileItemDetails === item.id}
                                 onclick={() => (mobileItemDetails = mobileItemDetails === item.id ? "" : item.id)}>
                                 <SiyuanIcon name="more" size={17} />
@@ -734,10 +736,10 @@
                         <div class="meta-row">
                             <span class="date-pill">{item.attrs.nextDate}</span>
                             <span class={`status-pill ${item.dueStatus}`}>{statusLabel(item)}</span>
-                            <span>分类：{item.attrs.category || "未分类"}</span>
-                            <span>优先级：{priorityLabel(item.attrs.priority)}</span>
-                            <span>次数：{item.attrs.reviewCount}</span>
-                            <span>计划：{planLabel(item.attrs.plan)}</span>
+                            <span>{workspaceMessage("workspaces.review.category")}{item.attrs.category || workspaceMessage("workspaces.countdown.uncategorized")}</span>
+                            <span>{workspaceMessage("workspaces.review.priority")}{priorityLabel(item.attrs.priority)}</span>
+                            <span>{workspaceMessage("workspaces.review.reviews")}{item.attrs.reviewCount}</span>
+                            <span>{workspaceMessage("workspaces.review.plan")}{planLabel(item.attrs.plan)}</span>
                         </div>
 
                         {#if config.reviewDocsShowNote && item.attrs.note}
@@ -745,13 +747,13 @@
                         {/if}
 
                         <div class="action-row">
-                            <button type="button" onclick={() => openReviewItem(item)}>打开</button>
+                            <button type="button" onclick={() => openReviewItem(item)}>{workspaceMessage("settings.open")}</button>
                             <button
                                 type="button"
                                 disabled={actionTargetId === item.id}
                                 onclick={() => void handleComplete(item)}
                             >
-                                完成本次
+                                {workspaceMessage("workspaces.review.completeReview")}
                             </button>
                             {#if item.attrs.plan === "ebbinghaus"}
                                 <button
@@ -759,7 +761,7 @@
                                     class="curve-button"
                                     onclick={() => openForgettingCurveDialog(item)}
                                 >
-                                    遗忘曲线
+                                    {workspaceMessage("workspaces.review.forgettingCurve")}
                                 </button>
                             {/if}
                             <button
@@ -767,34 +769,34 @@
                                 disabled={actionTargetId === item.id}
                                 onclick={() => void handleFinish(item)}
                             >
-                                结束复习
+                                {workspaceMessage("workspaces.review.endReviewPlan")}
                             </button>
                             <select
                                 class="postpone-select"
                                 disabled={actionTargetId === item.id}
                                 onchange={(event) => void handlePostponeSelect(item, event)}
                             >
-                                <option value="">推迟</option>
-                                <option value="tomorrow">明天</option>
-                                <option value="three">三天后</option>
-                                <option value="week">一周后</option>
-                                <option value="custom">自定义日期</option>
+                                <option value="">{workspaceMessage("workspaces.review.postpone")}</option>
+                                <option value="tomorrow">{workspaceMessage("workspaces.review.tomorrow")}</option>
+                                <option value="three">{workspaceMessage("workspaces.review.inThreeDays")}</option>
+                                <option value="week">{workspaceMessage("workspaces.review.inOneWeek")}</option>
+                                <option value="custom">{workspaceMessage("workspaces.review.customDate")}</option>
                             </select>
                             <button
                                 type="button"
                                 disabled={actionTargetId === item.id}
                                 onclick={() => void handleSelectNext(item)}
                             >
-                                选择下次
+                                {workspaceMessage("workspaces.review.setNextReview")}
                             </button>
-                            <button type="button" onclick={() => openEditDialog(item)}>编辑</button>
-                            <button type="button" onclick={() => void handleInlineNoteEdit(item)}>备注</button>
+                            <button type="button" onclick={() => openEditDialog(item)}>{workspaceMessage("workspaces.habits.edit")}</button>
+                            <button type="button" onclick={() => void handleInlineNoteEdit(item)}>{workspaceMessage("workspaces.calendar.notes")}</button>
                             <button
                                 type="button"
                                 disabled={actionTargetId === item.id}
                                 onclick={() => void handleClear(item)}
                             >
-                                删除计划
+                                {workspaceMessage("workspaces.review.deletePlan")}
                             </button>
                         </div>
                         {/if}
@@ -803,15 +805,15 @@
             {:else}
                 {#each visibleItems as item (item.id)}
                     {@const titleTooltip = desktopReviewTitle(item, config.reviewDocsShowPath)}
-                    {@const status = desktopReviewStatus(item, item.dueStatus === "future" ? diffDays(item.attrs.nextDate, toLocalDateString()) : 0)}
+                    {@const status = desktopReviewStatus(item, item.dueStatus === "future" ? diffDays(item.attrs.nextDate, toLocalDateString()) : 0, workspaceMessage)}
                     {@const busy = actionTargetId === item.id}
                     {@const postponeOpen = desktopPanel?.kind === "postpone" && desktopPanel.owner === "postpone" && desktopPanel.item.id === item.id}
                     {@const actionsOpen = !!desktopPanel && desktopPanel.kind !== "filters" && desktopPanel.owner === "actions" && desktopPanel.item.id === item.id}
                     {@const metadata = [
                         item.attrs.nextDate,
-                        item.attrs.category || "未分类",
-                        item.attrs.priority ? priorityLabel(item.attrs.priority) + "优先" : "未设优先级",
-                        "第 " + item.attrs.reviewCount + " 次",
+                        item.attrs.category || workspaceMessage("workspaces.review.uncategorized"),
+                        item.attrs.priority ? workspaceMessage("workspaces.review.priorityValue", { value1: priorityLabel(item.attrs.priority) }) : workspaceMessage("workspaces.review.noPriority"),
+                        workspaceMessage("workspaces.review.reviewCount", { value1: item.attrs.reviewCount }),
                         planLabel(item.attrs.plan),
                     ].join(" · ")}
                     <article class="review-desktop-card" data-widget-part="item" data-review-id={item.id} data-review-status={item.dueStatus}>
@@ -829,9 +831,9 @@
                             <span class="review-desktop-status" title={[status.label, status.detail].filter(Boolean).join(" ")}>
                                 {status.label}{#if status.detail}<span class="review-desktop-status-detail">{status.detail}</span>{/if}
                             </span>
-                            <button class="review-desktop-complete" type="button" disabled={busy} title="完成本次" aria-label="完成本次"
+                            <button class="review-desktop-complete" type="button" disabled={busy} title={workspaceMessage("workspaces.review.completeReview")} aria-label={workspaceMessage("workspaces.review.completeReview")}
                                 onclick={() => void handleComplete(item)}>
-                                完成<span class="review-desktop-complete-detail">本次</span>
+                                <span class="review-desktop-complete-short">{workspaceMessage("workspaces.review.completeShort")}</span><span class="review-desktop-complete-detail">{workspaceMessage("workspaces.review.completeReview")}</span>
                             </button>
                             <button
                                 class="review-desktop-postpone"
@@ -842,12 +844,12 @@
                                 disabled={busy}
                                 onclick={(event) => toggleDesktopPanel(event.currentTarget, { kind: "postpone", item })}
                                 onkeydown={(event) => openDesktopMenuOnArrow(event, { kind: "postpone", item })}
-                            >推迟</button>
+                            >{workspaceMessage("workspaces.review.postpone")}</button>
                             <button
                                 class="review-desktop-more"
                                 type="button"
-                                title="更多操作"
-                                aria-label={`更多操作：${item.title}`}
+                                title={workspaceMessage("workspaces.review.moreActions")}
+                                aria-label={workspaceMessage("workspaces.review.moreActionsFor", { value1: String(item.title) })}
                                 aria-haspopup="menu"
                                 aria-expanded={actionsOpen}
                                 aria-controls={actionsOpen ? desktopPanelId : undefined}
@@ -871,34 +873,34 @@
                     kind={panel.kind}
                     anchor={panel.anchor}
                     focusLast={panel.focusLast}
-                    label={panel.kind === "filters" ? "筛选复习文档" : panel.kind === "postpone" ? "推迟复习" : "复习计划更多操作"}
+                    label={panel.kind === "filters" ? workspaceMessage("workspaces.review.filterReviewPlans") : panel.kind === "postpone" ? workspaceMessage("workspaces.review.postponeReview") : workspaceMessage("workspaces.review.moreReviewActions")}
                     onDismiss={() => closeDesktopPanel(panel)}
                 >
                     {#if panel.kind === "filters"}
-                        <label>分类<select aria-label="分类" bind:value={selectedCategory}>{@render categoryOptions()}</select></label>
-                        <label>优先级<select aria-label="优先级" bind:value={selectedPriority}>{@render priorityOptions()}</select></label>
-                        <label>排序<select aria-label="排序" bind:value={currentSortBy}>{@render sortOptions()}</select></label>
-                        <button class="review-desktop-filter-reset" type="button" disabled={!desktopFilterCount} onclick={resetDesktopFilters}>恢复默认</button>
+                        <label>{workspaceMessage("workspaces.review.category2")}<select aria-label={workspaceMessage("workspaces.review.category2")} bind:value={selectedCategory}>{@render categoryOptions()}</select></label>
+                        <label>{workspaceMessage("widget.tasks.priority")}<select aria-label={workspaceMessage("widget.tasks.priority")} bind:value={selectedPriority}>{@render priorityOptions()}</select></label>
+                        <label>{workspaceMessage("workspaces.review.sort")}<select aria-label={workspaceMessage("workspaces.review.sort")} bind:value={currentSortBy}>{@render sortOptions()}</select></label>
+                        <button class="review-desktop-filter-reset" type="button" disabled={!desktopFilterCount} onclick={resetDesktopFilters}>{workspaceMessage("settings.resetToDefault")}</button>
                     {:else if panel.kind === "postpone"}
-                        {@render desktopMenuItem("明天", (item) => postponeReviewItem(item, "tomorrow"))}
-                        {@render desktopMenuItem("三天后", (item) => postponeReviewItem(item, "three"))}
-                        {@render desktopMenuItem("一周后", (item) => postponeReviewItem(item, "week"))}
-                        {@render desktopMenuItem("自定义日期", (item) => postponeReviewItem(item, "custom"))}
+                        {@render desktopMenuItem(workspaceMessage("workspaces.review.tomorrow"), (item) => postponeReviewItem(item, "tomorrow"))}
+                        {@render desktopMenuItem(workspaceMessage("workspaces.review.inThreeDays2"), (item) => postponeReviewItem(item, "three"))}
+                        {@render desktopMenuItem(workspaceMessage("workspaces.review.inAWeek"), (item) => postponeReviewItem(item, "week"))}
+                        {@render desktopMenuItem(workspaceMessage("workspaces.review.customDate"), (item) => postponeReviewItem(item, "custom"))}
                     {:else}
                         {@const item = panel.item}
                         {@const busy = actionTargetId === item.id}
-                        {@render desktopMenuItem("打开文档", openReviewItem)}
+                        {@render desktopMenuItem(workspaceMessage("workspaces.review.openDocument"), openReviewItem)}
                         {#if item.attrs.plan === "ebbinghaus"}
-                            {@render desktopMenuItem("遗忘曲线", openForgettingCurveDialog)}
+                            {@render desktopMenuItem(workspaceMessage("workspaces.review.forgettingCurve"), openForgettingCurveDialog)}
                         {/if}
-                        {@render desktopMenuItem("选择下次复习", handleSelectNext, busy)}
-                        {@render desktopMenuItem("编辑计划", openEditDialog)}
-                        {@render desktopMenuItem("编辑备注", handleInlineNoteEdit)}
+                        {@render desktopMenuItem(workspaceMessage("workspaces.review.chooseNextReview"), handleSelectNext, busy)}
+                        {@render desktopMenuItem(workspaceMessage("workspaces.review.editPlan"), openEditDialog)}
+                        {@render desktopMenuItem(workspaceMessage("workspaces.review.editNote"), handleInlineNoteEdit)}
                         <button class="review-desktop-narrow-postpone" type="button" role="menuitem" tabindex="-1" disabled={busy}
-                            onclick={() => toggleDesktopPanel(panel.anchor, { kind: "postpone", item })}>推迟</button>
+                            onclick={() => toggleDesktopPanel(panel.anchor, { kind: "postpone", item })}>{workspaceMessage("workspaces.review.postpone")}</button>
                         <hr />
-                        {@render desktopMenuItem("结束复习", handleFinish, busy)}
-                        {@render desktopMenuItem("删除计划", handleClear, busy, true)}
+                        {@render desktopMenuItem(workspaceMessage("workspaces.review.endReview"), handleFinish, busy)}
+                        {@render desktopMenuItem(workspaceMessage("workspaces.review.deletePlan"), handleClear, busy, true)}
                     {/if}
                 </ReviewDocsPopover>
             {/key}

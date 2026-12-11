@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount } from "svelte";
     import { showMessage } from "siyuan";
     import SettingSection from "@/libs/components/SettingSection.svelte";
@@ -9,6 +10,7 @@
         type EnhancedDiaryConfig,
     } from "./enhancedDiaryTypes";
     import { loadEnhancedDiaryConfig } from "./enhancedDiaryConfig";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         plugin: any;
@@ -50,7 +52,7 @@
 
     function openWorkspace(): void {
         if (!advancedEnabled) {
-            showMessage("强化日记工作台为高级会员专属功能，请在「主页设置」→「会员服务」中开通后使用", 3000);
+            showMessage(workspaceMessage("workspaces.diary.theEnhancedDiaryWorkspaceRequiresPremiumOpen"), 3000);
             return;
         }
         if (typeof plugin?.openEnhancedDiaryWorkspace === "function") {
@@ -59,29 +61,29 @@
     }
 </script>
 
-<SettingSection title="强化日记">
+<SettingSection title={workspaceMessage("widget.enhancedDiary.title")}>
     {#if advancedEnabled}
     <SettingRow
-        title="完整设置已移至工作台"
-        description="日记笔记本、复盘规则、任务迁移提醒、日历显示和日/周/月/年模板都在「强化日记工作台 → 设置」中维护。这里保留轻量入口，避免模板在多个地方重复编辑。"
+        title={workspaceMessage("workspaces.diary.findAllSettingsInTheWorkspace")}
+        description={workspaceMessage("workspaces.diary.manageNotebooksReviewRulesRolloverRemindersCalendar")}
     >
         <button type="button" class="open-workspace-btn" onclick={openWorkspace}>
-            打开工作台设置
+            {workspaceMessage("workspaces.diary.openWorkspaceSettings")}
         </button>
     </SettingRow>
     {:else}
     <div class="lock-wrapper">
         <AdvancedFeatureLock
-            title="强化日记设置"
-            subtitle="自定义日记笔记本、复盘规则、模板和快速记录分类。"
+            title={workspaceMessage("workspaces.diary.enhancedDiarySettings")}
+            subtitle={workspaceMessage("workspaces.diary.configureTheDiaryNotebookReviewRulesTemplates")}
             icon="settings"
             features={[
-                "自定义日记笔记本和周起始日",
-                "复盘提醒窗口和自定义模板",
-                "快速记录分类候选维护",
-                "工作台设置集中管理"
+                workspaceMessage("workspaces.diary.chooseTheDiaryNotebookAndFirstDay"),
+                workspaceMessage("workspaces.diary.reviewWindowsAndCustomTemplates"),
+                workspaceMessage("workspaces.diary.manageQuickEntryCategories"),
+                workspaceMessage("workspaces.diary.manageSettingsInOneWorkspace")
             ]}
-            highlights={["模板自定义", "复盘规则", "设置同步"]}
+            highlights={[workspaceMessage("workspaces.diary.customTemplates"), workspaceMessage("workspaces.diary.reviewRules"), workspaceMessage("workspaces.diary.syncSettings")]}
             tutorialUrl="https://glaube-ty.top/tutorials/siyuan-homepage/enhanced-diary-workbench/"
             compact
         />

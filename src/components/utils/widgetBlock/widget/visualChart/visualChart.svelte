@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount, untrack } from "svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
     import { loadWidgetInstanceConfig } from "@/homepage/deviceView/widgetInstanceRepository";
@@ -8,6 +9,7 @@
     import { loadVisualChartData, transformVisualChartData } from "@/features/visual-chart/visual-chart-data";
     import type { VisualChartConfig, VisualChartDataset } from "@/features/visual-chart/visual-chart-types";
     import VisualChartCanvas from "./VisualChartCanvas.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props { plugin: any; contentTypeJson?: string; placement?: string; runtimeContext?: WidgetRuntimeContext }
     let { plugin, contentTypeJson = "{}", placement = "homepage", runtimeContext = {} }: Props = $props();
@@ -50,7 +52,7 @@
         } catch (reason) {
             if (destroyed || generation !== reloadGeneration) return;
             dataset = { columns: [], rows: [], sourceLabel: "" };
-            error = reason instanceof Error ? reason.message : "图表数据读取失败";
+            error = reason instanceof Error ? reason.message : workspaceMessage("workspaces.chart.couldNotReadChartData");
         } finally {
             if (destroyed || generation !== reloadGeneration) return;
             loading = false;
@@ -182,19 +184,19 @@
 
 <div bind:this={rootElement} class="visual-chart-widget" data-widget-part="root">
     {#if !advancedEnabled}
-        <AdvancedFeatureLock compact title="可视化图表" subtitle="连接数据库、SQL 和文档数据生成图表" icon="chart" highlights={["多数据源", "动态图表"]} />
+        <AdvancedFeatureLock compact title={workspaceMessage("widget.visualChart.title")} subtitle={workspaceMessage("workspaces.chart.buildChartsFromDatabasesSqlAndDocuments")} icon="chart" highlights={[workspaceMessage("workspaces.chart.multipleDataSources"), workspaceMessage("workspaces.chart.liveCharts")]} />
     {:else}
         <div class="chart-output">
-            {#if loading && !displayData.rows.length}<div class="widget-state">正在载入图表…</div>
-            {:else if error}<div class="widget-state error"><strong>图表需要配置</strong><span>{error}</span></div>
+            {#if loading && !displayData.rows.length}<div class="widget-state">{workspaceMessage("workspaces.chart.loadingChart")}</div>
+            {:else if error}<div class="widget-state error"><strong>{workspaceMessage("workspaces.chart.chartNeedsConfiguration")}</strong><span>{error}</span></div>
             {:else if !displayData.rows.length}
                 <div class="widget-state">
-                    <strong>开始制作图表</strong>
-                    <span>{isMobilePlacement ? "点按右上角「⋯」，打开图表工作台" : "右键组件并打开图表工作台"}</span>
+                    <strong>{workspaceMessage("workspaces.chart.createAChart")}</strong>
+                    <span>{isMobilePlacement ? workspaceMessage("workspaces.chart.openTheChartWorkspaceFromTheMore") : workspaceMessage("workspaces.chart.rightClickTheWidgetToOpenThe")}</span>
                 </div>
             {:else}<VisualChartCanvas {config} dataset={displayData} mobile={isMobilePlacement} />{/if}
         </div>
-        <div class="compact-warning"><strong>请放大组件</strong><span>放大后显示完整图表内容</span></div>
+        <div class="compact-warning"><strong>{workspaceMessage("workspaces.chart.enlargeTheWidget")}</strong><span>{workspaceMessage("workspaces.chart.enlargeTheWidgetToShowTheFull")}</span></div>
     {/if}
 </div>
 

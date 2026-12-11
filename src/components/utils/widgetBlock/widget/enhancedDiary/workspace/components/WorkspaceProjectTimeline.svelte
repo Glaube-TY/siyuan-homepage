@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type {
         ProjectTimelineEvent,
         ProjectTimelineRange,
         ProjectTimelineTypeFilter,
     } from "../enhancedDiaryWorkspaceProjectAnalytics";
     import WorkspaceProjectIcon, { type ProjectIconName } from "./WorkspaceProjectIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         events: ProjectTimelineEvent[];
@@ -67,19 +69,19 @@
 <section class="project-timeline" class:compact>
     {#if !compact}
         <div class="timeline-controls">
-            <div class="wk-segmented" aria-label="活动类型">
-                {#each [["all", "全部"], ["task", "任务"], ["record", "记录"], ["key", "关键记录"]] as option}
+            <div class="wk-segmented" aria-label={workspaceMessage("workspaces.diary.activityType")}>
+                {#each [["all", workspaceMessage("mobile.all")], ["task", workspaceMessage("workspaces.diary.tasks5")], ["record", workspaceMessage("workspaces.diary.entries")], ["key", workspaceMessage("workspaces.diary.keyEntries2")]] as option}
                     <button type="button" class="wk-segmented-item" class:active={typeFilter === option[0]} onclick={() => onTypeFilterChange?.(option[0] as ProjectTimelineTypeFilter)}>{option[1]}</button>
                 {/each}
             </div>
-            <div class="wk-segmented" aria-label="时间范围">
-                {#each [["30", "30 天"], ["90", "90 天"], ["all", "全部"]] as option}
+            <div class="wk-segmented" aria-label={workspaceMessage("workspaces.countdown.dateRange")}>
+                {#each [["30", workspaceMessage("workspaces.diary.numberDays")], ["90", workspaceMessage("workspaces.diary.numberDays3")], ["all", workspaceMessage("mobile.all")]] as option}
                     <button type="button" class="wk-segmented-item" class:active={range === option[0]} onclick={() => onRangeChange?.(option[0] as ProjectTimelineRange)}>{option[1]}</button>
                 {/each}
             </div>
             {#if dateFilter}
                 <button type="button" class="wk-btn wk-btn-secondary wk-btn-sm" onclick={() => onClearDate?.()}>
-                    <WorkspaceProjectIcon name="calendar" />{dateFilter} · 清除
+                    <WorkspaceProjectIcon name="calendar" />{dateFilter} {workspaceMessage("workspaces.diary.clear")}
                 </button>
             {/if}
         </div>
@@ -99,7 +101,7 @@
                                     <span class="event-title">{event.title}</span>
                                     {#if event.projectPath.length}<span class="event-path">{event.projectPath.join(" / ")}</span>{/if}
                                 </button>
-                                <button type="button" class="wk-icon-button" title="定位原文" aria-label="定位原文" onclick={() => onOpen(event.blockId)}><WorkspaceProjectIcon name="locate" /></button>
+                                <button type="button" class="wk-icon-button" title={workspaceMessage("workspaces.diary.locateOriginal")} aria-label={workspaceMessage("workspaces.diary.locateOriginal")} onclick={() => onOpen(event.blockId)}><WorkspaceProjectIcon name="locate" /></button>
                             </article>
                         {/each}
                     </div>
@@ -107,7 +109,7 @@
             {/each}
         </div>
     {:else}
-        <div class="timeline-empty">当前筛选范围内暂无真实日期的项目活动。</div>
+        <div class="timeline-empty">{workspaceMessage("workspaces.diary.noDatedProjectActivityMatchesTheseFilters")}</div>
     {/if}
 </section>
 

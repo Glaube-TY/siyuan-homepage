@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { openDocs } from "@/components/tools/openDocs";
   import { showMessage } from "siyuan";
   import Sortable from "sortablejs";
@@ -19,6 +20,8 @@
   import CountdownEventListItem from "./CountdownEventListItem.svelte";
   import CountdownFilterPanel from "./CountdownFilterPanel.svelte";
   import CountdownIconButton from "./CountdownIconButton.svelte";
+  const i18n = useI18n();
+  const { t: workspaceMessage } = i18n;
   interface Props {
     plugin: any;
     events: CountdownEventRecord[];
@@ -111,6 +114,7 @@
       },
       new Date(),
       displayPreferences,
+      i18n,
     )
       .filter(
         (model) =>
@@ -177,7 +181,7 @@
             await onReorder(ids);
           } catch (error) {
             showMessage(
-              error instanceof Error ? error.message : "事件排序保存失败",
+              error instanceof Error ? error.message : workspaceMessage("workspaces.countdown.couldNotSaveEventOrder"),
               5000,
               "error",
             );
@@ -204,39 +208,39 @@
     <input
       class="b3-text-field"
       type="search"
-      placeholder="搜索名称、备注、标签或分类"
+      placeholder={workspaceMessage("workspaces.countdown.searchNameNotesTagOrCategory")}
       bind:value={search}
     /><CountdownIconButton
       name="filter"
-      label="筛选纪念日"
+      label={workspaceMessage("workspaces.countdown.filterAnniversaries")}
       active={showFilter}
       onclick={() => (showFilter = !showFilter)}
-    /><select class="b3-text-field" bind:value={sortBy} title="排序"
-      ><option value="nearest">最近优先</option><option value="priority"
-        >优先级</option
-      ><option value="manual">手动顺序</option><option value="name">名称</option
+    /><select class="b3-text-field" bind:value={sortBy} title={workspaceMessage("workspaces.review.sort")}
+      ><option value="nearest">{workspaceMessage("workspaces.countdown.nearestFirst")}</option><option value="priority"
+        >{workspaceMessage("widget.tasks.priority")}</option
+      ><option value="manual">{workspaceMessage("workspaces.countdown.manualOrder")}</option><option value="name">{workspaceMessage("workspaces.habits.name")}</option
       ></select
     >
     <div class="shp-countdown-manager-segment">
       <button
         type="button"
         class:active={!archived}
-        onclick={() => onArchived(false)}>活动</button
+        onclick={() => onArchived(false)}>{workspaceMessage("workspaces.countdown.active")}</button
       ><button
         type="button"
         class:active={archived}
-        onclick={() => onArchived(true)}>归档</button
+        onclick={() => onArchived(true)}>{workspaceMessage("workspaces.countdown.archive")}</button
       >
     </div>
     <CountdownIconButton
       name="select"
-      label="批量选择纪念日"
+      label={workspaceMessage("workspaces.countdown.selectAnniversaries")}
       active={selecting}
       onclick={() => {
         selecting = !selecting;
         selectedIds = [];
       }}
-    /><CountdownIconButton name="add" label="新增纪念日" onclick={onAdd} />
+    /><CountdownIconButton name="add" label={workspaceMessage("workspaces.countdown.addAnniversary")} onclick={onAdd} />
   </div>
   {#if showFilter}<CountdownFilterPanel
       {categories}
@@ -262,26 +266,26 @@
       onClose={() => (showFilter = false)}
     />{/if}
   {#if selecting}<div class="shp-countdown-manager-bulk">
-      <strong>已选择 {selectedIds.length} 项</strong><select
+      <strong>{workspaceMessage("settings.selected")} {selectedIds.length} {workspaceMessage("settings.items")}</strong><select
         class="b3-text-field"
         bind:value={bulkCategory}
-        ><option value="">移到未分类</option
+        ><option value="">{workspaceMessage("workspaces.countdown.moveToUncategorized")}</option
         >{#each categories as category}<option value={category.id}
             >{category.name}</option
           >{/each}</select
       ><button
         type="button"
         onclick={() => apply({ categoryId: bulkCategory || null })}
-        >应用分类</button
+        >{workspaceMessage("workspaces.countdown.applyCategory")}</button
       ><select class="b3-text-field" bind:value={bulkPriority}
-        ><option value="high">高优先级</option><option value="normal"
-          >普通</option
-        ><option value="low">低优先级</option></select
+        ><option value="high">{workspaceMessage("workspaces.countdown.highPriority")}</option><option value="normal"
+          >{workspaceMessage("widget.media.standard")}</option
+        ><option value="low">{workspaceMessage("workspaces.countdown.lowPriority")}</option></select
       ><button type="button" onclick={() => apply({ priority: bulkPriority })}
-        >应用优先级</button
+        >{workspaceMessage("workspaces.countdown.applyPriority")}</button
       ><input
         class="b3-text-field"
-        placeholder="添加标签，逗号分隔"
+        placeholder={workspaceMessage("workspaces.countdown.addTagsSeparatedByCommas")}
         bind:value={bulkTags}
       /><button
         type="button"
@@ -291,21 +295,21 @@
               .split(/[,，]/)
               .map((v) => v.trim())
               .filter(Boolean),
-          })}>添加标签</button
+          })}>{workspaceMessage("widget.tasks.addTag")}</button
       ><button type="button" onclick={() => apply({ archived: !archived })}
-        >{archived ? "批量恢复" : "批量归档"}</button
+        >{archived ? workspaceMessage("workspaces.countdown.restoreSelected") : workspaceMessage("workspaces.countdown.archiveSelected")}</button
       >
     </div>{/if}
   {#if models.length === 0}<CountdownEmptyState
       title={search || kinds.length || priorities.length || categoryIds.length
-        ? "没有符合条件的事件"
+        ? workspaceMessage("workspaces.countdown.noMatchingEvents")
         : archived
-          ? "归档为空"
-          : "还没有纪念日"}
+          ? workspaceMessage("workspaces.countdown.archiveIsEmpty")
+          : workspaceMessage("workspaces.countdown.noAnniversariesYet")}
       description={archived
-        ? "归档的事件可在这里恢复或永久删除。"
-        : "调整筛选条件，或添加一个新的重要日期。"}
-      actionLabel={archived ? undefined : "新增纪念日"}
+        ? workspaceMessage("workspaces.countdown.restoreOrPermanentlyDeleteArchivedEventsHere")
+        : workspaceMessage("workspaces.countdown.adjustTheFiltersOrAddAnImportant")}
+      actionLabel={archived ? undefined : workspaceMessage("workspaces.countdown.option.newevent")}
       onAction={archived ? undefined : onAdd}
     />{:else}<div class="shp-countdown-manager-list">
       {#each shown as model (model.event.id)}<CountdownEventListItem
@@ -328,12 +332,12 @@
     {#if pageCount > 1}<nav class="shp-countdown-manager-pages">
         <CountdownIconButton
           name="chevron-left"
-          label="上一页"
+          label={workspaceMessage("workspaces.countdown.previousPage")}
           disabled={page <= 1}
           onclick={() => (page -= 1)}
         /><span>{page} / {pageCount}</span><CountdownIconButton
           name="chevron-right"
-          label="下一页"
+          label={workspaceMessage("workspaces.countdown.nextPage")}
           disabled={page >= pageCount}
           onclick={() => (page += 1)}
         />

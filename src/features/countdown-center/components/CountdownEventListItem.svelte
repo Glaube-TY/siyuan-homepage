@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { formatCountdownDisplayDate } from "@/components/utils/widgetBlock/widget/countdown/countdownDateEngine";
   import type {
     CountdownDisplayPreferences,
@@ -6,6 +7,8 @@
   } from "@/components/utils/widgetBlock/widget/countdown/countdownTypes";
   import CountdownIcon from "./CountdownIcon.svelte";
   import CountdownIconButton from "./CountdownIconButton.svelte";
+  const i18n = useI18n();
+  const { t: workspaceMessage } = i18n;
   interface Props {
     model: CountdownEventViewModel;
     displayPreferences: CountdownDisplayPreferences;
@@ -45,8 +48,8 @@
       type="button"
       class="shp-countdown-event-select"
       class:selected
-      title="选择"
-      aria-label="选择事件"
+      title={workspaceMessage("workspaces.countdown.select")}
+      aria-label={workspaceMessage("workspaces.countdown.selectEvent")}
       aria-pressed={selected}
       onclick={onSelect}>{#if selected}<CountdownIcon
           name="check"
@@ -56,8 +59,8 @@
   {#if manual}<button
       type="button"
       class="shp-countdown-event-drag"
-      title="拖拽排序"
-      aria-label="拖拽排序"><CountdownIcon name="drag" /></button
+      title={workspaceMessage("mobile.dragToReorder")}
+      aria-label={workspaceMessage("mobile.dragToReorder")}><CountdownIcon name="drag" /></button
     >{/if}
   <button type="button" class="shp-countdown-event-main" onclick={onEdit}>
     <span class="shp-countdown-event-symbol"
@@ -65,7 +68,7 @@
     >
     <span class="shp-countdown-event-copy"
       ><strong>{model.displayName}</strong><small
-        >{model.categoryLabel || "未分类"}{model.event.tags.length
+        >{model.categoryLabel || workspaceMessage("workspaces.countdown.uncategorized")}{model.event.tags.length
           ? ` · ${model.event.tags.join("、")}`
           : ""}</small
       ><small
@@ -73,6 +76,7 @@
           model.event,
           model.occurrence,
           displayPreferences,
+          i18n,
         )}{model.countLabel ? ` · ${model.countLabel}` : ""}</small
       ></span
     >
@@ -82,30 +86,30 @@
       class:expired={model.occurrence.status === "expired"}
       >{model.relativeLabel}<small
         >{model.event.priority === "high"
-          ? "高优先级"
+          ? workspaceMessage("workspaces.countdown.highPriority")
           : model.event.priority === "low"
-            ? "低优先级"
+            ? workspaceMessage("workspaces.countdown.lowPriority")
             : ""}</small
       ></span
     >
   </button>
   <div class="shp-countdown-event-actions">
-    <CountdownIconButton name="edit" label="编辑事件" onclick={onEdit} />
+    <CountdownIconButton name="edit" label={workspaceMessage("workspaces.countdown.editEvent")} onclick={onEdit} />
     {#if model.event.linkedBlockId && onOpenLinked}<CountdownIconButton
         name="external-link"
-        label="打开关联笔记"
+        label={workspaceMessage("workspaces.countdown.openLinkedNote")}
         onclick={onOpenLinked}
       />{/if}<CountdownIconButton
       name="copy"
-      label="复制事件"
+      label={workspaceMessage("workspaces.countdown.duplicateEvent")}
       onclick={onCopy}
     /><CountdownIconButton
       name={archived ? "archive-restore" : "archive"}
-      label={archived ? "恢复事件" : "归档事件"}
+      label={archived ? workspaceMessage("workspaces.countdown.restoreEvent") : workspaceMessage("workspaces.countdown.archiveEvent")}
       onclick={onArchive}
     /><CountdownIconButton
       name="delete"
-      label="永久删除事件"
+      label={workspaceMessage("workspaces.countdown.deleteEventPermanently")}
       danger
       onclick={onDelete}
     />

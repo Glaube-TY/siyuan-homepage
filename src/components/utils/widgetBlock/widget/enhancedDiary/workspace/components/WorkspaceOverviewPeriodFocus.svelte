@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryCarryoverItem, EnhancedDiaryCarryoverPeriod } from "../enhancedDiaryWorkspaceCarryover";
     import WorkspaceOverviewIcon from "./WorkspaceOverviewIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         plans: EnhancedDiaryCarryoverItem[];
@@ -9,16 +11,16 @@
 
     const PERIOD_ORDER: EnhancedDiaryCarryoverPeriod[] = ["day", "week", "month", "year"];
     const PERIOD_TITLE: Record<EnhancedDiaryCarryoverPeriod, string> = {
-        day: "今日重点",
-        week: "本周重点",
-        month: "本月重点",
-        year: "年度方向",
+        day: workspaceMessage("workspaces.diary.todaySFocus2"),
+        week: workspaceMessage("workspaces.diary.thisWeekSFocus"),
+        month: workspaceMessage("workspaces.diary.thisMonthSFocus"),
+        year: workspaceMessage("workspaces.diary.annualDirection"),
     };
     const PERIOD_SHORT: Record<EnhancedDiaryCarryoverPeriod, string> = {
-        day: "今日",
-        week: "本周",
-        month: "本月",
-        year: "年度",
+        day: workspaceMessage("workspaces.habits.today"),
+        week: workspaceMessage("workspaces.diary.thisWeek"),
+        month: workspaceMessage("workspaces.countdown.thisMonth"),
+        year: workspaceMessage("workspaces.diary.thisYear"),
     };
     const PERIOD_ICON = {
         day: "target",
@@ -45,16 +47,16 @@
     });
 </script>
 
-<section class="wk-card period-summary-card" aria-label="计划摘要">
+<section class="wk-card period-summary-card" aria-label={workspaceMessage("workspaces.diary.planSummary")}>
     {#if primaryPeriod}
         {@const primary = mapped.get(primaryPeriod)!}
         <header>
             <div>
-                <span class="eyebrow"><WorkspaceOverviewIcon name={PERIOD_ICON[primaryPeriod]} size={15} />计划摘要</span>
+                <span class="eyebrow"><WorkspaceOverviewIcon name={PERIOD_ICON[primaryPeriod]} size={15} />{workspaceMessage("workspaces.diary.planSummary")}</span>
                 <h2>{PERIOD_TITLE[primaryPeriod]}</h2>
             </div>
             <button type="button" class="view-btn" onclick={onGoPlans}>
-                查看计划 <WorkspaceOverviewIcon name="arrow" size={14} />
+                {workspaceMessage("workspaces.diary.viewPlan")} <WorkspaceOverviewIcon name="arrow" size={14} />
             </button>
         </header>
         <ul class="line-list">
@@ -63,7 +65,7 @@
             {/each}
         </ul>
         {#if primary.lines.length > 2}
-            <span class="more">还有 {primary.lines.length - 2} 项</span>
+            <span class="more">{workspaceMessage("workspaces.diary.more")} {primary.lines.length - 2} {workspaceMessage("settings.items")}</span>
         {/if}
         <div class="period-counts">
             {#each PERIOD_ORDER as period (period)}
@@ -78,8 +80,8 @@
     {:else}
         <div class="empty">
             <WorkspaceOverviewIcon name="target" size={25} />
-            <strong>还没有周期计划</strong>
-            <button type="button" onclick={onGoPlans}>进入计划中心</button>
+            <strong>{workspaceMessage("workspaces.diary.noPlansForThisPeriod")}</strong>
+            <button type="button" onclick={onGoPlans}>{workspaceMessage("workspaces.diary.openPlanningCenter")}</button>
         </div>
     {/if}
 </section>

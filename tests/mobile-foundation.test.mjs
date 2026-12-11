@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createI18n } from "../src/i18n/createI18n.ts";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
@@ -54,8 +55,14 @@ test("diary quick create keeps the same actions when tasks are disabled", async 
     runInNewContext(compiled, { exports });
     const calls = [];
     const callbacks = [() => calls.push("task"), () => calls.push("record"), async () => calls.push("diary")];
-    const allActions = exports.getWorkspaceQuickCreateActions(true, ...callbacks);
-    const basicActions = exports.getWorkspaceQuickCreateActions(false, ...callbacks);
+    const english = JSON.parse(readFileSync(new URL("../public/i18n/en_US.json", import.meta.url), "utf8"));
+    const chinese = JSON.parse(readFileSync(new URL("../public/i18n/zh_CN.json", import.meta.url), "utf8"));
+    const zh = createI18n("zh-CN", chinese, english);
+    const en = createI18n("en", english, english);
+    const allActions = exports.getWorkspaceQuickCreateActions(zh.t, true, ...callbacks);
+    const basicActions = exports.getWorkspaceQuickCreateActions(zh.t, false, ...callbacks);
+    const englishActions = exports.getWorkspaceQuickCreateActions(en.t, true, ...callbacks);
+    assert.deepEqual(Array.from(englishActions, (action) => action.label), ["New task", "Quick entry", "Open and fill in template"]);
     assert.deepEqual(Array.from(allActions, (action) => action.label), ["新建任务", "快速记录", "打开并补模板"]);
     assert.deepEqual(Array.from(basicActions, (action) => action.label), ["快速记录", "打开并补模板"]);
     for (const action of allActions) await action.run();
@@ -407,6 +414,7 @@ function setupVisualChart(type, refreshSeconds) {
         },
         resolveWidgetRuntimeInstanceId: () => "fixture",
         loadWidgetInstanceConfig: () => new Promise((resolve) => { finishConfig = resolve; }),
+        useI18n: () => ({ t: key => key }),
         visualChartConfigFromWidgetContent: () => ({ source: { type, refreshSeconds } }),
         transformVisualChartData: (dataset) => dataset,
         autoMapVisualChartFields: () => undefined,

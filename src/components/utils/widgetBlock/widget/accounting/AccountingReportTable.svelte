@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { buildDailyReport, buildMonthlyReport, formatAccountingCurrency } from "./accountingAnalytics";
     import type { AccountingPeriod, AccountingRecord } from "./accountingTypes";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         records?: AccountingRecord[];
@@ -38,19 +40,19 @@
 
 <div class="report-table">
     <div class="table-header">
-        <strong>{period === "year" ? "月度汇总" : "每日汇总"}</strong>
+        <strong>{period === "year" ? workspaceMessage("workspaces.money.monthlyTotals") : workspaceMessage("workspaces.money.dailyTotals")}</strong>
     </div>
     {#if empty}
         <div class="table-empty">
-            <span>暂无数据</span>
+            <span>{workspaceMessage("shell.status.noData")}</span>
         </div>
     {:else}
         <div class="table-body">
             <div class="table-row table-head">
-                <span>{period === "year" ? "月份" : "日期"}</span>
-                <span class="num">收入</span>
-                <span class="num">支出</span>
-                <span class="num">结余</span>
+                <span>{period === "year" ? workspaceMessage("workspaces.money.month") : workspaceMessage("widget.tasks.date")}</span>
+                <span class="num">{workspaceMessage("workspaces.money.income")}</span>
+                <span class="num">{workspaceMessage("workspaces.money.expenses")}</span>
+                <span class="num">{workspaceMessage("workspaces.money.balance")}</span>
             </div>
             {#each items as item}
                 <div class="table-row">

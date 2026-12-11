@@ -1,3 +1,4 @@
+import type { I18n } from "@/i18n/createI18n";
 import { LunarDay, LunarMonth, SolarDay } from "tyme4ts";
 import type {
   CountdownDisplayPreferences,
@@ -30,6 +31,7 @@ export function formatCountdownSolarDate(
   value: string,
   preferences: Pick<CountdownDisplayPreferences, "dateFormat" | "showWeekday">,
   includeWeekday = preferences.showWeekday,
+  i18n?: I18n,
 ): string {
   const date = parseLocalSolarDate(value);
   if (!date) return value;
@@ -41,9 +43,9 @@ export function formatCountdownSolarDate(
       ? `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
       : preferences.dateFormat === "ymd"
         ? formatLocalDate(date)
-        : `${year}年${month}月${day}日`;
+        : i18n?.date(date, { year: "numeric", month: "long", day: "numeric" }) ?? `${year}年${month}月${day}日`;
   return includeWeekday
-    ? `${formatted} 周${"日一二三四五六"[date.getDay()]}`
+    ? `${formatted} ${i18n?.date(date, { weekday: "short" }) ?? `周${"日一二三四五六"[date.getDay()]}`}`
     : formatted;
 }
 
@@ -141,9 +143,12 @@ function lunarToSolar(
   }
 }
 
-function originalDateLabel(event: CountdownEventRecord): string {
+function originalDateLabel(event: CountdownEventRecord, i18n?: I18n): string {
   if (event.calendar === "solar") return event.date ?? "";
   const lunar = event.lunarDate;
+  if (lunar && i18n?.language === "en") {
+    return i18n.t("workspaces.countdown.lunarDateDisplay", { value1: String(lunar.year), value2: lunar.isLeapMonth ? "leap " : "", value3: lunar.month, value4: lunar.day });
+  }
   return lunar
     ? `农历 ${lunar.year}年${lunar.isLeapMonth ? "闰" : ""}${lunar.month}月${lunar.day}日`
     : "";
@@ -152,20 +157,23 @@ function originalDateLabel(event: CountdownEventRecord): string {
 export function formatCountdownOriginalDate(
   event: CountdownEventRecord,
   preferences: CountdownDisplayPreferences,
+  i18n?: I18n,
 ): string {
   return event.calendar === "solar" && event.date
-    ? formatCountdownSolarDate(event.date, preferences, false)
-    : originalDateLabel(event);
+    ? formatCountdownSolarDate(event.date, preferences, false, i18n)
+    : originalDateLabel(event, i18n);
 }
 
 export function formatCountdownOccurrenceDate(
   occurrence: CountdownOccurrence,
   preferences: CountdownDisplayPreferences,
+  i18n?: I18n,
 ): string {
   return formatCountdownSolarDate(
     occurrence.localDate,
     preferences,
     preferences.showWeekday,
+    i18n,
   );
 }
 
@@ -173,12 +181,13 @@ export function formatCountdownDisplayDate(
   event: CountdownEventRecord,
   occurrence: CountdownOccurrence,
   preferences: CountdownDisplayPreferences,
+  i18n?: I18n,
 ): string {
   const original = preferences.showOriginalDate
-    ? formatCountdownOriginalDate(event, preferences)
+    ? formatCountdownOriginalDate(event, preferences, i18n)
     : "";
   const current = preferences.showOccurrenceDate
-    ? formatCountdownOccurrenceDate(occurrence, preferences)
+    ? formatCountdownOccurrenceDate(occurrence, preferences, i18n)
     : "";
   if (original && current) {
     const sameSolarDate =

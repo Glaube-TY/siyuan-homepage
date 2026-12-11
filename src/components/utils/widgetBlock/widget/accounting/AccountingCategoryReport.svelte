@@ -1,9 +1,11 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount } from "svelte";
     import * as echarts from "@/utils/charts/echarts";
     import AccountingIcon from "./AccountingIcon.svelte";
     import { buildCategoryReport, formatAccountingCurrency } from "./accountingAnalytics";
     import type { AccountingPeriod, AccountingRecord } from "./accountingTypes";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         records?: AccountingRecord[];
@@ -128,7 +130,7 @@
             },
             series: [
                 {
-                    name: direction === "income" ? "收入分类" : "支出分类",
+                    name: direction === "income" ? workspaceMessage("workspaces.money.incomeCategories") : workspaceMessage("workspaces.money.expenseCategories"),
                     type: "pie",
                     radius: ["42%", "70%"],
                     center: ["50%", "50%"],
@@ -146,7 +148,7 @@
 
 <div class="category-report">
     <div class="category-header">
-        <strong>{direction === "income" ? "收入分类" : "支出分类"}</strong>
+        <strong>{direction === "income" ? workspaceMessage("workspaces.money.incomeCategories") : workspaceMessage("workspaces.money.expenseCategories")}</strong>
         {#if total > 0}
             <span class="category-total">{formatAccountingCurrency(total, defaultCurrency)}</span>
         {/if}
@@ -155,7 +157,7 @@
     {#if empty}
         <div class="category-empty">
             <AccountingIcon name="chartPie" size={28} />
-            <span>暂无{direction === "income" ? "收入" : "支出"}数据</span>
+            <span>{workspaceMessage("widget.media.message2")}{direction === "income" ? workspaceMessage("workspaces.money.income") : workspaceMessage("workspaces.money.expenses")}{workspaceMessage("workspaces.money.data")}</span>
         </div>
     {:else}
         <div bind:this={container} class="category-chart"></div>

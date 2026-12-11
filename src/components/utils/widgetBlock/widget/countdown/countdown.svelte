@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  import { countdownPriorityKeys } from "./countdownPresentation";
   import { onMount } from "svelte";
   import { showMessage } from "siyuan";
   import { getImage } from "@/components/tools/getImage";
@@ -7,7 +9,6 @@
   import {
     DEFAULT_COUNTDOWN_DISPLAY_PREFERENCES,
     loadCountdownCenterData,
-    COUNTDOWN_PRIORITY_LABELS,
     type CountdownCategoryRecord,
     type CountdownDisplayPreferences,
     type CountdownEventRecord,
@@ -30,6 +31,8 @@
   import { subscribeSharedWidgetDataUpdated } from "../sharedLocalStorage/sharedWidgetDataEvents";
   import CountdownIcon from "@/features/countdown-center/components/CountdownIcon.svelte";
   import CountdownCardSvg from "./CountdownCardSvg.svelte";
+  const i18n = useI18n();
+  const { t: workspaceMessage } = i18n;
   interface Props {
     plugin: any;
     contentTypeJson?: string;
@@ -105,6 +108,7 @@
           view,
           new Date(),
           preferences,
+          i18n,
         )
       : [],
   );
@@ -136,6 +140,7 @@
           view,
           loadedSettings.displayDefaults,
         ),
+        i18n,
       );
       currentId = refreshed.some((item) => item.event.id === previous)
         ? previous
@@ -145,8 +150,8 @@
         refreshed.findIndex((item) => item.event.id === currentId),
       );
     } catch (value) {
-      error = value instanceof Error ? value.message : "纪念日数据读取失败";
-      showMessage("纪念日数据加载失败，原文件未被覆盖", 4000, "error");
+      error = value instanceof Error ? value.message : workspaceMessage("workspaces.countdown.couldNotReadAnniversaryData");
+      showMessage(workspaceMessage("workspaces.countdown.couldNotLoadAnniversariesTheOriginalFile"), 4000, "error");
     } finally {
       loading = false;
     }
@@ -189,16 +194,17 @@
       model.event,
       model.occurrence,
       preferences,
+      i18n,
     );
   }
   function compactDays(model: CountdownEventViewModel): string {
     return model.occurrence.daysDelta === 0
-      ? "今天"
+      ? workspaceMessage("workspaces.calendar.today")
       : String(Math.abs(model.occurrence.daysDelta));
   }
   function prioritySuffix(model: CountdownEventViewModel): string {
     return preferences.showPriority
-      ? ` · ${COUNTDOWN_PRIORITY_LABELS[model.event.priority]}优先级`
+      ? " · " + workspaceMessage("workspaces.countdown.priorityValue", { value1: workspaceMessage(countdownPriorityKeys[model.event.priority]) })
       : "";
   }
   function tagsSuffix(model: CountdownEventViewModel): string {
@@ -212,7 +218,7 @@
       parts.push(model.categoryLabel);
     if (preferences.showPriority)
       parts.push(
-        `${COUNTDOWN_PRIORITY_LABELS[model.event.priority]}优先级`,
+        workspaceMessage("workspaces.countdown.priorityValue", { value1: workspaceMessage(countdownPriorityKeys[model.event.priority]) }),
       );
     if (preferences.showTags && model.event.tags.length)
       parts.push(model.event.tags.join("、"));
@@ -292,25 +298,25 @@
   bind:this={root}
   data-view={view.viewMode}
   data-display-system={displaySystem}
-  aria-label="纪念日组件"
+  aria-label={workspaceMessage("workspaces.countdown.anniversaryWidget")}
 >
   {#if advancedEnabled}
     {#if loading}<div class="shp-countdown-widget-state">
-        纪念日加载中…
+        {workspaceMessage("workspaces.countdown.loadingAnniversaries")}
       </div>{:else if error}<div class="shp-countdown-widget-state error">
-        <strong>纪念日数据文件异常</strong><small>{error}</small><button
+        <strong>{workspaceMessage("workspaces.countdown.anniversaryDataFileError")}</strong><small>{error}</small><button
           type="button"
           class="b3-button b3-button--text"
-          onclick={() => void reload()}>重新加载</button
+          onclick={() => void reload()}>{workspaceMessage("mobile.reload")}</button
         >
       </div>{:else if models.length === 0}<div
         class="shp-countdown-widget-state"
       >
-        <strong>{events.length ? "当前筛选没有结果" : "还没有纪念日"}</strong
+        <strong>{events.length ? workspaceMessage("workspaces.countdown.noEventsMatchTheFilters") : workspaceMessage("workspaces.countdown.noAnniversariesYet")}</strong
         ><small
           >{events.length
-            ? "请调整当前组件的数据范围。"
-            : "在纪念日中心添加重要日期。"}</small
+            ? workspaceMessage("workspaces.countdown.adjustTheEventsShownByThisWidget")
+            : workspaceMessage("workspaces.countdown.addAnImportantDateInAnniversaryCenter")}</small
         ><button
           type="button"
           class="b3-button b3-button--text shp-countdown-widget-state-action"
@@ -322,7 +328,7 @@
           ><CountdownIcon
             name={events.length ? "calendar" : "add"}
             size={17}
-          /><span>{events.length ? "打开纪念日中心" : "新增纪念日"}</span
+          /><span>{events.length ? workspaceMessage("workspaces.countdown.openAnniversaryCenter") : workspaceMessage("workspaces.countdown.addAnniversary")}</span
           ></button
         >
       </div>{:else if view.viewMode === "compact"}<div
@@ -343,21 +349,19 @@
                 >{#if preferences.showCategory && model.categoryLabel}<small
                     >{model.categoryLabel}</small
                   >{/if}{#if preferences.showPriority}<small
-                    >{COUNTDOWN_PRIORITY_LABELS[
-                      model.event.priority
-                    ]}优先级</small
+                    >{workspaceMessage(countdownPriorityKeys[model.event.priority])}{workspaceMessage("widget.tasks.priority")}</small
                   >{/if}<strong
                   >{model.occurrence.daysDelta === 0
-                    ? "今天"
+                    ? workspaceMessage("workspaces.calendar.today")
                     : model.occurrence.daysDelta > 0
-                      ? `${model.occurrence.daysDelta} 天`
-                      : `-${Math.abs(model.occurrence.daysDelta)} 天`}</strong
+                      ? workspaceMessage("workspaces.countdown.days", { value1: String(model.occurrence.daysDelta) })
+                      : workspaceMessage("workspaces.countdown.days2", { value1: String(Math.abs(model.occurrence.daysDelta)) })}</strong
                 ></button
               >{/if}{#if preferences.showLinkedNoteAction && model.event.linkedBlockId}<button
                 type="button"
                 class="shp-countdown-widget-compact-linked"
-                title="打开关联笔记"
-                aria-label="打开关联笔记"
+                title={workspaceMessage("workspaces.countdown.openLinkedNote")}
+                aria-label={workspaceMessage("workspaces.countdown.openLinkedNote")}
                 onclick={(event) => openLinked(event, model)}
                 ><CountdownIcon name="external-link" size={17} /></button
               >{/if}
@@ -370,7 +374,7 @@
           class="shp-countdown-widget-cards"
           bind:this={cardScroller}
           role="group"
-          aria-label="纪念日卡片"
+          aria-label={workspaceMessage("workspaces.countdown.anniversaryCard")}
           onscroll={syncCard}
           onpointerdown={() => (touched = true)}
         >
@@ -398,15 +402,15 @@
         <button
           type="button"
           class="previous"
-          title="上一个"
-          aria-label="上一个"
+          title={workspaceMessage("workspaces.countdown.previous")}
+          aria-label={workspaceMessage("workspaces.countdown.previous")}
           onclick={() => go(cardIndex - 1)}
           ><CountdownIcon name="chevron-left" size={22} /></button
         ><button
           type="button"
           class="next"
-          title="下一个"
-          aria-label="下一个"
+          title={workspaceMessage("workspaces.countdown.next")}
+          aria-label={workspaceMessage("workspaces.countdown.next")}
           onclick={() => go(cardIndex + 1)}
           ><CountdownIcon name="chevron-right" size={22} /></button
         >
@@ -445,7 +449,7 @@
         {#if displaySystem === "classic"}<h3
             class="shp-countdown-widget-list-title"
           >
-            <CountdownIcon name="calendar" size={15} />倒数日
+            <CountdownIcon name="calendar" size={15} />{workspaceMessage("workspaces.countdown.countdown")}
           </h3>{/if}
         {#each models as model (model.event.id)}<article>
             {#if displaySystem === "classic"}<button
@@ -492,8 +496,8 @@
             {#if displaySystem !== "classic" && preferences.showLinkedNoteAction && model.event.linkedBlockId}<button
                 type="button"
                 class="shp-countdown-widget-linked"
-                title="打开关联笔记"
-                aria-label="打开关联笔记"
+                title={workspaceMessage("workspaces.countdown.openLinkedNote")}
+                aria-label={workspaceMessage("workspaces.countdown.openLinkedNote")}
                 onclick={(event) => openLinked(event, model)}
                 ><CountdownIcon name="external-link" size={17} /></button
               >{/if}

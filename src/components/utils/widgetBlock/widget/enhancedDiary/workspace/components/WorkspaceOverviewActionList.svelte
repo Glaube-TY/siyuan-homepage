@@ -1,9 +1,11 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import WorkspaceEmptyState from "./WorkspaceEmptyState.svelte";
     import type { EnhancedDiaryWorkspaceTask } from "../enhancedDiaryWorkspaceTaskService";
     import type { EnhancedDiaryWorkspaceReviewCard } from "../enhancedDiaryWorkspaceViewModel";
     import type { WorkspaceTaskStatusFilter } from "../enhancedDiaryWorkspaceNavigation";
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         hasActionItems: boolean;
@@ -39,12 +41,12 @@
 
 <div class="wk-card action-card">
     <div class="wk-card-head">
-        <h2 class="wk-card-title">今日行动</h2>
-        <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={onGoNotifications}>通知中心 →</button>
+        <h2 class="wk-card-title">{workspaceMessage("workspaces.diary.todaySActions")}</h2>
+        <button type="button" class="wk-btn wk-btn-ghost wk-btn-sm" onclick={onGoNotifications}>{workspaceMessage("workspaces.diary.notificationCenter")}</button>
     </div>
 
     {#if !hasActionItems}
-        <WorkspaceEmptyState title="今天没有需要行动的项" description={taskManagementEnabled ? "当前清爽，没有逾期或待迁移的任务。" : "日记和复盘都处在正常节奏。"} />
+        <WorkspaceEmptyState title={workspaceMessage("workspaces.diary.nothingToActOnToday")} description={taskManagementEnabled ? workspaceMessage("workspaces.diary.noOverdueTasksOrTasksToCarry") : workspaceMessage("workspaces.diary.diariesAndReviewsAreUpToDate")} />
     {:else}
         <div class="action-list">
             {#if hasNoDiaryReminder || hasTemplateMissing}
@@ -52,10 +54,10 @@
                     <span class="action-dot {hasNoDiaryReminder ? 'tone-primary' : 'tone-warning'}"></span>
                     <span class="action-icon"><WorkspaceIcon name="diary" size={16} /></span>
                     <span class="action-content">
-                        <strong>{hasNoDiaryReminder ? "今天还没写日记" : "日记模板结构不完整"}</strong>
-                        <span>打开即可补全，不会覆盖已有内容。</span>
+                        <strong>{hasNoDiaryReminder ? workspaceMessage("workspaces.diary.noDiaryForTodayYet") : workspaceMessage("workspaces.diary.diaryTemplateIncomplete")}</strong>
+                        <span>{workspaceMessage("workspaces.diary.openTheDiaryToFillInThe")}</span>
                     </span>
-                    <span class="action-label">去处理 →</span>
+                    <span class="action-label">{workspaceMessage("workspaces.diary.review2")}</span>
                 </button>
             {/if}
 
@@ -65,9 +67,9 @@
                     <span class="action-icon"><WorkspaceIcon name="warning" size={16} /></span>
                     <span class="action-content">
                         <strong>{task.taskname}</strong>
-                        <span>逾期{task.deadline ? `，截止 ${task.deadline}` : ""}</span>
+                        <span>{workspaceMessage("widget.tasks.overdue")}{task.deadline ? workspaceMessage("workspaces.diary.due", { value1: String(task.deadline) }) : ""}</span>
                     </span>
-                    <span class="action-label">处理 →</span>
+                    <span class="action-label">{workspaceMessage("workspaces.diary.review3")}</span>
                 </button>
             {/each}
 
@@ -77,9 +79,9 @@
                     <span class="action-icon"><WorkspaceIcon name="migrate" size={16} /></span>
                     <span class="action-content">
                         <strong>{task.taskname}</strong>
-                        <span>可迁移{task.sourceDate ? `（来自 ${task.sourceDate}）` : ""}</span>
+                        <span>{workspaceMessage("workspaces.diary.readyToCarryOver")}{task.sourceDate ? workspaceMessage("workspaces.diary.from", { value1: String(task.sourceDate) }) : ""}</span>
                     </span>
-                    <span class="action-label">迁移 →</span>
+                    <span class="action-label">{workspaceMessage("workspaces.diary.carryOver")}</span>
                 </button>
             {/each}
 
@@ -91,7 +93,7 @@
                         <strong>{card.title}</strong>
                         <span>{card.statusLabel} · {card.dateOrRange}</span>
                     </span>
-                    <span class="action-label">复盘 →</span>
+                    <span class="action-label">{workspaceMessage("workspaces.diary.review4")}</span>
                 </button>
             {/each}
         </div>

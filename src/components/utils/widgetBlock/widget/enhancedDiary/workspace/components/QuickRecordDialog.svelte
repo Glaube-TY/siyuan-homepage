@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import { showMessage } from "siyuan";
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
@@ -8,6 +9,7 @@
     import { isEnhancedDiaryProjectStorageReady, type EnhancedDiaryProjectStorageConfig } from "../../enhancedDiaryTypes";
     import type { EnhancedDiaryProjectIndexPayload } from "../../enhancedDiaryProjectTypes";
     import type { QuickRecordDialogSubmitInput } from "../enhancedDiaryWorkspaceRecordService";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         mode?: "create" | "edit";
@@ -82,7 +84,7 @@
             });
             if (alive && result !== false) submitted = true;
         } catch (err) {
-            if (alive) showMessage(err instanceof Error ? err.message : "记录提交失败，请重试", 4000);
+            if (alive) showMessage(err instanceof Error ? err.message : workspaceMessage("workspaces.diary.couldNotSaveTheEntryTryAgain"), 4000);
         } finally {
             if (alive) submitting = false;
         }
@@ -108,7 +110,7 @@
                     projectTargetId = "";
                     projectAssociationEnabled = false;
                 }
-            }).catch(() => { if (alive) showMessage("项目树加载失败，请重新打开弹窗重试", 4000); });
+            }).catch(() => { if (alive) showMessage(workspaceMessage("workspaces.diary.couldNotLoadTheProjectTreeReopen"), 4000); });
         }
     });
 
@@ -117,11 +119,11 @@
 
 <div class="quick-record-panel">
     <div class="panel-section panel-content">
-        <div class="section-label">内容</div>
-        <textarea bind:value={content} placeholder="写下这条记录..." class="record-textarea"></textarea>
+        <div class="section-label">{workspaceMessage("widget.viz.content")}</div>
+        <textarea bind:value={content} placeholder={workspaceMessage("workspaces.diary.writeAnEntry")} class="record-textarea"></textarea>
     </div>
     <div class="panel-section">
-        <div class="section-label">分类</div>
+        <div class="section-label">{workspaceMessage("workspaces.review.category2")}</div>
         <div class="wk-chip-group">
             {#each suggestedCategories as cat}
                 <button
@@ -139,36 +141,36 @@
                 type="text"
                 class="custom-category-input"
                 bind:value={customCategory}
-                placeholder="自定义分类名称"
+                placeholder={workspaceMessage("workspaces.diary.customCategoryName")}
                 maxlength="30"
             />
         {/if}
     </div>
 
     <div class="panel-section metadata-section">
-        <label><span class="section-label">标签</span><input class="custom-category-input no-margin" bind:value={tagsText} placeholder="空格或逗号分隔" /></label>
+        <label><span class="section-label">{workspaceMessage("widget.docs.tag")}</span><input class="custom-category-input no-margin" bind:value={tagsText} placeholder={workspaceMessage("workspaces.diary.separateWithSpacesOrCommas")} /></label>
         <div class="project-association-block">
             <label class="project-association-toggle">
                 <input type="checkbox" checked={projectAssociationEnabled} onchange={handleProjectAssociationChange} />
-                <span>关联项目<small>勾选后选择具体项目</small></span>
+                <span>{workspaceMessage("workspaces.diary.linkToAProject")}<small>{workspaceMessage("workspaces.diary.selectThisOptionThenChooseAProject")}</small></span>
             </label>
             {#if projectAssociationEnabled}
                 <div class="project-picker-slot">
                     {#if projectIndex}<WorkspaceProjectPicker index={projectIndex} value={projectTargetId} allowClear={false} preserveSelected={mode === "edit"} onChange={(id) => (projectTargetId = id)} />
-                    {:else}<small>请先配置项目位置，或稍候项目树加载。</small>{/if}
+                    {:else}<small>{workspaceMessage("workspaces.diary.chooseTheProjectLocationOrWaitFor")}</small>{/if}
                 </div>
                 <label class="key-record-row" class:disabled={!projectTargetId}>
                     <input type="checkbox" bind:checked={isKeyRecord} disabled={!projectTargetId} />
-                    <span>设为关键记录<small>{projectTargetId ? "会在项目工作台重点展示" : "选择具体项目后，可以将记录设为关键记录"}</small></span>
+                    <span>{workspaceMessage("workspaces.diary.markAsKeyEntry")}<small>{projectTargetId ? workspaceMessage("workspaces.diary.highlightThisEntryInTheProjectWorkspace") : workspaceMessage("workspaces.diary.selectAProjectToMarkThisAs")}</small></span>
                 </label>
             {/if}
         </div>
     </div>
 
     <div class="panel-footer">
-        <button type="button" class="wk-btn wk-btn-ghost" onclick={onClose} disabled={submitting}>取消</button>
+        <button type="button" class="wk-btn wk-btn-ghost" onclick={onClose} disabled={submitting}>{workspaceMessage("common.cancel")}</button>
         <button type="button" class="wk-btn wk-btn-primary" onclick={submit} disabled={submitting || submitted} aria-busy={submitting}>
-            {submitting ? (mode === "edit" ? "保存中…" : "添加中…") : mode === "edit" ? "保存更改" : "添加记录"}
+            {submitting ? (mode === "edit" ? workspaceMessage("widget.common.saving") : workspaceMessage("widget.tasks.adding")) : mode === "edit" ? workspaceMessage("workspaces.diary.saveChanges") : workspaceMessage("workspaces.diary.addEntry")}
         </button>
     </div>
 </div>

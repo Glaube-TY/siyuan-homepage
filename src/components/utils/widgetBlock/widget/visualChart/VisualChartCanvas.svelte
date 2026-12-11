@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount } from "svelte";
     import { subscribeMobileTheme } from "@/libs/mobileThemeTokenGuard";
     import { getWidgetPresentationContext, isCompactDesktopWidgetTheme, subscribeWidgetPresentation } from "@/homepage/theme/widgetPresentation/runtime";
@@ -7,6 +8,8 @@
     import "echarts-wordcloud";
     import { buildVisualChartOption } from "@/features/visual-chart/visual-chart-option";
     import type { VisualChartConfig, VisualChartDataset } from "@/features/visual-chart/visual-chart-types";
+    const i18n = useI18n();
+    const { t: workspaceMessage } = i18n;
 
     interface Props {
         config: VisualChartConfig;
@@ -47,7 +50,7 @@
             grid: palette?.grid,
             tooltipBorder: palette?.tooltipBorder,
             numericFont: classic ? CLASSIC_CHART_NUMERIC_FONT : undefined,
-        }), { notMerge: true, lazyUpdate: true });
+        }, i18n), { notMerge: true, lazyUpdate: true });
         chart.resize();
     }
 
@@ -85,7 +88,7 @@
     });
 </script>
 
-<div class="visual-chart-canvas" bind:this={container} aria-label={config.appearance.title || "可视化图表"}></div>
+<div class="visual-chart-canvas" bind:this={container} aria-label={config.appearance.title || workspaceMessage("widget.visualChart.title")}></div>
 
 <style>
     .visual-chart-canvas{width:100%;height:100%;min-width:0;min-height:0}

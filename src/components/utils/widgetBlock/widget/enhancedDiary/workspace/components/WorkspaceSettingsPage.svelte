@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import { showMessage } from "siyuan";
     import { lsNotebooks } from "@/api";
@@ -34,6 +35,7 @@
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
     import EnhancedDiaryNotifySettingsPanel from "@/features/enhanced-diary-notify/components/EnhancedDiaryNotifySettingsPanel.svelte";
     import { writeTextToClipboard } from "@/libs/clipboard";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         config: EnhancedDiaryConfig;
@@ -60,33 +62,33 @@
     }: Props = $props();
 
     const WEEKDAY_OPTIONS: { value: EnhancedDiaryWeekday; label: string }[] = [
-        { value: 0, label: "周日" },
-        { value: 1, label: "周一" },
-        { value: 2, label: "周二" },
-        { value: 3, label: "周三" },
-        { value: 4, label: "周四" },
-        { value: 5, label: "周五" },
-        { value: 6, label: "周六" },
+        { value: 0, label: workspaceMessage("workspaces.diary.sunday") },
+        { value: 1, label: workspaceMessage("workspaces.diary.monday") },
+        { value: 2, label: workspaceMessage("workspaces.diary.tuesday") },
+        { value: 3, label: workspaceMessage("workspaces.diary.wednesday") },
+        { value: 4, label: workspaceMessage("workspaces.diary.thursday") },
+        { value: 5, label: workspaceMessage("workspaces.diary.friday") },
+        { value: 6, label: workspaceMessage("workspaces.diary.saturday") },
     ];
 
     const MONTH_RULE_OPTIONS: { value: EnhancedDiaryMonthRule; label: string }[] = [
-        { value: "monthEnd", label: "月末最后一天" },
-        { value: "nextMonthFirst", label: "次月 1 日" },
+        { value: "monthEnd", label: workspaceMessage("workspaces.diary.lastDayOfTheMonth") },
+        { value: "nextMonthFirst", label: workspaceMessage("workspaces.diary.firstDayOfTheNextMonth") },
     ];
 
     const YEAR_RULE_OPTIONS: { value: EnhancedDiaryYearRule; label: string }[] = [
-        { value: "dec31", label: "12 月 31 日" },
-        { value: "nextJan1", label: "次年 1 月 1 日" },
+        { value: "dec31", label: workspaceMessage("workspaces.diary.december31") },
+        { value: "nextJan1", label: workspaceMessage("workspaces.diary.january1NextYear") },
     ];
 
     const PERIOD_LABELS: Record<EnhancedDiaryPeriod, string> = {
-        day: "日记",
-        week: "周记",
-        month: "月记",
-        year: "年记",
+        day: workspaceMessage("workspaces.diary.diary"),
+        week: workspaceMessage("workspaces.diary.weeklyDiary"),
+        month: workspaceMessage("workspaces.diary.monthlyDiary"),
+        year: workspaceMessage("workspaces.diary.annualDiary"),
     };
 
-    const VARIABLE_HINTS = "可用变量：{{date}}、{{week}}、{{month}}、{{year}}、{{周期范围}}、{{开始日期}}、{{结束日期}}。完成状态由顶级标题后缀（已完成复盘）自动维护，无需在模板中写标记。";
+    const VARIABLE_HINTS = workspaceMessage("workspaces.diary.availableVariablesDateWeekMonthYearTheWorkspaceMaintainsTheCompletionMarkerInTheRootHeading");
 
     let activeSettingsTab: SettingsTab = $state("basic");
     let componentAlive = true;
@@ -264,31 +266,31 @@
 
         if (activeTemplatePeriod === "day") {
             checks.push(
-                makeCheck("day-root", "日记根标题", `用于定位日记根结构。建议层级 # ${getPrimaryFieldTitle(m, "rootHeadings", "day")}。文档名承担日期，正文根标题只区分周期类型。`, templateHasRootHeading(template, "day"))
+                makeCheck("day-root", workspaceMessage("workspaces.diary.diaryRootHeading"), workspaceMessage("workspaces.diary.locatesTheDiaryRootSuggestedHeadingThe", { value1: String(getPrimaryFieldTitle(m, "rootHeadings", "day")) }), templateHasRootHeading(template, "day"))
             );
             if (taskManagementEnabled) {
                 checks.push(
-                    makeCheck("task-mgmt", "任务管理区", `任务相关区块的父级容器。建议层级 ${baseHash} ${getPrimaryFieldTitle(m, "dayWorkspaceSections", "taskManagement")}（层级不固定，按标题文字识别）。`, templateHasSection(template, [getFieldAliases(m, "dayWorkspaceSections", "taskManagement")], activeTemplatePeriod)),
-                    makeCheck("new-tasks", "新建任务区", `新建任务会写入这里。建议层级 ${subHash} ${getPrimaryFieldTitle(m, "dayWorkspaceSections", "newTasks")}（层级不固定，按标题文字识别）。`, templateHasSection(template, [getFieldAliases(m, "dayWorkspaceSections", "taskManagement"), getFieldAliases(m, "dayWorkspaceSections", "newTasks")], activeTemplatePeriod)),
-                    makeCheck("migrated-tasks", "迁移任务区", `历史任务迁移到今天时会写入这里。建议层级 ${subHash} ${getPrimaryFieldTitle(m, "dayWorkspaceSections", "migratedTasks")}（层级不固定，按标题文字识别）。`, templateHasSection(template, [getFieldAliases(m, "dayWorkspaceSections", "taskManagement"), getFieldAliases(m, "dayWorkspaceSections", "migratedTasks")], activeTemplatePeriod)),
-                    makeCheck("task-log", "任务动态区", `任务新增、迁移、删除等日志可沉淀在这里。建议层级 ${subHash} ${getPrimaryFieldTitle(m, "dayWorkspaceSections", "taskLog")}（层级不固定，按标题文字识别）。`, templateHasSection(template, [getFieldAliases(m, "dayWorkspaceSections", "taskManagement"), getFieldAliases(m, "dayWorkspaceSections", "taskLog")], activeTemplatePeriod), "suggest"),
-                makeCheck("project-progress", "旧项目推进兼容区", `旧日记区块仅保留兼容，不再作为正式项目来源或统计依据。`, true, "suggest")
+                    makeCheck("task-mgmt", workspaceMessage("workspaces.diary.taskManagementSection"), workspaceMessage("workspaces.diary.parentSectionForTaskListsSuggestedHeading", { value1: String(baseHash), value2: String(getPrimaryFieldTitle(m, "dayWorkspaceSections", "taskManagement")) }), templateHasSection(template, [getFieldAliases(m, "dayWorkspaceSections", "taskManagement")], activeTemplatePeriod)),
+                    makeCheck("new-tasks", workspaceMessage("workspaces.diary.newTaskSection"), workspaceMessage("workspaces.diary.newTasksGoHereSuggestedHeadingMatching", { value1: String(subHash), value2: String(getPrimaryFieldTitle(m, "dayWorkspaceSections", "newTasks")) }), templateHasSection(template, [getFieldAliases(m, "dayWorkspaceSections", "taskManagement"), getFieldAliases(m, "dayWorkspaceSections", "newTasks")], activeTemplatePeriod)),
+                    makeCheck("migrated-tasks", workspaceMessage("workspaces.diary.carriedOverTasksSection"), workspaceMessage("workspaces.diary.tasksCarriedForwardGoHereSuggestedHeading", { value1: String(subHash), value2: String(getPrimaryFieldTitle(m, "dayWorkspaceSections", "migratedTasks")) }), templateHasSection(template, [getFieldAliases(m, "dayWorkspaceSections", "taskManagement"), getFieldAliases(m, "dayWorkspaceSections", "migratedTasks")], activeTemplatePeriod)),
+                    makeCheck("task-log", workspaceMessage("workspaces.diary.taskActivitySection"), workspaceMessage("workspaces.diary.taskCreationRolloverAndDeletionLogsGo", { value1: String(subHash), value2: String(getPrimaryFieldTitle(m, "dayWorkspaceSections", "taskLog")) }), templateHasSection(template, [getFieldAliases(m, "dayWorkspaceSections", "taskManagement"), getFieldAliases(m, "dayWorkspaceSections", "taskLog")], activeTemplatePeriod), "suggest"),
+                makeCheck("project-progress", workspaceMessage("workspaces.diary.legacyProjectProgressSection"), workspaceMessage("workspaces.diary.keepsOlderDiarySectionsReadableProjectSources"), true, "suggest")
                 );
             }
             checks.push(
-                makeCheck("quick-records", "快速记录区", `快速记录会按分类写入这里。建议层级 ${baseHash} ${getPrimaryFieldTitle(m, "dayWorkspaceSections", "quickRecords")}（层级不固定，按标题文字识别）。`, templateHasSection(template, [getFieldAliases(m, "dayWorkspaceSections", "quickRecords")], activeTemplatePeriod)),
-                makeCheck("daily-review", "今日复盘区", `日复盘和历史复盘体验依赖这里。建议层级 ${baseHash} ${getPrimaryFieldTitle(m, "dayWorkspaceSections", "dailyReview")}（层级不固定，按标题文字识别）。`, templateHasSection(template, [getFieldAliases(m, "dayWorkspaceSections", "dailyReview")], activeTemplatePeriod))
+                makeCheck("quick-records", workspaceMessage("workspaces.diary.quickEntriesSection"), workspaceMessage("workspaces.diary.quickEntriesGoHereByCategorySuggested", { value1: String(baseHash), value2: String(getPrimaryFieldTitle(m, "dayWorkspaceSections", "quickRecords")) }), templateHasSection(template, [getFieldAliases(m, "dayWorkspaceSections", "quickRecords")], activeTemplatePeriod)),
+                makeCheck("daily-review", workspaceMessage("workspaces.diary.dailyReviewSection"), workspaceMessage("workspaces.diary.currentAndPastDailyReviewsUseThis", { value1: String(baseHash), value2: String(getPrimaryFieldTitle(m, "dayWorkspaceSections", "dailyReview")) }), templateHasSection(template, [getFieldAliases(m, "dayWorkspaceSections", "dailyReview")], activeTemplatePeriod))
             );
         } else {
             const period = activeTemplatePeriod;
             const periodLabel = PERIOD_LABELS[period];
             const variableKey = period === "week" ? "{{week}}" : period === "month" ? "{{month}}" : "{{year}}";
-            const variableLabel = period === "week" ? "周次变量" : period === "month" ? "月份变量" : "年份变量";
+            const variableLabel = period === "week" ? workspaceMessage("workspaces.diary.weekVariable") : period === "month" ? workspaceMessage("workspaces.diary.monthVariable") : workspaceMessage("workspaces.diary.yearVariable");
             checks.push(
-                makeCheck(`${period}-title`, `${periodLabel}标题`, `用于定位${periodLabel}根结构。建议层级 # ${getPrimaryFieldTitle(m, "rootHeadings", period)}。`, templateHasRootHeading(template, period)),
-                makeCheck(`${period}-variable`, variableLabel, `显示当前${period === "week" ? "周次" : period === "month" ? "月份" : "年份"}。`, hasText(template, variableKey), "suggest"),
-                makeCheck(`${period}-range`, "周期范围变量", `建议显示${period === "week" ? "本周" : period === "month" ? "本月" : "本年度"}起止范围。`, hasText(template, "{{周期范围}}"), "suggest"),
-                makeCheck(`${period}-review`, `${periodLabel}复盘区`, `用于沉淀${periodLabel}复盘内容。建议层级 ${baseHash} ${getPrimaryFieldTitle(m, "reviewSections", period, "reviewRoot")}（层级不固定，按标题文字识别）。`, templateHasSection(template, [getFieldAliases(m, "reviewSections", period, "reviewRoot")], period))
+                makeCheck(`${period}-title`, workspaceMessage("workspaces.diary.heading", { value1: String(periodLabel) }), workspaceMessage("workspaces.diary.locatesTheRootSuggestedHeading", { value1: String(periodLabel), value2: String(getPrimaryFieldTitle(m, "rootHeadings", period)) }), templateHasRootHeading(template, period)),
+                makeCheck(`${period}-variable`, variableLabel, workspaceMessage("workspaces.diary.showsTheCurrent", { value1: String(period === "week" ? workspaceMessage("workspaces.diary.weekNumber") : period === "month" ? workspaceMessage("workspaces.diary.month") : workspaceMessage("workspaces.diary.year")) }), hasText(template, variableKey), "suggest"),
+                makeCheck(`${period}-range`, workspaceMessage("workspaces.diary.periodRangeVariable"), workspaceMessage("workspaces.diary.showTheStartAndEndOf", { value1: String(period === "week" ? workspaceMessage("workspaces.diary.thisWeek2") : period === "month" ? workspaceMessage("workspaces.diary.thisMonth") : workspaceMessage("workspaces.diary.thisYear2")) }), hasText(template, "{{周期范围}}"), "suggest"),
+                makeCheck(`${period}-review`, workspaceMessage("workspaces.diary.reviewSection", { value1: String(periodLabel) }), workspaceMessage("workspaces.diary.storesTheReviewSuggestedHeadingMatchingUses", { value1: String(periodLabel), value2: String(baseHash), value3: String(getPrimaryFieldTitle(m, "reviewSections", period, "reviewRoot")) }), templateHasSection(template, [getFieldAliases(m, "reviewSections", period, "reviewRoot")], period))
             );
             const reviewFieldEntries = getWorkspaceReviewFieldEntries(m, period, taskManagementEnabled);
             for (let i = 0; i < reviewFieldEntries.length; i++) {
@@ -297,8 +299,8 @@
                 checks.push(
                     makeCheck(
                         `${period}-field-${i}`,
-                        `${fieldTitle}区`,
-                        `建议层级 ${subHash} ${fieldTitle}（层级不固定，按标题文字识别）。`,
+                        workspaceMessage("workspaces.diary.section", { value1: String(fieldTitle) }),
+                        workspaceMessage("workspaces.diary.suggestedHeadingMatchingUsesHeadingText", { value1: String(subHash), value2: String(fieldTitle) }),
                         templateHasSection(template, [getFieldAliases(m, "reviewSections", period, "reviewRoot"), fieldLookupAliases], period)
                     )
                 );
@@ -348,9 +350,9 @@
     });
 
     function getNotebookName(notebookId: string): string {
-        if (notebooksLoading) return "正在识别笔记本…";
+        if (notebooksLoading) return workspaceMessage("workspaces.diary.identifyingNotebook");
         const nb = notebooks.find((item) => item.id === notebookId);
-        return nb?.name || "笔记本名称读取失败";
+        return nb?.name || workspaceMessage("workspaces.diary.couldNotReadNotebookName");
     }
 
     async function validateParentDocId(id: string): Promise<void> {
@@ -370,7 +372,7 @@
             if (version !== parentDocValidateVersion) return;
             if (!result.valid || !result.info) {
                 parentDocInfo = null;
-                parentDocError = result.error || "该 ID 不是有效的父文档。";
+                parentDocError = result.error || workspaceMessage("workspaces.diary.thisIdDoesNotIdentifyAParentDocument");
                 return;
             }
             const info = result.info;
@@ -391,7 +393,7 @@
         } catch (reason) {
             if (version !== parentDocValidateVersion) return;
             parentDocInfo = null;
-            parentDocError = reason instanceof Error ? reason.message : "父文档验证失败，请检查 ID 或稍后重试。";
+            parentDocError = reason instanceof Error ? reason.message : workspaceMessage("workspaces.diary.couldNotVerifyTheParentDocumentCheckTheIdAndTryAgain");
         } finally {
             if (version === parentDocValidateVersion) {
                 parentDocLoading = false;
@@ -410,14 +412,14 @@
         projectValidationError = "";
         if (draft.projectStorage.mode === "notebook") {
             if (!draft.projectStorage.notebookId) {
-                projectValidationError = "请选择项目笔记本。";
+                projectValidationError = workspaceMessage("workspaces.diary.selectAProjectNotebook");
                 showMessage(projectValidationError, 3500);
                 return;
             }
         } else if (draft.projectStorage.mode === "parentDoc") {
             const trimmed = parentDocInput.trim();
             if (!trimmed || !parentDocInfo || parentDocInfo.id !== trimmed) {
-                projectValidationError = "请先验证并选择一个有效的父文档。";
+                projectValidationError = workspaceMessage("workspaces.diary.verifyAndSelectAValidParentDocumentFirst");
                 showMessage(projectValidationError, 3500);
                 return;
             }
@@ -657,10 +659,10 @@
 
         try {
             await writeTextToClipboard(content);
-            showMessage("已复制推荐模板片段", 2500);
+            showMessage(workspaceMessage("workspaces.diary.suggestedTemplateCopied"), 2500);
         } catch (err) {
             console.warn("[WorkspaceSettingsPage] copy template snippet failed", err);
-            showMessage("复制失败，请手动复制默认模板", 3000);
+            showMessage(workspaceMessage("workspaces.diary.couldNotCopyCopyTheDefaultTemplate"), 3000);
         }
     }
 </script>
@@ -668,79 +670,79 @@
 <section class="settings-page">
     <div class="settings-head">
         <div>
-            <h2 class="wk-page-title">设置</h2>
-            <p class="wk-page-description">调整工作台的内容、日历和记录偏好。</p>
-            <p>这里是强化日记的完整配置中心。组件内容设置里只保留轻量入口，模板和工作台表现都在这里维护。</p>
+            <h2 class="wk-page-title">{workspaceMessage("mobile.action.settings.label")}</h2>
+            <p class="wk-page-description">{workspaceMessage("workspaces.diary.setWorkspaceContentCalendarAndEntryPreferences")}</p>
+            <p>{workspaceMessage("workspaces.diary.editTemplatesAndWorkspacePreferencesHereWidget")}</p>
         </div>
     </div>
 
-    <div class="settings-tabs" aria-label="工作台设置分类">
-        <button type="button" class:active={activeSettingsTab === "basic"} onclick={() => (activeSettingsTab = "basic")}>基础</button>
-        <button type="button" class:active={activeSettingsTab === "project"} onclick={() => (activeSettingsTab = "project")}>项目</button>
-        <button type="button" class:active={activeSettingsTab === "tasks"} onclick={() => (activeSettingsTab = "tasks")}>任务</button>
-        <button type="button" class:active={activeSettingsTab === "calendar"} onclick={() => (activeSettingsTab = "calendar")}>日历</button>
-        <button type="button" class:active={activeSettingsTab === "record"} onclick={() => (activeSettingsTab = "record")}>记录</button>
-        <button type="button" class:active={activeSettingsTab === "review"} onclick={() => (activeSettingsTab = "review")}>复盘</button>
-        <button type="button" class:active={activeSettingsTab === "templates"} onclick={() => (activeSettingsTab = "templates")}>模板</button>
-        <button type="button" class:active={activeSettingsTab === "fieldMapping"} onclick={() => (activeSettingsTab = "fieldMapping")}>字段匹配</button>
-        <button type="button" class:active={activeSettingsTab === "notifications"} onclick={() => (activeSettingsTab = "notifications")}>通知</button>
+    <div class="settings-tabs" aria-label={workspaceMessage("workspaces.diary.workspaceSettingsCategories")}>
+        <button type="button" class:active={activeSettingsTab === "basic"} onclick={() => (activeSettingsTab = "basic")}>{workspaceMessage("workspaces.diary.basics")}</button>
+        <button type="button" class:active={activeSettingsTab === "project"} onclick={() => (activeSettingsTab = "project")}>{workspaceMessage("widget.time.project")}</button>
+        <button type="button" class:active={activeSettingsTab === "tasks"} onclick={() => (activeSettingsTab = "tasks")}>{workspaceMessage("widget.time.task")}</button>
+        <button type="button" class:active={activeSettingsTab === "calendar"} onclick={() => (activeSettingsTab = "calendar")}>{workspaceMessage("workspaces.diary.calendar")}</button>
+        <button type="button" class:active={activeSettingsTab === "record"} onclick={() => (activeSettingsTab = "record")}>{workspaceMessage("workspaces.diary.entries")}</button>
+        <button type="button" class:active={activeSettingsTab === "review"} onclick={() => (activeSettingsTab = "review")}>{workspaceMessage("workspaces.diary.review")}</button>
+        <button type="button" class:active={activeSettingsTab === "templates"} onclick={() => (activeSettingsTab = "templates")}>{workspaceMessage("workspaces.diary.templates")}</button>
+        <button type="button" class:active={activeSettingsTab === "fieldMapping"} onclick={() => (activeSettingsTab = "fieldMapping")}>{workspaceMessage("workspaces.diary.fieldMatching")}</button>
+        <button type="button" class:active={activeSettingsTab === "notifications"} onclick={() => (activeSettingsTab = "notifications")}>{workspaceMessage("workspaces.diary.notifications")}</button>
     </div>
 
     {#if activeSettingsTab === "basic"}
         <section class="setting-card">
             <div class="setting-card-title">
                 <WorkspaceIcon name="diary" size={18} />
-                <span>日记与复盘</span>
+                <span>{workspaceMessage("workspaces.diary.diariesAndReviews")}</span>
             </div>
 
             <div class="input-row preference-row important-preference">
                 <span>
-                    <strong>日记笔记本</strong>
-                    <small>用于创建和定位每一天的日记。</small>
+                    <strong>{workspaceMessage("workspaces.diary.diaryNotebook")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.usedToFindAndCreateDailyDiaries")}</small>
                 </span>
                 <select bind:value={draft.dailyNotebookId}>
-                    <option value="">请选择日记笔记本</option>
+                    <option value="">{workspaceMessage("workspaces.diary.selectDiaryNotebook")}</option>
                     {#each notebooks as nb}
                         <option value={nb.id}>{nb.name}</option>
                     {/each}
                 </select>
             </div>
             {#if notebooksLoadFailed}
-                <div class="inline-error">笔记本列表加载失败，请稍后刷新工作台重试。</div>
+                <div class="inline-error">{workspaceMessage("workspaces.diary.couldNotLoadNotebooksRefreshTheWorkspace")}</div>
             {/if}
 
             <div class="input-row preference-row">
                 <span>
-                    <strong>周记复盘日期</strong>
-                    <small>每周复盘的目标日期。</small>
+                    <strong>{workspaceMessage("workspaces.diary.weeklyReviewDate")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.targetDayForTheWeeklyReview")}</small>
                 </span>
-                <div class="preference-segmented" aria-label="周记复盘日期">
+                <div class="preference-segmented" aria-label={workspaceMessage("workspaces.diary.weeklyReviewDate")}>
                     {#each WEEKDAY_OPTIONS as opt}
-                        <button type="button" class:active={draft.weekReviewDay === opt.value} onclick={() => (draft.weekReviewDay = opt.value)}>{opt.label.replace("周", "")}</button>
+                        <button type="button" class:active={draft.weekReviewDay === opt.value} onclick={() => (draft.weekReviewDay = opt.value)}>{opt.label}</button>
                     {/each}
                 </div>
             </div>
 
             <div class="input-row preference-row">
                 <span>
-                    <strong>月记复盘规则</strong>
-                    <small>月总结的目标日期规则。</small>
+                    <strong>{workspaceMessage("workspaces.diary.monthlyReviewRule")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.targetDateForTheMonthlyReview")}</small>
                 </span>
-                <div class="preference-segmented" aria-label="月记复盘规则">
+                <div class="preference-segmented" aria-label={workspaceMessage("workspaces.diary.monthlyReviewRule")}>
                     {#each MONTH_RULE_OPTIONS as opt}
-                        <button type="button" class:active={draft.monthReviewRule === opt.value} onclick={() => (draft.monthReviewRule = opt.value)}>{opt.value === "monthEnd" ? "月末" : "次月首日"}</button>
+                        <button type="button" class:active={draft.monthReviewRule === opt.value} onclick={() => (draft.monthReviewRule = opt.value)}>{opt.value === "monthEnd" ? workspaceMessage("workspaces.diary.endOfMonth") : workspaceMessage("workspaces.diary.firstDayOfNextMonth")}</button>
                     {/each}
                 </div>
             </div>
 
             <div class="input-row preference-row">
                 <span>
-                    <strong>年记复盘规则</strong>
-                    <small>年总结的目标日期规则。</small>
+                    <strong>{workspaceMessage("workspaces.diary.annualReviewRule")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.targetDateForTheAnnualReview")}</small>
                 </span>
-                <div class="preference-segmented" aria-label="年记复盘规则">
+                <div class="preference-segmented" aria-label={workspaceMessage("workspaces.diary.annualReviewRule")}>
                     {#each YEAR_RULE_OPTIONS as opt}
-                        <button type="button" class:active={draft.yearReviewRule === opt.value} onclick={() => (draft.yearReviewRule = opt.value)}>{opt.value === "dec31" ? "年末" : "次年首日"}</button>
+                        <button type="button" class:active={draft.yearReviewRule === opt.value} onclick={() => (draft.yearReviewRule = opt.value)}>{opt.value === "dec31" ? workspaceMessage("workspaces.diary.endOfYear") : workspaceMessage("workspaces.diary.firstDayOfNextYear")}</button>
                     {/each}
                 </div>
             </div>
@@ -750,13 +752,13 @@
         <section class="setting-card">
             <div class="setting-card-title">
                 <WorkspaceIcon name="tasks" size={18} />
-                <span>工作台模块</span>
+                <span>{workspaceMessage("workspaces.diary.workspaceModules")}</span>
             </div>
-            <p class="setting-desc">关闭后工作台不读取、不展示、不创建任务和项目；不会删除日记里的历史任务内容，也不影响思源或其他插件的任务。</p>
+            <p class="setting-desc">{workspaceMessage("workspaces.diary.disablingTasksAndProjectsStopsWorkspaceReads")}</p>
             <label class="switch-row">
                 <span>
-                    <strong>启用任务管理</strong>
-                    <small>关闭后任务、项目相关导航、统计卡、命令、搜索结果和通知项都会隐藏。</small>
+                    <strong>{workspaceMessage("workspaces.diary.enableTaskManagement")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.hidesTaskAndProjectNavigationStatisticsCommands")}</small>
                 </span>
                 <input class="b3-switch fn__flex-center" type="checkbox" bind:checked={draft.workspaceSettings.modules.taskManagementEnabled} />
             </label>
@@ -765,17 +767,17 @@
         <section class="setting-card">
             <div class="setting-card-title">
                 <WorkspaceIcon name="template" size={18} />
-                <span>标题结构</span>
+                <span>{workspaceMessage("workspaces.diary.headingStructure")}</span>
             </div>
-            <p class="setting-desc">控制工作台区块的标题层级。根标题（如 `# 今日日记`）始终保留，文档名承担日期。修改起始层级后需要同步更新模板内容。注意：此设置仅影响推荐模板生成和健康检查中的建议层级，不限制已有日记的识别——插件按标题文字自动识别区块，不依赖固定层级。</p>
+            <p class="setting-desc">{workspaceMessage("workspaces.diary.theStartLevelAffectsSuggestedTemplatesAnd")}</p>
 
             <label class="input-row">
                 <span>
-                    <strong>工作台标题起始层级</strong>
-                    <small>任务管理、快速记录等一级区块的标题层级。默认 H2，适合大多数主题。H4 适合把 H2/H3 留给更高层结构的主题。</small>
+                    <strong>{workspaceMessage("workspaces.diary.workspaceHeadingStartLevel")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.headingLevelForSectionsSuchAsTasks")}</small>
                 </span>
                 <select bind:value={draft.headingStructure.dayWorkspaceBaseHeadingLevel}>
-                    <option value={2}>H2（默认）</option>
+                    <option value={2}>{workspaceMessage("workspaces.diary.h2Default")}</option>
                     <option value={3}>H3</option>
                     <option value={4}>H4</option>
                 </select>
@@ -785,23 +787,23 @@
         <section class="setting-card">
             <div class="setting-card-title">
                 <WorkspaceIcon name="projects" size={18} />
-                <span>项目存放位置</span>
+                <span>{workspaceMessage("workspaces.diary.projectLocation")}</span>
             </div>
-            <p class="setting-desc">选定位置的直接子文档都会被识别为根项目，建议使用专门的项目笔记本或专门的父文档。改变位置只会重建项目索引，不会移动或删除任何文档与既有关联。</p>
+            <p class="setting-desc">{workspaceMessage("workspaces.diary.directChildDocumentsAreRootProjectsUse")}</p>
 
             <div class="input-row preference-row">
-                <span><strong>容器类型</strong><small>项目笔记本根目录，或某个父文档。</small></span>
-                <div class="preference-segmented" aria-label="项目容器类型">
-                    <button type="button" class:active={draft.projectStorage.mode === "notebook"} onclick={() => (draft.projectStorage.mode = "notebook")}>笔记本</button>
-                    <button type="button" class:active={draft.projectStorage.mode === "parentDoc"} onclick={() => (draft.projectStorage.mode = "parentDoc")}>父文档</button>
+                <span><strong>{workspaceMessage("workspaces.diary.locationType")}</strong><small>{workspaceMessage("workspaces.diary.notebookRootOrParentDocument")}</small></span>
+                <div class="preference-segmented" aria-label={workspaceMessage("workspaces.diary.projectLocationType")}>
+                    <button type="button" class:active={draft.projectStorage.mode === "notebook"} onclick={() => (draft.projectStorage.mode = "notebook")}>{workspaceMessage("widget.viz.notebook")}</button>
+                    <button type="button" class:active={draft.projectStorage.mode === "parentDoc"} onclick={() => (draft.projectStorage.mode = "parentDoc")}>{workspaceMessage("workspaces.diary.parentDocument")}</button>
                 </div>
             </div>
 
             {#if draft.projectStorage.mode === "notebook"}
                 <label class="input-row preference-row">
-                    <span><strong>项目笔记本</strong><small>根项目必须位于这个笔记本中。</small></span>
+                    <span><strong>{workspaceMessage("workspaces.diary.projectNotebook")}</strong><small>{workspaceMessage("workspaces.diary.rootProjectsMustBeInThisNotebook")}</small></span>
                     <select bind:value={draft.projectStorage.notebookId}>
-                        <option value="">请选择项目笔记本</option>
+                        <option value="">{workspaceMessage("workspaces.diary.selectProjectNotebook")}</option>
                         {#each notebooks as nb}<option value={nb.id}>{nb.name}</option>{/each}
                     </select>
                 </label>
@@ -809,15 +811,15 @@
                 <div class="project-parent-section">
                     <label class="input-row preference-row project-parent-input-row">
                         <span>
-                            <strong>父文档 ID</strong>
-                            <small>粘贴思源文档 ID 并验证。验证成功后会自动识别所属笔记本和文档位置。</small>
+                            <strong>{workspaceMessage("workspaces.diary.parentDocumentId")}</strong>
+                            <small>{workspaceMessage("workspaces.diary.pasteAndVerifyASiyuanDocumentId")}</small>
                         </span>
                         <div class="parent-doc-input-wrap">
                             <input
                                 type="text"
                                 bind:value={parentDocInput}
                                 oninput={handleParentDocInputChange}
-                                placeholder="例如：20240101123456-abcdefg"
+                                placeholder={workspaceMessage("workspaces.diary.eG20240101123456Abcdefg")}
                             />
                             <button
                                 type="button"
@@ -825,7 +827,7 @@
                                 onclick={() => void validateParentDocId(parentDocInput)}
                                 disabled={parentDocLoading || !parentDocInput.trim()}
                             >
-                                {parentDocLoading ? "验证中..." : "验证"}
+                                {parentDocLoading ? workspaceMessage("workspaces.diary.verifying") : workspaceMessage("workspaces.diary.verify")}
                             </button>
                         </div>
                     </label>
@@ -835,8 +837,8 @@
                             <div class="parent-doc-info-head">
                                 <strong>{parentDocInfo.title}</strong>
                             </div>
-                            <div class="parent-doc-info-item">所属笔记本：{getNotebookName(parentDocInfo.notebookId)}</div>
-                            <div class="parent-doc-info-item">可读路径：{parentDocInfo.hpath || parentDocInfo.path}</div>
+                            <div class="parent-doc-info-item">{workspaceMessage("workspaces.diary.notebook")}{getNotebookName(parentDocInfo.notebookId)}</div>
+                            <div class="parent-doc-info-item">{workspaceMessage("workspaces.diary.path")}{parentDocInfo.hpath || parentDocInfo.path}</div>
                         </div>
                     {:else if parentDocError}
                         <div class="parent-doc-error">{parentDocError}</div>
@@ -849,58 +851,58 @@
         </section>
     {:else if activeSettingsTab === "tasks"}
         <section class="setting-card" class:disabled-group={!taskManagementEnabled}>
-            <div class="setting-card-title"><WorkspaceIcon name="tasks" size={18} /><span>任务中心默认行为</span></div>
-            {#if !taskManagementEnabled}<p class="setting-desc">任务管理当前已关闭；这些偏好会保留，重新启用后继续生效。</p>{/if}
-            <label class="input-row"><span><strong>默认任务视图</strong><small>进入任务中心时优先打开的视图。</small></span><select disabled={!taskManagementEnabled} bind:value={draft.workspaceSettings.tasks.defaultView}><option value="list">列表</option><option value="kanban">看板</option><option value="agenda">事项线</option><option value="calendar">日历</option><option value="timeline">时间线</option><option value="gantt">甘特</option><option value="matrix">四象限</option><option value="analytics">分析</option></select></label>
-            <label class="input-row"><span><strong>默认完成范围</strong><small>默认只看待办可避免完成任务混入行动列表。</small></span><select disabled={!taskManagementEnabled} bind:value={draft.workspaceSettings.tasks.defaultCompletionScope}><option value="active">待办</option><option value="completed">已完成</option><option value="all">全部</option></select></label>
-            <label class="input-row"><span><strong>默认排序</strong><small>智能排序优先日期异常、逾期、今日与高优先级。</small></span><select disabled={!taskManagementEnabled} bind:value={draft.workspaceSettings.tasks.defaultSort}><option value="smart">智能排序</option><option value="deadline">截止最近</option><option value="start">开始最近</option><option value="priority">优先级最高</option><option value="risk">风险最高</option><option value="source">来源最新</option><option value="name">名称 A-Z</option></select></label>
-            <label class="switch-row"><span><strong>任务日历显示已完成</strong><small>关闭时日历默认只显示待办任务。</small></span><input class="b3-switch fn__flex-center" type="checkbox" disabled={!taskManagementEnabled} bind:checked={draft.workspaceSettings.tasks.showCompletedInCalendar} /></label>
-            <label class="input-row"><span><strong>一周开始日</strong><small>用于事项线、周日历和自然周计算。</small></span><select disabled={!taskManagementEnabled} bind:value={draft.workspaceSettings.tasks.weekStartDay}><option value={1}>周一</option><option value={0}>周日</option></select></label>
+            <div class="setting-card-title"><WorkspaceIcon name="tasks" size={18} /><span>{workspaceMessage("workspaces.diary.taskCenterDefaults")}</span></div>
+            {#if !taskManagementEnabled}<p class="setting-desc">{workspaceMessage("workspaces.diary.taskManagementIsOffThesePreferencesApply")}</p>{/if}
+            <label class="input-row"><span><strong>{workspaceMessage("workspaces.diary.defaultTaskView")}</strong><small>{workspaceMessage("workspaces.diary.firstViewWhenOpeningTaskCenter")}</small></span><select disabled={!taskManagementEnabled} bind:value={draft.workspaceSettings.tasks.defaultView}><option value="list">{workspaceMessage("widget.docs.list")}</option><option value="kanban">{workspaceMessage("workspaces.diary.board")}</option><option value="agenda">{workspaceMessage("workspaces.diary.timeline")}</option><option value="calendar">{workspaceMessage("workspaces.diary.calendar")}</option><option value="timeline">{workspaceMessage("workspaces.countdown.timeline")}</option><option value="gantt">{workspaceMessage("workspaces.diary.gantt")}</option><option value="matrix">{workspaceMessage("workspaces.diary.matrix")}</option><option value="analytics">{workspaceMessage("workspaces.money.analysis")}</option></select></label>
+            <label class="input-row"><span><strong>{workspaceMessage("workspaces.diary.defaultCompletionFilter")}</strong><small>{workspaceMessage("workspaces.diary.usePendingTasksToKeepCompletedTasks")}</small></span><select disabled={!taskManagementEnabled} bind:value={draft.workspaceSettings.tasks.defaultCompletionScope}><option value="active">{workspaceMessage("widget.tasks.toDo")}</option><option value="completed">{workspaceMessage("workspaces.diary.done")}</option><option value="all">{workspaceMessage("mobile.all")}</option></select></label>
+            <label class="input-row"><span><strong>{workspaceMessage("workspaces.diary.defaultSortOrder")}</strong><small>{workspaceMessage("workspaces.diary.smartSortPrioritizesDateIssuesOverdueItems")}</small></span><select disabled={!taskManagementEnabled} bind:value={draft.workspaceSettings.tasks.defaultSort}><option value="smart">{workspaceMessage("workspaces.diary.smartSort")}</option><option value="deadline">{workspaceMessage("workspaces.diary.earliestDue")}</option><option value="start">{workspaceMessage("workspaces.diary.earliestStart")}</option><option value="priority">{workspaceMessage("workspaces.diary.highestPriority")}</option><option value="risk">{workspaceMessage("workspaces.diary.highestRisk")}</option><option value="source">{workspaceMessage("workspaces.diary.mostRecentSource")}</option><option value="name">{workspaceMessage("workspaces.diary.nameAZ")}</option></select></label>
+            <label class="switch-row"><span><strong>{workspaceMessage("workspaces.diary.showCompletedTasksInCalendar")}</strong><small>{workspaceMessage("workspaces.diary.showOnlyPendingTasksWhenDisabled")}</small></span><input class="b3-switch fn__flex-center" type="checkbox" disabled={!taskManagementEnabled} bind:checked={draft.workspaceSettings.tasks.showCompletedInCalendar} /></label>
+            <label class="input-row"><span><strong>{workspaceMessage("workspaces.diary.firstDayOfWeek")}</strong><small>{workspaceMessage("workspaces.diary.usedForTimelinesWeekCalendarsAndWeek")}</small></span><select disabled={!taskManagementEnabled} bind:value={draft.workspaceSettings.tasks.weekStartDay}><option value={1}>{workspaceMessage("workspaces.diary.monday")}</option><option value={0}>{workspaceMessage("workspaces.diary.sunday")}</option></select></label>
         </section>
         <section class="setting-card" class:disabled-group={!taskManagementEnabled}>
-            <div class="setting-card-title"><WorkspaceIcon name="filter" size={18} /><span>风险与四象限</span></div>
-            <label class="input-row"><span><strong>四象限重要阈值</strong><small>达到此优先级即视为重要。</small></span><select disabled={!taskManagementEnabled} bind:value={draft.workspaceSettings.tasks.matrixImportanceThreshold}><option value={2}>中及以上</option><option value={3}>高及以上</option><option value={4}>仅紧急</option></select></label>
-            <label class="input-row"><span><strong>四象限紧急天数</strong><small>截止日期进入该天数范围即视为紧急。</small></span><input type="number" min="1" max="30" step="1" disabled={!taskManagementEnabled} bind:value={draft.workspaceSettings.tasks.matrixUrgencyDays} /></label>
-            <label class="input-row"><span><strong>任务迁移提醒天数</strong><small>未完成、未排期且没有逾期的旧任务达到阈值后提示迁移。</small></span><input type="number" min="1" max="3650" step="1" disabled={!taskManagementEnabled} bind:value={draft.taskMigrationReminderDays} /></label>
+            <div class="setting-card-title"><WorkspaceIcon name="filter" size={18} /><span>{workspaceMessage("workspaces.diary.riskAndPriorityMatrix")}</span></div>
+            <label class="input-row"><span><strong>{workspaceMessage("workspaces.diary.importanceThreshold")}</strong><small>{workspaceMessage("workspaces.diary.thisPriorityAndHigherCountAsImportant")}</small></span><select disabled={!taskManagementEnabled} bind:value={draft.workspaceSettings.tasks.matrixImportanceThreshold}><option value={2}>{workspaceMessage("workspaces.diary.mediumOrHigher")}</option><option value={3}>{workspaceMessage("workspaces.diary.highOrHigher")}</option><option value={4}>{workspaceMessage("workspaces.diary.urgentOnly")}</option></select></label>
+            <label class="input-row"><span><strong>{workspaceMessage("workspaces.diary.daysUntilUrgent")}</strong><small>{workspaceMessage("workspaces.diary.aTaskBecomesUrgentWhenItsDue")}</small></span><input type="number" min="1" max="30" step="1" disabled={!taskManagementEnabled} bind:value={draft.workspaceSettings.tasks.matrixUrgencyDays} /></label>
+            <label class="input-row"><span><strong>{workspaceMessage("workspaces.diary.daysBeforeRolloverReminder")}</strong><small>{workspaceMessage("workspaces.diary.remindAboutOlderPendingTasksWithNo")}</small></span><input type="number" min="1" max="3650" step="1" disabled={!taskManagementEnabled} bind:value={draft.taskMigrationReminderDays} /></label>
         </section>
     {:else if activeSettingsTab === "calendar"}
         <section class="setting-card">
             <div class="setting-card-title">
                 <WorkspaceIcon name="calendar" size={18} />
-                <span>日历显示</span>
+                <span>{workspaceMessage("workspaces.diary.calendarAppearance")}</span>
             </div>
             <label class="switch-row">
                 <span>
-                    <strong>农历日期</strong>
-                    <small>在日历日期格和日期详情中显示初一、十五等农历日名。</small>
+                    <strong>{workspaceMessage("widget.media.lunarDate")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.showLunarDayNamesInCalendarCells")}</small>
                 </span>
                 <input class="b3-switch fn__flex-center" type="checkbox" bind:checked={draft.workspaceSettings.calendar.showLunar} />
             </label>
             <label class="switch-row">
                 <span>
-                    <strong>节气</strong>
-                    <small>在日历日期格和日期详情中显示节气名称。</small>
+                    <strong>{workspaceMessage("widget.media.solarTerm")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.showSolarTermNamesInCalendarCells")}</small>
                 </span>
                 <input class="b3-switch fn__flex-center" type="checkbox" bind:checked={draft.workspaceSettings.calendar.showSolarTerm} />
             </label>
             <label class="switch-row">
                 <span>
-                    <strong>传统/公历节日</strong>
-                    <small>在日历日期格和日期详情中显示春节、中秋、劳动节等节日信息。</small>
+                    <strong>{workspaceMessage("workspaces.diary.traditionalAndGregorianHolidays")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.showFestivalAndHolidayNamesInCalendar")}</small>
                 </span>
                 <input class="b3-switch fn__flex-center" type="checkbox" bind:checked={draft.workspaceSettings.calendar.showFestival} />
             </label>
             <label class="switch-row">
                 <span>
-                    <strong>法定节假日</strong>
-                    <small>在日历日期格和日期详情中优先显示法定假日名称。</small>
+                    <strong>{workspaceMessage("workspaces.diary.publicHolidays")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.preferPublicHolidayNamesInCalendarCells")}</small>
                 </span>
                 <input class="b3-switch fn__flex-center" type="checkbox" bind:checked={draft.workspaceSettings.calendar.showLegalHoliday} />
             </label>
             <label class="switch-row">
                 <span>
-                    <strong>简略数量</strong>
-                    <small>用“日记 / 任务 2 / 记录 1”替代小圆点。</small>
+                    <strong>{workspaceMessage("workspaces.diary.compactCounts")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.showCountsLikeDiary2Tasks1")}</small>
                 </span>
                 <input class="b3-switch fn__flex-center" type="checkbox" bind:checked={draft.workspaceSettings.calendar.showBriefCounts} />
             </label>
@@ -909,29 +911,29 @@
         <section class="setting-card">
             <div class="setting-card-title">
                 <WorkspaceIcon name="records" size={18} />
-                <span>快速记录分类候选</span>
+                <span>{workspaceMessage("workspaces.diary.suggestedQuickEntryCategories")}</span>
             </div>
-            <p class="setting-desc">每行一个分类，仅作为弹窗候选；真实分类仍以日记中"快速记录"下的子标题为准（按标题文字识别，不依赖固定层级）。</p>
+            <p class="setting-desc">{workspaceMessage("workspaces.diary.enterOneOptionPerLineActualCategories")}</p>
             <textarea
                 class="b3-text-field"
                 bind:value={recordCategorySuggestionsText}
                 onchange={applyRecordCategorySuggestionsText}
                 rows={6}
-                placeholder="每行一个分类"
+                placeholder={workspaceMessage("workspaces.diary.oneCategoryPerLine")}
             ></textarea>
         </section>
     {:else if activeSettingsTab === "review"}
         <section class="setting-card">
             <div class="setting-card-title">
                 <WorkspaceIcon name="review" size={18} />
-                <span>复盘提醒窗口</span>
+                <span>{workspaceMessage("workspaces.diary.reviewReminderWindow")}</span>
             </div>
-            <p class="setting-desc">周/月/年复盘只在配置的窗口内触发提醒。日记每天都可提醒，不受窗口限制。</p>
+            <p class="setting-desc">{workspaceMessage("workspaces.diary.weeklyMonthlyAndAnnualReviewRemindersUse")}</p>
 
             <label class="input-row">
                 <span>
-                    <strong>周复盘</strong>
-                    <small>提前提醒天数、到期后继续提醒天数。</small>
+                    <strong>{workspaceMessage("workspaces.diary.weeklyReview")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.daysBeforeAndAfterTheDueDate")}</small>
                 </span>
                 <div class="window-inputs">
                     <input
@@ -940,7 +942,7 @@
                         max="30"
                         step="1"
                         bind:value={draft.reviewReminderWindows.week.beforeDays}
-                        placeholder="提前"
+                        placeholder={workspaceMessage("workspaces.diary.beforeDue")}
                     />
                     <span class="window-separator">/</span>
                     <input
@@ -949,15 +951,15 @@
                         max="30"
                         step="1"
                         bind:value={draft.reviewReminderWindows.week.afterDays}
-                        placeholder="到期后"
+                        placeholder={workspaceMessage("workspaces.diary.afterDue")}
                     />
                 </div>
             </label>
 
             <label class="input-row">
                 <span>
-                    <strong>月总结</strong>
-                    <small>提前提醒天数、到期后继续提醒天数。</small>
+                    <strong>{workspaceMessage("workspaces.diary.monthlySummary")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.daysBeforeAndAfterTheDueDate")}</small>
                 </span>
                 <div class="window-inputs">
                     <input
@@ -966,7 +968,7 @@
                         max="30"
                         step="1"
                         bind:value={draft.reviewReminderWindows.month.beforeDays}
-                        placeholder="提前"
+                        placeholder={workspaceMessage("workspaces.diary.beforeDue")}
                     />
                     <span class="window-separator">/</span>
                     <input
@@ -975,15 +977,15 @@
                         max="30"
                         step="1"
                         bind:value={draft.reviewReminderWindows.month.afterDays}
-                        placeholder="到期后"
+                        placeholder={workspaceMessage("workspaces.diary.afterDue")}
                     />
                 </div>
             </label>
 
             <label class="input-row">
                 <span>
-                    <strong>年度总结</strong>
-                    <small>提前提醒天数、到期后继续提醒天数。</small>
+                    <strong>{workspaceMessage("workspaces.diary.annualSummary")}</strong>
+                    <small>{workspaceMessage("workspaces.diary.daysBeforeAndAfterTheDueDate")}</small>
                 </span>
                 <div class="window-inputs">
                     <input
@@ -992,7 +994,7 @@
                         max="30"
                         step="1"
                         bind:value={draft.reviewReminderWindows.year.beforeDays}
-                        placeholder="提前"
+                        placeholder={workspaceMessage("workspaces.diary.beforeDue")}
                     />
                     <span class="window-separator">/</span>
                     <input
@@ -1001,7 +1003,7 @@
                         max="30"
                         step="1"
                         bind:value={draft.reviewReminderWindows.year.afterDays}
-                        placeholder="到期后"
+                        placeholder={workspaceMessage("workspaces.diary.afterDue")}
                     />
                 </div>
             </label>
@@ -1010,10 +1012,10 @@
         <section class="setting-card">
             <div class="setting-card-title">
                 <WorkspaceIcon name="template" size={18} />
-                <span>模板设置</span>
+                <span>{workspaceMessage("workspaces.diary.templateSettings")}</span>
             </div>
 
-            <div class="template-tabs" aria-label="模板类型">
+            <div class="template-tabs" aria-label={workspaceMessage("workspaces.diary.templateType")}>
                 {#each ENHANCED_DIARY_PERIODS as period}
                     <button
                         type="button"
@@ -1028,26 +1030,26 @@
             <div class="template-toolbar">
                 <span>{VARIABLE_HINTS}</span>
                 <div class="template-toolbar-actions">
-                    <button type="button" onclick={copyRecommendedTemplateSnippet}>复制推荐片段</button>
-                    <button type="button" onclick={() => restoreTemplate(activeTemplatePeriod)}>恢复默认模板</button>
+                    <button type="button" onclick={copyRecommendedTemplateSnippet}>{workspaceMessage("workspaces.diary.copySuggestedSection")}</button>
+                    <button type="button" onclick={() => restoreTemplate(activeTemplatePeriod)}>{workspaceMessage("workspaces.diary.restoreDefaultTemplate")}</button>
                 </div>
             </div>
 
             <div class="template-health-card">
                 <div class="template-health-summary">
                     <div>
-                        <strong>模板健康检查</strong>
-                        <span>只读检查，不会自动修改模板。</span>
+                        <strong>{workspaceMessage("workspaces.diary.templateHealthCheck")}</strong>
+                        <span>{workspaceMessage("workspaces.diary.checkTheTemplateWithoutChangingIt")}</span>
                     </div>
                     <div class="health-score">
                         <strong>{templateHealthScore}</strong>
-                        <span>分</span>
+                        <span>{workspaceMessage("widget.time.min")}</span>
                     </div>
                 </div>
                 <div class="template-health-stats">
-                    <span class:bad={templateMissingCount > 0}>缺失 {templateMissingCount}</span>
-                    <span class:warn={templateSuggestCount > 0}>建议 {templateSuggestCount}</span>
-                    <span>检查 {templateHealthChecks.length}</span>
+                    <span class:bad={templateMissingCount > 0}>{workspaceMessage("workspaces.diary.missing")} {templateMissingCount}</span>
+                    <span class:warn={templateSuggestCount > 0}>{workspaceMessage("workspaces.diary.recommended")} {templateSuggestCount}</span>
+                    <span>{workspaceMessage("workspaces.diary.check")} {templateHealthChecks.length}</span>
                 </div>
                 <div class="template-health-list">
                     {#each templateHealthChecks as item}
@@ -1057,7 +1059,7 @@
                                 <strong>{item.label}</strong>
                                 <small>{item.description}</small>
                             </div>
-                            <em>{item.status === "ok" ? "正常" : item.status === "missing" ? "缺失" : "建议配置"}</em>
+                            <em>{item.status === "ok" ? workspaceMessage("workspaces.diary.ok") : item.status === "missing" ? workspaceMessage("workspaces.diary.missing") : workspaceMessage("workspaces.diary.suggestedSettings")}</em>
                         </div>
                     {/each}
                 </div>
@@ -1067,19 +1069,19 @@
                 bind:value={draft.templates[activeTemplatePeriod]}
                 class="template-textarea"
                 rows={18}
-                placeholder={`输入 ${PERIOD_LABELS[activeTemplatePeriod]} Markdown 模板...`}
+                placeholder={workspaceMessage("workspaces.diary.enterMarkdownTemplateFor", { value1: String(PERIOD_LABELS[activeTemplatePeriod]) })}
             ></textarea>
         </section>
 
         <section class="setting-card">
             <div class="setting-card-title">
                 <WorkspaceIcon name="open" size={18} />
-                <span>模板维护</span>
+                <span>{workspaceMessage("workspaces.diary.templateMaintenance")}</span>
             </div>
             <div class="template-actions">
-                <button type="button" class="wk-btn wk-btn-primary" onclick={onOpenAndAppendTemplate}>打开并补模板</button>
+                <button type="button" class="wk-btn wk-btn-primary" onclick={onOpenAndAppendTemplate}>{workspaceMessage("workspaces.diary.openAndFillInTemplate")}</button>
             </div>
-            <p class="card-note">补充模板会追加缺失结构，不覆盖已有内容。插件按标题文字识别区块，不同层级的同名标题均可识别。</p>
+            <p class="card-note">{workspaceMessage("workspaces.diary.fillingInATemplateAddsMissingHeadings")}</p>
         </section>
     {:else if activeSettingsTab === "notifications"}
         <EnhancedDiaryNotifySettingsPanel />
@@ -1087,17 +1089,17 @@
         <section class="setting-card">
             <div class="setting-card-title">
                 <WorkspaceIcon name="diary" size={18} />
-                <span>字段匹配</span>
+                <span>{workspaceMessage("workspaces.diary.fieldMatching")}</span>
             </div>
-            <p class="card-note">自定义标题后，插件识别、推荐模板、补缺失区块都会按映射表工作。默认标题始终作为兜底别名参与匹配，旧文档不会失效。字段匹配只控制识别和推荐模板，不会自动重命名历史文档。</p>
+            <p class="card-note">{workspaceMessage("workspaces.diary.customHeadingsApplyToMatchingSuggestedTemplates")}</p>
 
             <div class="field-mapping-actions">
-                <button type="button" class="settings-action-btn secondary" onclick={restoreDefaultFieldMapping}>恢复默认字段匹配</button>
+                <button type="button" class="settings-action-btn secondary" onclick={restoreDefaultFieldMapping}>{workspaceMessage("workspaces.diary.restoreDefaultFieldMappings")}</button>
             </div>
 
             <div class="field-mapping-group">
-                <h3>根标题匹配</h3>
-                <p class="field-mapping-hint">每项第一项用于生成推荐模板和自动补区块，其余用于匹配旧标题。</p>
+                <h3>{workspaceMessage("workspaces.diary.rootHeadingMatching")}</h3>
+                <p class="field-mapping-hint">{workspaceMessage("workspaces.diary.theFirstNameAddsHeadingsToNew")}</p>
                 <div class="field-mapping-grid">
                     {#each ENHANCED_DIARY_PERIODS as period}
                         <label class="field-mapping-item">
@@ -1106,7 +1108,7 @@
                                 rows="3"
                                 value={getFieldMappingText("rootHeadings", period)}
                                 oninput={(e) => setFieldMappingText("rootHeadings", period, e.currentTarget.value)}
-                                placeholder={`如：${ROOT_HEADING_LABELS[period]}`}
+                                placeholder={workspaceMessage("workspaces.diary.eG", { value1: String(ROOT_HEADING_LABELS[period]) })}
                             ></textarea>
                         </label>
                     {/each}
@@ -1114,8 +1116,8 @@
             </div>
 
             <div class="field-mapping-group">
-                <h3>日记与记录区块</h3>
-                <p class="field-mapping-hint">用换行、逗号、顿号分隔多个别名；第一项用于新模板和自动补区块。今日概览是工作台界面卡片，不作为模板核心区块检测。</p>
+                <h3>{workspaceMessage("workspaces.diary.diaryAndEntrySections")}</h3>
+                <p class="field-mapping-hint">{workspaceMessage("workspaces.diary.separateAliasesWithLineBreaksOrCommas")}</p>
                 <div class="field-mapping-grid field-mapping-grid-2">
                     {#each (["quickRecords", "dailyReview"] as EnhancedDiaryDayWorkspaceSectionFieldKey[]) as sectionKey}
                         <label class="field-mapping-item">
@@ -1124,7 +1126,7 @@
                                 rows="3"
                                 value={getFieldMappingText("dayWorkspaceSections", sectionKey)}
                                 oninput={(e) => setFieldMappingText("dayWorkspaceSections", sectionKey, e.currentTarget.value)}
-                                placeholder={`如：${DAY_WORKSPACE_SECTION_LABELS[sectionKey]}`}
+                                placeholder={workspaceMessage("workspaces.diary.eG", { value1: String(DAY_WORKSPACE_SECTION_LABELS[sectionKey]) })}
                             ></textarea>
                         </label>
                     {/each}
@@ -1133,12 +1135,12 @@
 
             <div class="field-mapping-group" class:disabled-group={!taskManagementEnabled}>
                 <div class="field-mapping-group-head">
-                    <h3>任务区块</h3>
+                    <h3>{workspaceMessage("workspaces.diary.taskSections")}</h3>
                     {#if !taskManagementEnabled}
-                        <span class="module-disabled-badge">任务管理已关闭</span>
+                        <span class="module-disabled-badge">{workspaceMessage("workspaces.diary.taskManagementIsDisabled")}</span>
                     {/if}
                 </div>
-                <p class="field-mapping-hint">关闭“任务管理”后，这些字段仍会作为别名参与识别，但推荐模板和健康检查不再要求它们。</p>
+                <p class="field-mapping-hint">{workspaceMessage("workspaces.diary.turningOffTaskManagementKeepsTheAliases")}</p>
                 <div class="field-mapping-grid field-mapping-grid-2">
                     {#each (["taskManagement", "newTasks", "migratedTasks", "taskLog"] as EnhancedDiaryDayWorkspaceSectionFieldKey[]) as sectionKey}
                         <label class="field-mapping-item">
@@ -1147,7 +1149,7 @@
                                 rows="3"
                                 value={getFieldMappingText("dayWorkspaceSections", sectionKey)}
                                 oninput={(e) => setFieldMappingText("dayWorkspaceSections", sectionKey, e.currentTarget.value)}
-                                placeholder={`如：${DAY_WORKSPACE_SECTION_LABELS[sectionKey]}`}
+                                placeholder={workspaceMessage("workspaces.diary.eG", { value1: String(DAY_WORKSPACE_SECTION_LABELS[sectionKey]) })}
                                 disabled={!taskManagementEnabled}
                             ></textarea>
                         </label>
@@ -1157,12 +1159,12 @@
 
             <div class="field-mapping-group" class:disabled-group={!taskManagementEnabled}>
                 <div class="field-mapping-group-head">
-                    <h3>项目区块</h3>
+                    <h3>{workspaceMessage("workspaces.diary.projectSections")}</h3>
                     {#if !taskManagementEnabled}
-                        <span class="module-disabled-badge">任务管理已关闭</span>
+                        <span class="module-disabled-badge">{workspaceMessage("workspaces.diary.taskManagementIsDisabled")}</span>
                     {/if}
                 </div>
-                <p class="field-mapping-hint">“项目推进”是旧日记区块，仅保留字段识别兼容，不再生成项目或参与项目统计。</p>
+                <p class="field-mapping-hint">{workspaceMessage("workspaces.diary.theLegacyProjectProgressSectionRemainsReadable")}</p>
                 <div class="field-mapping-grid field-mapping-grid-2">
                     {#each (["projectProgress"] as EnhancedDiaryDayWorkspaceSectionFieldKey[]) as sectionKey}
                         <label class="field-mapping-item">
@@ -1171,7 +1173,7 @@
                                 rows="3"
                                 value={getFieldMappingText("dayWorkspaceSections", sectionKey)}
                                 oninput={(e) => setFieldMappingText("dayWorkspaceSections", sectionKey, e.currentTarget.value)}
-                                placeholder={`如：${DAY_WORKSPACE_SECTION_LABELS[sectionKey]}`}
+                                placeholder={workspaceMessage("workspaces.diary.eG", { value1: String(DAY_WORKSPACE_SECTION_LABELS[sectionKey]) })}
                                 disabled={!taskManagementEnabled}
                             ></textarea>
                         </label>
@@ -1180,29 +1182,29 @@
             </div>
 
             <div class="field-mapping-group">
-                <h3>复盘字段</h3>
-                <p class="field-mapping-hint">日 / 周 / 月 / 年各自分组。复盘根标题支持多别名；子字段可添加、删除，但承接字段默认受保护。{taskManagementEnabled ? "" : "任务管理已关闭，任务回顾字段可删除，也不会出现在推荐模板中。"}仅改名时会兼容读取旧标题；删除或调整顺序后，插件按当前字段结构处理。</p>
+                <h3>{workspaceMessage("workspaces.diary.reviewFields")}</h3>
+                <p class="field-mapping-hint">{workspaceMessage("workspaces.diary.eachPeriodHasItsOwnFieldsRoot")}{taskManagementEnabled ? "" : workspaceMessage("workspaces.diary.taskManagementIsOffTaskReviewFields")}{workspaceMessage("workspaces.diary.renamingAFieldKeepsItsOldHeading")}</p>
                 {#each ENHANCED_DIARY_PERIODS as period}
                     {@const carryoverLabel = DEFAULT_CARRYOVER_FIELD_LABELS[period]}
                     <div class="field-mapping-subgroup">
                         <h4>{ROOT_HEADING_LABELS[period]} / {PERIOD_LABELS[period]}</h4>
                         <div class="field-mapping-grid field-mapping-grid-2">
                             <label class="field-mapping-item">
-                                <span>复盘根标题</span>
+                                <span>{workspaceMessage("workspaces.diary.reviewRootHeading")}</span>
                                 <textarea
                                     rows="2"
                                     value={getFieldMappingText("reviewSections", period, "reviewRoot")}
                                     oninput={(e) => setFieldMappingText("reviewSections", period, e.currentTarget.value, "reviewRoot")}
-                                    placeholder="复盘区标题"
+                                    placeholder={workspaceMessage("workspaces.diary.reviewSectionHeading")}
                                 ></textarea>
                             </label>
                             {#each draft.templateFieldMapping.reviewSections[period].fields as fieldTitle, index}
                                 {@const isCarryover = isCarryoverFieldForPeriod(period, fieldTitle)}
                                 <label class="field-mapping-item">
                                     <span class="field-mapping-field-label">
-                                        {isCarryover ? `字段 ${index + 1} · 承接字段` : `字段 ${index + 1}`}
+                                        {isCarryover ? workspaceMessage("workspaces.diary.fieldFollowUp", { value1: String(index + 1) }) : workspaceMessage("workspaces.diary.field", { value1: String(index + 1) })}
                                         {#if isCarryover}
-                                            <small class="carryover-hint">{carryoverLabel}会用于{period === "day" ? "明天" : period === "week" ? "下周" : period === "month" ? "下月" : "明年"}显示上一周期计划</small>
+                                            <small class="carryover-hint">{carryoverLabel}{workspaceMessage("workspaces.diary.usedTo")}{period === "day" ? workspaceMessage("workspaces.review.tomorrow") : period === "week" ? workspaceMessage("workspaces.diary.nextWeek") : period === "month" ? workspaceMessage("workspaces.diary.nextMonth2") : workspaceMessage("workspaces.diary.nextYear")}{workspaceMessage("workspaces.diary.showPreviousPeriodSPlan")}</small>
                                         {/if}
                                     </span>
                                     <div class="field-mapping-field-row">
@@ -1210,30 +1212,30 @@
                                             type="text"
                                             value={getFieldMappingText("reviewSections", period, "fields", index)}
                                             oninput={(e) => setFieldMappingText("reviewSections", period, e.currentTarget.value, "fields", index)}
-                                            placeholder={`字段 ${index + 1}`}
+                                            placeholder={workspaceMessage("workspaces.diary.field", { value1: String(index + 1) })}
                                         />
                                         <button
                                             type="button"
                                             class="settings-action-btn danger"
-                                            title={isCarryover ? "承接字段默认不可删除" : "删除字段"}
+                                            title={isCarryover ? workspaceMessage("workspaces.diary.theDefaultFollowUpFieldIsProtected") : workspaceMessage("workspaces.diary.deleteField")}
                                             disabled={isCarryover}
                                             onclick={() => removeReviewField(period, index)}
-                                        >删除</button>
+                                        >{workspaceMessage("common.delete")}</button>
                                     </div>
                                 </label>
                             {/each}
                             <label class="field-mapping-item">
-                                <span>承接字段别名</span>
+                                <span>{workspaceMessage("workspaces.diary.followUpFieldAliases")}</span>
                                 <textarea
                                     rows="2"
                                     value={getFieldMappingText("reviewSections", period, "carryoverField")}
                                     oninput={(e) => setFieldMappingText("reviewSections", period, e.currentTarget.value, "carryoverField")}
-                                    placeholder={`如：${carryoverLabel}`}
+                                    placeholder={workspaceMessage("workspaces.diary.eG", { value1: String(carryoverLabel) })}
                                 ></textarea>
                             </label>
                         </div>
                         <div class="field-mapping-subgroup-actions">
-                            <button type="button" class="settings-action-btn secondary" onclick={() => addReviewField(period)}>添加字段</button>
+                            <button type="button" class="settings-action-btn secondary" onclick={() => addReviewField(period)}>{workspaceMessage("workspaces.diary.addField")}</button>
                         </div>
                     </div>
                 {/each}
@@ -1242,11 +1244,11 @@
     {/if}
     {#if hasUnsavedChanges}
         <div class="settings-save-bar">
-            <span>有未保存的更改</span>
+            <span>{workspaceMessage("workspaces.diary.unsavedChanges")}</span>
             <div>
-                <button type="button" class="wk-btn wk-btn-secondary" disabled={saving} onclick={discardSettings}>放弃</button>
+                <button type="button" class="wk-btn wk-btn-secondary" disabled={saving} onclick={discardSettings}>{workspaceMessage("workspaces.diary.discard")}</button>
                 <button type="button" class="wk-btn wk-btn-primary" disabled={saving} onclick={saveSettings}>
-                    {saving ? "保存中..." : "保存设置"}
+                    {saving ? workspaceMessage("workspaces.review.saving") : workspaceMessage("workspaces.diary.saveSettings")}
                 </button>
             </div>
         </div>

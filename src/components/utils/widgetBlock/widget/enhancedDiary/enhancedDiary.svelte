@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import { showMessage } from "siyuan";
     import { simpleDialog } from "@/libs/dialog";
@@ -56,6 +57,7 @@
     import WorkspaceOverviewIcon, {
         type WorkspaceOverviewIconName,
     } from "./workspace/components/WorkspaceOverviewIcon.svelte";
+    const { t: workspaceMessage, date: formatDisplayDate } = useI18n();
 
     function cloneDate(date: Date): Date {
         return new Date(date.getTime());
@@ -94,58 +96,58 @@
     const taskManagementEnabled = $derived(config ? isEnhancedDiaryTaskManagementEnabled(config) : true);
 
     const PERIOD_LABELS: Record<EnhancedDiaryPeriod, string> = {
-        day: "今日记录",
-        week: "本周复盘",
-        month: "本月总结",
-        year: "年度总结",
+        day: workspaceMessage("workspaces.diary.todaySEntries"),
+        week: workspaceMessage("workspaces.diary.thisWeekSReview"),
+        month: workspaceMessage("workspaces.diary.thisMonthSSummary"),
+        year: workspaceMessage("workspaces.diary.annualSummary"),
     };
 
     const STATUS_LABELS: Record<EnhancedDiaryStatus, string> = {
-        not_due: "未到期",
-        not_created: "未创建",
-        missing_template: "缺少模板",
-        pending: "待完成",
-        completed: "已完成",
-        overdue: "已逾期",
-        skipped: "已跳过",
+        not_due: workspaceMessage("workspaces.diary.notDueYet"),
+        not_created: workspaceMessage("workspaces.diary.notCreated"),
+        missing_template: workspaceMessage("workspaces.diary.missingTemplate"),
+        pending: workspaceMessage("workspaces.diary.pending3"),
+        completed: workspaceMessage("workspaces.diary.done"),
+        overdue: workspaceMessage("workspaces.diary.overdue"),
+        skipped: workspaceMessage("workspaces.diary.skipped"),
     };
 
     const NEXT_ACTIONS: Record<EnhancedDiaryStatus, string> = {
-        not_due: "到期后可操作",
-        not_created: "点击创建日记",
-        missing_template: "点击补充模板",
-        pending: "点击标记完成",
-        completed: "点击取消完成",
-        overdue: "点击标记完成或跳过",
-        skipped: "点击取消跳过",
+        not_due: workspaceMessage("workspaces.diary.availableOnTheDueDate"),
+        not_created: workspaceMessage("workspaces.diary.createDiary"),
+        missing_template: workspaceMessage("workspaces.diary.fillInTemplate3"),
+        pending: workspaceMessage("workspaces.diary.markAsDone2"),
+        completed: workspaceMessage("workspaces.diary.markAsPending2"),
+        overdue: workspaceMessage("workspaces.diary.completeOrSkip"),
+        skipped: workspaceMessage("workspaces.diary.undoSkip2"),
     };
 
     const MENU_ACTIONS: Record<
         EnhancedDiaryStatus,
         { label: string; action: string }[]
     > = {
-        not_due: [{ label: "打开文档", action: "open" }],
-        not_created: [{ label: "创建并打开日记", action: "create_and_open" }],
+        not_due: [{ label: workspaceMessage("workspaces.diary.openDocument"), action: "open" }],
+        not_created: [{ label: workspaceMessage("workspaces.diary.createAndOpenDiary"), action: "create_and_open" }],
         missing_template: [
-            { label: "打开文档", action: "open" },
-            { label: "补充模板", action: "append_template" },
+            { label: workspaceMessage("workspaces.diary.openDocument"), action: "open" },
+            { label: workspaceMessage("workspaces.diary.fillInTemplate"), action: "append_template" },
         ],
         pending: [
-            { label: "打开文档", action: "open" },
-            { label: "标记完成", action: "complete" },
+            { label: workspaceMessage("workspaces.diary.openDocument"), action: "open" },
+            { label: workspaceMessage("workspaces.diary.markAsDone"), action: "complete" },
         ],
         completed: [
-            { label: "打开文档", action: "open" },
-            { label: "取消完成", action: "uncomplete" },
+            { label: workspaceMessage("workspaces.diary.openDocument"), action: "open" },
+            { label: workspaceMessage("workspaces.diary.markAsPending"), action: "uncomplete" },
         ],
         overdue: [
-            { label: "打开文档", action: "open" },
-            { label: "标记完成", action: "complete" },
-            { label: "跳过本周期", action: "skip" },
+            { label: workspaceMessage("workspaces.diary.openDocument"), action: "open" },
+            { label: workspaceMessage("workspaces.diary.markAsDone"), action: "complete" },
+            { label: workspaceMessage("workspaces.diary.skipThisPeriod"), action: "skip" },
         ],
         skipped: [
-            { label: "打开文档", action: "open" },
-            { label: "取消跳过", action: "restore_skip" },
+            { label: workspaceMessage("workspaces.diary.openDocument"), action: "open" },
+            { label: workspaceMessage("workspaces.diary.undoSkip"), action: "restore_skip" },
         ],
     };
 
@@ -180,7 +182,7 @@
         if (period === "day") {
             dateOrRange = formatDiaryDate(ctx.targetDate);
         } else {
-            dateOrRange = `${ctx.range.start} 至 ${ctx.range.end}`;
+            dateOrRange = workspaceMessage("workspaces.diary.dateRange", { value1: ctx.range.start, value2: ctx.range.end });
         }
 
         let countdown = "";
@@ -192,9 +194,9 @@
                 const hours = Math.floor((totalSeconds % 86400) / 3600);
                 const minutes = Math.floor((totalSeconds % 3600) / 60);
                 const parts: string[] = [];
-                if (days > 0) parts.push(`${days}天`);
-                if (hours > 0) parts.push(`${hours}小时`);
-                parts.push(`${minutes}分钟`);
+                if (days > 0) parts.push(workspaceMessage("workspaces.diary.daysShort", { value1: days }));
+                if (hours > 0) parts.push(workspaceMessage("workspaces.diary.hoursShort", { value1: hours }));
+                parts.push(workspaceMessage("workspaces.diary.minutesShort", { value1: minutes }));
                 countdown = parts.join("");
             }
         }
@@ -328,7 +330,7 @@
                 generation === snapshotLoadGeneration
                 && expectedLoadGeneration === loadGeneration
             ) {
-                snapshotLoadError = "今日状态暂时无法读取";
+                snapshotLoadError = workspaceMessage("workspaces.diary.todaySStatusIsUnavailable");
             }
         } finally {
             if (generation === snapshotLoadGeneration) snapshotLoading = false;
@@ -336,10 +338,10 @@
     }
 
     const PERIOD_SHORT_LABELS: Record<EnhancedDiaryPeriod, string> = {
-        day: "日",
-        week: "周",
-        month: "月",
-        year: "年",
+        day: workspaceMessage("widget.media.day"),
+        week: workspaceMessage("workspaces.habits.week"),
+        month: workspaceMessage("widget.media.month"),
+        year: workspaceMessage("widget.media.year"),
     };
 
     interface HomepageAttentionItem {
@@ -350,13 +352,8 @@
 
     function formatTodayLabel(): string {
         const date = new Date();
-        const dateLabel = new Intl.DateTimeFormat("zh-CN", {
-            month: "long",
-            day: "numeric",
-        }).format(date);
-        const weekdayLabel = new Intl.DateTimeFormat("zh-CN", {
-            weekday: "short",
-        }).format(date);
+        const dateLabel = formatDisplayDate(date, { month: "long", day: "numeric" });
+        const weekdayLabel = formatDisplayDate(date, { weekday: "short" });
         return `${dateLabel} · ${weekdayLabel}`;
     }
 
@@ -371,8 +368,8 @@
     }
 
     function focusTaskHint(task: EnhancedDiaryWorkspaceTask): string {
-        if (task.isOverdue) return "逾期";
-        if (task.isTodayTask) return "今日";
+        if (task.isOverdue) return workspaceMessage("widget.tasks.overdue");
+        if (task.isTodayTask) return workspaceMessage("workspaces.habits.today");
         return "";
     }
 
@@ -383,14 +380,14 @@
         if (taskManagementEnabled && (snapshot.overdueTaskCount || 0) > 0) {
             items.push({
                 key: "overdue-tasks",
-                label: `${snapshot.overdueTaskCount} 个逾期任务`,
+                label: workspaceMessage("workspaces.diary.overdueTasks", { value1: String(snapshot.overdueTaskCount) }),
                 action: "tasks",
             });
         }
         if (snapshot.todayDiaryStatus === "exists" && !snapshot.templateValid) {
             items.push({
                 key: "template",
-                label: `模板缺少 ${snapshot.missingSections.length} 个区块`,
+                label: workspaceMessage("workspaces.diary.missingTemplateSections", { value1: String(snapshot.missingSections.length) }),
                 action: "today",
             });
         }
@@ -401,21 +398,21 @@
         if (reviewCount > 0) {
             items.push({
                 key: "reviews",
-                label: `${reviewCount} 个复盘待处理`,
+                label: workspaceMessage("workspaces.diary.pendingReviews", { value1: String(reviewCount) }),
                 action: "review",
             });
         }
         if (taskManagementEnabled && !snapshot.taskIndexAvailable) {
             items.push({
                 key: "task-index",
-                label: "任务索引尚未建立",
+                label: workspaceMessage("workspaces.diary.theTaskIndexIsNotReady"),
                 action: "tasks",
             });
         }
         if (snapshot.projectStorageConfigured && !snapshot.projectIndexComplete) {
             items.push({
                 key: "project-index",
-                label: "项目索引需检查",
+                label: workspaceMessage("workspaces.diary.checkTheProjectIndex"),
                 action: "projects",
             });
         }
@@ -439,16 +436,16 @@
         try {
             const result = await toggleWorkspaceTaskComplete(task, true);
             if (!result.ok) {
-                showMessage(result.message || "任务完成状态更新失败，请稍后重试", 4000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.couldNotUpdateTheTaskTryAgain"), 4000);
                 return;
             }
             if (result.partial) {
-                showMessage(result.message || "任务已完成，但部分索引关系同步失败", 4500);
+                showMessage(result.message || workspaceMessage("workspaces.diary.taskCompletedSomeIndexLinksCouldNot"), 4500);
             }
             await loadHomepageSnapshot();
         } catch (error) {
             console.warn("[enhancedDiary] toggle focus task failed", error);
-            showMessage("任务完成状态更新失败，请稍后重试", 4000);
+            showMessage(workspaceMessage("workspaces.diary.couldNotUpdateTheTaskTryAgain"), 4000);
         } finally {
             focusTaskBusyId = "";
         }
@@ -583,14 +580,14 @@
                 resolve(value);
             }
             const content = document.createElement("div");
-            content.innerHTML = `<div style="padding:12px 0;">请选择取消跳过后的状态。</div>
+            content.innerHTML = `<div style="padding:12px 0;">${workspaceMessage("workspaces.diary.chooseTheStatusToRestore")}</div>
                     <div style="display:flex;gap:8px;justify-content:flex-end;">
-                        <button class="b3-button b3-button--outline" data-mode="pending">恢复为未完成</button>
-                        <button class="b3-button b3-button--outline" data-mode="completed">直接标记完成</button>
-                        <button class="b3-button b3-button--outline" data-mode="cancel">取消</button>
+                        <button class="b3-button b3-button--outline" data-mode="pending">${workspaceMessage("workspaces.diary.restoreAsPending")}</button>
+                        <button class="b3-button b3-button--outline" data-mode="completed">${workspaceMessage("workspaces.diary.markAsDoneNow")}</button>
+                        <button class="b3-button b3-button--outline" data-mode="cancel">${workspaceMessage("common.cancel")}</button>
                     </div>`;
             const { dialog } = simpleDialog({
-                title: "取消跳过",
+                title: workspaceMessage("workspaces.diary.undoSkip"),
                 ele: content,
                 width: "400px",
                 callback: () => finish(null),
@@ -610,7 +607,7 @@
 
     async function getTodayDocIdForAction(): Promise<string | null> {
         if (!config) {
-            showMessage("强化日记配置未加载，请稍后重试", 3000);
+            showMessage(workspaceMessage("workspaces.diary.diarySettingsAreStillLoadingTryAgain"), 3000);
             return null;
         }
 
@@ -622,11 +619,11 @@
         if (result.message) {
             showMessage(result.message, 5000);
         } else if (result.reason === "missing_notebook") {
-            showMessage("请先在强化日记设置中选择日记笔记本", 4000);
+            showMessage(workspaceMessage("workspaces.diary.selectADiaryNotebookInEnhancedDiary"), 4000);
         } else if (result.reason === "create_failed") {
-            showMessage("创建今日日记失败，请检查日记笔记本后重试", 4000);
+            showMessage(workspaceMessage("workspaces.diary.couldNotCreateTodaySDiaryCheck"), 4000);
         } else {
-            showMessage("未能读取今日日记，请稍后重试", 4000);
+            showMessage(workspaceMessage("workspaces.diary.couldNotReadTodaySDiaryTry"), 4000);
         }
 
         return null;
@@ -634,11 +631,11 @@
 
     function openNewTaskDialog(): void {
         if (!advancedEnabled) {
-            showMessage("强化日记为高级会员专属功能，请在「主页设置」→「会员服务」中开通后使用", 3000);
+            showMessage(workspaceMessage("workspaces.diary.enhancedDiaryRequiresAPremiumMembershipOpen"), 3000);
             return;
         }
         if (!taskManagementEnabled) {
-            showMessage("任务管理已关闭", 3000);
+            showMessage(workspaceMessage("workspaces.diary.taskManagementIsDisabled"), 3000);
             return;
         }
         if (actionBusy) return;
@@ -653,7 +650,7 @@
 
     function openQuickRecordDialog(): void {
         if (!advancedEnabled) {
-            showMessage("强化日记为高级会员专属功能，请在「主页设置」→「会员服务」中开通后使用", 3000);
+            showMessage(workspaceMessage("workspaces.diary.enhancedDiaryRequiresAPremiumMembershipOpen"), 3000);
             return;
         }
         if (actionBusy) return;
@@ -670,7 +667,7 @@
     async function submitNewTask(input: GenerateTasksPlusTaskInput): Promise<boolean> {
         if (!config || actionBusy) return false;
         if (!taskManagementEnabled) {
-            showMessage("任务管理已关闭", 3000);
+            showMessage(workspaceMessage("workspaces.diary.taskManagementIsDisabled"), 3000);
             return false;
         }
         actionBusy = true;
@@ -689,11 +686,11 @@
             });
 
             if (result.ok) {
-                showMessage(result.message || "已写入今日日记的「新建任务」区块", result.message ? 4500 : 3000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.taskAddedToTheNewTasksSection"), result.message ? 4500 : 3000);
                 await loadHomepageSnapshot();
                 return true;
             } else {
-                showMessage(result.message || "新增任务失败", 4000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.couldNotAddTheTask"), 4000);
                 return false;
             }
         } finally {
@@ -727,11 +724,11 @@
             });
 
             if (result.ok) {
-                showMessage(result.message || "已写入今日日记的「快速记录」区块", result.message ? 4500 : 3000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.entryAddedToTheQuickEntriesSection"), result.message ? 4500 : 3000);
                 await loadHomepageSnapshot();
                 return true;
             } else {
-                showMessage(result.message || "新增记录失败", 4000);
+                showMessage(result.message || workspaceMessage("workspaces.diary.couldNotAddTheEntry"), 4000);
                 return false;
             }
         } finally {
@@ -741,7 +738,7 @@
 
     async function openTodayDiary(): Promise<void> {
         if (!advancedEnabled) {
-            showMessage("强化日记为高级会员专属功能，请在「主页设置」→「会员服务」中开通后使用", 3000);
+            showMessage(workspaceMessage("workspaces.diary.enhancedDiaryRequiresAPremiumMembershipOpen"), 3000);
             return;
         }
         if (!config || actionBusy) return;
@@ -759,13 +756,13 @@
 
     function openWorkspace(initialTab = "overview"): void {
         if (!advancedEnabled) {
-            showMessage("强化日记工作台为高级会员专属功能，请在「主页设置」→「会员服务」中开通后使用", 3000);
+            showMessage(workspaceMessage("workspaces.diary.theEnhancedDiaryWorkspaceRequiresPremiumOpen"), 3000);
             return;
         }
         if (typeof plugin?.openEnhancedDiaryWorkspace === "function") {
             plugin.openEnhancedDiaryWorkspace(initialTab);
         } else {
-            showMessage("打开强化日记工作台失败", 3000);
+            showMessage(workspaceMessage("workspaces.diary.couldNotOpenTheEnhancedDiaryWorkspace"), 3000);
         }
     }
 
@@ -774,11 +771,11 @@
             if (menuCard?.docId) {
                 openDiaryDocument(plugin, menuCard.docId);
             } else {
-                showMessage("未找到对应日记", 3000);
+                showMessage(workspaceMessage("workspaces.diary.diaryNotFound"), 3000);
             }
         } else if (action === "create_and_open") {
             if (!menuCard) {
-                showMessage("未找到当前日记卡片，请刷新后重试", 3000);
+                showMessage(workspaceMessage("workspaces.diary.diaryCardNotFoundRefreshAndTry"), 3000);
                 removeBodyMenu();
                 return;
             }
@@ -796,24 +793,24 @@
                 await loadAndBuildCards();
             } else if (result.reason === "only_today_create_supported") {
                 showMessage(
-                    "暂不自动创建非今日日记，请先在思源中创建对应日期日记",
+                    workspaceMessage("workspaces.diary.createTheDiaryForThatDateIn"),
                     4000,
                 );
             } else if (result.reason === "missing_notebook") {
-                showMessage("请先在强化日记设置中选择日记笔记本", 4000);
+                showMessage(workspaceMessage("workspaces.diary.selectADiaryNotebookInEnhancedDiary"), 4000);
             } else if (result.reason === "create_failed") {
                 showMessage(
-                    "创建日记失败，请检查当前组件所在笔记本或稍后重试",
+                    workspaceMessage("workspaces.diary.couldNotCreateTheDiaryCheckThe"),
                     4000,
                 );
             } else if (result.reason === "existing_doc_unreadable") {
-                showMessage("日记已存在，但正文暂时无法读取，请稍后重试。", 4000);
+                showMessage(workspaceMessage("workspaces.diary.theDiaryExistsButItsContentIs"), 4000);
             }
         } else if (action === "append_template") {
             if (!menuCard || !menuCard.docId) {
-                showMessage("未找到对应日记", 3000);
+                showMessage(workspaceMessage("workspaces.diary.diaryNotFound"), 3000);
             } else if (!config) {
-                showMessage("强化日记配置未加载", 3000);
+                showMessage(workspaceMessage("workspaces.diary.diarySettingsAreNotLoaded"), 3000);
             } else {
                 const writeCheck = await validateEnhancedDiaryWriteTarget(
                     menuCard.docId,
@@ -821,7 +818,7 @@
                     formatDiaryAttrDate(menuCard.targetDate)
                 );
                 if (writeCheck.status !== "valid") {
-                    showMessage("日记位置或日期已经变化，请刷新组件后重试", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.theDiaryLocationOrDateHasChanged"), 4000);
                     await loadAndBuildCards();
                     return;
                 }
@@ -837,41 +834,41 @@
                 });
                 if (result.ok && result.skipped) {
                     if (result.reason === "marker_exists") {
-                        showMessage("检测到周期标题已存在，已跳过重复补充", 3000);
+                        showMessage(workspaceMessage("workspaces.diary.thePeriodHeadingAlreadyExistsNoDuplicate"), 3000);
                     } else if (result.reason === "heading_exists") {
                         showMessage(
-                            "检测到模板标题已存在，已跳过重复补充",
+                            workspaceMessage("workspaces.diary.theTemplateHeadingAlreadyExistsNoDuplicate"),
                             3000,
                         );
                     } else {
-                        showMessage("模板已存在，已跳过重复补充", 3000);
+                        showMessage(workspaceMessage("workspaces.diary.theTemplateAlreadyExistsNoDuplicateWas"), 3000);
                     }
                 } else if (result.ok) {
-                    showMessage("强化日记模板已补充", 3000);
+                    showMessage(workspaceMessage("workspaces.diary.addedTheMissingEnhancedDiaryTemplate"), 3000);
                 } else if (result.reason === "read_failed") {
-                    showMessage("日记正文暂时无法读取，为避免重复写入，本次未补充模板。", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.theDiaryContentIsUnavailableNoTemplate"), 4000);
                     await loadAndBuildCards();
                 } else if (result.reason === "verify_read_failed" || (result.writeAttempted && result.reason === "append_failed")) {
-                    showMessage("模板结果暂时无法确认，请重新读取日记检查，勿重复补充。", 5000);
+                    showMessage(workspaceMessage("workspaces.diary.couldNotConfirmTheTemplateResultReload"), 5000);
                 } else if (result.reason?.startsWith("template_invalid:")) {
-                    showMessage(`配置的模板缺少可识别的顶级标题 ${result.reason.slice("template_invalid:".length)}，请检查模板和字段映射。`, 5000);
+                    showMessage(workspaceMessage("workspaces.diary.theTemplateHasNoRecognizedTopLevel", { value1: String(result.reason.slice("template_invalid:".length)) }), 5000);
                 } else {
                     if (result.reason === "empty_template") {
-                        showMessage("模板为空，无法补充", 3000);
+                        showMessage(workspaceMessage("workspaces.diary.theTemplateIsEmpty"), 3000);
                     } else if (result.reason === "append_failed") {
-                        showMessage("补充模板失败，请稍后重试", 3000);
+                        showMessage(workspaceMessage("workspaces.diary.couldNotFillInTheTemplateTry"), 3000);
                     } else if (result.reason && result.reason.startsWith("template_incomplete:")) {
                         const missingList = result.reason.slice("template_incomplete:".length).trim();
-                        showMessage(`补充后仍缺少模板区块：${missingList}。请检查文档标题和字段映射。`, 5000);
+                        showMessage(workspaceMessage("workspaces.diary.templateSectionsStillMissingCheckTheDocument", { value1: String(missingList) }), 5000);
                     } else {
-                        showMessage("补充模板失败", 3000);
+                        showMessage(workspaceMessage("workspaces.diary.couldNotFillInTheTemplate"), 3000);
                     }
                 }
                 await loadAndBuildCards();
             }
         } else if (action === "complete") {
             if (!menuCard || !menuCard.docId) {
-                showMessage("未找到对应日记", 3000);
+                showMessage(workspaceMessage("workspaces.diary.diaryNotFound"), 3000);
             } else {
                 const writeCheck = await validateEnhancedDiaryWriteTarget(
                     menuCard.docId,
@@ -879,7 +876,7 @@
                     formatDiaryAttrDate(menuCard.targetDate)
                 );
                 if (writeCheck.status !== "valid") {
-                    showMessage("日记位置或日期已经变化，请刷新组件后重试", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.theDiaryLocationOrDateHasChanged"), 4000);
                     await loadAndBuildCards();
                     return;
                 }
@@ -890,19 +887,19 @@
                     mapping: config?.templateFieldMapping,
                 });
                 if (result.ok && result.skipped) {
-                    showMessage("当前周期已是完成状态", 3000);
+                    showMessage(workspaceMessage("workspaces.diary.thisPeriodIsAlreadyComplete"), 3000);
                 } else if (result.ok) {
-                    showMessage("已标记完成", 3000);
+                    showMessage(workspaceMessage("workspaces.diary.markedAsDone"), 3000);
                 } else if (result.reason === "marker_not_found") {
-                    showMessage("当前日记缺少周期顶级标题，请先补充模板", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.fillInTheTemplateToAddThe"), 4000);
                 } else {
-                    showMessage("标记完成失败，请稍后重试", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.couldNotMarkAsDoneTryAgain"), 4000);
                 }
                 await loadAndBuildCards();
             }
         } else if (action === "uncomplete") {
             if (!menuCard || !menuCard.docId) {
-                showMessage("未找到对应日记", 3000);
+                showMessage(workspaceMessage("workspaces.diary.diaryNotFound"), 3000);
             } else {
                 const writeCheck = await validateEnhancedDiaryWriteTarget(
                     menuCard.docId,
@@ -910,7 +907,7 @@
                     formatDiaryAttrDate(menuCard.targetDate)
                 );
                 if (writeCheck.status !== "valid") {
-                    showMessage("日记位置或日期已经变化，请刷新组件后重试", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.theDiaryLocationOrDateHasChanged"), 4000);
                     await loadAndBuildCards();
                     return;
                 }
@@ -921,19 +918,19 @@
                     mapping: config?.templateFieldMapping,
                 });
                 if (result.ok && result.skipped) {
-                    showMessage("当前周期已是未完成状态", 3000);
+                    showMessage(workspaceMessage("workspaces.diary.thisPeriodIsAlreadyPending"), 3000);
                 } else if (result.ok) {
-                    showMessage("已取消完成", 3000);
+                    showMessage(workspaceMessage("workspaces.diary.markedAsPending"), 3000);
                 } else if (result.reason === "marker_not_found") {
-                    showMessage("当前日记缺少周期顶级标题，请先补充模板", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.fillInTheTemplateToAddThe"), 4000);
                 } else {
-                    showMessage("取消完成失败，请稍后重试", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.couldNotMarkAsPendingTryAgain"), 4000);
                 }
                 await loadAndBuildCards();
             }
         } else if (action === "skip") {
             if (!menuCard || !menuCard.docId) {
-                showMessage("未找到对应日记", 3000);
+                showMessage(workspaceMessage("workspaces.diary.diaryNotFound"), 3000);
             } else {
                 const writeCheck = await validateEnhancedDiaryWriteTarget(
                     menuCard.docId,
@@ -941,7 +938,7 @@
                     formatDiaryAttrDate(menuCard.targetDate)
                 );
                 if (writeCheck.status !== "valid") {
-                    showMessage("日记位置或日期已经变化，请刷新组件后重试", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.theDiaryLocationOrDateHasChanged"), 4000);
                     await loadAndBuildCards();
                     return;
                 }
@@ -951,24 +948,24 @@
                     mapping: config?.templateFieldMapping,
                 });
                 if (result.ok && result.skipped) {
-                    showMessage("当前周期已跳过", 3000);
+                    showMessage(workspaceMessage("workspaces.diary.thisPeriodIsAlreadySkipped"), 3000);
                 } else if (result.ok) {
-                    showMessage("已跳过本周期", 3000);
+                    showMessage(workspaceMessage("workspaces.diary.periodSkipped"), 3000);
                 } else if (result.reason === "marker_not_found") {
-                    showMessage("当前日记缺少周期顶级标题，请先补充模板", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.fillInTheTemplateToAddThe"), 4000);
                 } else if (result.reason === "read_failed") {
-                    showMessage("日记正文暂时无法读取，请稍后重试。", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.theDiaryIsTemporarilyUnavailableTryAgain"), 4000);
                 } else if (result.reason === "update_failed") {
-                    showMessage("跳过本周期失败，请稍后重试", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.couldNotSkipThisPeriodTryAgain"), 4000);
                 } else {
-                    showMessage("跳过本周期失败", 4000);
+                    showMessage(workspaceMessage("workspaces.diary.couldNotSkipThisPeriod"), 4000);
                 }
                 await loadAndBuildCards();
             }
         } else if (action === "restore_skip") {
             const currentCard = menuCard;
             if (!currentCard || !currentCard.docId) {
-                showMessage("未找到对应日记", 3000);
+                showMessage(workspaceMessage("workspaces.diary.diaryNotFound"), 3000);
                 removeBodyMenu();
                 return;
             }
@@ -981,7 +978,7 @@
                 formatDiaryAttrDate(currentCard.targetDate)
             );
             if (writeCheck.status !== "valid") {
-                showMessage("日记位置或日期已经变化，请刷新组件后重试", 4000);
+                showMessage(workspaceMessage("workspaces.diary.theDiaryLocationOrDateHasChanged"), 4000);
                 await loadAndBuildCards();
                 return;
             }
@@ -993,20 +990,20 @@
             });
             if (result.ok) {
                 if (mode === "pending") {
-                    showMessage("已恢复为未完成", 3000);
+                    showMessage(workspaceMessage("workspaces.diary.restoredAsPending"), 3000);
                 } else {
-                    showMessage("已恢复为完成", 3000);
+                    showMessage(workspaceMessage("workspaces.diary.restoredAsDone"), 3000);
                 }
             } else if (result.reason === "skip_marker_not_found") {
-                showMessage("当前日记缺少跳过标记，请刷新后重试", 4000);
+                showMessage(workspaceMessage("workspaces.diary.theSkipMarkerIsMissingRefreshAnd"), 4000);
             } else if (result.reason === "update_failed") {
-                showMessage("取消跳过失败，请稍后重试", 4000);
+                showMessage(workspaceMessage("workspaces.diary.couldNotUndoSkipTryAgainLater"), 4000);
             } else {
-                showMessage("取消跳过失败", 4000);
+                showMessage(workspaceMessage("workspaces.diary.couldNotUndoSkip"), 4000);
             }
             await loadAndBuildCards();
         } else {
-            showMessage("暂不支持的操作，请刷新后重试", 3000);
+            showMessage(workspaceMessage("workspaces.diary.thisActionIsUnavailableRefreshAndTry"), 3000);
         }
         removeBodyMenu();
     }
@@ -1053,40 +1050,40 @@
 </script>
 
 {#snippet quickActions()}
-    <div class="enhanced-diary-quick-dock" role={isMobilePlacement ? undefined : "group"} aria-label="强化日记辅助操作">
+    <div class="enhanced-diary-quick-dock" role={isMobilePlacement ? undefined : "group"} aria-label={workspaceMessage("workspaces.diary.enhancedDiaryActions")}>
         <button
             class="enhanced-diary-quick-action"
             type="button"
-            title="打开强化日记工作台"
-            aria-label="打开强化日记工作台"
+            title={workspaceMessage("command.openDiaryWorkspace")}
+            aria-label={workspaceMessage("command.openDiaryWorkspace")}
             onclick={() => openWorkspace("overview")}
         >
             <WorkspaceOverviewIcon name="dashboard" size={16} />
-            {#if isMobilePlacement}<span>工作台</span>{/if}
+            {#if isMobilePlacement}<span>{workspaceMessage("workspaces.diary.workspace")}</span>{/if}
         </button>
         {#if taskManagementEnabled}
             <button
                 class="enhanced-diary-quick-action"
                 type="button"
-                title="新建任务"
-                aria-label="新建任务"
+                title={workspaceMessage("workspaces.diary.newTask")}
+                aria-label={workspaceMessage("workspaces.diary.newTask")}
                 onclick={openNewTaskDialog}
                 disabled={actionBusy}
             >
                 <WorkspaceOverviewIcon name="taskAdd" size={16} />
-                {#if isMobilePlacement}<span>新建任务</span>{/if}
+                {#if isMobilePlacement}<span>{workspaceMessage("workspaces.diary.newTask")}</span>{/if}
             </button>
         {/if}
         <button
             class="enhanced-diary-quick-action"
             type="button"
-            title="快速记录"
-            aria-label="快速记录"
+            title={workspaceMessage("widget.tasks.quickCapture")}
+            aria-label={workspaceMessage("widget.tasks.quickCapture")}
             onclick={openQuickRecordDialog}
             disabled={actionBusy}
         >
             <WorkspaceOverviewIcon name="recordAdd" size={16} />
-            {#if isMobilePlacement}<span>快速记录</span>{/if}
+            {#if isMobilePlacement}<span>{workspaceMessage("widget.tasks.quickCapture")}</span>{/if}
         </button>
     </div>
 {/snippet}
@@ -1102,13 +1099,13 @@
         <WidgetSemanticTitle
             widgetType="enhancedDiary"
             configuredTitle="强化日记"
-            semanticLabel="强化日记"
+            semanticLabel={workspaceMessage("widget.enhancedDiary.title")}
             fallbackIcon="iconCalendar"
             compact={isMobilePlacement}
             summary={isMobilePlacement
                 ? (homepageSnapshot?.pendingTaskCount == null
-                    ? (snapshotLoading ? "加载中" : "任务 —")
-                    : `${homepageSnapshot.pendingTaskCount} 待办`)
+                    ? (snapshotLoading ? workspaceMessage("workspaces.money.assetLoading") : workspaceMessage("workspaces.diary.tasks6"))
+                    : workspaceMessage("workspaces.diary.pendingTaskCount", { value1: homepageSnapshot.pendingTaskCount }))
                 : undefined}
         />
         {#if !isMobilePlacement}{@render quickActions()}{/if}
@@ -1137,42 +1134,42 @@
                 <span class="enhanced-diary-today-copy">
                     <span class="enhanced-diary-today-date">{formatTodayLabel()}</span>
                     {#if homepageSnapshot.todayDiaryStatus === "missing"}
-                        <strong>今日尚未开始</strong>
-                        <span>创建今日日记后即可开始记录</span>
+                        <strong>{workspaceMessage("workspaces.diary.startYourDay")}</strong>
+                        <span>{workspaceMessage("workspaces.diary.createTodaySDiaryToStartWriting")}</span>
                     {:else if homepageSnapshot.todayDiaryStatus === "unreadable"}
-                        <strong>今日日记暂时无法读取</strong>
-                        <span>请稍后重试，不会自动创建新日记</span>
+                        <strong>{workspaceMessage("workspaces.diary.todaySDiaryIsUnavailable")}</strong>
+                        <span>{workspaceMessage("workspaces.diary.tryAgainLaterNoDiaryWillBe")}</span>
                     {:else if homepageSnapshot.templateValid}
-                        <strong>今日日记已创建</strong>
-                        <span>模板完整</span>
+                        <strong>{workspaceMessage("workspaces.diary.todaySDiaryExists")}</strong>
+                        <span>{workspaceMessage("workspaces.diary.templateComplete")}</span>
                     {:else}
-                        <strong>今日日记已创建</strong>
-                        <span>模板缺少 {homepageSnapshot.missingSections.length} 个区块</span>
+                        <strong>{workspaceMessage("workspaces.diary.todaySDiaryExists")}</strong>
+                        <span>{workspaceMessage("workspaces.diary.templateMissing")} {homepageSnapshot.missingSections.length} {workspaceMessage("workspaces.diary.sections")}</span>
                     {/if}
                 </span>
                 <span class="enhanced-diary-today-action" aria-hidden={isMobilePlacement}>
                     {#if !isMobilePlacement}
-                        {homepageSnapshot.todayDiaryStatus === "missing" ? "开始"
-                            : homepageSnapshot.todayDiaryStatus === "unreadable" ? "重试" : "打开"}
+                        {homepageSnapshot.todayDiaryStatus === "missing" ? workspaceMessage("widget.tasks.starts")
+                            : homepageSnapshot.todayDiaryStatus === "unreadable" ? workspaceMessage("common.retry") : workspaceMessage("settings.open")}
                     {/if}
                     <WorkspaceOverviewIcon name="arrow" size={16} />
                 </span>
             </button>
         {:else if snapshotLoading}
-            <div class="enhanced-diary-loading" aria-live="polite">正在读取今日状态…</div>
+            <div class="enhanced-diary-loading" aria-live="polite">{workspaceMessage("workspaces.diary.loadingTodaySStatus")}</div>
         {:else}
             <div class="enhanced-diary-unavailable" role="status" aria-live="polite">
                 <WorkspaceOverviewIcon name="attention" size={15} />
-                <span>{snapshotLoadError || "今日状态暂时无法读取"}</span>
+                <span>{snapshotLoadError || workspaceMessage("workspaces.diary.todaySStatusIsUnavailable")}</span>
                 <button
                     class="enhanced-diary-retry"
                     type="button"
-                    title="重新读取今日状态"
-                    aria-label="重新读取今日状态"
+                    title={workspaceMessage("workspaces.diary.reloadTodaySStatus")}
+                    aria-label={workspaceMessage("workspaces.diary.reloadTodaySStatus")}
                     onclick={() => void loadHomepageSnapshot()}
                 >
                     <WorkspaceOverviewIcon name="refresh" size={14} />
-                    <span>重新加载</span>
+                    <span>{workspaceMessage("mobile.reload")}</span>
                 </button>
             </div>
         {/if}
@@ -1182,31 +1179,31 @@
         {/if}
 
         {#if homepageSnapshot}
-            <div class="enhanced-diary-metrics" aria-label="今日摘要">
+            <div class="enhanced-diary-metrics" aria-label={workspaceMessage("workspaces.diary.todayAtAGlance")}>
                 {#if taskManagementEnabled}
                     <button class="enhanced-diary-metric" type="button" onclick={() => openWorkspace("tasks")}>
-                        {@render metricContent("tasks", "任务", homepageSnapshot.taskIndexAvailable ? homepageSnapshot.todayTaskCount : "—")}
+                        {@render metricContent("tasks", workspaceMessage("workspaces.diary.tasks5"), homepageSnapshot.taskIndexAvailable ? homepageSnapshot.todayTaskCount : "—")}
                     </button>
                 {/if}
                 <button class="enhanced-diary-metric" type="button" onclick={() => openWorkspace("records")}>
-                    {@render metricContent("record", "记录", homepageSnapshot.todayDiaryStatus === "unreadable" ? "—" : homepageSnapshot.quickRecordCount)}
+                    {@render metricContent("record", workspaceMessage("workspaces.diary.entries"), homepageSnapshot.todayDiaryStatus === "unreadable" ? "—" : homepageSnapshot.quickRecordCount)}
                 </button>
                 <button
                     class="enhanced-diary-metric"
                     type="button"
-                    title={!isMobilePlacement && homepageSnapshot.projectStorageConfigured && !homepageSnapshot.projectIndexComplete ? "项目索引需检查" : undefined}
+                    title={!isMobilePlacement && homepageSnapshot.projectStorageConfigured && !homepageSnapshot.projectIndexComplete ? workspaceMessage("workspaces.diary.checkTheProjectIndex") : undefined}
                     onclick={() => openWorkspace("projects")}
                 >
-                    {@render metricContent("projects", "项目", homepageSnapshot.projectStorageConfigured && homepageSnapshot.projectIndexComplete ? homepageSnapshot.activeProjectCount : "—")}
+                    {@render metricContent("projects", workspaceMessage("workspaces.diary.projects"), homepageSnapshot.projectStorageConfigured && homepageSnapshot.projectIndexComplete ? homepageSnapshot.activeProjectCount : "—")}
                 </button>
                 <button class="enhanced-diary-metric" type="button" onclick={() => openWorkspace("overview")}>
                     {@render metricContent(
                         homepageSnapshot.todayDiaryStatus === "missing" ? "today"
                             : homepageSnapshot.todayDiaryStatus === "exists" && homepageSnapshot.templateValid ? "check" : "attention",
-                        "模板",
-                        homepageSnapshot.todayDiaryStatus === "missing" ? "未开始"
-                            : homepageSnapshot.todayDiaryStatus === "unreadable" ? "不可用"
-                            : homepageSnapshot.templateValid ? "完整" : `缺 ${homepageSnapshot.missingSections.length}`
+                        workspaceMessage("workspaces.diary.templates"),
+                        homepageSnapshot.todayDiaryStatus === "missing" ? workspaceMessage("workspaces.diary.notStarted")
+                            : homepageSnapshot.todayDiaryStatus === "unreadable" ? workspaceMessage("workspaces.diary.unavailable")
+                            : homepageSnapshot.templateValid ? workspaceMessage("workspaces.diary.complete2") : workspaceMessage("workspaces.diary.missingSectionCount", { value1: homepageSnapshot.missingSections.length })
                     )}
                 </button>
             </div>
@@ -1214,17 +1211,17 @@
             {#if taskManagementEnabled && (!isMobilePlacement || homepageSnapshot.taskIndexAvailable)}
                 <section
                     class="enhanced-diary-focus"
-                    aria-label={isMobilePlacement ? undefined : "今日焦点"}
+                    aria-label={isMobilePlacement ? undefined : workspaceMessage("workspaces.diary.todaySFocus")}
                     aria-labelledby={isMobilePlacement ? "enhanced-diary-focus-title" : undefined}
                 >
                     <div class="enhanced-diary-section-heading">
                         <div class="enhanced-diary-section-title" id={isMobilePlacement ? "enhanced-diary-focus-title" : undefined}>
                             {#if isMobilePlacement}<WorkspaceOverviewIcon name="target" size={16} />{/if}
-                            <span>今日焦点</span>
+                            <span>{workspaceMessage("workspaces.diary.todaySFocus")}</span>
                         </div>
                         {#snippet allTasksLink()}
                             <button class="enhanced-diary-section-link" type="button" onclick={() => openWorkspace("tasks")}>
-                                {isMobilePlacement ? "查看全部" : "全部"} <WorkspaceOverviewIcon name="arrow" size={14} />
+                                {isMobilePlacement ? workspaceMessage("workspaces.diary.viewAll") : workspaceMessage("mobile.all")} <WorkspaceOverviewIcon name="arrow" size={14} />
                             </button>
                         {/snippet}
                         {#if isMobilePlacement}
@@ -1233,7 +1230,7 @@
                             <div class="enhanced-diary-focus-actions">
                                 {#if (homepageSnapshot.overdueTaskCount ?? 0) > 0}
                                     <button class="enhanced-diary-section-link enhanced-diary-overdue-pill" type="button" onclick={() => openWorkspace("tasks")}>
-                                        {homepageSnapshot.overdueTaskCount} 项逾期
+                                        {homepageSnapshot.overdueTaskCount} {workspaceMessage("workspaces.diary.overdue2")}
                                     </button>
                                 {/if}
                                 {@render allTasksLink()}
@@ -1248,7 +1245,7 @@
                                         <input
                                             type="checkbox"
                                             checked={task.completed}
-                                            aria-label={`完成任务：${task.taskname}`}
+                                            aria-label={workspaceMessage("workspaces.diary.completeTask", { value1: String(task.taskname) })}
                                             disabled={focusTaskBusyId === task.blockId}
                                             onchange={() => void handleToggleFocusTask(task)}
                                         />
@@ -1275,21 +1272,21 @@
                     {:else if homepageSnapshot.taskIndexAvailable}
                         <div class="enhanced-diary-focus-empty">
                             <WorkspaceOverviewIcon name="target" size={14} />
-                            <span>今日暂无待处理焦点</span>
+                            <span>{workspaceMessage("workspaces.diary.nothingNeedsAttentionToday")}</span>
                         </div>
                     {:else if !isMobilePlacement}
                         <button class="enhanced-diary-section-link" type="button" onclick={() => openWorkspace("tasks")}>
-                            任务索引尚未建立 <WorkspaceOverviewIcon name="arrow" size={14} />
+                            {workspaceMessage("workspaces.diary.theTaskIndexIsNotReady")} <WorkspaceOverviewIcon name="arrow" size={14} />
                         </button>
                     {/if}
                 </section>
             {/if}
 
             {#if isMobilePlacement && homepageAttentionItems.length > 0}
-                <section class="enhanced-diary-attention" aria-label="需要关注">
+                <section class="enhanced-diary-attention" aria-label={workspaceMessage("workspaces.diary.needsAttention")}>
                     <div class="enhanced-diary-section-title">
                         <WorkspaceOverviewIcon name="attention" size={15} />
-                        <span>需要关注</span>
+                        <span>{workspaceMessage("workspaces.diary.needsAttention")}</span>
                     </div>
                     <div class="enhanced-diary-attention-list">
                         {#each homepageAttentionItems as item (item.key)}
@@ -1303,24 +1300,24 @@
             {/if}
         {/if}
 
-        <section class="enhanced-diary-periods" aria-label={isMobilePlacement ? "周期状态" : "周期复盘"}>
+        <section class="enhanced-diary-periods" aria-label={isMobilePlacement ? workspaceMessage("workspaces.diary.periodStatus") : workspaceMessage("workspaces.diary.periodicReviews")}>
             <div class="enhanced-diary-section-heading">
                 {#if isMobilePlacement}
                     <div class="enhanced-diary-section-title">
                         <WorkspaceOverviewIcon name="calendar" size={15} />
-                        <span>周期状态</span>
+                        <span>{workspaceMessage("workspaces.diary.periodStatus")}</span>
                     </div>
-                    <span class="enhanced-diary-section-note">点击查看操作</span>
+                    <span class="enhanced-diary-section-note">{workspaceMessage("workspaces.diary.showActions")}</span>
                 {:else if reviewAttention}
                     <button
                         class="enhanced-diary-section-title enhanced-diary-review-link"
                         type="button"
                         title={reviewAttention.label}
-                        aria-label={`周期复盘，${reviewAttention.label}`}
+                        aria-label={workspaceMessage("workspaces.diary.periodicReview", { value1: String(reviewAttention.label) })}
                         onclick={() => openWorkspace("review")}
-                    >周期复盘</button>
+                    >{workspaceMessage("workspaces.diary.periodicReviews")}</button>
                 {:else}
-                    <div class="enhanced-diary-section-title">周期复盘</div>
+                    <div class="enhanced-diary-section-title">{workspaceMessage("workspaces.diary.periodicReviews")}</div>
                 {/if}
             </div>
             <div class="enhanced-diary-period-track">
@@ -1353,7 +1350,7 @@
                                 <strong>{card.title}</strong>
                             </span>
                             <span class="enhanced-diary-period-status">{card.statusLabel}</span>
-                            <small class="enhanced-diary-period-detail">{card.countdown || (card.status === "not_created" ? "点击创建" : "")}</small>
+                            <small class="enhanced-diary-period-detail">{card.countdown || (card.status === "not_created" ? workspaceMessage("workspaces.diary.create") : "")}</small>
                         {/if}
                     </button>
                 {/each}
@@ -1364,23 +1361,23 @@
 {:else}
 <div class="enhanced-diary-container enhanced-diary-locked" data-widget-part="root">
     <AdvancedFeatureLock
-        title="强化日记工作台"
-        subtitle={taskManagementEnabled ? "把日记、任务、记录、复盘和计划承接整合成一个专业工作台。" : "把日记、记录、复盘和计划承接整合成一个专业工作台。"}
+        title={workspaceMessage("shell.host.diaryWorkspace")}
+        subtitle={taskManagementEnabled ? workspaceMessage("workspaces.diary.manageDiaryEntriesTasksReviewsAndFollow") : workspaceMessage("workspaces.diary.manageDiaryEntriesReviewsAndFollowUp")}
         icon="diary"
         features={taskManagementEnabled
             ? [
-                "任务、记录、复盘集中管理",
-                "今日作战台与风险提醒",
-                "计划承接与复盘内容编辑",
-                "快速记录和自定义分类"
+                workspaceMessage("workspaces.diary.manageTasksEntriesAndReviews"),
+                workspaceMessage("workspaces.diary.dailyOverviewAndAlerts"),
+                workspaceMessage("workspaces.diary.carryPlansForwardAndEditReviews"),
+                workspaceMessage("workspaces.diary.quickEntriesAndCustomCategories")
             ]
             : [
-                "记录、复盘集中管理",
-                "今日作战台与提醒",
-                "计划承接与复盘内容编辑",
-                "快速记录和自定义分类"
+                workspaceMessage("workspaces.diary.manageEntriesAndReviews"),
+                workspaceMessage("workspaces.diary.dailyOverviewAndReminders"),
+                workspaceMessage("workspaces.diary.carryPlansForwardAndEditReviews"),
+                workspaceMessage("workspaces.diary.quickEntriesAndCustomCategories")
             ]}
-        highlights={["Dashboard", "复盘工作流", "计划承接"]}
+        highlights={["Dashboard", workspaceMessage("workspaces.diary.reviewWorkflow"), workspaceMessage("workspaces.diary.followUpPlanning")]}
         tutorialUrl="https://glaube-ty.top/tutorials/siyuan-homepage/enhanced-diary-workbench/"
         compact
     />

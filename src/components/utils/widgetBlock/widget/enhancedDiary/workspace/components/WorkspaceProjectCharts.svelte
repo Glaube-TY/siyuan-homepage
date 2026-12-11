@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { onDestroy, onMount, tick } from "svelte";
     import * as echarts from "@/utils/charts/echarts";
     import type { ProjectActivityDay, ProjectTaskViewFilter } from "../enhancedDiaryWorkspaceProjectAnalytics";
     import WorkspaceProjectIcon from "./WorkspaceProjectIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         activityDays: ProjectActivityDay[];
@@ -191,7 +193,7 @@
             series.push({
                 name: "关键记录", type: "scatter", symbolSize: 7,
                 itemStyle: { color: colors.primary, borderColor: colors.surface, borderWidth: 1 },
-                dimensions: ["日期", "位置", "关键记录"], encode: { x: "日期", y: "位置", tooltip: ["关键记录"] },
+                dimensions: ["日期", "位置", "关键记录"], encode: { x: "日期", y: "位置", tooltip: [workspaceMessage("workspaces.diary.keyEntry")] },
                 data: activityDays.map((day) => day.keyRecordCount > 0
                     ? { name: day.date, value: [day.date, day.taskCount + day.recordCount + day.keyRecordCount, day.keyRecordCount] }
                     : { name: day.date, value: [day.date, null, 0] }),
@@ -217,7 +219,7 @@
                 animation,
                 tooltip: { ...tooltip(colors), trigger: "item", formatter: "{b}: {c}" },
                 title: {
-                    text: `${completionRate}%`, subtext: "完成率", left: "center", top: "39%",
+                    text: `${completionRate}%`, subtext: workspaceMessage("workspaces.diary.completionRate"), left: "center", top: "39%",
                     textStyle: { color: colors.ink, fontSize: 22, fontWeight: 700 }, subtextStyle: { color: colors.muted, fontSize: 12 },
                 },
                 series: [{
@@ -250,15 +252,15 @@
 
 <div class="project-chart-grid" class:single={!taskManagementEnabled}>
     <section class="project-chart-card trend-card">
-        <header><WorkspaceProjectIcon name="chart" /><div><h4>项目活动趋势</h4><p>最近 30 天的真实任务来源与记录日期</p></div></header>
-        {#if hasTrendData}<div class="chart-canvas" bind:this={trendElement} aria-label="项目活动趋势图"></div>
-        {:else}<div class="chart-empty">最近 30 天暂无可绘制的项目活动。</div>{/if}
+        <header><WorkspaceProjectIcon name="chart" /><div><h4>{workspaceMessage("workspaces.diary.projectActivityTrends")}</h4><p>{workspaceMessage("workspaces.diary.tasksAndDatedEntriesFromThePast")}</p></div></header>
+        {#if hasTrendData}<div class="chart-canvas" bind:this={trendElement} aria-label={workspaceMessage("workspaces.diary.projectActivityChart")}></div>
+        {:else}<div class="chart-empty">{workspaceMessage("workspaces.diary.noProjectActivityInThePast30")}</div>{/if}
     </section>
     {#if taskManagementEnabled}
         <section class="project-chart-card status-card">
-            <header><WorkspaceProjectIcon name="tasks" /><div><h4>任务状态</h4><p>当前互斥状态分布</p></div></header>
-            {#if hasTaskData}<div class="chart-canvas" bind:this={statusElement} aria-label="项目任务状态图"></div>
-            {:else}<div class="chart-empty">当前项目暂无任务。</div>{/if}
+            <header><WorkspaceProjectIcon name="tasks" /><div><h4>{workspaceMessage("workspaces.diary.taskStatus")}</h4><p>{workspaceMessage("workspaces.diary.currentStatusDistribution")}</p></div></header>
+            {#if hasTaskData}<div class="chart-canvas" bind:this={statusElement} aria-label={workspaceMessage("workspaces.diary.projectTaskStatusChart")}></div>
+            {:else}<div class="chart-empty">{workspaceMessage("workspaces.diary.noTasksInThisProject")}</div>{/if}
         </section>
     {/if}
 </div>

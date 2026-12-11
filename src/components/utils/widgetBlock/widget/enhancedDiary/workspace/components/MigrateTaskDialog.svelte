@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryWorkspaceTask } from "../enhancedDiaryWorkspaceTaskService";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         task: EnhancedDiaryWorkspaceTask;
@@ -12,16 +14,16 @@
 </script>
 
 <div class="migrate-task-content">
-    <p class="intro">把这个行动带到今天，原位置将不再保留任务实体。</p>
+    <p class="intro">{workspaceMessage("workspaces.diary.moveThisTaskToTodayAndRemove")}</p>
     <strong class="task-title">{task.taskname}</strong>
-    <div class="migration-path" aria-label="迁移路径">
-        <div><span>原日期</span><strong>{task.sourceDocTitle || task.sourceDate || task.hpath || "未知来源"}</strong></div>
+    <div class="migration-path" aria-label={workspaceMessage("workspaces.diary.rolloverPath")}>
+        <div><span>{workspaceMessage("workspaces.diary.originalDate")}</span><strong>{task.sourceDocTitle || task.sourceDate || task.hpath || workspaceMessage("workspaces.diary.unknownSource")}</strong></div>
         <span class="path-arrow" aria-hidden="true">↓</span>
-        <div class="target"><span>今天</span><strong>{today} · 迁移任务</strong></div>
+        <div class="target"><span>{workspaceMessage("workspaces.calendar.today")}</span><strong>{today} {workspaceMessage("workspaces.diary.carryOverTask2")}</strong></div>
     </div>
     <footer>
-        <button type="button" onclick={onClose}>取消</button>
-        <button type="button" class="primary" onclick={onConfirm}>确认迁移</button>
+        <button type="button" onclick={onClose}>{workspaceMessage("common.cancel")}</button>
+        <button type="button" class="primary" onclick={onConfirm}>{workspaceMessage("workspaces.diary.confirmRollover")}</button>
     </footer>
 </div>
 

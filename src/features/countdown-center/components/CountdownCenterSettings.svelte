@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { untrack } from "svelte";
   import { showMessage } from "siyuan";
   import {
@@ -14,6 +15,7 @@
   import CountdownCategoryManager from "./CountdownCategoryManager.svelte";
   import CountdownDataPortPanel from "./CountdownDataPortPanel.svelte";
   import CountdownIcon from "./CountdownIcon.svelte";
+  const { t: workspaceMessage } = useI18n();
   interface Props {
     settings: CountdownCenterSettingsFile;
     eventsFile: CountdownEventsFile;
@@ -66,7 +68,7 @@
       showMessage(
         error instanceof Error
           ? error.message
-          : "设置保存失败，已恢复上次成功保存的值",
+          : workspaceMessage("workspaces.countdown.couldNotSaveSettingsTheLastSaved"),
         5000,
         "error",
       );
@@ -104,21 +106,21 @@
 
 <div class="shp-countdown-settings">
   <section>
-    <h3><CountdownIcon name="settings" />全局显示偏好</h3>
+    <h3><CountdownIcon name="settings" />{workspaceMessage("workspaces.countdown.globalDisplayPreferences")}</h3>
     <label
       ><span
-        ><strong>日期格式</strong><small>所有跟随中心的组件生效</small></span
+        ><strong>{workspaceMessage("widget.time.dateFormat")}</strong><small>{workspaceMessage("workspaces.countdown.appliesToWidgetsThatFollowTheCenter")}</small></span
       ><select
         class="b3-text-field"
         value={draftSettings.displayDefaults.dateFormat}
         onchange={(e) => display("dateFormat", e.currentTarget.value)}
-        ><option value="localized">本地化</option><option value="ymd"
-          >年-月-日</option
-        ><option value="md">月-日</option></select
+        ><option value="localized">{workspaceMessage("workspaces.countdown.localeFormat")}</option><option value="ymd"
+          >{workspaceMessage("workspaces.countdown.yearMonthDay")}</option
+        ><option value="md">{workspaceMessage("workspaces.countdown.monthDay")}</option></select
       ></label
-    >{#each [["showWeekday", "显示星期"], ["showOriginalDate", "显示原始日期"], ["showOccurrenceDate", "显示下一次日期"], ["showLunarDate", "显示农历"], ["showCategory", "显示分类"], ["showTags", "显示标签"], ["showPriority", "显示优先级"], ["showCountLabel", "显示周年次数/年龄"], ["showNotePreview", "显示备注预览"], ["showLinkedNoteAction", "显示关联笔记操作"]] as item}<label
+    >{#each [["showWeekday", workspaceMessage("widget.time.showWeekday")], ["showOriginalDate", workspaceMessage("workspaces.countdown.option.showoriginaldate")], ["showOccurrenceDate", workspaceMessage("workspaces.countdown.option.shownextdate")], ["showLunarDate", workspaceMessage("widget.time.showLunarDate")], ["showCategory", workspaceMessage("workspaces.countdown.option.showcategory")], ["showTags", workspaceMessage("workspaces.countdown.option.showtags")], ["showPriority", workspaceMessage("workspaces.countdown.option.showpriority")], ["showCountLabel", workspaceMessage("workspaces.countdown.option.showanniversaryorage")], ["showNotePreview", workspaceMessage("workspaces.countdown.option.previewnotes")], ["showLinkedNoteAction", workspaceMessage("workspaces.countdown.option.showlinkednoteaction")]] as item}<label
         ><span
-          ><strong>{item[1]}</strong><small>跟随全局的纪念日组件自动更新</small
+          ><strong>{item[1]}</strong><small>{workspaceMessage("workspaces.countdown.widgetsThatFollowGlobalSettingsUpdateAutomatically")}</small
           ></span
         ><input
           type="checkbox"
@@ -135,18 +137,18 @@
             )}
         /></label
       >{/each}<label
-      ><span><strong>默认排序</strong><small>新组件的初始排序</small></span
+      ><span><strong>{workspaceMessage("workspaces.review.defaultSort")}</strong><small>{workspaceMessage("workspaces.countdown.theStartingSortOrderForNewWidgets")}</small></span
       ><select
         class="b3-text-field"
         value={draftSettings.defaultView.sortBy}
         onchange={(e) => view("sortBy", e.currentTarget.value)}
-        ><option value="nearest">最近</option><option value="priority"
-          >优先级</option
-        ><option value="manual">手动</option><option value="name">名称</option
+        ><option value="nearest">{workspaceMessage("workspaces.countdown.nearest")}</option><option value="priority"
+          >{workspaceMessage("widget.tasks.priority")}</option
+        ><option value="manual">{workspaceMessage("workspaces.countdown.manual")}</option><option value="name">{workspaceMessage("workspaces.habits.name")}</option
         ></select
       ></label
     ><label
-      ><span><strong>默认最大数量</strong><small>范围 1～100</small></span
+      ><span><strong>{workspaceMessage("workspaces.countdown.defaultItemLimit")}</strong><small>{workspaceMessage("workspaces.countdown.enter1100")}</small></span
       ><input
         type="number"
         min="1"
@@ -157,7 +159,7 @@
       /></label
     ><label
       ><span
-        ><strong>默认显示已过事件</strong><small>仅影响一次性事件</small></span
+        ><strong>{workspaceMessage("workspaces.countdown.showPastEventsByDefault")}</strong><small>{workspaceMessage("workspaces.countdown.appliesToOneTimeEvents")}</small></span
       ><input
         type="checkbox"
         class="b3-switch fn__flex-center"
@@ -167,7 +169,7 @@
     >
   </section>
   <section>
-    <h3><CountdownIcon name="categories" />分类管理</h3>
+    <h3><CountdownIcon name="categories" />{workspaceMessage("workspaces.countdown.manageCategories")}</h3>
     <CountdownCategoryManager
       {categories}
       onCreate={onCreateCategory}
@@ -177,7 +179,7 @@
     />
   </section>
   <section>
-    <h3><CountdownIcon name="data" />数据管理</h3>
+    <h3><CountdownIcon name="data" />{workspaceMessage("workspaces.countdown.manageData")}</h3>
     <CountdownDataPortPanel
       {eventsFile}
       {advancedEnabled}

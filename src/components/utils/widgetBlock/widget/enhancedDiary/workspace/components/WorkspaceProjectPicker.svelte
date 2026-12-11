@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryProjectIndexPayload } from "../../enhancedDiaryProjectTypes";
     import {
         isEnhancedDiaryProjectEffectivelyActive,
@@ -6,6 +7,7 @@
         resolveEnhancedDiaryProjectTarget,
     } from "../../enhancedDiaryProjectIndex";
     import WorkspaceProjectIcon from "./WorkspaceProjectIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         index: EnhancedDiaryProjectIndexPayload;
@@ -90,7 +92,7 @@
         {#if visible(node.id)}
             <div class="project-option" class:selected={value === node.id} style={`--depth:${depth}`}>
                 {#if (childrenByParent.get(node.id)?.length || 0) > 0}
-                    <button type="button" class="tree-toggle" onclick={() => toggle(node.id)} aria-label="展开或折叠">{collapsed.has(node.id) ? "›" : "⌄"}</button>
+                    <button type="button" class="tree-toggle" onclick={() => toggle(node.id)} aria-label={workspaceMessage("workspaces.diary.expandOrCollapse")}>{collapsed.has(node.id) ? "›" : "⌄"}</button>
                 {:else}<span class="tree-spacer"></span>{/if}
                 <button type="button" class="target-button" class:archived={archived(node.id)} class:context-only={!selectable(node.id)} disabled={disabled || !selectable(node.id)} title={resolveEnhancedDiaryProjectTarget(index, node.id)?.pathTitles.join(" / ")} onclick={() => onChange(node.id)}>{#if archived(node.id)}<WorkspaceProjectIcon name="archive" size={14} />{/if}<span>{node.title}</span></button>
             </div>
@@ -102,21 +104,21 @@
 <div class="project-picker" class:disabled>
     <div class="project-tree" class:expanded={expandTree}>
         {#if allowClear}
-            <button type="button" class="clear-project" class:selected={!value} disabled={disabled} onclick={() => onChange("")}>不关联项目</button>
+            <button type="button" class="clear-project" class:selected={!value} disabled={disabled} onclick={() => onChange("")}>{workspaceMessage("workspaces.diary.noProject")}</button>
         {/if}
         {#each Object.values(index.roots).sort((a, b) => a.order - b.order) as root}
             {#if visible(root.id)}
                 <div class="project-option root" class:selected={value === root.id} style="--depth:0">
                     {#if (childrenByParent.get(root.id)?.length || 0) > 0}
-                        <button type="button" class="tree-toggle" onclick={() => toggle(root.id)} aria-label="展开或折叠">{collapsed.has(root.id) ? "›" : "⌄"}</button>
+                        <button type="button" class="tree-toggle" onclick={() => toggle(root.id)} aria-label={workspaceMessage("workspaces.diary.expandOrCollapse")}>{collapsed.has(root.id) ? "›" : "⌄"}</button>
                     {:else}<span class="tree-spacer"></span>{/if}
                     <button type="button" class="target-button" class:archived={archived(root.id)} class:context-only={!selectable(root.id)} disabled={disabled || !selectable(root.id)} title={root.title} onclick={() => onChange(root.id)}>{#if archived(root.id)}<WorkspaceProjectIcon name="archive" size={14} />{/if}<span>{root.title}</span></button>
                 </div>
                 {#if !collapsed.has(root.id)}{@render branch(root.id, 1)}{/if}
             {/if}
         {/each}
-        {#if Object.keys(index.roots).length === 0}<p>尚无项目，请先配置位置并创建项目。</p>
-        {:else if lifecycleMatchCount === 0}<p>{statusFilter === "archived" ? "暂无已归档项目。" : "暂无进行中项目。"}</p>{/if}
+        {#if Object.keys(index.roots).length === 0}<p>{workspaceMessage("workspaces.diary.chooseALocationAndCreateAProject")}</p>
+        {:else if lifecycleMatchCount === 0}<p>{statusFilter === "archived" ? workspaceMessage("workspaces.diary.noArchivedProjects") : workspaceMessage("workspaces.diary.noActiveProjects2")}</p>{/if}
     </div>
     {#if selectedTarget}
         <small class="selected-path">{selectedTarget.pathTitles.join(" / ")}</small>

@@ -1,3 +1,4 @@
+import type { I18n } from "@/i18n/createI18n";
 import { accountingCurrency, inspectAccountingBalances, resolveAccountingAccount } from "./accountingBalances";
 import type {
     AccountingAccount,
@@ -558,15 +559,16 @@ export function summarizeDay(records: AccountingRecord[]): { income: number; exp
     };
 }
 
-export function relativeDateLabel(date: string, reference: Date = new Date()): string {
+export function relativeDateLabel(date: string, reference: Date = new Date(), i18n?: I18n): string {
     const today = formatAccountingDate(reference);
     const yesterday = formatAccountingDate(new Date(reference.getTime() - DAY_MS));
     const beforeYesterday = formatAccountingDate(new Date(reference.getTime() - 2 * DAY_MS));
-    if (date === today) return "今天";
-    if (date === yesterday) return "昨天";
-    if (date === beforeYesterday) return "前天";
+    if (date === today) return i18n?.t("workspaces.calendar.today") ?? "今天";
+    if (date === yesterday) return i18n?.t("workspaces.money.yesterday") ?? "昨天";
+    if (date === beforeYesterday) return i18n?.t("workspaces.money.twoDaysAgo") ?? "前天";
     const d = parseLocalDate(date);
     if (!d) return date;
+    if (i18n?.language === "en") return i18n.date(d, { month: "short", day: "numeric", weekday: "short" });
     const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
     return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${weekdays[d.getDay()]}`;
 }

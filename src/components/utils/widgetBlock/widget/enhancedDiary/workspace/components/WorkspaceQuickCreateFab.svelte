@@ -1,4 +1,5 @@
 <script module lang="ts">
+    import type { I18n } from "@/i18n/createI18n";
     import type { WorkspaceIconName } from "./WorkspaceIcon.svelte";
 
     export interface WorkspaceQuickCreateAction {
@@ -9,25 +10,28 @@
     }
 
     export function getWorkspaceQuickCreateActions(
+        workspaceMessage: I18n["t"],
         taskManagementEnabled: boolean,
         onCreateTask: () => void,
         onCreateRecord: () => void,
         onOpenAndAppendTemplate: () => void | Promise<void>,
     ): WorkspaceQuickCreateAction[] {
         const createTask: WorkspaceQuickCreateAction = {
-            label: "新建任务", badge: "任务", icon: "tasks", run: onCreateTask,
+            label: workspaceMessage("workspaces.diary.newTask"), badge: workspaceMessage("workspaces.diary.tasks5"), icon: "tasks", run: onCreateTask,
         };
         return [
             ...(taskManagementEnabled ? [createTask] : []),
-            { label: "快速记录", badge: "记录", icon: "records", run: onCreateRecord },
-            { label: "打开并补模板", badge: "日记", icon: "diary", run: onOpenAndAppendTemplate },
+            { label: workspaceMessage("workspaces.diary.quickEntry"), badge: workspaceMessage("workspaces.diary.entries"), icon: "records", run: onCreateRecord },
+            { label: workspaceMessage("workspaces.diary.openAndFillInTemplate"), badge: workspaceMessage("workspaces.diary.diary"), icon: "diary", run: onOpenAndAppendTemplate },
         ];
     }
 </script>
 
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { closeOnMobileBack } from "@/libs/mobileDialogNavigation";
     import WorkspaceIcon from "./WorkspaceIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     let { actions }: { actions: readonly WorkspaceQuickCreateAction[] } = $props();
 
@@ -56,7 +60,7 @@
         class="fab-button"
         class:expanded
         aria-expanded={expanded}
-        aria-label={expanded ? "关闭快捷创建" : "打开快捷创建"}
+        aria-label={expanded ? workspaceMessage("workspaces.diary.closeQuickAdd") : workspaceMessage("workspaces.diary.openQuickAdd")}
         onclick={() => (expanded = !expanded)}
     >
         <WorkspaceIcon name={expanded ? "close" : "create"} size={22} />

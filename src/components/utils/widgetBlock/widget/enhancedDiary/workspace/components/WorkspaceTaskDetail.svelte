@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import ChevronRight from "@lucide/svelte/icons/chevron-right";
     import { formatWorkspaceTaskSchedule, type WorkspaceTaskViewModel } from "../enhancedDiaryWorkspaceTaskModel";
     import WorkspaceTaskIcon from "./WorkspaceTaskIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         model: WorkspaceTaskViewModel | null;
@@ -32,36 +34,36 @@
         </div>
 
         <dl class="metadata">
-            <div><dt>状态</dt><dd>{task.completed ? "已完成" : "待完成"}</dd></div>
-            {#if model.priorityLevel > 0}<div><dt>优先级</dt><dd>{model.priorityLabel}</dd></div>{/if}
+            <div><dt>{workspaceMessage("workspaces.diary.status")}</dt><dd>{task.completed ? workspaceMessage("workspaces.diary.done") : workspaceMessage("workspaces.diary.toDo")}</dd></div>
+            {#if model.priorityLevel > 0}<div><dt>{workspaceMessage("widget.tasks.priority")}</dt><dd>{model.priorityLabel}</dd></div>{/if}
             {#if task.startDate}
-                <div><dt>开始</dt><dd>{model.validStartDate || `${task.startDate}（格式异常）`}</dd></div>
+                <div><dt>{workspaceMessage("widget.tasks.starts")}</dt><dd>{model.validStartDate || workspaceMessage("workspaces.diary.invalidFormat", { value1: String(task.startDate) })}</dd></div>
             {/if}
             {#if task.deadline}
-                <div><dt>截止</dt><dd>{model.validDeadline || `${task.deadline}（格式异常）`}</dd></div>
+                <div><dt>{workspaceMessage("widget.tasks.due")}</dt><dd>{model.validDeadline || workspaceMessage("workspaces.diary.invalidFormat", { value1: String(task.deadline) })}</dd></div>
             {/if}
             {#if model.hasInvalidRange}
-                <div><dt>日期检查</dt><dd class="relation-warning">开始日期晚于截止日期</dd></div>
+                <div><dt>{workspaceMessage("workspaces.diary.dateValidation")}</dt><dd class="relation-warning">{workspaceMessage("workspaces.diary.startDateIsAfterTheDueDate")}</dd></div>
             {:else if model.deadlineDistanceDays != null}
-                <div><dt>排期</dt><dd>{formatWorkspaceTaskSchedule(model)}</dd></div>
+                <div><dt>{workspaceMessage("workspaces.diary.schedule")}</dt><dd>{formatWorkspaceTaskSchedule(model)}</dd></div>
             {/if}
             {#if task.projectTargetId}
                 <div>
-                    <dt>项目</dt>
+                    <dt>{workspaceMessage("widget.time.project")}</dt>
                     <dd>
                         <button class="project-link" type="button" onclick={() => onOpenProject?.(task.projectTargetId!)}>
                             <WorkspaceTaskIcon name={model.projectArchived ? "archive" : "project"} />
-                            <span>{model.projectPathLabel}{model.projectArchived ? "（已归档）" : ""}</span>
+                            <span>{model.projectPathLabel}{model.projectArchived ? workspaceMessage("workspaces.diary.archived3") : ""}</span>
                         </button>
                     </dd>
                 </div>
             {/if}
             {#if model.relationNeedsAttention}
-                <div><dt>关系</dt><dd class="relation-warning">项目关系需维护</dd></div>
+                <div><dt>{workspaceMessage("workspaces.diary.link")}</dt><dd class="relation-warning">{workspaceMessage("workspaces.diary.checkProjectLink")}</dd></div>
             {/if}
             {#if task.tags.length}
                 <div>
-                    <dt>标签</dt>
+                    <dt>{workspaceMessage("widget.docs.tag")}</dt>
                     <dd class="tags">
                         {#each task.tags as tag}
                             <button type="button" onclick={() => onTagClick?.(tag)}>#{tag}#</button>
@@ -69,25 +71,25 @@
                     </dd>
                 </div>
             {/if}
-            {#if task.recurrence}<div><dt>重复</dt><dd>{task.recurrence}</dd></div>{/if}
-            {#if task.reminder}<div><dt>提醒</dt><dd>{task.reminder}</dd></div>{/if}
-            {#if task.location}<div><dt>地点</dt><dd>{task.location}</dd></div>{/if}
+            {#if task.recurrence}<div><dt>{workspaceMessage("workspaces.calendar.repeat")}</dt><dd>{task.recurrence}</dd></div>{/if}
+            {#if task.reminder}<div><dt>{workspaceMessage("workspaces.countdown.reminder")}</dt><dd>{task.reminder}</dd></div>{/if}
+            {#if task.location}<div><dt>{workspaceMessage("workspaces.calendar.location")}</dt><dd>{task.location}</dd></div>{/if}
         </dl>
 
         {#if source || task.sourceDate || task.markdown || (task.blockId && task.sourceDocId)}
             <div class="source-info">
                 {#if source || task.sourceDate}
                     <div class="source-meta">
-                        <span>来源</span>
+                        <span>{workspaceMessage("widget.media.source")}</span>
                         {#if source}<span>· {source}</span>{/if}
                         {#if task.sourceDate && task.sourceDate !== source}<time datetime={task.sourceDate}>· {task.sourceDate}</time>{/if}
                     </div>
                 {/if}
                 {#if task.markdown || (task.blockId && task.sourceDocId)}
                     <details>
-                        <summary><ChevronRight size={14} aria-hidden="true" />更多信息</summary>
+                        <summary><ChevronRight size={14} aria-hidden="true" />{workspaceMessage("workspaces.diary.moreInformation")}</summary>
                         {#if task.blockId && task.sourceDocId}
-                            <button type="button" class="wk-btn wk-btn-ghost" onclick={onOpenDoc}>打开来源日记</button>
+                            <button type="button" class="wk-btn wk-btn-ghost" onclick={onOpenDoc}>{workspaceMessage("workspaces.diary.openSourceDiary2")}</button>
                         {/if}
                         {#if task.markdown}<pre>{task.markdown}</pre>{/if}
                     </details>
@@ -97,26 +99,26 @@
 
         <div class="actions">
             <div class="main-actions">
-                <button type="button" class="wk-btn wk-btn-primary" onclick={onToggle}>{task.completed ? "取消完成" : "标记完成"}</button>
-                <button type="button" class="wk-btn wk-btn-secondary" onclick={onEdit}>编辑</button>
+                <button type="button" class="wk-btn wk-btn-primary" onclick={onToggle}>{task.completed ? workspaceMessage("workspaces.diary.markAsPending") : workspaceMessage("workspaces.diary.markAsDone")}</button>
+                <button type="button" class="wk-btn wk-btn-secondary" onclick={onEdit}>{workspaceMessage("workspaces.habits.edit")}</button>
                 {#if task.blockId || task.sourceDocId}
                     <button type="button" class="wk-btn wk-btn-ghost" onclick={task.blockId ? onOpenBlock : onOpenDoc}>
-                        <WorkspaceTaskIcon name="open" />打开来源
+                        <WorkspaceTaskIcon name="open" />{workspaceMessage("workspaces.diary.openSource")}
                     </button>
                 {/if}
             </div>
             <div class="secondary-actions">
-                {#if canMigrate}<button type="button" class="wk-btn wk-btn-ghost" onclick={onMigrate}>迁移今天</button>{/if}
+                {#if canMigrate}<button type="button" class="wk-btn wk-btn-ghost" onclick={onMigrate}>{workspaceMessage("workspaces.diary.carryOverToToday")}</button>{/if}
                 {#if !task.completed}
-                    <button type="button" class="wk-btn wk-btn-ghost" onclick={() => onPostpone("tomorrow")}>推迟明天</button>
-                    <button type="button" class="wk-btn wk-btn-ghost" onclick={() => onPostpone("nextWeek")}>推迟下周</button>
+                    <button type="button" class="wk-btn wk-btn-ghost" onclick={() => onPostpone("tomorrow")}>{workspaceMessage("workspaces.diary.postponeToTomorrow")}</button>
+                    <button type="button" class="wk-btn wk-btn-ghost" onclick={() => onPostpone("nextWeek")}>{workspaceMessage("workspaces.diary.postponeToNextWeek")}</button>
                 {/if}
-                <button type="button" class="wk-btn wk-btn-ghost danger" onclick={onDelete}>删除</button>
+                <button type="button" class="wk-btn wk-btn-ghost danger" onclick={onDelete}>{workspaceMessage("common.delete")}</button>
             </div>
         </div>
     </aside>
 {:else}
-    <aside class="task-detail empty"><WorkspaceTaskIcon name="list" size={22} /><strong>选择任务查看详情</strong></aside>
+    <aside class="task-detail empty"><WorkspaceTaskIcon name="list" size={22} /><strong>{workspaceMessage("workspaces.diary.selectATaskToViewItsDetails")}</strong></aside>
 {/if}
 
 <style>

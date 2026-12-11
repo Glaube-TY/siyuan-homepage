@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
+  import { formatWeekdays } from "@/i18n/formatWeekdays";
   import * as echarts from "@/utils/charts/echarts";
   import type { GlobalCalendarEvent } from "@/features/global-calendar/global-calendar-types";
+  const { t: workspaceMessage, date: formatDisplayDate } = useI18n();
 
   interface Props {
     year: number;
@@ -35,7 +38,7 @@
   let drawFrame: number | null = null;
   let keyboardDate = $state("");
   let calendarGrid = $state<HTMLDivElement>();
-  const weekdays = $derived(weekStartsOn === 1 ? ["一", "二", "三", "四", "五", "六", "日"] : ["日", "一", "二", "三", "四", "五", "六"]);
+  const weekdays = $derived(formatWeekdays(formatDisplayDate, weekStartsOn));
   const calendarDays = $derived(monthGrid());
   const today = formatDate(new Date());
   const tabDate = $derived((!keyboardDate || !calendarDays.some((day) => (day.current || showAdjacentDays) && day.date === keyboardDate))
@@ -255,15 +258,15 @@
 </script>
 
 {#if classicDesktop}
-  <div class="classic-month-grid" bind:this={calendarGrid} role="group" aria-label={`${year} 年 ${month + 1} 月日历`}>
+  <div class="classic-month-grid" bind:this={calendarGrid} role="group" aria-label={workspaceMessage("workspaces.calendar.calendarFor", { value1: String(year), value2: String(month + 1) })}>
     {#each weekdays as weekday (weekday)}<span class="calendar-weekday" aria-hidden="true">{weekday}</span>{/each}
     {#each calendarDays as day, index (day.date)}
       {#if day.current || showAdjacentDays}
         {@const dayEvents = eventsByDate.get(day.date) ?? []}
         <button type="button" class="calendar-day" class:outside={!day.current}
-          class:weekend={['六', '日'].includes(weekdays[index % 7])} class:selected={day.date === selectedDate}
+          class:weekend={[0, 6].includes((weekStartsOn + index) % 7)} class:selected={day.date === selectedDate}
           data-date={day.date} tabindex={day.date === tabDate ? 0 : -1} aria-current={day.date === today ? "date" : undefined}
-          aria-label={dayEvents.length ? `${day.date}，${dayEvents.length} 项日程` : day.date}
+          aria-label={dayEvents.length ? workspaceMessage("workspaces.calendar.entries", { value1: String(day.date), value2: String(dayEvents.length) }) : day.date}
           title={dayEvents.length ? [day.date, ...dayEvents.slice(0, 6).map((item) => item.title)].join("\n") : day.date}
           onkeydown={(event) => moveDay(event, index)} onclick={() => { keyboardDate = day.date; onSelectDate?.(day.date); }}>
           <span>{Number(day.date.slice(-2))}</span>
@@ -273,7 +276,7 @@
     {/each}
   </div>
 {:else}
-  <div class="calendar-chart" use:mountCanvas aria-label={`${year} 年 ${month + 1} 月日历`}></div>
+  <div class="calendar-chart" use:mountCanvas aria-label={workspaceMessage("workspaces.calendar.calendarFor", { value1: String(year), value2: String(month + 1) })}></div>
 {/if}
 
 <style>

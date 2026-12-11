@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { EnhancedDiaryWorkspaceState } from "../enhancedDiaryWorkspaceData";
     import { countNotifications } from "../enhancedDiaryWorkspaceOverview";
     import WorkspaceOverviewIcon, { type WorkspaceOverviewIconName } from "./WorkspaceOverviewIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         state: EnhancedDiaryWorkspaceState;
@@ -21,14 +23,14 @@
         const project = countNotifications(state.notifications, ["project_relation", "project_index"]);
         const review = countNotifications(state.notifications, ["review_due"]);
         const templateMissing = countNotifications(state.notifications, ["template_missing"]);
-        if (taskManagementEnabled && overdue) result.push({ key: "overdue", icon: "clock", count: overdue, title: "逾期任务", run: onGoOverdue, danger: true });
-        if (taskManagementEnabled && migration) result.push({ key: "migration", icon: "refresh", count: migration, title: "建议迁移", run: onGoMigrate });
-        if (project) result.push({ key: "project", icon: "attention", count: project, title: "项目异常", run: onGoNotifications });
+        if (taskManagementEnabled && overdue) result.push({ key: "overdue", icon: "clock", count: overdue, title: workspaceMessage("workspaces.diary.overdueTasks2"), run: onGoOverdue, danger: true });
+        if (taskManagementEnabled && migration) result.push({ key: "migration", icon: "refresh", count: migration, title: workspaceMessage("workspaces.diary.suggestedRollovers"), run: onGoMigrate });
+        if (project) result.push({ key: "project", icon: "attention", count: project, title: workspaceMessage("workspaces.diary.projectIssues"), run: onGoNotifications });
         if (review || templateMissing) {
             if (templateMissing) {
-                result.push({ key: "review-template", icon: "calendar", count: review + templateMissing, title: review ? "复盘与模板" : "模板异常", run: onGoNotifications });
+                result.push({ key: "review-template", icon: "calendar", count: review + templateMissing, title: review ? workspaceMessage("workspaces.diary.reviewsAndTemplates") : workspaceMessage("workspaces.diary.templateIssues"), run: onGoNotifications });
             } else {
-                result.push({ key: "review", icon: "calendar", count: review, title: "待处理复盘", run: onGoReview });
+                result.push({ key: "review", icon: "calendar", count: review, title: workspaceMessage("workspaces.diary.pendingReviews2"), run: onGoReview });
             }
         }
         return result.slice(0, 4);
@@ -36,7 +38,7 @@
 </script>
 
 <section class="wk-card attention-card">
-    <h2>需要关注</h2>
+    <h2>{workspaceMessage("workspaces.diary.needsAttention")}</h2>
     {#if items.length}
         <div class="attention-list">
             {#each items as item (item.key)}
@@ -48,7 +50,7 @@
             {/each}
         </div>
     {:else}
-        <div class="empty"><WorkspaceOverviewIcon name="check" size={25} /><strong>当前没有需要处理的问题</strong></div>
+        <div class="empty"><WorkspaceOverviewIcon name="check" size={25} /><strong>{workspaceMessage("workspaces.diary.nothingNeedsAttention")}</strong></div>
     {/if}
 </section>
 

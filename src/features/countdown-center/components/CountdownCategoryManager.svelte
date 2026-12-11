@@ -1,6 +1,7 @@
 <script lang="ts">
   import { showMessage } from "siyuan";
   import Sortable from "sortablejs";
+  import { useI18n } from "@/i18n/svelteI18n";
   import { reorderCountdownCategories } from "@/components/utils/widgetBlock/widget/countdown/countdownData";
   import {
     COUNTDOWN_ICON_ALLOWLIST,
@@ -17,14 +18,28 @@
       input: Partial<CountdownCategoryInput>,
     ) => Promise<void>;
     onArchive: (category: CountdownCategoryRecord) => Promise<void>;
-    onDelete: (category: CountdownCategoryRecord) => Promise<void>;
+    onDelete: (category: CountdownCategoryRecord, destinationId: string | undefined) => Promise<boolean>;
   }
   let { categories, onCreate, onUpdate, onArchive, onDelete }: Props = $props();
+  const { t } = useI18n();
   let name = $state("");
   let icon = $state<CountdownCategoryRecord["icon"]>("bookmark");
+  let deleting = $state<CountdownCategoryRecord>();
+  let destinationId = $state("");
+  let deletingCategory = $state(false);
+
+  async function confirmDelete() {
+    if (!deleting || deletingCategory) return;
+    deletingCategory = true;
+    try {
+      if (await onDelete(deleting, destinationId || undefined)) deleting = undefined;
+    } finally {
+      deletingCategory = false;
+    }
+  }
   async function add() {
     if (!name.trim()) {
-      showMessage("请输入分类名称", 3000, "error");
+      showMessage(t("workspaces.countdown.enterACategoryName"), 3000, "error");
       return;
     }
     await onCreate({ name, icon });
@@ -62,20 +77,35 @@
     <input
       class="b3-text-field"
       bind:value={name}
-      placeholder="新分类名称"
+      placeholder={t("workspaces.countdown.newCategoryName")}
     /><select class="b3-text-field" bind:value={icon}
       >{#each COUNTDOWN_ICON_ALLOWLIST as value}<option {value}>{value}</option
         >{/each}</select
     ><CountdownIconButton
       name="add"
-      label="新增分类"
+      label={t("workspaces.countdown.addCategory")}
       onclick={() => void add()}
     />
   </div>
+  {#if deleting}
+    <div class="shp-countdown-category-row category-removal" role="group" aria-label={t("workspaces.countdown.removeCategory")}>
+      <label>
+        {t("workspaces.countdown.moveCategoryEvents", { name: deleting.name })}
+        <select class="b3-text-field" bind:value={destinationId} disabled={deletingCategory}>
+          <option value="">{t("workspaces.countdown.noDestinationCategory")}</option>
+          {#each categories.filter((category) => category.id !== deleting?.id) as target (target.id)}
+            <option value={target.id}>{target.name}</option>
+          {/each}
+        </select>
+      </label>
+      <button type="button" class="b3-button b3-button--cancel" disabled={deletingCategory} onclick={() => deleting = undefined}>{t("common.cancel")}</button>
+      <button type="button" class="b3-button" disabled={deletingCategory} onclick={confirmDelete}>{t("workspaces.countdown.removeAndMove")}</button>
+    </div>
+  {/if}
   <div class="shp-countdown-category-list">
     <div class="shp-countdown-category-row virtual">
-      <CountdownIcon name="folder" /><strong>未分类</strong><small
-        >虚拟分类</small
+      <CountdownIcon name="folder" /><strong>{t("workspaces.countdown.uncategorized")}</strong><small
+        >{t("workspaces.countdown.virtualCategory")}</small
       >
     </div>
     {#each categories as category (category.id)}<div
@@ -106,13 +136,16 @@
             >{/each}</select
         ><CountdownIconButton
           name={category.archived ? "archive-restore" : "archive"}
-          label={category.archived ? "恢复分类" : "归档分类"}
+          label={category.archived ? t("workspaces.countdown.restoreCategory") : t("workspaces.countdown.archiveCategory")}
           onclick={() => void onArchive(category)}
         /><CountdownIconButton
           name="delete"
-          label="删除分类"
+          label={t("workspaces.countdown.removeCategory")}
           danger
-          onclick={() => void onDelete(category)}
+          onclick={() => {
+            destinationId = "";
+            deleting = category;
+          }}
         />
       </div>{/each}
   </div>
@@ -149,6 +182,20 @@
   }
   .shp-countdown-category-row.virtual {
     color: var(--b3-theme-on-surface);
+  }
+  .category-removal {
+    flex-wrap: wrap;
+  }
+  .category-removal label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .category-removal select {
+    max-width: 100%;
   }
   @media (max-width: 600px) {
     .shp-countdown-category-add {

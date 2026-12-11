@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    import { formatWeekdays } from "@/i18n/formatWeekdays";
     import type { WorkspaceTaskViewModel } from "../enhancedDiaryWorkspaceTaskModel";
     import { buildWorkspaceTaskCalendarEvents } from "../enhancedDiaryWorkspaceTaskTimeline";
     import {
@@ -6,6 +8,7 @@
         formatLocalDate, parseLocalDate, startOfLocalMonth, startOfLocalWeek,
     } from "../enhancedDiaryWorkspaceDate";
     import WorkspaceTaskIcon from "./WorkspaceTaskIcon.svelte";
+    const { t: workspaceMessage, date: formatDisplayDate } = useI18n();
 
     interface Props { models: WorkspaceTaskViewModel[]; today: string; weekStartDay?: 0 | 1; onSelect: (model: WorkspaceTaskViewModel) => void; onToggle: (model: WorkspaceTaskViewModel) => void | Promise<void>; onPreview: (model: WorkspaceTaskViewModel, anchor: HTMLElement, source: "pointer" | "focus" | "click" | "keyboard") => void; onPreviewPointerLeave: (model: WorkspaceTaskViewModel) => void; onPreviewFocusLeave: (model: WorkspaceTaskViewModel) => void; }
     let { models, today, weekStartDay = 1, onSelect, onToggle, onPreview, onPreviewPointerLeave, onPreviewFocusLeave }: Props = $props();
@@ -33,11 +36,11 @@
             return true;
         });
     });
-    const weekdays = $derived(weekStartDay === 1 ? ["一", "二", "三", "四", "五", "六", "日"] : ["日", "一", "二", "三", "四", "五", "六"]);
+    const weekdays = $derived(formatWeekdays(formatDisplayDate, weekStartDay));
 
     function move(amount: number): void { cursor = mode === "month" ? addLocalMonths(cursor, amount) : addDays(cursor, amount * 7); }
     function dayEvents(date: string) { return events.filter((event) => event.startDate <= date && date <= event.endDate); }
-    function eventLabel(kind: string): string { return kind === "start" ? "开始" : kind === "deadline" ? "截止" : ""; }
+    function eventLabel(kind: string): string { return kind === "start" ? workspaceMessage("widget.time.start") : kind === "deadline" ? workspaceMessage("widget.tasks.due") : ""; }
     function handlePreviewFocusOut(event: FocusEvent, model: WorkspaceTaskViewModel): void {
         if (event.relatedTarget instanceof Node && event.currentTarget instanceof HTMLElement && event.currentTarget.contains(event.relatedTarget)) return;
         onPreviewFocusLeave(model);
@@ -45,30 +48,30 @@
 </script>
 
 <section class="task-calendar">
-    <header><div><button type="button" onclick={() => move(-1)}>上一{mode === "month" ? "月" : "周"}</button><button type="button" onclick={() => (cursor = parseLocalDate(today))}>今天</button><button type="button" onclick={() => move(1)}>下一{mode === "month" ? "月" : "周"}</button></div><strong>{cursor.getFullYear()} 年 {cursor.getMonth() + 1} 月</strong><div class="mode"><button type="button" class:active={mode === "month"} onclick={() => (mode = "month")}>月</button><button type="button" class:active={mode === "week"} onclick={() => (mode = "week")}>周</button></div></header>
-    <div class="weekdays">{#each weekdays as day}<span>周{day}</span>{/each}</div>
+    <header><div><button type="button" onclick={() => move(-1)}>{workspaceMessage("workspaces.diary.previous")}{mode === "month" ? workspaceMessage("widget.media.month") : workspaceMessage("workspaces.habits.week")}</button><button type="button" onclick={() => (cursor = parseLocalDate(today))}>{workspaceMessage("workspaces.calendar.today")}</button><button type="button" onclick={() => move(1)}>{workspaceMessage("workspaces.diary.next")}{mode === "month" ? workspaceMessage("widget.media.month") : workspaceMessage("workspaces.habits.week")}</button></div><strong>{cursor.getFullYear()} {workspaceMessage("widget.media.year")} {cursor.getMonth() + 1} {workspaceMessage("widget.media.month")}</strong><div class="mode"><button type="button" class:active={mode === "month"} onclick={() => (mode = "month")}>{workspaceMessage("widget.media.month")}</button><button type="button" class:active={mode === "week"} onclick={() => (mode = "week")}>{workspaceMessage("workspaces.habits.week")}</button></div></header>
+    <div class="weekdays">{#each weekdays as day}<span>{workspaceMessage("workspaces.habits.week")}{day}</span>{/each}</div>
     <div class="calendar-grid" class:week={mode === "week"}>{#each dates as date}
         {@const items = dayEvents(date)}
         <article class:outside={mode === "month" && parseLocalDate(date).getMonth() !== cursor.getMonth()} class:today={date === today} class:selected={date === selectedDate}>
-            <div class="day-number"><button type="button" aria-label={`查看 ${date} 的任务`} onclick={() => (selectedDate = selectedDate === date ? "" : date)}>{Number(date.slice(-2))}</button>{#if date === today}<span>今天</span>{/if}</div>
+            <div class="day-number"><button type="button" aria-label={workspaceMessage("workspaces.diary.viewTasksFor", { value1: String(date) })} onclick={() => (selectedDate = selectedDate === date ? "" : date)}>{Number(date.slice(-2))}</button>{#if date === today}<span>{workspaceMessage("workspaces.calendar.today")}</span>{/if}</div>
             <div class="day-events">{#each items.slice(0, mode === "month" ? 3 : 8) as event (event.id)}
                 <div class={`event ${event.kind}`} class:danger={event.model.isOverdue} class:completed={event.model.task.completed} class:range-start={date === event.startDate} class:range-end={date === event.endDate}>
-                    <input type="checkbox" checked={event.model.task.completed} aria-label="切换完成" onchange={() => onToggle(event.model)} />
+                    <input type="checkbox" checked={event.model.task.completed} aria-label={workspaceMessage("workspaces.diary.toggleCompletion")} onchange={() => onToggle(event.model)} />
                     <button type="button" class="task-preview-trigger" onmouseenter={(mouseEvent) => onPreview(event.model, mouseEvent.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(event.model)} onfocus={(focusEvent) => onPreview(event.model, focusEvent.currentTarget, "focus")} onfocusout={(focusEvent) => handlePreviewFocusOut(focusEvent, event.model)} onclick={(clickEvent) => { selectedDate = date; onSelect(event.model); onPreview(event.model, clickEvent.currentTarget, "click"); }}><span>{eventLabel(event.kind)}</span>{event.model.task.taskname}</button>
                 </div>
-            {/each}{#if items.length > (mode === "month" ? 3 : 8)}<span class="more">+{items.length - (mode === "month" ? 3 : 8)} 项</span>{/if}</div>
+            {/each}{#if items.length > (mode === "month" ? 3 : 8)}<span class="more">+{items.length - (mode === "month" ? 3 : 8)} {workspaceMessage("settings.items")}</span>{/if}</div>
         </article>
     {/each}</div>
     {#if selectedDate}
-        <section class="selected-day" aria-label={`${selectedDate} 的任务`}>
-            <header><strong>{selectedDate}</strong><span>{selectedDayModels.length} 项任务</span><button type="button" onclick={() => (selectedDate = "")}>关闭</button></header>
+        <section class="selected-day" aria-label={workspaceMessage("workspaces.diary.tasksFor", { value1: String(selectedDate) })}>
+            <header><strong>{selectedDate}</strong><span>{selectedDayModels.length} {workspaceMessage("workspaces.diary.tasks4")}</span><button type="button" onclick={() => (selectedDate = "")}>{workspaceMessage("common.close")}</button></header>
             {#if selectedDayModels.length}
                 <div>{#each selectedDayModels as model}<button type="button" class="task-preview-trigger" class:completed={model.task.completed} onmouseenter={(event) => onPreview(model, event.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(model)} onfocus={(event) => onPreview(model, event.currentTarget, "focus")} onfocusout={(event) => handlePreviewFocusOut(event, model)} onclick={(event) => { onSelect(model); onPreview(model, event.currentTarget, "click"); }}>{model.task.taskname}</button>{/each}</div>
-            {:else}<p>当天没有已排期任务。</p>{/if}
+            {:else}<p>{workspaceMessage("workspaces.diary.noTasksScheduledForThisDate")}</p>{/if}
         </section>
     {/if}
-    <div class="unscheduled"><button type="button" onclick={() => (unscheduledExpanded = !unscheduledExpanded)}><WorkspaceTaskIcon name="unscheduled" />未排期任务 {unscheduled.length} · {unscheduledExpanded ? "收起" : "展开"}</button>{#if unscheduledExpanded}<div>{#each unscheduled as model}<button type="button" class="task-preview-trigger" onmouseenter={(event) => onPreview(model, event.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(model)} onfocus={(event) => onPreview(model, event.currentTarget, "focus")} onfocusout={(event) => handlePreviewFocusOut(event, model)} onclick={(event) => { onSelect(model); onPreview(model, event.currentTarget, "click"); }}>{model.task.taskname}</button>{/each}</div>{/if}</div>
-    {#if invalid.length}<div class="unscheduled invalid"><button type="button" onclick={() => (invalidExpanded = !invalidExpanded)}><WorkspaceTaskIcon name="overdue" />日期异常任务 {invalid.length} · {invalidExpanded ? "收起" : "展开"}</button>{#if invalidExpanded}<div>{#each invalid as model}<button type="button" class="task-preview-trigger" onmouseenter={(event) => onPreview(model, event.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(model)} onfocus={(event) => onPreview(model, event.currentTarget, "focus")} onfocusout={(event) => handlePreviewFocusOut(event, model)} onclick={(event) => { onSelect(model); onPreview(model, event.currentTarget, "click"); }}>{model.task.taskname}</button>{/each}</div>{/if}</div>{/if}
+    <div class="unscheduled"><button type="button" onclick={() => (unscheduledExpanded = !unscheduledExpanded)}><WorkspaceTaskIcon name="unscheduled" />{workspaceMessage("widget.viz.unscheduledTasks")} {unscheduled.length} · {unscheduledExpanded ? workspaceMessage("workspaces.money.collapse") : workspaceMessage("workspaces.diary.expand")}</button>{#if unscheduledExpanded}<div>{#each unscheduled as model}<button type="button" class="task-preview-trigger" onmouseenter={(event) => onPreview(model, event.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(model)} onfocus={(event) => onPreview(model, event.currentTarget, "focus")} onfocusout={(event) => handlePreviewFocusOut(event, model)} onclick={(event) => { onSelect(model); onPreview(model, event.currentTarget, "click"); }}>{model.task.taskname}</button>{/each}</div>{/if}</div>
+    {#if invalid.length}<div class="unscheduled invalid"><button type="button" onclick={() => (invalidExpanded = !invalidExpanded)}><WorkspaceTaskIcon name="overdue" />{workspaceMessage("workspaces.diary.tasksWithDateIssues")} {invalid.length} · {invalidExpanded ? workspaceMessage("workspaces.money.collapse") : workspaceMessage("workspaces.diary.expand")}</button>{#if invalidExpanded}<div>{#each invalid as model}<button type="button" class="task-preview-trigger" onmouseenter={(event) => onPreview(model, event.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(model)} onfocus={(event) => onPreview(model, event.currentTarget, "focus")} onfocusout={(event) => handlePreviewFocusOut(event, model)} onclick={(event) => { onSelect(model); onPreview(model, event.currentTarget, "click"); }}>{model.task.taskname}</button>{/each}</div>{/if}</div>{/if}
 </section>
 
 <style>

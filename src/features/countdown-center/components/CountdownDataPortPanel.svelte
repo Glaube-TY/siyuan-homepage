@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useI18n } from "@/i18n/svelteI18n";
   import { showMessage } from "siyuan";
   import {
     createCountdownCenterBackup,
@@ -15,6 +16,7 @@
   import type { CountdownEventsFile } from "@/components/utils/widgetBlock/widget/countdown/countdownTypes";
   import CountdownIcon from "./CountdownIcon.svelte";
   import CountdownIconButton from "./CountdownIconButton.svelte";
+  const { t: workspaceMessage } = useI18n();
   interface Props {
     eventsFile: CountdownEventsFile;
     advancedEnabled: boolean;
@@ -36,7 +38,7 @@
       );
     } catch (error) {
       showMessage(
-        error instanceof Error ? error.message : "导出失败",
+        error instanceof Error ? error.message : workspaceMessage("workspaces.countdown.couldNotExport"),
         5000,
         "error",
       );
@@ -61,13 +63,13 @@
         });
         const preview = previewCountdownImport(eventsFile, backup.eventsFile);
         const accepted = window.confirm(
-          `将${mode === "replace" ? "替换" : "合并"}数据：新增 ${preview.added}，更新 ${preview.updated}，冲突 ${preview.conflicts}，分类 ${preview.categories}。继续吗？`,
+          workspaceMessage("workspaces.countdown.theDataNewUpdatedConflictsCategories", { value1: String(mode === "replace" ? workspaceMessage("workspaces.countdown.replaceImport") : workspaceMessage("workspaces.countdown.mergeImport")), value2: String(preview.added), value3: String(preview.updated), value4: String(preview.conflicts), value5: String(preview.categories) }),
         );
         if (!accepted) return;
         if (mode === "replace") {
           if (
             !window.confirm(
-              "替换会移除当前备份中不存在的事件和分类。系统将先下载自动备份，请再次确认。",
+              workspaceMessage("workspaces.countdown.replacingDataRemovesEventsAndCategoriesAbsent"),
             )
           )
             return;
@@ -93,7 +95,7 @@
         );
         if (result.errors.length) {
           showMessage(
-            `CSV 有 ${result.errors.length} 行错误，首个错误：第 ${result.errors[0].line} 行 ${result.errors[0].message}`,
+            workspaceMessage("workspaces.countdown.csvHasInvalidRowsFirstErrorAt", { value1: String(result.errors.length), value2: String(result.errors[0].line), value3: String(result.errors[0].message) }),
             7000,
             "error",
           );
@@ -106,8 +108,8 @@
         );
         const prompt =
           mode === "merge"
-            ? `CSV 解析成功 ${preview.total} 条：新增 ${preview.added}，更新 ${preview.updated}，冲突 ${preview.conflicts}（将保留本地版本）。是否安全合并？`
-            : `CSV 解析成功 ${preview.total} 条。替换后将删除 CSV 之外的事件，但保留现有分类、全局显示设置和通知设置。系统会先下载完整 JSON 备份，是否继续？`;
+            ? workspaceMessage("workspaces.countdown.mergeCsvPrompt", { value1: preview.total, value2: preview.added, value3: preview.updated, value4: preview.conflicts })
+            : workspaceMessage("workspaces.countdown.replaceCsvPrompt", { value1: preview.total });
         if (!window.confirm(prompt)) return;
         if (mode === "replace") {
           const current = await createCountdownCenterBackup(false);
@@ -120,10 +122,10 @@
         await importCountdownCsv(eventsFile, result, mode);
       }
       await onChanged();
-      showMessage("纪念日数据导入完成");
+      showMessage(workspaceMessage("workspaces.countdown.anniversaryDataImported"));
     } catch (error) {
       showMessage(
-        error instanceof Error ? error.message : "导入失败",
+        error instanceof Error ? error.message : workspaceMessage("workspaces.countdown.couldNotImport"),
         7000,
         "error",
       );
@@ -137,19 +139,19 @@
   <div class="shp-countdown-data-actions">
     <CountdownIconButton
       name="backup"
-      label="导出完整 JSON 备份"
+      label={workspaceMessage("workspaces.countdown.exportFullJsonBackup")}
       onclick={() => void exportJson()}
     />
-    <CountdownIconButton name="csv" label="导出 CSV" onclick={exportCsv} />
+    <CountdownIconButton name="csv" label={workspaceMessage("workspaces.countdown.exportCsv")} onclick={exportCsv} />
   </div>
   <label
-    ><span>导入方式</span><select class="b3-text-field" bind:value={mode}
-      ><option value="merge">安全合并</option><option value="replace"
-        >替换（导入前自动备份）</option
+    ><span>{workspaceMessage("workspaces.countdown.importMode")}</span><select class="b3-text-field" bind:value={mode}
+      ><option value="merge">{workspaceMessage("workspaces.countdown.mergeSafely")}</option><option value="replace"
+        >{workspaceMessage("workspaces.countdown.replaceAndBackUpFirst")}</option
       ></select
     ></label
   >{#if advancedEnabled}<label
-      ><span>包含通知设置</span><input
+      ><span>{workspaceMessage("workspaces.countdown.includeReminderSettings")}</span><input
         type="checkbox"
         class="b3-switch fn__flex-center"
         bind:checked={includeNotifications}
@@ -159,8 +161,8 @@
     <label
       class="shp-countdown-data-file-button"
       class:disabled={importing}
-      title="导入 JSON 备份"
-      aria-label="导入 JSON 备份"
+      title={workspaceMessage("workspaces.countdown.importJsonBackup")}
+      aria-label={workspaceMessage("workspaces.countdown.importJsonBackup")}
       ><CountdownIcon name="upload" /><input
         type="file"
         accept="application/json,.json"
@@ -174,8 +176,8 @@
     ><label
       class="shp-countdown-data-file-button"
       class:disabled={importing}
-      title="导入 CSV"
-      aria-label="导入 CSV"
+      title={workspaceMessage("workspaces.countdown.importCsv")}
+      aria-label={workspaceMessage("workspaces.countdown.importCsv")}
       ><CountdownIcon name="upload" /><input
         type="file"
         accept="text/csv,.csv"
@@ -189,8 +191,7 @@
     >
   </div>
   <p>
-    JSON 包含事件、分类和全局显示设置。CSV 使用
-    UTF-8/BOM，支持标准引号、逗号和换行；导出文件包含更新时间，用于安全识别冲突。损坏或不支持的数据不会覆盖现有文件。
+    {workspaceMessage("workspaces.countdown.jsonIncludesEventsCategoriesAndGlobalDisplay")}
   </p>
 </div>
 

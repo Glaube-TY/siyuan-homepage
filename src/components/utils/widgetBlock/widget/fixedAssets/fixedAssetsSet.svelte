@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     let {
         advancedEnabled,
@@ -18,8 +20,8 @@
 </script>
 
 {#if advancedEnabled}
-    <SettingSection title="固定资产">
-        <SettingRow title="组件标题">
+    <SettingSection title={workspaceMessage("widget.fixedAssets.title")}>
+        <SettingRow title={workspaceMessage("widget.latestDocs.settings.title")}>
             <input
                 type="text"
                 bind:value={fixedAssetsTitle}
@@ -28,11 +30,11 @@
         </SettingRow>
 
         <SettingRow
-            title="本地共享"
-            description="固定资产数据保存在插件本地，并由所有固定资产组件自动共享。"
+            title={workspaceMessage("widget.time.sharedOnThisDevice")}
+            description={workspaceMessage("workspaces.money.thePluginStoresFixedAssetsLocallyAnd")}
         />
 
-        <SettingRow title="显示数量" description="主页组件内最多展示多少条资产记录">
+        <SettingRow title={workspaceMessage("workspaces.money.itemsToShow")} description={workspaceMessage("workspaces.money.maximumAssetsShownInTheHomepageWidget")}>
             <input
                 type="number"
                 min="1"
@@ -42,19 +44,19 @@
             />
         </SettingRow>
 
-        <SettingRow title="排序方式">
+        <SettingRow title={workspaceMessage("widget.docs.sortBy")}>
             <select bind:value={fixedAssetsSortBy} class="control-md">
-                <option value="updated">最近更新</option>
-                <option value="dailyCost">日均成本高优先</option>
-                <option value="totalCost">总价高优先</option>
-                <option value="days">使用天数长优先</option>
-                <option value="name">名称</option>
+                <option value="updated">{workspaceMessage("workspaces.review.recentlyUpdated")}</option>
+                <option value="dailyCost">{workspaceMessage("workspaces.money.highestDailyCost")}</option>
+                <option value="totalCost">{workspaceMessage("workspaces.money.highestTotalCost")}</option>
+                <option value="days">{workspaceMessage("workspaces.money.mostDaysInUse")}</option>
+                <option value="name">{workspaceMessage("workspaces.habits.name")}</option>
             </select>
         </SettingRow>
     </SettingSection>
 
-    <SettingSection title="成本展示">
-        <SettingRow title="显示小时成本">
+    <SettingSection title={workspaceMessage("workspaces.money.costBreakdown")}>
+        <SettingRow title={workspaceMessage("workspaces.money.showHourlyCost")}>
             <input
                 type="checkbox"
                 class="b3-switch fn__flex-center"
@@ -62,7 +64,7 @@
             />
         </SettingRow>
 
-        <SettingRow title="显示周均成本">
+        <SettingRow title={workspaceMessage("workspaces.money.showWeeklyCost")}>
             <input
                 type="checkbox"
                 class="b3-switch fn__flex-center"
@@ -70,7 +72,7 @@
             />
         </SettingRow>
 
-        <SettingRow title="显示月均成本">
+        <SettingRow title={workspaceMessage("workspaces.money.showMonthlyCost")}>
             <input
                 type="checkbox"
                 class="b3-switch fn__flex-center"
@@ -78,7 +80,7 @@
             />
         </SettingRow>
 
-        <SettingRow title="显示季均成本">
+        <SettingRow title={workspaceMessage("workspaces.money.showQuarterlyCost")}>
             <input
                 type="checkbox"
                 class="b3-switch fn__flex-center"
@@ -86,7 +88,7 @@
             />
         </SettingRow>
 
-        <SettingRow title="显示年均成本">
+        <SettingRow title={workspaceMessage("workspaces.money.showYearlyCost")}>
             <input
                 type="checkbox"
                 class="b3-switch fn__flex-center"
@@ -94,27 +96,27 @@
             />
         </SettingRow>
 
-        <SettingRow title="资产卡片成本周期">
+        <SettingRow title={workspaceMessage("workspaces.money.costPeriodOnTheAssetCard")}>
             <select bind:value={fixedAssetsItemCostPeriod} class="control-md">
-                <option value="hour">小时成本</option>
-                <option value="day">日均成本</option>
-                <option value="week">周均成本</option>
-                <option value="month">月均成本</option>
-                <option value="quarter">季均成本</option>
-                <option value="year">年均成本</option>
+                <option value="hour">{workspaceMessage("workspaces.money.hourlyCost")}</option>
+                <option value="day">{workspaceMessage("workspaces.money.dailyCost")}</option>
+                <option value="week">{workspaceMessage("workspaces.money.weeklyCost")}</option>
+                <option value="month">{workspaceMessage("workspaces.money.monthlyCost")}</option>
+                <option value="quarter">{workspaceMessage("workspaces.money.quarterlyCost")}</option>
+                <option value="year">{workspaceMessage("workspaces.money.yearlyCost")}</option>
             </select>
         </SettingRow>
     </SettingSection>
 {:else}
     <AdvancedFeatureLock
-        title="固定资产"
-        subtitle="资产记录与动态成本计算，量化你的消费价值。"
+        title={workspaceMessage("widget.fixedAssets.title")}
+        subtitle={workspaceMessage("workspaces.money.trackAssetsAndCalculateCostOverTime")}
         icon="database"
         features={[
-            "固定资产记录和管理",
-            "动态成本计算（日/周/月/年）",
-            "适合资产追踪和财务分析"
+            workspaceMessage("workspaces.money.trackAndManageFixedAssets"),
+            workspaceMessage("workspaces.money.costOverTimeDayWeekMonthYear"),
+            workspaceMessage("workspaces.money.assetTrackingAndFinancialAnalysis")
         ]}
-        highlights={["资产记录", "成本计算", "财务分析"]}
+        highlights={[workspaceMessage("workspaces.money.assetTracking"), workspaceMessage("workspaces.money.costCalculation"), workspaceMessage("workspaces.money.financialAnalysis")]}
     />
 {/if}

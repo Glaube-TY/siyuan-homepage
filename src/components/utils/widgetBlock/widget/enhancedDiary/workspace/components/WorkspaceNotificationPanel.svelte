@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
+    const { t: workspaceMessage } = useI18n();
     import { tick, onMount, onDestroy } from "svelte";
     import { showMessage } from "siyuan";
     import type { EnhancedDiaryWorkspaceNotification } from "../enhancedDiaryWorkspaceNotifications";
@@ -68,7 +70,7 @@
             if (task) {
                 onMigrate(task);
             } else {
-                showMessage("未找到对应任务", 3000);
+                showMessage(workspaceMessage("workspaces.diary.taskNotFound"), 3000);
             }
             return;
         }
@@ -83,7 +85,7 @@
             } else if (item.relatedDocId) {
                 onOpenDoc(item.relatedDocId);
             } else {
-                showMessage("未找到对应复盘卡片", 3000);
+                showMessage(workspaceMessage("workspaces.diary.reviewNotFound"), 3000);
             }
             return;
         }
@@ -92,7 +94,7 @@
             if (card) {
                 onAppendReviewTemplate(card);
             } else {
-                showMessage("未找到对应复盘卡片", 3000);
+                showMessage(workspaceMessage("workspaces.diary.reviewNotFound"), 3000);
             }
             return;
         }
@@ -101,7 +103,7 @@
             if (card) {
                 onCompleteReview(card);
             } else {
-                showMessage("未找到对应复盘卡片", 3000);
+                showMessage(workspaceMessage("workspaces.diary.reviewNotFound"), 3000);
             }
             return;
         }
@@ -112,14 +114,14 @@
 
     function actionLabel(action: EnhancedDiaryWorkspaceNotification["action"]): string {
         switch (action) {
-            case "migrate_task":          return "迁移到今天";
-            case "append_template":       return "补充模板";
-            case "create_or_open_review": return "打开复盘";
-            case "append_review_template":return "补复盘模板";
-            case "complete_review":       return "标记完成";
-            case "repair_project_relation": return "修复关系";
-            case "rebuild_project_index": return "打开检索管理";
-            default:                      return "打开";
+            case "migrate_task":          return workspaceMessage("workspaces.diary.carryOverToToday2");
+            case "append_template":       return workspaceMessage("workspaces.diary.fillInTemplate");
+            case "create_or_open_review": return workspaceMessage("workspaces.diary.openReview");
+            case "append_review_template":return workspaceMessage("workspaces.diary.fillReviewTemplate");
+            case "complete_review":       return workspaceMessage("workspaces.diary.markAsDone");
+            case "repair_project_relation": return workspaceMessage("workspaces.diary.repairLink");
+            case "rebuild_project_index": return workspaceMessage("workspaces.diary.openSearchSettings");
+            default:                      return workspaceMessage("workspaces.diary.open");
         }
     }
 
@@ -139,15 +141,15 @@
         switch (item.type) {
             case "overdue_task": {
                 const task = findTask(item.relatedTaskId);
-                if (task?.deadline) return `截止日期：${task.deadline}`;
+                if (task?.deadline) return workspaceMessage("workspaces.diary.taskDueDate", { value1: task.deadline });
                 return "";
             }
             case "migration_suggestion":
-                return "这项任务长期未推进，建议迁移到今天重新跟进。";
+                return workspaceMessage("workspaces.diary.staleTaskHint");
             case "template_missing":
-                return "日记模板结构不够完整，补充后可以正常记录和复盘。";
+                return workspaceMessage("workspaces.diary.incompleteTemplateHint");
             case "review_due":
-                return "复盘还没有完成，适合在今天收尾时处理。";
+                return workspaceMessage("workspaces.diary.reviewDueHint");
             case "project_relation":
             case "project_index":
                 return item.description || "";
@@ -288,49 +290,49 @@
 <section class="notification-panel">
     <div class="notif-page-header">
         <div>
-            <h2 class="wk-page-title">通知</h2>
-            <p class="wk-page-description">需要你关注的事情。</p>
+            <h2 class="wk-page-title">{workspaceMessage("workspaces.diary.notifications")}</h2>
+            <p class="wk-page-description">{workspaceMessage("workspaces.diary.attentionItems")}</p>
         </div>
         {#if actionableCount > 0}
-            <span class="notif-badge">{actionableCount} 条待处理</span>
+            <span class="notif-badge">{workspaceMessage("workspaces.diary.pendingNotifications", { value1: actionableCount })}</span>
         {/if}
     </div>
 
     {#if notifications.length === 0}
         <WorkspaceEmptyState
-            title="目前没有需要处理的通知"
-            description="任务、日记和复盘需要关注时，会出现在这里。"
+            title={workspaceMessage("workspaces.diary.noNotifications")}
+            description={workspaceMessage("workspaces.diary.notificationHint")}
         />
     {:else}
         <div class="notif-filter-chips">
             <button type="button" class="wk-chip" class:selected={activeFilter === "all"} onclick={() => (activeFilter = "all")}>
-                全部<span class="chip-count">{notifications.filter(n => !snoozedIds.includes(n.id)).length}</span>
+                {workspaceMessage("workspaces.diary.allNotifications")}<span class="chip-count">{notifications.filter(n => !snoozedIds.includes(n.id)).length}</span>
             </button>
             <button type="button" class="wk-chip" class:selected={activeFilter === "actionable"} onclick={() => (activeFilter = "actionable")}>
-                待处理<span class="chip-count">{actionableCount}</span>
+                {workspaceMessage("workspaces.diary.pending")}<span class="chip-count">{actionableCount}</span>
             </button>
             {#if taskManagementEnabled}
                 <button type="button" class="wk-chip" class:selected={activeFilter === "task"} onclick={() => (activeFilter = "task")}>
-                    任务
+                    {workspaceMessage("workspaces.diary.tasks5")}
                 </button>
             {/if}
             <button type="button" class="wk-chip" class:selected={activeFilter === "template_missing"} onclick={() => (activeFilter = "template_missing")}>
-                日记
+                {workspaceMessage("workspaces.diary.diary")}
             </button>
             <button type="button" class="wk-chip" class:selected={activeFilter === "review_due"} onclick={() => (activeFilter = "review_due")}>
-                复盘
+                {workspaceMessage("workspaces.diary.review")}
             </button>
             {#if snoozedCount > 0}
                 <button type="button" class="wk-chip" class:selected={activeFilter === "snoozed"} onclick={() => (activeFilter = "snoozed")}>
-                    稍后处理<span class="chip-count">{snoozedCount}</span>
+                    {workspaceMessage("workspaces.diary.deferNotice")}<span class="chip-count">{snoozedCount}</span>
                 </button>
             {/if}
         </div>
 
         {#if filteredNotifications.length === 0}
             <div class="notif-empty-filtered">
-                <p>这个分类暂时没有通知</p>
-                <button type="button" class="wk-btn wk-btn-secondary" onclick={() => (activeFilter = "all")}>查看全部</button>
+                <p>{workspaceMessage("workspaces.diary.emptyNotificationCategory")}</p>
+                <button type="button" class="wk-btn wk-btn-secondary" onclick={() => (activeFilter = "all")}>{workspaceMessage("workspaces.diary.viewAll")}</button>
             </div>
         {:else}
             <div class="notif-message-stream">
@@ -353,7 +355,7 @@
                             <div class="notif-title-row">
                                 <strong class="notif-title">{item.title}</strong>
                                 {#if item.type === "overdue_task"}
-                                    <span class="notif-tag-overdue">逾期</span>
+                                    <span class="notif-tag-overdue">{workspaceMessage("workspaces.diary.overdue7")}</span>
                                 {/if}
                             </div>
                             <p class="notif-description">{typeDescription(item)}</p>
@@ -377,32 +379,32 @@
                                         onclick={() => toggleNotifMoreActions(item.id)}
                                         aria-expanded={openMoreActionsId === item.id}
                                         aria-haspopup="menu"
-                                    >{openMoreActionsId === item.id ? "关闭操作" : "更多操作"}</button>
+                                    >{openMoreActionsId === item.id ? workspaceMessage("workspaces.diary.closeActions") : workspaceMessage("workspaces.diary.moreActions")}</button>
                                     {#if openMoreActionsId === item.id}
                                     <div class="notif-more-popover" role="menu">
                                         {#if item.relatedDocId}
                                             <button type="button" role="menuitem" class="wk-btn wk-btn-sm wk-btn-ghost"
-                                                onclick={() => runNotifAction(() => onOpenDoc(item.relatedDocId))}>打开相关文档</button>
+                                                onclick={() => runNotifAction(() => onOpenDoc(item.relatedDocId))}>{workspaceMessage("workspaces.diary.openRelatedDocument")}</button>
                                         {/if}
                                         <button type="button" role="menuitem" class="wk-btn wk-btn-sm wk-btn-ghost"
                                             onclick={() => runNotifAction(() => onCompleteTask(relatedTask))}>
-                                            {relatedTask.completed ? "取消完成" : "完成任务"}
+                                            {relatedTask.completed ? workspaceMessage("workspaces.diary.markAsPending") : workspaceMessage("workspaces.diary.completeTask2")}
                                         </button>
                                         <button type="button" role="menuitem" class="wk-btn wk-btn-sm wk-btn-ghost"
-                                            onclick={() => runNotifAction(() => onPostponeTask(relatedTask, "tomorrow"))}>推迟明天</button>
+                                            onclick={() => runNotifAction(() => onPostponeTask(relatedTask, "tomorrow"))}>{workspaceMessage("workspaces.diary.postponeToTomorrow")}</button>
                                         <button type="button" role="menuitem" class="wk-btn wk-btn-sm wk-btn-ghost"
-                                            onclick={() => runNotifAction(() => onPostponeTask(relatedTask, "nextWeek"))}>推迟下周</button>
+                                            onclick={() => runNotifAction(() => onPostponeTask(relatedTask, "nextWeek"))}>{workspaceMessage("workspaces.diary.postponeToNextWeek")}</button>
                                     </div>
                                     {/if}
                                 </div>
                             {:else if item.relatedDocId && item.action !== "append_template" && item.action !== "create_or_open_review" && item.action !== "complete_review" && item.action !== "append_review_template"}
-                                <button type="button" class="wk-btn wk-btn-sm wk-btn-ghost" onclick={() => onOpenDoc(item.relatedDocId)}>打开文档</button>
+                                <button type="button" class="wk-btn wk-btn-sm wk-btn-ghost" onclick={() => onOpenDoc(item.relatedDocId)}>{workspaceMessage("workspaces.diary.openDocument")}</button>
                             {/if}
 
                             {#if snoozedIds.includes(item.id)}
-                                <button type="button" class="wk-btn wk-btn-sm wk-btn-ghost" onclick={() => restoreNotification(item.id)}>恢复提醒</button>
+                                <button type="button" class="wk-btn wk-btn-sm wk-btn-ghost" onclick={() => restoreNotification(item.id)}>{workspaceMessage("workspaces.diary.restoreNotice")}</button>
                             {:else}
-                                <button type="button" class="wk-btn wk-btn-sm wk-btn-ghost" onclick={() => snoozeNotification(item.id)}>稍后处理</button>
+                                <button type="button" class="wk-btn wk-btn-sm wk-btn-ghost" onclick={() => snoozeNotification(item.id)}>{workspaceMessage("workspaces.diary.deferNotice")}</button>
                             {/if}
                         </div>
                     </article>

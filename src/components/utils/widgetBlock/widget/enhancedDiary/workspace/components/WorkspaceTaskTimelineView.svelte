@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { WorkspaceTaskViewModel } from "../enhancedDiaryWorkspaceTaskModel";
     import { buildWorkspaceTaskTimelineEvents, type WorkspaceTaskTimelineEvent } from "../enhancedDiaryWorkspaceTaskTimeline";
     import WorkspaceTaskIcon, { type WorkspaceTaskIconName } from "./WorkspaceTaskIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
     interface Props { models: WorkspaceTaskViewModel[]; today: string; onSelect: (model: WorkspaceTaskViewModel) => void; onPreview: (model: WorkspaceTaskViewModel, anchor: HTMLElement, source: "pointer" | "focus" | "click" | "keyboard") => void; onPreviewPointerLeave: (model: WorkspaceTaskViewModel) => void; onPreviewFocusLeave: (model: WorkspaceTaskViewModel) => void; }
     let { models, today, onSelect, onPreview, onPreviewPointerLeave, onPreviewFocusLeave }: Props = $props();
     let range = $state<"30" | "90" | "365" | "all">("90");
@@ -19,8 +21,8 @@
 </script>
 
 <section class="task-timeline">
-    <header><div><strong>真实任务时间线</strong><span>仅展示来源、开始和截止节点，不生成完成时间。</span></div><select bind:value={range} aria-label="时间线范围"><option value="30">30 天</option><option value="90">90 天</option><option value="365">1 年</option><option value="all">全部</option></select></header>
-    {#if groups.length}<div class="timeline">{#each groups as group}<section class:today={group.date === today}><time>{group.date}</time><div class="events">{#each group.items as event (event.id)}<button type="button" class="task-preview-trigger" onmouseenter={(mouseEvent) => onPreview(event.model, mouseEvent.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(event.model)} onfocus={(focusEvent) => onPreview(event.model, focusEvent.currentTarget, "focus")} onfocusout={(focusEvent) => handlePreviewFocusOut(focusEvent, event.model)} onclick={(clickEvent) => { onSelect(event.model); onPreview(event.model, clickEvent.currentTarget, "click"); }}><span class={`node ${event.kind}`}><WorkspaceTaskIcon name={icon(event.kind)} /></span><span class="event-content"><span><strong>{event.label}</strong>{event.model.task.completed ? " · 已完成" : ""}</span><b>{event.model.task.taskname}</b><small>{event.model.projectPathLabel}</small></span></button>{/each}</div></section>{/each}</div>{:else}<p class="empty">当前范围内没有真实任务时间节点。</p>{/if}
+    <header><div><strong>{workspaceMessage("workspaces.diary.taskTimeline")}</strong><span>{workspaceMessage("workspaces.diary.showsSourceStartAndDueDates")}</span></div><select bind:value={range} aria-label={workspaceMessage("workspaces.diary.timelineRange")}><option value="30">{workspaceMessage("workspaces.diary.numberDays")}</option><option value="90">{workspaceMessage("workspaces.diary.numberDays3")}</option><option value="365">{workspaceMessage("workspaces.diary.numberYear")}</option><option value="all">{workspaceMessage("mobile.all")}</option></select></header>
+    {#if groups.length}<div class="timeline">{#each groups as group}<section class:today={group.date === today}><time>{group.date}</time><div class="events">{#each group.items as event (event.id)}<button type="button" class="task-preview-trigger" onmouseenter={(mouseEvent) => onPreview(event.model, mouseEvent.currentTarget, "pointer")} onmouseleave={() => onPreviewPointerLeave(event.model)} onfocus={(focusEvent) => onPreview(event.model, focusEvent.currentTarget, "focus")} onfocusout={(focusEvent) => handlePreviewFocusOut(focusEvent, event.model)} onclick={(clickEvent) => { onSelect(event.model); onPreview(event.model, clickEvent.currentTarget, "click"); }}><span class={`node ${event.kind}`}><WorkspaceTaskIcon name={icon(event.kind)} /></span><span class="event-content"><span><strong>{event.label}</strong>{event.model.task.completed ? workspaceMessage("workspaces.diary.done4") : ""}</span><b>{event.model.task.taskname}</b><small>{event.model.projectPathLabel}</small></span></button>{/each}</div></section>{/each}</div>{:else}<p class="empty">{workspaceMessage("workspaces.diary.noDatedTaskEventsInThisRange")}</p>{/if}
 </section>
 
 <style>

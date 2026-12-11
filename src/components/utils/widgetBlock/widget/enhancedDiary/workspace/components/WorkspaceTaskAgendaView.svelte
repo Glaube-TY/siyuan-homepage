@@ -1,12 +1,14 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { WorkspaceTaskActionBucket, WorkspaceTaskViewModel } from "../enhancedDiaryWorkspaceTaskModel";
     import WorkspaceTaskItem from "./WorkspaceTaskItem.svelte";
+    const { t: workspaceMessage } = useI18n();
     interface Props { models: WorkspaceTaskViewModel[]; selectedTaskId: string; onSelect: (model: WorkspaceTaskViewModel) => void; onToggle: (model: WorkspaceTaskViewModel) => void | Promise<void>; onTagClick: (tag: string) => void; onProjectClick?: (id: string) => void; onPreview?: (model: WorkspaceTaskViewModel, anchor: HTMLElement, source: "pointer" | "focus" | "click" | "keyboard") => void; onPreviewPointerLeave?: (model: WorkspaceTaskViewModel) => void; onPreviewFocusLeave?: (model: WorkspaceTaskViewModel) => void; }
     let { models, selectedTaskId, onSelect, onToggle, onTagClick, onProjectClick, onPreview, onPreviewPointerLeave, onPreviewFocusLeave }: Props = $props();
     const definitions: Array<{ key: WorkspaceTaskActionBucket; title: string; open: boolean }> = [
-        { key: "overdue", title: "逾期", open: true }, { key: "today", title: "今天", open: true }, { key: "tomorrow", title: "明天", open: true },
-        { key: "this_week", title: "本周剩余", open: true }, { key: "next_week", title: "下周", open: false }, { key: "future", title: "以后", open: false },
-        { key: "started", title: "已开始但未设截止", open: false }, { key: "unscheduled", title: "未排期", open: false }, { key: "completed", title: "已完成", open: false },
+        { key: "overdue", title: workspaceMessage("widget.tasks.overdue"), open: true }, { key: "today", title: workspaceMessage("workspaces.calendar.today"), open: true }, { key: "tomorrow", title: workspaceMessage("workspaces.review.tomorrow"), open: true },
+        { key: "this_week", title: workspaceMessage("workspaces.diary.restOfThisWeek"), open: true }, { key: "next_week", title: workspaceMessage("workspaces.diary.nextWeek"), open: false }, { key: "future", title: workspaceMessage("workspaces.diary.later"), open: false },
+        { key: "started", title: workspaceMessage("workspaces.diary.startedWithNoDueDate"), open: false }, { key: "unscheduled", title: workspaceMessage("workspaces.diary.unscheduled"), open: false }, { key: "completed", title: workspaceMessage("workspaces.diary.done"), open: false },
     ];
     const groups = $derived(definitions.map((definition) => ({ ...definition, models: models.filter((model) => model.actionBucket === definition.key) })).filter((group) => group.models.length > 0));
 </script>

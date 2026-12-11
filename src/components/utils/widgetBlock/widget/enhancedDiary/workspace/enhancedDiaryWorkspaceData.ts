@@ -1,3 +1,4 @@
+import type { I18n } from "@/i18n/createI18n";
 import { loadEnhancedDiaryConfig } from "../enhancedDiaryConfig";
 import { getEnhancedDiaryIndexEntriesStrict, initializeEnhancedDiaryIndex } from "../enhancedDiaryIndex";
 import { getDiaryDocumentForDate, setEnhancedDiaryIndexNotebook, type EnhancedDiaryDocumentInfo } from "../enhancedDiaryDoc";
@@ -163,7 +164,7 @@ export function buildEnhancedDiaryWorkspaceProjectSummary(
 
 export async function loadEnhancedDiaryWorkspaceState(
     plugin: any,
-    options: { date?: Date; forceTaskIndexRefresh?: boolean; readOnly?: boolean } = {}
+    options: { date?: Date; forceTaskIndexRefresh?: boolean; readOnly?: boolean; translate?: I18n["t"] } = {}
 ): Promise<EnhancedDiaryWorkspaceState> {
     const date = options.date || new Date();
     const today = formatDiaryDate(date);
@@ -219,6 +220,7 @@ export async function loadEnhancedDiaryWorkspaceState(
     summary.projectCount = projects.length;
     const reviewCards = await buildWorkspaceReviewCards(config, date);
     const notifications = buildWorkspaceNotifications({
+        translate: options.translate,
         tasks,
         templateValid: summary.templateValid,
         missingSections: summary.missing,

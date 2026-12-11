@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import SettingSection from "@/libs/components/SettingSection.svelte";
     import SettingRow from "@/libs/components/SettingRow.svelte";
     import AdvancedFeatureLock from "../common/AdvancedFeatureLock.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     let {
         advancedEnabled,
@@ -13,38 +15,38 @@
 </script>
 
 {#if advancedEnabled}
-    <SettingSection title="记账">
+    <SettingSection title={workspaceMessage("widget.accounting.title")}>
         <p class="set-hint">
-            记账流水、资产、分类和预算设置保存在插件本地 accounting/ 目录下，删除组件后不会丢失。
+            {workspaceMessage("workspaces.money.transactionsAssetsCategoriesAndBudgetsRemainIn")}
         </p>
 
-        <SettingRow title="组件标题">
+        <SettingRow title={workspaceMessage("widget.latestDocs.settings.title")}>
             <input type="text" bind:value={accountingTitle} class="control-full" />
         </SettingRow>
 
-        <SettingRow title="主页显示记录数量">
+        <SettingRow title={workspaceMessage("workspaces.money.transactionsShownOnTheHomepage")}>
             <input type="number" min="1" max="30" bind:value={accountingHomeRecentLimit} class="control-xs" />
         </SettingRow>
 
-        <SettingRow title="显示预算">
+        <SettingRow title={workspaceMessage("workspaces.money.showBudget")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={accountingShowBudget} />
         </SettingRow>
 
-        <SettingRow title="显示最近流水">
+        <SettingRow title={workspaceMessage("workspaces.money.showRecentTransactions")}>
             <input type="checkbox" class="b3-switch fn__flex-center" bind:checked={accountingShowRecentRecords} />
         </SettingRow>
     </SettingSection>
 {:else}
     <AdvancedFeatureLock
-        title="记账"
-        subtitle="记录个人收支流水，查看预算进度和分类趋势。"
+        title={workspaceMessage("widget.accounting.title")}
+        subtitle={workspaceMessage("workspaces.money.trackIncomeSpendingBudgetsAndCategoryTrends")}
         icon="database"
         features={[
-            "收支流水新增、编辑和归档",
-            "本月收入、支出、结余和预算进度",
-            "ECharts 趋势图与分类支出分析"
+            workspaceMessage("workspaces.money.addEditAndArchiveTransactions"),
+            workspaceMessage("workspaces.money.monthlyIncomeSpendingBalanceAndBudgetProgress"),
+            workspaceMessage("workspaces.money.echartsTrendsAndSpendingByCategory")
         ]}
-        highlights={["个人账本", "预算进度", "财务分析"]}
+        highlights={[workspaceMessage("workspaces.money.personalLedger"), workspaceMessage("workspaces.money.budgetProgress"), workspaceMessage("workspaces.money.financialAnalysis")]}
     />
 {/if}
 

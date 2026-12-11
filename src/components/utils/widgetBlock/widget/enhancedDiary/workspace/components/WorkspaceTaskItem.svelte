@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import { formatWorkspaceTaskSchedule, type WorkspaceTaskViewModel } from "../enhancedDiaryWorkspaceTaskModel";
     import WorkspaceTaskIcon from "./WorkspaceTaskIcon.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         model: WorkspaceTaskViewModel;
@@ -52,15 +54,15 @@
     onfocusout={handleFocusOut}
 >
     {#if batchSelecting}
-        <input type="checkbox" checked={batchSelected} aria-label="选择任务" onchange={onBatchToggle} />
+        <input type="checkbox" checked={batchSelected} aria-label={workspaceMessage("workspaces.diary.selectTask")} onchange={onBatchToggle} />
     {:else}
-        <input type="checkbox" checked={task.completed} aria-label={task.completed ? "取消完成" : "完成任务"} onchange={onToggle} />
+        <input type="checkbox" checked={task.completed} aria-label={task.completed ? workspaceMessage("workspaces.diary.markAsPending") : workspaceMessage("workspaces.diary.completeTask2")} onchange={onToggle} />
     {/if}
     <div class="task-content" role="button" tabindex="0" onclick={(event) => activate(event.currentTarget, "click")} onkeydown={handleKeydown}>
         <div class="task-title-row"><strong>{task.taskname}</strong>
             {#if model.priorityLevel > 0}<span class={`priority p${model.priorityLevel}`}>{model.priorityLabel}</span>{/if}
-            {#if model.projectArchived}<span class="meta-badge"><WorkspaceTaskIcon name="archive" />已归档</span>{/if}
-            {#if model.relationNeedsAttention}<span class="meta-badge warning"><WorkspaceTaskIcon name="relation" />关系需维护</span>{/if}
+            {#if model.projectArchived}<span class="meta-badge"><WorkspaceTaskIcon name="archive" />{workspaceMessage("workspaces.diary.archived")}</span>{/if}
+            {#if model.relationNeedsAttention}<span class="meta-badge warning"><WorkspaceTaskIcon name="relation" />{workspaceMessage("workspaces.diary.checkProjectLink2")}</span>{/if}
         </div>
         <div class="task-meta">
             <span class:danger={model.isOverdue}><WorkspaceTaskIcon name={scheduleIcon} />{formatWorkspaceTaskSchedule(model)}</span>

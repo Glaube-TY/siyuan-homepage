@@ -1,7 +1,9 @@
 <script lang="ts">
+    import { useI18n } from "@/i18n/svelteI18n";
     import type { WorkspaceTaskCompletionScope } from "../enhancedDiaryWorkspaceNavigation";
     import type { WorkspaceTaskViewModel } from "../enhancedDiaryWorkspaceTaskModel";
     import WorkspaceTaskItem from "./WorkspaceTaskItem.svelte";
+    const { t: workspaceMessage } = useI18n();
 
     interface Props {
         models: WorkspaceTaskViewModel[];
@@ -35,16 +37,16 @@
 
 <div class="task-list-view">
     {#if completionScope === "all"}
-        <section><div class="group-heading"><strong>待办任务</strong><span>{activeModels.length}</span></div>
+        <section><div class="group-heading"><strong>{workspaceMessage("workspaces.diary.pendingTasks")}</strong><span>{activeModels.length}</span></div>
             <div class="items">{#each activeModels.slice(0, limit) as model (model.task.blockId)}<WorkspaceTaskItem {...item(model)} onSelect={() => onSelect(model)} onToggle={() => onToggle(model)} onBatchToggle={() => onBatchToggle(model)} {onTagClick} {onProjectClick} />{/each}</div>
         </section>
-        <section><button type="button" class="group-heading completed-toggle" onclick={() => (completedExpanded = !completedExpanded)}><strong>已完成任务</strong><span>{completedModels.length} · {completedExpanded ? "收起" : "展开"}</span></button>
+        <section><button type="button" class="group-heading completed-toggle" onclick={() => (completedExpanded = !completedExpanded)}><strong>{workspaceMessage("widget.tasks.completedTasks")}</strong><span>{completedModels.length} · {completedExpanded ? workspaceMessage("workspaces.money.collapse") : workspaceMessage("workspaces.diary.expand")}</span></button>
             {#if completedExpanded}<div class="items">{#each completedModels.slice(0, limit) as model (model.task.blockId)}<WorkspaceTaskItem {...item(model)} onSelect={() => onSelect(model)} onToggle={() => onToggle(model)} onBatchToggle={() => onBatchToggle(model)} {onTagClick} {onProjectClick} />{/each}</div>{/if}
         </section>
-        {#if activeModels.length > limit || (completedExpanded && completedModels.length > limit)}<button class="load-more" type="button" onclick={() => (limit += 200)}>继续加载</button>{/if}
+        {#if activeModels.length > limit || (completedExpanded && completedModels.length > limit)}<button class="load-more" type="button" onclick={() => (limit += 200)}>{workspaceMessage("workspaces.diary.loadMore")}</button>{/if}
     {:else}
         <div class="items">{#each visibleDirect as model (model.task.blockId)}<WorkspaceTaskItem {...item(model)} onSelect={() => onSelect(model)} onToggle={() => onToggle(model)} onBatchToggle={() => onBatchToggle(model)} {onTagClick} {onProjectClick} />{/each}</div>
-        {#if directModels.length > limit}<button class="load-more" type="button" onclick={() => (limit += 200)}>继续加载剩余 {directModels.length - limit} 条</button>{/if}
+        {#if directModels.length > limit}<button class="load-more" type="button" onclick={() => (limit += 200)}>{workspaceMessage("workspaces.diary.loadRemaining")} {directModels.length - limit} {workspaceMessage("workspaces.diary.items")}</button>{/if}
     {/if}
 </div>
 
