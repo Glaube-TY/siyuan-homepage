@@ -82,17 +82,29 @@ interface LayoutDragOptions {
     canReorder: () => boolean;
     onDragChange: (dragging: boolean) => void;
     saveOrder: (previousOrder: readonly HTMLElement[]) => void;
-    restoreOrder: (previousOrder: readonly HTMLElement[]) => void;
+}
+
+function createDragOrderStyle(container: HTMLElement, widgets: readonly HTMLElement[]): HTMLStyleElement {
+    const style = container.ownerDocument.createElement("style");
+    style.textContent = widgets.map((widget, index) => {
+        widget.dataset.hpLayoutDragRank = String(index);
+        return `.homepage-container .custom-content[data-hp-layout-dragging="true"] > `
+            + `.widget-block[data-hp-layout-drag-rank="${index}"] { order: ${index} !important; }`;
+    }).join("\n");
+    container.ownerDocument.body.append(style);
+    return style;
 }
 
 export function bindHomepageLayoutDrag(container: HTMLElement, options: LayoutDragOptions): () => void {
     const listeners = new AbortController();
     const signal = listeners.signal;
-    const animations: Animation[] = [];
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const animations = new Map<HTMLElement, { animation: Animation; dx: number; dy: number }>();
     let press: { pointerId: number; widget: HTMLElement; overlay: HTMLElement; point: LayoutPoint; rect: DOMRect } | null = null;
     let drag: {
         preview: HTMLElement;
         initialOrder: HTMLElement[];
+        orderStyle: HTMLStyleElement;
         scroller: HTMLElement | null;
         gridWidth: number;
         grabOffset: LayoutPoint;
@@ -104,39 +116,60 @@ export function bindHomepageLayoutDrag(container: HTMLElement, options: LayoutDr
     let frame = 0;
 
     function cancelAnimations(): void {
-        for (const animation of animations) animation.cancel();
-        animations.length = 0;
+        for (const { animation } of animations.values()) animation.cancel();
+        animations.clear();
     }
 
     function measureTargets(): void {
         if (!drag) return;
         const grid = container.getBoundingClientRect();
         drag.gridWidth = container.clientWidth;
-        drag.targets = options.getWidgets();
         drag.bounds = drag.targets.map((widget) => {
             const { left, top, right, bottom, width, height } = widget.getBoundingClientRect();
             return { left: left - grid.left, top: top - grid.top, right: right - grid.left, bottom: bottom - grid.top, width, height };
         });
     }
 
-    function shiftWidget(widget: HTMLElement, before: Node | null): void {
-        const neighbors = options.getWidgets().filter((neighbor) => neighbor !== widget);
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const previousRects = reducedMotion ? [] : neighbors.map((neighbor) => neighbor.getBoundingClientRect());
+    function shiftWidget(widget: HTMLElement, index: number): void {
+        const activeDrag = drag;
+        if (!activeDrag) return;
+        const previousPositions = new Map<HTMLElement, LayoutPoint>();
+        if (!reducedMotion.matches) {
+            activeDrag.targets.forEach((neighbor, index) => {
+                if (neighbor === widget) return;
+                const bounds = activeDrag.bounds[index];
+                const active = animations.get(neighbor);
+                const progress = active?.animation.effect?.getComputedTiming().progress ?? 1;
+                previousPositions.set(neighbor, {
+                    x: bounds.left + (active?.dx ?? 0) * (1 - progress),
+                    y: bounds.top + (active?.dy ?? 0) * (1 - progress),
+                });
+            });
+        }
         cancelAnimations();
-        moveHomepageLayoutWidget(container, widget, before);
+        const previousIndex = activeDrag.targets.indexOf(widget);
+        activeDrag.targets.splice(previousIndex, 1);
+        activeDrag.targets.splice(index, 0, widget);
+        for (let rank = Math.min(previousIndex, index); rank <= Math.max(previousIndex, index); rank += 1) {
+            activeDrag.targets[rank].dataset.hpLayoutDragRank = String(rank);
+        }
         measureTargets();
-        if (reducedMotion) return;
-        const nextRects = neighbors.map((neighbor) => neighbor.getBoundingClientRect());
-        neighbors.forEach((neighbor, index) => {
-            const dx = previousRects[index].left - nextRects[index].left;
-            const dy = previousRects[index].top - nextRects[index].top;
-            if (dx || dy) {
-                animations.push(neighbor.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], {
-                    duration: 180,
-                    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                }));
-            }
+        if (reducedMotion.matches) return;
+        const { targets, bounds } = activeDrag;
+        targets.forEach((neighbor, index) => {
+            const previous = previousPositions.get(neighbor);
+            if (!previous) return;
+            const dx = previous.x - bounds[index].left;
+            const dy = previous.y - bounds[index].top;
+            if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5) return;
+            const animation = neighbor.animate([
+                { transform: `translate3d(${dx}px, ${dy}px, 0)` },
+                { transform: "translate3d(0px, 0px, 0px)" },
+            ], {
+                duration: 180,
+                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            });
+            animations.set(neighbor, { animation, dx, dy });
         });
     }
 
@@ -159,9 +192,8 @@ export function bindHomepageLayoutDrag(container: HTMLElement, options: LayoutDr
             drag.lastSwap = null;
             const target = drag.targets[index];
             if (target && target !== press.widget) {
-                const currentIndex = drag.targets.indexOf(press.widget);
                 drag.lastSwap = { pointer, bounds: drag.bounds[index] };
-                shiftWidget(press.widget, currentIndex < index ? target.nextSibling : target);
+                shiftWidget(press.widget, index);
             }
         }
         if (didScroll) scheduleDrop();
@@ -179,14 +211,16 @@ export function bindHomepageLayoutDrag(container: HTMLElement, options: LayoutDr
         if (!press || !options.canReorder()) return;
         cancelAnimations();
         const { point: origin, overlay, widget, rect } = press;
+        const initialOrder = options.getWidgets();
         drag = {
             preview: createDragPreview(overlay, rect),
-            initialOrder: options.getWidgets(),
+            initialOrder,
+            orderStyle: createDragOrderStyle(container, initialOrder),
             scroller: findScrollParent(container),
             gridWidth: container.clientWidth,
             grabOffset: { x: origin.x - rect.left, y: origin.y - rect.top },
             point,
-            targets: [],
+            targets: [...initialOrder],
             bounds: [],
             lastSwap: null,
         };
@@ -208,14 +242,14 @@ export function bindHomepageLayoutDrag(container: HTMLElement, options: LayoutDr
         activeDrag.preview.remove();
         widget.classList.remove("hp-layout-drag-placeholder");
         delete container.dataset.hpLayoutDragging;
-        if (!save) {
-            cancelAnimations();
-            options.restoreOrder(activeDrag.initialOrder);
-        }
+        activeDrag.orderStyle.remove();
+        for (const card of activeDrag.initialOrder) delete card.dataset.hpLayoutDragRank;
+        const index = activeDrag.targets.indexOf(widget);
+        const reordered = save && activeDrag.initialOrder.indexOf(widget) !== index;
+        if (reordered) moveHomepageLayoutWidget(container, widget, activeDrag.targets[index + 1] ?? null);
+        if (!save) cancelAnimations();
         options.onDragChange(false);
-        if (save && activeDrag.initialOrder.indexOf(widget) !== options.getWidgets().indexOf(widget)) {
-            options.saveOrder(activeDrag.initialOrder);
-        }
+        if (reordered) options.saveOrder(activeDrag.initialOrder);
     }
 
     container.addEventListener("pointerdown", (event) => {

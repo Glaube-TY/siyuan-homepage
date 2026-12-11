@@ -22,6 +22,7 @@ function getLayoutWidgets(container: HTMLElement): HTMLElement[] {
 
 interface LayoutOverlay {
     element: HTMLElement;
+    title: HTMLElement;
     newlyInert: Set<HTMLElement>;
 }
 
@@ -34,14 +35,16 @@ function createLayoutOverlay(): LayoutOverlay {
     for (const type of ["click", "dblclick", "auxclick", "wheel"]) {
         element.addEventListener(type, (event) => event.stopPropagation());
     }
-    return { element, newlyInert: new Set() };
+    return { element, title: element.querySelector<HTMLElement>(".hp-widget-edit-label > span")!, newlyInert: new Set() };
 }
 
 function syncLayoutOverlay(widget: HTMLElement, overlay: LayoutOverlay): void {
     const title = getWidgetDefinition(widget.dataset.widgetType ?? "")?.semanticLabel
         ?? (widget.dataset.widgetDraft === "true" ? "新组件" : "组件");
-    overlay.element.querySelector(".hp-widget-edit-label > span")!.textContent = title;
-    overlay.element.setAttribute("aria-label", `${title}，用方向键调整顺序`);
+    if (overlay.title.textContent !== title) {
+        overlay.title.textContent = title;
+        overlay.element.setAttribute("aria-label", `${title}，用方向键调整顺序`);
+    }
     for (const child of overlay.newlyInert) {
         if (child.parentElement === widget) continue;
         child.inert = false;
@@ -76,18 +79,10 @@ export function restoreHomepageLayoutOrder(container: HTMLElement, previousOrder
 export function startHomepageLayoutEdit(container: HTMLElement, options: LayoutEditOptions): () => void {
     const overlays = new Map<HTMLElement, LayoutOverlay>();
 
-    function refreshOverlays(): void {
-        const widgets = new Set(getLayoutWidgets(container));
-        for (const [widget, overlay] of overlays) {
-            if (widgets.has(widget)) continue;
-            removeLayoutOverlay(overlay);
-            overlays.delete(widget);
-        }
-        for (const widget of widgets) {
-            const overlay = overlays.get(widget) ?? createLayoutOverlay();
-            overlays.set(widget, overlay);
-            syncLayoutOverlay(widget, overlay);
-        }
+    function applyOverlay(widget: HTMLElement): void {
+        const overlay = overlays.get(widget) ?? createLayoutOverlay();
+        overlays.set(widget, overlay);
+        syncLayoutOverlay(widget, overlay);
     }
 
     function canReorder(): boolean {
@@ -95,6 +90,7 @@ export function startHomepageLayoutEdit(container: HTMLElement, options: LayoutE
     }
 
     function reorderWithKeyboard(event: KeyboardEvent): void {
+        if (container.dataset.hpLayoutDragging === "true") return;
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         const overlay = event.target;
         if (!(overlay instanceof HTMLElement) || !overlay.matches(".hp-widget-edit-overlay")) return;
@@ -119,18 +115,35 @@ export function startHomepageLayoutEdit(container: HTMLElement, options: LayoutE
         canReorder,
         onDragChange: options.onDragChange,
         saveOrder: options.saveOrder,
-        restoreOrder: (order) => restoreHomepageLayoutOrder(container, order),
     });
 
     container.dataset.hpLayoutEditMode = "true";
-    refreshOverlays();
+    getLayoutWidgets(container).forEach(applyOverlay);
     const observer = new MutationObserver((changes) => {
         if (changes.some(({ type }) => type === "attributes")) {
             options.onAppearanceChange();
             return;
         }
-        if (changes.some(({ target }) => target === container || (target instanceof HTMLElement && target.parentElement === container && target.matches(widgetSelector)))) {
-            refreshOverlays();
+        const changedWidgets = new Set<HTMLElement>();
+        for (const { target, addedNodes, removedNodes } of changes) {
+            if (target === container) {
+                for (const node of [...addedNodes, ...removedNodes]) {
+                    if (!(node instanceof HTMLElement)) continue;
+                    const belongsToGrid = node.parentElement === container && node.matches(widgetSelector);
+                    if (belongsToGrid !== overlays.has(node)) changedWidgets.add(node);
+                }
+            } else if (target instanceof HTMLElement && overlays.has(target)) {
+                changedWidgets.add(target);
+            }
+        }
+        for (const widget of changedWidgets) {
+            if (widget.parentElement === container && widget.matches(widgetSelector)) {
+                applyOverlay(widget);
+            } else {
+                const overlay = overlays.get(widget);
+                if (overlay) removeLayoutOverlay(overlay);
+                overlays.delete(widget);
+            }
         }
     });
     observer.observe(container, { childList: true, subtree: true });

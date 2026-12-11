@@ -888,7 +888,11 @@
         sectionInfrastructureContainers.set(sectionId, container);
 
         let resizeRafId = 0;
-        const resizeObserver = new ResizeObserver(() => {
+        let observedWidth: number | undefined;
+        const resizeObserver = new ResizeObserver(([entry]) => {
+            const width = entry.contentRect.width;
+            if (observedWidth === width) return;
+            observedWidth = width;
             if (resizeRafId) return;
             resizeRafId = requestAnimationFrame(() => {
                 resizeRafId = 0;

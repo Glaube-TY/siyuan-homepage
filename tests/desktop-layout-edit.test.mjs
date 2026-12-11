@@ -37,8 +37,9 @@ test("edit overlays isolate widget content, preserve context menus and release i
 test("layout reorder uses the rendered revision, protects drafts and reverts unsuccessful gestures", () => {
     assert.match(editor, /querySelector\(':scope > \.widget-block\[data-widget-draft="true"\]'\)/);
     assert.match(drag, /if \(!press \|\| !options\.canReorder\(\)\) return/);
-    assert.match(drag, /if \(save && activeDrag\.initialOrder\.indexOf\(widget\) !== options\.getWidgets\(\)\.indexOf\(widget\)\)\s*\{\s*options\.saveOrder\(activeDrag\.initialOrder\)/);
-    assert.match(drag, /if \(!save\)\s*\{[^]*?options\.restoreOrder\(activeDrag\.initialOrder\)/);
+    assert.match(drag, /const reordered = save && activeDrag\.initialOrder\.indexOf\(widget\) !== index/);
+    assert.match(drag, /if \(reordered\) moveHomepageLayoutWidget\(container, widget, activeDrag\.targets\[index \+ 1\] \?\? null\)/);
+    assert.match(drag, /if \(reordered\) options\.saveOrder\(activeDrag\.initialOrder\)/);
     assert.match(drag, /addEventListener\("pointercancel", cancelPointer/);
     assert.match(drag, /event\.pointerType === "mouse" && !\(event\.buttons & 1\)[^]*?finishDrag\(false\)/);
     assert.doesNotMatch(drag, /setPointerCapture|lostpointercapture/);
@@ -104,9 +105,31 @@ test("mixed-size grid targets reject border jitter and reflow under a stationary
     assert.equal(getHomepageLayoutDropIndex({ x: 120, y: 120 }, reflowed, lastSwap), 0);
 });
 
-test("blur belongs to the overlay layer while the pointer preview is fixed and the grid moves with FLIP", () => {
+test("edit mode blurs contained content while the pointer preview and tint layer stay sharp", () => {
     const workspace = compile(fileURLToPath(new URL("../src/homepage/style/_custom-content.scss", import.meta.url))).css;
-    assert.match(workspace, /\.hp-widget-edit-overlay::before\s*\{[^{}]*-webkit-backdrop-filter: blur\(5px\);\s*backdrop-filter: blur\(5px\);/);
+    assert.match(workspace, /data-hp-layout-edit-mode=(?:"true"|true)[^{}]*\.widget-block[^{}]*\{[^{}]*contain: layout style paint;[^{}]*will-change: transform;/);
+    assert.match(workspace, /data-hp-layout-edit-mode=(?:"true"|true)[^{}]*> \[inert\]\s*\{[^{}]*filter: blur\(4px\);/);
+    assert.doesNotMatch(workspace, /backdrop-filter/);
     assert.match(workspace, /body > \.hp-layout-drag-image\s*\{[^{}]*position: fixed;[^{}]*pointer-events: none;[^{}]*transition: none;/);
+});
+
+test("drag reordering leaves existing overlays and width-based grid metrics intact", () => {
+    assert.match(editor, /belongsToGrid !== overlays\.has\(node\)/);
+    assert.match(editor, /else if \(target instanceof HTMLElement && overlays\.has\(target\)\)/);
+    assert.match(editor, /overlay\.title\.textContent !== title/);
+    assert.doesNotMatch(editor, /refreshOverlays/);
+    assert.match(homepage, /let observedWidth: number \| undefined;[^]*?entry\.contentRect\.width;\s*if \(observedWidth === width\) return;/);
+});
+
+test("FLIP reuses cached bounds for its first position and measures the new grid once", () => {
+    const shiftWidget = drag.slice(drag.indexOf("function shiftWidget"), drag.indexOf("function updateDrop"));
+    assert.match(shiftWidget, /activeDrag\.bounds\[index\]/);
+    assert.match(shiftWidget, /effect\?\.getComputedTiming\(\)\.progress/);
+    assert.equal((shiftWidget.match(/measureTargets\(\)/g) ?? []).length, 1);
+    assert.doesNotMatch(shiftWidget, /getBoundingClientRect|moveHomepageLayoutWidget/);
+    assert.match(shiftWidget, /dataset\.hpLayoutDragRank = String\(rank\)/);
+    assert.match(drag, /activeDrag\.orderStyle\.remove\(\);[^]*?delete card\.dataset\.hpLayoutDragRank/);
+    assert.match(shiftWidget, /Math\.abs\(dx\) <= 0\.5 && Math\.abs\(dy\) <= 0\.5\) return;/);
+    assert.match(shiftWidget, /transform: `translate3d/);
     assert.match(drag, /prefers-reduced-motion: reduce[^]*?neighbor\.animate\([^]*?duration: 180/);
 });

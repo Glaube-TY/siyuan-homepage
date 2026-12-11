@@ -164,8 +164,15 @@
     .custom-content[data-hp-layout-edit-mode="true"] > .widget-block[data-widget-placement="homepage"] {
         --hp-layout-edit-outline: color-mix(in srgb, var(--hp-accent) 65%, var(--hp-text));
         isolation: isolate;
+        contain: layout style paint;
+        will-change: transform;
+        transition: none;
 
-        > [inert] { isolation: isolate; pointer-events: none; }
+        > [inert] {
+            isolation: isolate;
+            filter: blur(4px);
+            pointer-events: none;
+        }
 
         > .hp-widget-edit-overlay {
             position: absolute;
@@ -189,8 +196,6 @@
             &::before {
                 inset: 0;
                 background: color-mix(in srgb, var(--hp-surface) var(--hp-layout-edit-tint, 38%), transparent);
-                -webkit-backdrop-filter: blur(5px);
-                backdrop-filter: blur(5px);
             }
 
             &::after {
@@ -239,7 +244,6 @@
             opacity: .58;
 
             > [inert], .hp-widget-edit-label { opacity: 0; }
-            > .hp-widget-edit-overlay::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
         }
     }
 
