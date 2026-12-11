@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { compile } from "sass-embedded";
@@ -11,6 +12,14 @@ import {
 } from "../src/utils/desktopWidgetRequest.ts";
 import { parseConstellationPercentage } from "../src/components/utils/widgetBlock/widget/constellation/constellationShared.ts";
 import { hotSourceCategories } from "../src/components/utils/widgetBlock/widget/HOT/hotSourceCategories.ts";
+
+test("desktop homepage Bilibili uses the shared hotboard provider and reads its list", () => {
+    const hotWidget = readFileSync(new URL("../src/components/utils/widgetBlock/widget/HOT/HOT.svelte", import.meta.url), "utf8");
+    assert.match(hotWidget, /desktopBilibili = source === "bilibili" && placement === "homepage"/);
+    assert.match(hotWidget, /desktopBilibili\s*\? "https:\/\/uapis\.cn\/api\/v1\/misc\/hotboard\?type=bilibili"\s*:\s*"https:\/\/dailyhotapi\.3yu3\.top\/bilibili"/);
+    assert.match(hotWidget, /if \(desktopBilibili && !Array\.isArray\(data\?\.list\)\) throw new Error/);
+    assert.match(hotWidget, /hotList = desktopBilibili \? parseUapisHotData\(data\.list\) : parser\(data\)/);
+});
 
 test("desktop widget failures distinguish timeout, offline, permission and service outage", () => {
     assert.equal(describeDesktopWidgetFailure(new DOMException("aborted", "TimeoutError")), "请求超时");

@@ -186,6 +186,7 @@
 
     async function fetchData(source: string) {
         const version = ++requestVersion;
+        const desktopBilibili = source === "bilibili" && placement === "homepage";
         activeSource = source;
         loading = true;
         error = null;
@@ -193,7 +194,9 @@
         let url = "";
         let data: any = {};
         if (source === "bilibili") {
-            url = "https://dailyhotapi.3yu3.top/bilibili";
+            url = desktopBilibili
+                ? "https://uapis.cn/api/v1/misc/hotboard?type=bilibili"
+                : "https://dailyhotapi.3yu3.top/bilibili";
         } else if (source === "baidu") {
             url = "https://v2.xxapi.cn/api/baiduhot";
         } else if (source === "weibo") {
@@ -304,7 +307,7 @@
         }
 
         try {
-            const response = await (classicDesktop ? fetchDesktopWidget(url) : fetch(url));
+            const response = await (classicDesktop || desktopBilibili ? fetchDesktopWidget(url) : fetch(url));
             if (!response.ok) throw new Error("网络响应失败");
             data = await response.json();
             if (version !== requestVersion) return;
@@ -312,7 +315,8 @@
             const parser = parsers[source];
             if (!parser) throw new Error(`未找到 ${source} 的解析器`);
 
-            hotList = parser(data);
+            if (desktopBilibili && !Array.isArray(data?.list)) throw new Error("哔哩哔哩热榜响应格式无效");
+            hotList = desktopBilibili ? parseUapisHotData(data.list) : parser(data);
             widgetTitle = `${
                 source === "bilibili"
                     ? "哔哩哔哩"
@@ -326,9 +330,9 @@
             }热榜🔥`;
         } catch (err) {
             if (version !== requestVersion) return;
-            console.error(err);
+            if (!desktopBilibili) console.error(err);
             error = `加载${widgetTitle}失败`;
-            if (classicDesktop) failureDetail = describeDesktopWidgetFailure(err);
+            if (classicDesktop || desktopBilibili) failureDetail = describeDesktopWidgetFailure(err);
         } finally {
             if (version === requestVersion) loading = false;
         }
