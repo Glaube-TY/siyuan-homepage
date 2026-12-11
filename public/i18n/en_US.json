@@ -3558,7 +3558,7 @@
     "workspaces.chart.transparentBackground": "Transparent background",
     "workspaces.chart.useTheWidgetSBackground": "Use the widget's background.",
     "workspaces.diary.todaySEntries": "Today's entries",
-    "workspaces.diary.annualSummary": "Annual summary",
+    "workspaces.diary.annualSummary": "Year recap",
     "workspaces.diary.notDueYet": "Not due yet",
     "workspaces.diary.notCreated": "Not created",
     "workspaces.diary.missingTemplate": "Missing template",
@@ -4595,7 +4595,7 @@
     "workspaces.diary.thisEntryCanOnlyBeDeletedWhenTheWorkspaceCanLocateItsSourceDeletionCannotBeUndoneHere": "This entry can only be deleted when the workspace can locate its source. Deletion cannot be undone here.",
     "workspaces.diary.projects": "Projects",
     "workspaces.diary.thisWeekSReview": "Weekly review",
-    "workspaces.diary.thisMonthSSummary": "Monthly summary",
+    "workspaces.diary.thisMonthSSummary": "Month recap",
     "workspaces.diary.availableOnTheDueDate": "Available on the due date",
     "workspaces.diary.createDiary": "Create diary",
     "workspaces.diary.fillInTemplate3": "Fill in template",
@@ -4979,5 +4979,7 @@
     "workspaces.diary.periodShort.day": "D",
     "workspaces.diary.periodShort.week": "W",
     "workspaces.diary.periodShort.month": "M",
-    "workspaces.diary.periodShort.year": "Y"
+    "workspaces.diary.periodShort.year": "Y",
+    "workspaces.diary.calendarReviewProgress": "{value1}/4 complete",
+    "workspaces.diary.noPlansForPeriod": "Nothing to carry forward ({value1})"
 }

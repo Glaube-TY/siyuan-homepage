@@ -105,7 +105,7 @@
         {:else}
             <div class="empty-state">
                 <WorkspaceOverviewIcon name="target" size={24} />
-                <strong>{workspaceMessage("workspaces.diary.nothingToCarryForwardFor")}{PERIOD_LABEL[activePeriod]}</strong>
+                <strong>{workspaceMessage("workspaces.diary.noPlansForPeriod", { value1: PERIOD_LABEL[activePeriod] })}</strong>
             </div>
         {/if}
     </div>

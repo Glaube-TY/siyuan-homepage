@@ -142,6 +142,7 @@ export interface MessageParams {
     "workspaces.diary.calendarCarriedOver": { value1: string | number };
     "workspaces.diary.calendarEntries": { value1: string | number };
     "workspaces.diary.calendarNewTasks": { value1: string | number };
+    "workspaces.diary.calendarReviewProgress": { value1: string | number };
     "workspaces.diary.calendarReviews": { value1: string | number; value2: string | number };
     "workspaces.diary.carryOverNotice": { value1: string | number };
     "workspaces.diary.carryOverSource": { value1: string | number };
@@ -179,6 +180,7 @@ export interface MessageParams {
     "workspaces.diary.newSubprojectIn": { value1: string | number };
     "workspaces.diary.newTasksGoHereSuggestedHeadingMatching": { value1: string | number; value2: string | number };
     "workspaces.diary.noKeyEntriesIn": { value1: string | number };
+    "workspaces.diary.noPlansForPeriod": { value1: string | number };
     "workspaces.diary.noProjectEntriesIn": { value1: string | number };
     "workspaces.diary.noTasks": { value1: string | number };
     "workspaces.diary.notificationCenter2": { value1: string | number };

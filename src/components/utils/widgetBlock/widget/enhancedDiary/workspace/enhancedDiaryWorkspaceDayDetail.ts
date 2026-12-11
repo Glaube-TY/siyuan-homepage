@@ -17,7 +17,6 @@ export interface EnhancedDiaryWorkspaceDayDetail {
     projectCount: number;
     completedReviewCount: number;
     pendingReviewCount: number;
-    reviewStatusText: string;
 }
 
 function emptyDetail(dateText: string): EnhancedDiaryWorkspaceDayDetail {
@@ -32,7 +31,6 @@ function emptyDetail(dateText: string): EnhancedDiaryWorkspaceDayDetail {
         projectCount: 0,
         completedReviewCount: 0,
         pendingReviewCount: 0,
-        reviewStatusText: "无日记",
     };
 }
 
@@ -81,6 +79,5 @@ export async function loadWorkspaceDayDetail(
         projectCount: summary.projectCount,
         completedReviewCount,
         pendingReviewCount,
-        reviewStatusText: `${completedReviewCount}/4 已完成`,
     };
 }

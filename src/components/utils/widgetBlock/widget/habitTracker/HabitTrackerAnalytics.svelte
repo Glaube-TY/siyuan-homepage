@@ -86,7 +86,7 @@
     <div class="performance-list">
       {#each allAnalytics.habits as item}
         <button type="button" class:selected={selectedId === item.id} onclick={() => selectedId = selectedId === item.id ? "" : item.id}>
-          <i style={`--color:${colorMap[item.color] || "#4f86e8"}`}></i><strong>{item.name}</strong><span>{item.completed} / {item.due} {workspaceMessage("widget.media.plays")}</span><em>{item.streak} {workspaceMessage("workspaces.habits.dayStreak")}</em><b>{item.rate}%</b>
+          <i style={`--color:${colorMap[item.color] || "#4f86e8"}`}></i><strong>{item.name}</strong><span aria-label={workspaceMessage("workspaces.habits.goalsMet")}>{item.completed} / {item.due}</span><em>{item.streak} {workspaceMessage("workspaces.habits.dayStreak")}</em><b>{item.rate}%</b>
         </button>
       {:else}<div class="empty">{workspaceMessage("workspaces.habits.createAHabitToStartTrackingProgress")}</div>{/each}
     </div>

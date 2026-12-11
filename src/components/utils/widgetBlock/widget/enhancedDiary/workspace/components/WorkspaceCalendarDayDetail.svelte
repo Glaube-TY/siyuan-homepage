@@ -90,7 +90,7 @@
             </div>
 
             <div class="review-status">
-                <span class="review-text">{detail.reviewStatusText}</span>
+                <span class="review-text">{detail.hasDiary ? workspaceMessage("workspaces.diary.calendarReviewProgress", { value1: detail.completedReviewCount }) : workspaceMessage("widget.docs.noDailyNote")}</span>
             </div>
 
             {#if detail.hasDiary && !detail.templateValid}

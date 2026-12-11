@@ -4979,5 +4979,7 @@
     "workspaces.diary.periodShort.day": "日",
     "workspaces.diary.periodShort.week": "周",
     "workspaces.diary.periodShort.month": "月",
-    "workspaces.diary.periodShort.year": "年"
+    "workspaces.diary.periodShort.year": "年",
+    "workspaces.diary.calendarReviewProgress": "{value1}/4 已完成",
+    "workspaces.diary.noPlansForPeriod": "当前没有可承接的{value1}"
 }
