@@ -11,7 +11,7 @@
         subscribeHomepageEntitlement,
     } from "@/features/entitlement/homepage-entitlement";
     import { resolveStikynotStylePreset } from "./stikynotPresets";
-    import { stikynotToolbarLabel, trackClassicStikynotPalette } from "./stikynotToolbar";
+    import { stikynotToolbarLabel, trackStikynotPalette } from "./stikynotToolbar";
     import WidgetSemanticTitle from "@/homepage/theme/widgetPresentation/components/WidgetSemanticTitle.svelte";
 
     interface Props {
@@ -34,6 +34,7 @@
         || runtimeContext.placement === "mobile"
         || runtimeContext.deviceViewContext?.surface === "mobile-homepage"
     ));
+    const isDesktopHomepage = $derived(!isMobile && runtimeContext.placement === "homepage");
 
     let editor: any;
     let editorContainer: HTMLDivElement = $state();
@@ -90,6 +91,7 @@
                     bounds: editorContainer,
                     modules: {
                         toolbar: STIKYNOT_TOOLBAR_OPTIONS,
+                        ...(isDesktopHomepage ? { keyboard: { bindings: { tab: false } } } : {}),
                     },
                     placeholder: "输入你的便签内容...",
                 });
@@ -110,6 +112,14 @@
                 editor.root.setAttribute("aria-label", "便签正文");
                 editor.root.setAttribute("role", "textbox");
                 editor.root.setAttribute("aria-multiline", "true");
+                if (toolbar && isDesktopHomepage) {
+                    editorContainer.after(toolbar);
+                    toolbar.addEventListener("mousedown", (event) => {
+                        if (event.button === 0 && event.target instanceof Element && event.target.closest("button")) {
+                            event.preventDefault();
+                        }
+                    });
+                }
                 const instanceId = resolveWidgetRuntimeInstanceId(runtimeContext.instanceId, parsedContent);
                 if (runtimeContext.deviceViewContext && !instanceId) throw new Error("便签缺少运行实例 ID");
                 const saved = runtimeContext.deviceViewContext && instanceId
@@ -121,7 +131,7 @@
                 if (!destroyed && editor) {
                     if (toolbar) {
                         stopTrackingToolbarOverflow = trackToolbarOverflow(toolbar);
-                        stopTrackingPalette = trackClassicStikynotPalette(toolbar);
+                        stopTrackingPalette = trackStikynotPalette(toolbar);
                     }
                     editor.on("text-change", autoSaveContent);
                 }
@@ -222,9 +232,11 @@
         <div class="stikynot-error">{errorMessage}</div>
     {:else}
         <div class="stikynot-editor-shell" role="group" aria-label="便签编辑器">
-            <div class="stikynot-heading">
-                <WidgetSemanticTitle widgetType="stikynot" configuredTitle="便签" semanticLabel="便签" fallbackIcon="iconEdit" />
-            </div>
+            {#if !isDesktopHomepage}
+                <div class="stikynot-heading">
+                    <WidgetSemanticTitle widgetType="stikynot" configuredTitle="便签" semanticLabel="便签" fallbackIcon="iconEdit" />
+                </div>
+            {/if}
             <div bind:this={editorContainer} class="stikynot-content"></div>
         </div>
     {/if}

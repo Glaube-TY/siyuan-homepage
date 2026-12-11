@@ -1,3 +1,8 @@
+@keyframes hp-stikynot-toolbar-reveal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
 @mixin note-surfaces {
     .widget-block[data-widget-placement="homepage"][data-widget-type="stikynot"] .stikynot-display {
         --hp-paper-surface: #f3e8d2;
@@ -23,25 +28,27 @@
             .ql-editor:focus-visible { outline: 2px solid var(--hp-paper-focus); outline-offset: -3px; }
         }
 
-        .stikynot-heading {
-            display: block;
-            padding: 10px 10px 0;
-            flex: 0 0 auto;
-
-            .hp-widget-title { margin-block-end: 0; }
-        }
-
-        .ql-editor { padding: 8px 10px; overflow-wrap: anywhere; }
+        .ql-editor { padding: 12px; overflow-wrap: anywhere; }
+        .ql-editor.ql-blank::before { inset-inline: 12px; }
         .stikynot-error { color: var(--hp-classic-notes-danger); white-space: normal; overflow-wrap: anywhere; }
 
+        .stikynot-editor-shell:is(:focus-within, :has(.ql-picker.ql-expanded)) > .ql-toolbar.ql-snow {
+            display: flex;
+
+            @media (prefers-reduced-motion: no-preference) {
+                animation: hp-stikynot-toolbar-reveal 140ms ease-out;
+            }
+        }
+
         .ql-toolbar.ql-snow {
+            display: none;
             min-height: 34px;
             padding: 3px 5px;
             gap: 6px;
             background: var(--hp-paper-tools);
             color: var(--hp-paper-ink);
 
-            &:focus-within { mask-image: none; }
+            &:is(:focus-within, :has(.ql-picker.ql-expanded)) { mask-image: none; }
 
             .ql-formats { gap: 1px; }
 

@@ -60,8 +60,6 @@
     &[data-widget-type="stikynot"] .stikynot-display[data-stikynot-preset]:not([data-stikynot-preset="default"]) {
         border-radius: 0;
         box-shadow: none;
-
-        .stikynot-heading .hp-widget-title { color: inherit; }
     }
 
     :is(

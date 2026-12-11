@@ -23,15 +23,16 @@ export function stikynotToolbarLabel(format: string, value?: string): string | u
     return FORMAT_NAMES[value ? `${format}:${value}` : format];
 }
 
-export function trackClassicStikynotPalette(toolbar: HTMLElement): (() => void) | undefined {
-    if (typeof HTMLElement.prototype.showPopover !== "function") return;
+export function trackStikynotPalette(toolbar: HTMLElement): (() => void) | undefined {
+    if (typeof toolbar.showPopover !== "function" || !toolbar.closest('.widget-block[data-widget-placement="homepage"]')) return;
 
     let palette: HTMLElement | undefined;
     const positionPalette = () => {
         if (!palette) return;
         const anchor = toolbar.getBoundingClientRect();
         const above = anchor.top - palette.offsetHeight - 4;
-        const left = Math.max(8, Math.min(anchor.right - palette.offsetWidth - 4, innerWidth - palette.offsetWidth - 8));
+        const trigger = palette.previousElementSibling?.getBoundingClientRect() ?? anchor;
+        const left = Math.max(8, Math.min(trigger.left, innerWidth - palette.offsetWidth - 8));
         const top = above >= 8 ? above : Math.max(8, Math.min(anchor.bottom + 4, innerHeight - palette.offsetHeight - 8));
         palette.style.setProperty("--hp-stikynot-picker-left", `${left}px`);
         palette.style.setProperty("--hp-stikynot-picker-top", `${top}px`);
@@ -53,7 +54,7 @@ export function trackClassicStikynotPalette(toolbar: HTMLElement): (() => void) 
                 if (palette === options) closePalette();
                 continue;
             }
-            if (palette === options || !toolbar.closest('.homepage-container:is([data-hp-theme="builtin.classic"], [data-hp-theme="builtin.simple-test"])')) continue;
+            if (palette === options || !toolbar.closest(".homepage-container[data-hp-compact-widgets]")) continue;
             closePalette();
             palette = options;
             palette.querySelectorAll<HTMLElement>(".ql-picker-item").forEach((swatch) => {

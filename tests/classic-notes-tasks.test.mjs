@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { compile } from "sass-embedded";
@@ -6,6 +7,7 @@ import { resolveTaskRowPresentation } from "../src/components/utils/widgetBlock/
 import { stikynotToolbarLabel } from "../src/components/utils/widgetBlock/widget/stikynot/stikynotToolbar.ts";
 
 const classicStyles = compile(fileURLToPath(new URL("../src/homepage/theme/builtins/classic/widgets/index.scss", import.meta.url))).css;
+const stickyNote = readFileSync(new URL("../src/components/utils/widgetBlock/widget/stikynot/stikynot.svelte", import.meta.url), "utf8");
 
 function luminance(color) {
     const channels = color.slice(1).match(/../g).map((pair) => parseInt(pair, 16) / 255);
@@ -36,6 +38,25 @@ test("sticky formatting controls have distinct labels", () => {
     assert.equal(stikynotToolbarLabel("background"), "文字高亮");
     assert.equal(stikynotToolbarLabel("list", "ordered"), "有序列表");
     assert.equal(stikynotToolbarLabel("unknown"), undefined);
+});
+
+test("desktop homepage sticky notes omit the visual heading and retain the editor label", () => {
+    assert.match(stickyNote, /!isMobile && runtimeContext\.placement === "homepage"/);
+    assert.match(stickyNote, /\{#if !isDesktopHomepage\}\s*<div class="stikynot-heading">/);
+    assert.match(stickyNote, /editor\.root\.setAttribute\("aria-label", "便签正文"\)/);
+    assert.doesNotMatch(classicStyles, /\.stikynot-heading/);
+});
+
+test("the desktop sticky formatting bar only occupies space during focus or an expanded picker", () => {
+    assert.match(classicStyles, /\[data-widget-placement=homepage\]\[data-widget-type=stikynot\][^{}]* \.ql-toolbar\.ql-snow \{\s*display: none;/);
+    assert.match(classicStyles, /\.stikynot-editor-shell:is\(:focus-within, :has\(\.ql-picker\.ql-expanded\)\) > \.ql-toolbar\.ql-snow \{\s*display: flex;/);
+    assert.match(classicStyles, /@media \(prefers-reduced-motion: no-preference\) \{[^{}]*\{\s*animation: hp-stikynot-toolbar-reveal 140ms ease-out;/);
+});
+
+test("the desktop sticky editor preserves its selection on button presses and leads toolbar tab order", () => {
+    assert.match(stickyNote, /isDesktopHomepage \? \{ keyboard: \{ bindings: \{ tab: false \} \} \}/);
+    assert.match(stickyNote, /if \(toolbar && isDesktopHomepage\) \{\s*editorContainer\.after\(toolbar\)/);
+    assert.match(stickyNote, /toolbar\.addEventListener\("mousedown",[\s\S]*?event\.button === 0[^\n]*closest\("button"\)[^\n]*\n\s*event\.preventDefault\(\)/);
 });
 
 test("Classic task rows separate schedule and priority while preserving title punctuation", () => {
