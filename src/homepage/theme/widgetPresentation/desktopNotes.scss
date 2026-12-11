@@ -14,10 +14,9 @@
             --hp-paper-focus: #ebc796;
         }
 
-        &:is([data-stikynot-preset="default"], [data-stikynot-preset="kraftPaper"]) {
+        &[data-stikynot-preset="default"] {
             background-color: var(--hp-paper-surface);
-            background-image: none !important;
-            color: var(--hp-paper-ink) !important;
+            color: var(--hp-paper-ink);
 
             .ql-editor { caret-color: var(--hp-paper-ink); }
             .ql-editor.ql-blank::before { color: var(--hp-paper-meta); font-style: normal; }

@@ -14,12 +14,15 @@
         --hp-paper-widget-mask: url("../paper-widget-mask-a.svg");
         --hp-paper-widget-face: var(--hp-paper-card);
         isolation: isolate;
-        background: transparent !important;
         border: 0 !important;
         border-radius: 0 !important;
         box-shadow: none !important;
 
-        &::before {
+        &:where(:not([data-hp-widget-custom-background])) {
+            background: transparent !important;
+        }
+
+        &:where(:not([data-hp-widget-custom-background]))::before {
             position: absolute;
             z-index: -1;
             inset: 0;

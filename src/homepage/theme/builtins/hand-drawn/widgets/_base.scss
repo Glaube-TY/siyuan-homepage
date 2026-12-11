@@ -31,8 +31,11 @@
 
     &[data-hp-widget-shell="hand-drawn.sketch-card"][data-hp-widget-shell-state="excluded"] {
         border: 0 !important;
-        background: transparent !important;
         box-shadow: none !important;
+
+        &:where(:not([data-hp-widget-custom-background])) {
+            background: transparent !important;
+        }
     }
 
     [data-widget-part="root"] {

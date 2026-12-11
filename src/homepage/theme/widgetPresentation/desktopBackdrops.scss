@@ -1,0 +1,58 @@
+.homepage-container[data-hp-theme] .widget-block[data-widget-placement="homepage"] {
+    &[data-widget-type="timedate"] {
+        .content-display-classic[data-clock-backdrop] {
+            border-radius: 0;
+
+            .text-overlay { background-color: transparent; }
+        }
+
+        .content-display-simple2[data-clock-backdrop] {
+            .clock-face { fill: rgb(0 0 0 / 26%); }
+            svg text { text-shadow: 0 1px 2px rgb(0 0 0 / 70%); }
+        }
+    }
+
+    &[data-widget-type="focus"] .timer[data-clock-backdrop] { border-radius: 0; }
+
+    &[data-widget-type="weather"] {
+        :is([data-weather-style="simple1"], [data-weather-style="simple2"]) { border-radius: 0; }
+        [data-weather-style="simple1"] svg text { text-shadow: 0 1px 2px rgb(0 0 0 / 70%); }
+    }
+
+    &[data-widget-type="dailyQuote"] .quote-image {
+        position: relative;
+        isolation: isolate;
+        border-radius: 0;
+        box-shadow: none;
+
+        .overlay { border-radius: 0; backdrop-filter: none; }
+        .daily-quote-content-container {
+            border: 0;
+            border-radius: 0;
+            background-color: transparent;
+
+            &:hover { box-shadow: none; }
+        }
+    }
+
+    &[data-widget-type="countdown"] .shp-countdown-widget-cards > button.image {
+        background-image: linear-gradient(rgb(0 0 0 / 28%), rgb(0 0 0 / 28%)), var(--shp-card-image);
+        .shp-countdown-card-svg-overlay { display: none; }
+        svg text { text-shadow: 0 1px 2px rgb(0 0 0 / 70%); }
+    }
+
+    &[data-widget-type="stikynot"] .stikynot-display[data-stikynot-preset]:not([data-stikynot-preset="default"]) {
+        border-radius: 0;
+        box-shadow: none;
+
+        .stikynot-heading .hp-widget-title { color: inherit; }
+    }
+
+    :is(
+        .content-display-classic[data-clock-backdrop] .text-overlay,
+        .timer[data-clock-backdrop] :is(.display, .focus-status, .stats),
+        .quote-image .daily-quote-content-container
+    ) {
+        text-shadow: 0 1px 2px var(--b3-theme-background), 0 0 2px var(--b3-theme-background);
+    }
+}

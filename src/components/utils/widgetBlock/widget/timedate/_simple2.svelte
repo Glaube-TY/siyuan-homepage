@@ -14,6 +14,7 @@
 		$state("https://haowallpaper.com/link/common/file/previewFileImg/17882739641666944");
 	const simple2LocalBg = $derived(parsed.data?.simple2LocalBg || "");
 	const simple2BgSelect = $derived(parsed.data?.simple2BgSelect || "remote");
+	const clockBackdrop = $derived(simple2BgSelect === "remote" ? simple2RemoteBg : simple2LocalBg);
 
 	let date = new Date();
 	let month = $state(date.getMonth() + 1);
@@ -49,10 +50,9 @@
 
 <div
 	class="content-display-simple2"
+	data-clock-backdrop={clockBackdrop ? "true" : undefined}
 	style="
-        background-image: url({simple2BgSelect === 'remote'
-		? simple2RemoteBg
-		: simple2LocalBg});
+        background-image: url({clockBackdrop});
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;

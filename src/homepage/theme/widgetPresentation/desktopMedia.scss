@@ -164,22 +164,6 @@
             .weather-details span { display: inline-flex; gap: 4px; align-items: center; }
             .weather-details, .weather-report { color: var(--hp-life-muted); font-size: 11px; line-height: 1.35; }
         }
-        .content-display-simple1 svg text { fill: var(--hp-life-ink); }
-        [data-weather-style="simple1"] .content-display-simple1 {
-            position: relative;
-            isolation: isolate;
-            &::before {
-                position: absolute;
-                inset: 0;
-                background: linear-gradient(120deg, color-mix(in srgb, var(--hp-life-surface) 91%, transparent), color-mix(in srgb, var(--hp-life-surface) 84%, transparent));
-                content: "";
-                z-index: -1;
-            }
-        }
-        [data-weather-style="simple2"] .content-display-simple1 {
-            background: var(--hp-life-surface) !important;
-            svg rect[fill^="url("] { fill: color-mix(in srgb, var(--hp-life-accent) 8%, var(--hp-life-surface)); }
-        }
     }
 
     .widget-block[data-widget-placement="homepage"][data-widget-type="musicPlayer"] {
@@ -367,9 +351,9 @@
 
     .widget-block[data-widget-placement="homepage"][data-widget-type="dailyQuote"] {
         .content-display { position: relative; isolation: isolate; padding: 8px; }
-        .content-display .overlay { border-radius: inherit; background: transparent; backdrop-filter: none; }
-        .content-display.quote-image .overlay {
-            background: linear-gradient(110deg, color-mix(in srgb, var(--hp-life-surface) 94%, transparent), color-mix(in srgb, var(--hp-life-surface) 90%, transparent));
+        .content-display:not(.quote-image) {
+            .overlay { border-radius: inherit; background: transparent; backdrop-filter: none; }
+            .daily-quote-content-container { color: var(--hp-life-ink); }
         }
         .content-display .daily-quote-content-container {
             position: relative;
@@ -377,7 +361,6 @@
             padding: 0;
             border: 0;
             background: transparent;
-            color: var(--hp-life-ink);
             font-weight: 450;
             overflow: hidden;
             &::before, &::after { content: none; }

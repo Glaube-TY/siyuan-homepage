@@ -219,15 +219,12 @@
             gap: 4px;
             padding: 6px;
             overflow: hidden;
-            color: var(--hp-viz-meta);
             word-break: normal;
             background-blend-mode: normal;
 
-            &[data-clock-backdrop]::before {
-                position: absolute;
-                inset: 0;
-                background: color-mix(in srgb, var(--hp-viz-surface) 92%, transparent);
-                content: "";
+            &:not([data-clock-backdrop]) {
+                color: var(--hp-viz-meta);
+                .time { color: var(--hp-viz-ink); }
             }
 
             > div { position: relative; padding: 0; opacity: 1; }
@@ -241,7 +238,6 @@
             }
             .time-line { padding-block-end: 4px; }
             .time {
-                color: var(--hp-viz-ink);
                 font-size: min(var(--hp-clock-font-size), 22cqi) !important;
                 font-weight: 640;
                 line-height: 1.1;
@@ -269,16 +265,19 @@
     }
 
     .widget-block[data-widget-placement="homepage"][data-widget-type="focus"] {
-        .timer { container-type: size; color: var(--hp-viz-ink); }
-        .timer .veil { background: transparent; backdrop-filter: none; }
-        .timer[data-clock-backdrop] .veil { background: color-mix(in srgb, var(--hp-viz-surface) 92%, transparent); }
+        .timer { container-type: size; }
+        .timer:not([data-clock-backdrop]) {
+            color: var(--hp-viz-ink);
+            .veil { background: transparent; backdrop-filter: none; }
+            .focus-status, .stats { color: var(--hp-viz-meta); }
+            .display { color: var(--hp-viz-ink); }
+        }
         .timer .content { gap: 5px; padding: 6px; }
-        .focus-status, .stats { color: var(--hp-viz-meta); font-size: 11px; line-height: 1.3; }
+        .focus-status, .stats { font-size: 11px; line-height: 1.3; }
         .timer .stats { position: static; padding: 0; background: transparent; }
         .timer .display {
             padding: 0;
             background: transparent;
-            color: var(--hp-viz-ink);
             font-weight: 650;
 
             svg { width: min(102px, 100cqi, 58cqb); height: auto; }
@@ -345,7 +344,6 @@
         .shp-countdown-widget-cards button { border: 0; box-shadow: none; }
         .shp-countdown-widget-cards button:not(.image) { background: var(--hp-viz-soft); }
         .shp-countdown-widget-cards-wrap :is(.previous, .next) { background: var(--hp-viz-surface); color: var(--hp-viz-ink); }
-        .shp-countdown-card-svg-overlay { fill: rgb(0 0 0 / 66%); }
         .shp-countdown-card-svg-classic-header, .shp-countdown-card-svg-center-decoration { fill: transparent; }
         :is(.shp-countdown-card-svg-classic-title, .shp-countdown-card-svg-center-title) { fill: var(--hp-viz-ink); }
         :is(.shp-countdown-card-svg-center-relative, .shp-countdown-card-svg-center-accent) { fill: var(--hp-viz-accent); }

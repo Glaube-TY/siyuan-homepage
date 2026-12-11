@@ -1,3 +1,5 @@
+@use "../widgetPresentation/desktopBackdrops";
+
 .homepage-container[data-hp-theme] {
     --hp-page-bg: var(--b3-theme-background, #fff);
     --hp-surface: var(--b3-theme-surface, #fff);
@@ -191,11 +193,14 @@
 
 /* 仅在主题明确接管外观时覆盖旧内联视觉声明；不改写 Widget 样式与布局数据。 */
 .homepage-container[data-hp-widget-appearance-policy="theme-controlled"] .widget-block {
-    background: var(--hp-widget-background, var(--hp-surface)) !important;
     border: var(--hp-widget-border, 1px solid var(--hp-border)) !important;
     border-radius: var(--hp-radius-card) !important;
     box-shadow: var(--hp-shadow-card) !important;
     transition: border-color var(--hp-motion-fast), box-shadow var(--hp-motion-fast);
+
+    &:where(:not([data-hp-widget-custom-background])) {
+        background: var(--hp-widget-background, var(--hp-surface)) !important;
+    }
 }
 
 /*
@@ -204,10 +209,13 @@
  */
 .homepage-container[data-hp-widget-appearance-policy="theme-controlled"]
     .widget-block[data-hp-widget-shell-state="applied"] {
-    background: var(--hp-widget-shell-background, var(--hp-widget-background, var(--hp-surface))) !important;
     border: var(--hp-widget-shell-border, var(--hp-widget-border, 1px solid var(--hp-border))) !important;
     border-radius: var(--hp-widget-shell-border-radius, var(--hp-radius-card)) !important;
     box-shadow: var(--hp-widget-shell-box-shadow, var(--hp-shadow-card)) !important;
+
+    &:where(:not([data-hp-widget-custom-background])) {
+        background: var(--hp-widget-shell-background, var(--hp-widget-background, var(--hp-surface))) !important;
+    }
 }
 
 /* 主题只负责皮肤；顶部四个区域统一由这组结构属性排列。 */

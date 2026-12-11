@@ -207,6 +207,8 @@ export function applyWidgetAppearanceCompatibility(element: HTMLElement, style?:
         if (classification.runtimeStyle) element.setAttribute("style", classification.runtimeStyle);
         else element.removeAttribute("style");
     }
+    const backgroundImage = classification.mode === "custom" ? element.style.backgroundImage : "";
+    element.toggleAttribute("data-hp-widget-custom-background", Boolean(backgroundImage && backgroundImage !== "none"));
     return classification;
 }
 
@@ -217,6 +219,7 @@ export function setWidgetAppearanceMode(element: HTMLElement, mode: WidgetAppear
         const style = kept.map((item) => item.raw).join(" ");
         if (style) element.setAttribute("style", style);
         else element.removeAttribute("style");
+        element.removeAttribute("data-hp-widget-custom-background");
     }
     element.dataset.hpWidgetAppearance = mode;
 }
