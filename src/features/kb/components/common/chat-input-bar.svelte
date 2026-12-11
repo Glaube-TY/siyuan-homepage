@@ -1391,7 +1391,7 @@
           />
         {:else}
           <Button
-            label="发送"
+            label={entryMessage("mobile.ai.send")}
             disabled={disabled || !inputValue.trim() || !hasValidSelectedModel}
             on:click={handleSend}
           />
