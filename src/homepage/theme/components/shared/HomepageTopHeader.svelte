@@ -6,13 +6,14 @@
     import HomepageIdentity from "./HomepageIdentity.svelte";
     import HomepageStatus from "./HomepageStatus.svelte";
 
-    interface Props extends Pick<HomepageThemeProps, "identity" | "banner" | "status" | "actions" | "topLayout"> {
+    interface Props extends Pick<HomepageThemeProps, "identity" | "status" | "actions" | "topLayout"> {
+        banner?: HomepageThemeProps["banner"];
         class?: string;
         bannerSurface?: Snippet;
     }
 
     let { identity, banner, status, actions, topLayout, class: className = "", bannerSurface }: Props = $props();
-    let integrated = $derived(banner.enabled && banner.integrated && topLayout.bannerContent === "all");
+    let integrated = $derived(banner?.enabled && banner.integrated && topLayout.bannerContent === "all");
     let actionsFirst = $derived(topLayout.primaryPosition === "actions-first");
 </script>
 
@@ -23,12 +24,12 @@
     data-primary-position={topLayout.primaryPosition}
     data-banner-content={integrated ? "all" : "none"}
     data-align={topLayout.align}
-    data-banner-glass={banner.enabled && banner.glassEnabled ? banner.glassColorMode : undefined}
+    data-banner-glass={banner?.enabled && banner.glassEnabled ? banner.glassColorMode : undefined}
     data-hp-context-region="title"
-    style:--hp-top-banner-height={`${banner.height}px`}
-    style:--hp-top-glass-color={banner.glassColorMode === "custom" ? banner.glassColor : undefined}
-    style:--hp-top-glass-opacity={`${banner.glassOpacity}%`}
-    style:--hp-top-glass-blur={`${banner.glassBlur}px`}
+    style:--hp-top-banner-height={banner ? `${banner.height}px` : undefined}
+    style:--hp-top-glass-color={banner?.glassColorMode === "custom" ? banner.glassColor : undefined}
+    style:--hp-top-glass-opacity={banner ? `${banner.glassOpacity}%` : undefined}
+    style:--hp-top-glass-blur={banner ? `${banner.glassBlur}px` : undefined}
 >
     {#each (topLayout.bannerPosition === "before" ? ["banner", "content"] : ["content", "banner"]) as area (area)}
         {#if area === "content"}
@@ -46,7 +47,7 @@
                     {/if}
                 {/each}
             </div>
-        {:else if banner.enabled}
+        {:else if banner?.enabled}
             <div class="hp-top-banner" data-hp-context-region="banner">
                 {#if bannerSurface}
                     {@render bannerSurface()}

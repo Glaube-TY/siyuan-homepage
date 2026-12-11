@@ -6,12 +6,12 @@
     import "./simple-test.scss";
     import "./widgets/index.scss";
 
-    let { identity, banner, status, actions, sections, regions, topLayout }: HomepageThemeProps = $props();
+    let { identity, status, actions, sections, regions, topLayout }: HomepageThemeProps = $props();
 </script>
 
 <div class="hp-theme hp-theme--simple-test">
     <div class="hp-simple-shell">
-        <HomepageTopHeader {identity} {banner} {status} {actions} {topLayout} class="hp-simple-header" />
+        <HomepageTopHeader {identity} {status} {actions} {topLayout} class="hp-simple-header" />
 
         <HomepageSections {sections} />
 

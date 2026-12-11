@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 import { compile } from "sass-embedded";
+import { compile as compileSvelte } from "svelte/compiler";
 import { normalizeButtonsList } from "../src/homepage/buttonRegistry.ts";
 import { DEFAULT_HOMEPAGE_TOP_LAYOUT, normalizeHomepageTopLayout } from "../src/homepage/theme/runtime/topLayout.ts";
 
@@ -46,8 +48,8 @@ test("Desktop banner uses exact user colors and applies glass only to the loaded
     assert.match(host, /\[data-banner-glass\] \.hp-banner--image-ready::before\s*\{[^{}]*inset: 0[^{}]*border-radius: inherit[^{}]*var\(--hp-top-glass-opacity\)[^{}]*blur\(var\(--hp-top-glass-blur\)\)/);
     assert.match(host, /\.hp-banner--image-ready::after\s*\{[^{}]*transparent var\(--hp-top-banner-fade\)/);
     assert.doesNotMatch(host, /\.hp-top-(?:primary|actions)\b[^{}]*::(?:before|after)|--hp-top-photo-balance/);
-    assert.match(header, /banner\.enabled && banner\.glassEnabled \? banner\.glassColorMode/);
-    assert.match(header, /banner\.glassColorMode === "custom" \? banner\.glassColor/);
+    assert.match(header, /banner\?\.enabled && banner\.glassEnabled \? banner\.glassColorMode/);
+    assert.match(header, /banner\?\.glassColorMode === "custom" \? banner\.glassColor/);
     const settingsPanel = source("homepageSetting/tabs/TitleSettingsTab.svelte");
     assert.match(settingsPanel, /\{#if tempBannerEnabled\}\s*<SettingRow title="横幅毛玻璃层"/);
     const settings = source("homepageSetting/homepageSetting.svelte");
@@ -66,13 +68,65 @@ test("Desktop actions support an empty list, three skins and directional overflo
     assert.match(actions, /menuAlign === "start" \? "bottom-start" : "bottom-end"/);
 });
 
-test("The six desktop themes delegate top layout and banner controls to the shared header", () => {
+test("The five banner themes delegate their top layout and banner controls to the shared header", () => {
     for (const [directory, name] of [
-        ["classic", "ClassicTheme"], ["simple-test", "SimpleTestTheme"], ["paper", "PaperTheme"],
+        ["classic", "ClassicTheme"], ["paper", "PaperTheme"],
         ["card", "CardTheme"], ["hand-drawn", "HandDrawnTheme"], ["technology", "TechnologyTheme"],
     ]) {
         assert.match(source(`theme/builtins/${directory}/${name}.svelte`), /<HomepageTopHeader \{identity\} \{banner\} \{status\} \{actions\} \{topLayout\}/);
         assert.match(source(`theme/builtins/${directory}/definition.ts`), /banner: true/);
         assert.doesNotMatch(source(`theme/builtins/${directory}/${directory}.scss`), /radial-gradient\(ellipse|--homepage-banner-(?:title|status|button)-color/);
+    }
+});
+
+test("Simple desktop renders a shared header without a banner when global banner settings are enabled", async () => {
+    const { outputFiles: [serverBundle] } = await build({
+        stdin: {
+            contents: [
+                'export { definition } from "./theme/builtins/simple-test/definition.ts";',
+                'export { default as HomepageTopHeader } from "./theme/components/shared/HomepageTopHeader.svelte";',
+                'export { render } from "svelte/server";',
+            ].join("\n"),
+            resolveDir: fileURLToPath(homepage),
+        },
+        bundle: true,
+        format: "esm",
+        platform: "node",
+        write: false,
+        loader: { ".scss": "empty" },
+        plugins: [{
+            name: "svelte-server",
+            setup(buildContext) {
+                buildContext.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({
+                    contents: compileSvelte(readFileSync(path, "utf8"), { filename: path, generate: "server" }).js.code,
+                }));
+            },
+        }],
+    });
+    const { definition, HomepageTopHeader, render } = await import(`data:text/javascript;base64,${Buffer.from(serverBundle.contents).toString("base64")}`);
+    assert.equal(definition.id, "builtin.simple-test");
+    assert.equal(definition.features.banner, false);
+    const simpleStyle = compile(fileURLToPath(new URL("theme/builtins/simple-test/simple-test.scss", homepage))).css;
+    assert.match(simpleStyle, /\.hp-simple-header\s*\{[^{}]*--hp-top-standalone-action-ink: initial/);
+
+    const banner = {
+        enabled: true, integrated: true, height: 300, imageSrc: "/assets/cover.jpg",
+        glassEnabled: true, glassColorMode: "custom", glassColor: "#264269", glassOpacity: 35, glassBlur: 16,
+    };
+    const props = {
+        banner,
+        identity: { title: "今日笔记", showIcon: false, icon: { type: "emoji", style: "square" } },
+        status: { text: "状态第一行\n状态第二行", mode: "custom", runtimeState: "ready", refreshing: false },
+        actions: { items: [] },
+        sections: { enabled: false, items: [] },
+        regions: {},
+    };
+    for (const bannerContent of ["all", "none"]) {
+        const topLayout = { ...DEFAULT_HOMEPAGE_TOP_LAYOUT, align: "center", bannerContent };
+        assert.match(render(HomepageTopHeader, { props: { ...props, topLayout } }).body, /class="hp-top-banner"/);
+        const { body } = render(definition.renderer, { props: { ...props, topLayout } });
+        assert.match(body, /class="hp-top-layout hp-simple-header"[^>]*data-banner-content="none"[^>]*data-align="center"/);
+        assert.match(body, /状态第一行\s+状态第二行/);
+        assert.doesNotMatch(body, /class="hp-(?:top-)?banner\b|data-banner-glass|--hp-top-banner-height/);
     }
 });
