@@ -1,4 +1,5 @@
 import { svelteDialog } from "@/libs/dialog";
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { mount } from "svelte";
 import ConversationManagerDialog from "./ConversationManagerDialog.svelte";
 import type { ConversationManagerDialogHandle } from "./conversation-manager";
@@ -13,7 +14,7 @@ export function openConversationManagerDialog(options: {
   onClosed?: () => void;
 } = {}): ConversationManagerDialogHandle {
   const result = svelteDialog({
-    title: "会话历史",
+    title: getHostI18n().t("ai.chat.conversationHistory"),
     width: "min(560px, calc(100vw - 32px))",
     height: "min(680px, calc(100vh - 64px))",
     constructor: (container: HTMLElement) => {

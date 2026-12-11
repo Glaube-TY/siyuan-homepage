@@ -236,11 +236,9 @@
   $: selectedMode = resolveEffectiveSelectedMode(storedSelectedMode, availableModes);
 
   // 空状态快捷建议问题
-  $: suggestedQuestions = placement === "mobile"
-    ? [entryMessage("mobile.ai.summarizeDocument"), entryMessage("mobile.ai.extractMainPoints"), entryMessage("mobile.ai.findReferences"), entryMessage("mobile.ai.outlineFromSources")]
-    : placement === "tab"
-    ? ["查找相关资料", translate("ai.chat.outlineRelatedIdeas"), translate("ai.chat.summarizeKnowledgeBaseTopics"), "基于资料生成大纲"]
-    : ["总结当前文档", "提炼核心观点", "查找相关资料", "基于资料生成大纲"];
+  $: suggestedQuestions = placement === "tab"
+    ? [entryMessage("mobile.ai.findReferences"), translate("ai.chat.outlineRelatedIdeas"), translate("ai.chat.summarizeKnowledgeBaseTopics"), entryMessage("mobile.ai.outlineFromSources")]
+    : [entryMessage("mobile.ai.summarizeDocument"), entryMessage("mobile.ai.extractMainPoints"), entryMessage("mobile.ai.findReferences"), entryMessage("mobile.ai.outlineFromSources")];
 
   /**
    * 规范化当前 send payload，并使用和 selectedMode 一致的校验逻辑。
@@ -344,7 +342,7 @@
       );
     } else if (result.success && result.beforeInputTokens !== undefined && result.afterInputTokens !== undefined) {
       showMessage(
-        translate("ai.chat.contextCompactedFromToTokensThroughTurn", { value: (result.beforeInputTokens.toLocaleString()) ?? "", detail: (result.afterInputTokens.toLocaleString()) ?? "", limit: (result.coveredThroughTurnIndex ?? "最新") ?? "" }),
+        translate("ai.chat.contextCompactedFromToTokensThroughTurn", { value: result.beforeInputTokens, detail: result.afterInputTokens, limit: result.coveredThroughTurnIndex ?? translate("ai.chat.latest") }),
         4000,
       );
     }

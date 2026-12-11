@@ -19,7 +19,7 @@
     import pluginManifest from "../../../../plugin.json";
     import CryptoJS from "crypto-js";
 
-    const { t } = useI18n();
+    const { t, date: formatDate } = useI18n();
 
     interface Props {
         plugin: any;
@@ -1101,7 +1101,15 @@
         activated && activationResult?.userInfo ? activationResult.userInfo : undefined,
     );
     const activationIsLifetime = $derived(activationUserInfo?.isLifetime === true);
-    const activationDue = $derived(activationUserInfo?.due ?? "");
+    const activationDue = $derived.by(() => {
+        const due = activationUserInfo?.due ?? "";
+        const parsed = /^(\d{4})年(\d{1,2})月(\d{1,2})日$/.exec(due);
+        if (!parsed) return due;
+        const [, year, month, day] = parsed;
+        return formatDate(new Date(Number(year), Number(month) - 1, Number(day)), {
+            year: "numeric", month: "long", day: "numeric",
+        });
+    });
     const activationRemainingDays = $derived(activationUserInfo?.remainingDays ?? 0);
 
     const isPermanentMember = $derived(activated && activationIsLifetime);

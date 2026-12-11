@@ -5,6 +5,7 @@
 
 import { mount, unmount } from "svelte";
 import { simpleDialog } from "@/libs/dialog";
+import { getHostI18n } from "@/i18n/pluginI18n";
 import type { EditDiffPreview } from "../../services/doc-content-edit/doc-content-edit-types";
 import EditDiffDialogContent from "../common/edit-diff-dialog-content.svelte";
 
@@ -12,6 +13,7 @@ export function openEditDiffPreviewDialog(
   editDiffPreview: EditDiffPreview,
 ): Promise<{ type: "allow" } | { type: "deny"; reason: string }> {
   return new Promise((resolve) => {
+    const { t } = getHostI18n();
     let resolved = false;
     let component: Record<string, any> | null = null;
     let closeDialog = () => undefined;
@@ -28,12 +30,16 @@ export function openEditDiffPreviewDialog(
     <div class="diff-mount-point" style="width: 100%; height: 100%; min-height: 200px;"></div>
 </div>
 <div class="b3-dialog__action">
-    <button class="b3-button b3-button--cancel">取消</button>
+    <button class="b3-button b3-button--cancel"></button>
     <div class="fn__space"></div>
-    <button class="b3-button b3-button--text" id="diffConfirmBtn">确认执行</button>
+    <button class="b3-button b3-button--text" id="diffConfirmBtn"></button>
 </div>`;
+    const cancelBtn = content.querySelector<HTMLButtonElement>(".b3-button--cancel");
+    const confirmBtn = content.querySelector<HTMLButtonElement>("#diffConfirmBtn");
+    if (cancelBtn) cancelBtn.textContent = t("common.cancel");
+    if (confirmBtn) confirmBtn.textContent = t("ai.permission.confirm");
     const result = simpleDialog({
-      title: editDiffPreview.title || "编辑确认",
+      title: t("ai.permission.confirmChange"),
       ele: content,
       width: "960px",
       mobilePresentation: "workspace",
@@ -55,11 +61,6 @@ export function openEditDiffPreviewDialog(
         props: { editDiffPreview },
       });
     }
-
-    // Wire buttons
-    const btns = content.querySelectorAll(".b3-button");
-    const cancelBtn = btns[0] as HTMLButtonElement | undefined;
-    const confirmBtn = btns[btns.length - 1] as HTMLButtonElement | undefined;
 
     let confirming = false;
 
