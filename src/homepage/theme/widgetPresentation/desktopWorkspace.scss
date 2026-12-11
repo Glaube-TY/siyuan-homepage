@@ -131,7 +131,7 @@
             background: transparent;
         }
         :is(.web-compat-title, .web-compat-desc, .web-status-tip) { margin: 0; overflow-wrap: anywhere; }
-        .web-compat-title { padding-inline-end: 26px; color: var(--hp-bench-ink); font-size: 13px; }
+        .web-compat-title { color: var(--hp-bench-ink); font-size: 13px; }
         :is(.web-compat-desc, .web-status-tip) { color: var(--hp-bench-meta); font-size: 12px; line-height: 1.4; }
         .web-compat-actions { padding-top: 2px; }
         .web-container:not(.mobile) .web-open-link {
@@ -165,7 +165,7 @@
             justify-content: space-between;
             align-items: center;
             gap: 8px;
-            padding: 2px 29px 4px 2px;
+            padding: 2px 2px 4px;
             color: var(--hp-bench-ink);
             font-size: 13px;
             font-weight: 600;
@@ -205,7 +205,7 @@
             flex-wrap: wrap;
             gap: 4px 8px;
             min-block-size: 26px;
-            padding: 0 29px 3px 0;
+            padding: 0 0 3px;
             text-align: start;
         }
         :is(.asset-header .hp-widget-title, .accounting-widget .card-header h3) {
@@ -329,7 +329,7 @@
         }
         .kb-premium-gate .kb-premium-lock-shell { min-inline-size: 0; max-inline-size: 100%; }
         .kb-main-panel .top-toolbar {
-            padding: 5px 28px 5px 8px;
+            padding: 5px 8px;
             gap: 4px;
             border: 0;
             border-block-end: 1px solid var(--hp-bench-line);

@@ -88,18 +88,21 @@
     .widget-block[data-widget-placement="homepage"][data-widget-type="quick-notes"] .content-display:not(.mobile-notes) {
         --hp-quick-note-surface: color-mix(in srgb, var(--hp-classic-notes-text) 4%, var(--hp-surface, Canvas));
         --hp-quick-note-hover: color-mix(in srgb, var(--hp-classic-notes-text) 8%, var(--hp-surface, Canvas));
-        position: relative;
         padding: 10px;
 
-        &:has(.quick-notes-add) .hp-widget-title { padding-inline-end: min(62px, 42%); }
+        .quick-notes-topbar {
+            display: flex;
+            align-items: flex-start;
+            gap: 4px;
+            min-inline-size: 0;
+
+            > .hp-widget-title { flex: 1 1 0; min-inline-size: 0; width: auto; }
+        }
 
         .quick-notes-add {
             display: grid;
             place-items: center;
-            position: absolute;
-            inset-block-start: 6px;
-            inset-inline-end: 42px;
-            z-index: 1;
+            flex: 0 0 27px;
             width: 27px;
             height: 27px;
             border: 0;

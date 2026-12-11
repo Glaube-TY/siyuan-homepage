@@ -446,18 +446,6 @@
         box-shadow: 0 2px 3px color-mix(in srgb, #2d2117 8%, transparent), 0 10px 22px color-mix(in srgb, #2d2117 8%, transparent) !important;
     }
 
-    .hp-paper-workspace .drag-handle {
-        border-color: var(--hp-paper-edge-strong);
-        background: color-mix(in srgb, var(--hp-paper-card) 90%, transparent);
-        box-shadow: 0 4px 12px color-mix(in srgb, #2d2117 12%, transparent);
-        color: var(--hp-paper-ink-muted);
-    }
-
-    .hp-paper-workspace .drag-handle:hover {
-        background: var(--hp-paper-accent);
-        color: var(--hp-paper-accent-ink);
-    }
-
     .hp-paper-footer {
         margin-top: 24px;
         padding: 18px 4px 0;

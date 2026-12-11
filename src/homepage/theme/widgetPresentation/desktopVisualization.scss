@@ -130,7 +130,7 @@
 
     .widget-block[data-widget-placement="homepage"][data-widget-type="globalCalendar"] {
         .global-calendar-widget { min-block-size: 0; }
-        .widget-header { min-block-size: 30px; padding: 6px 38px 4px 9px; gap: 4px; }
+        .widget-header { min-block-size: 30px; padding: 6px 9px 4px; gap: 4px; }
         .widget-header .hp-widget-title { flex: 1 1 auto; overflow: hidden; }
         .widget-header [data-widget-part="title"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .widget-actions { flex: 0 0 auto; gap: 2px; }
@@ -207,7 +207,7 @@
 
     .widget-block[data-widget-placement="homepage"][data-widget-type="statisticalCard"] {
         .content-display { gap: 6px; padding: 10px; box-shadow: none; }
-        .card-header { min-block-size: 21px; margin: 0; padding: 0 30px 5px 0; border-bottom: 1px solid var(--hp-viz-soft); text-align: start; }
+        .card-header { min-block-size: 21px; margin: 0; padding: 0 0 5px; border-bottom: 1px solid var(--hp-viz-soft); text-align: start; }
         .card-title { font-weight: 600; line-height: 1.25; }
         .card-body .statistical-count { font-weight: 650; line-height: 1.1; }
         .card-body :is(.statistical-disabled span, .statistical-hint) { color: var(--hp-viz-meta); }
@@ -307,6 +307,7 @@
 
     .widget-block[data-widget-placement="homepage"][data-widget-type="habitTracker"] {
         .habit-widget { gap: 4px; padding: 7px 10px; color: var(--hp-viz-ink); }
+        .habit-widget .widget-header { padding-inline-end: 0; }
         .habit-summary, .habit-summary small { color: var(--hp-viz-meta); }
         .habit-summary strong { color: var(--hp-viz-ink); font-size: 19px; font-weight: 650; }
         .list { gap: 2px; scroll-snap-type: y proximity; }

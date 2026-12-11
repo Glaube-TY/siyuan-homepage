@@ -34,7 +34,6 @@
             min-block-size: 24px;
             min-inline-size: 0;
             gap: 6px;
-            padding-inline-end: 29px;
 
             .hp-widget-title {
                 display: flex;
@@ -285,7 +284,7 @@
             box-sizing: border-box;
             background: color-mix(in srgb, var(--hp-life-surface) 94%, #ad835c);
         }
-        .classic-wood header { display: flex; align-items: center; justify-content: space-between; padding-inline-end: 28px; }
+        .classic-wood header { display: flex; align-items: center; justify-content: space-between; }
         .classic-wood h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
         .wood-sound, .wood-knock { display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--hp-life-ink); cursor: pointer; }
         .wood-sound { inline-size: 24px; block-size: 24px; }

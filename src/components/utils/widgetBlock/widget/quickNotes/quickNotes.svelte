@@ -175,7 +175,7 @@
     }
 </script>
 
-<div class="content-display" class:mobile-notes={isMobilePlacement} data-widget-part="root">
+{#snippet quickNotesHeader()}
     <WidgetSemanticTitle
         widgetType="quick-notes"
         configuredTitle={quickNotesTitle}
@@ -188,6 +188,16 @@
         <button class="quick-notes-add" type="button" title="添加快速笔记" aria-label="添加快速笔记" onclick={() => void plugin?.openQuickNotesDialog?.()}>
             <SiyuanIcon name="create" size={15} />
         </button>
+    {/if}
+{/snippet}
+
+<div class="content-display" class:mobile-notes={isMobilePlacement} data-widget-part="root">
+    {#if placement === "homepage"}
+        <div class="quick-notes-topbar" data-widget-part="header">
+            {@render quickNotesHeader()}
+        </div>
+    {:else}
+        {@render quickNotesHeader()}
     {/if}
     <div class="quick-notes-content-container" data-widget-part="body">
         {#if quickNotesConfigLoadState === "loading"}

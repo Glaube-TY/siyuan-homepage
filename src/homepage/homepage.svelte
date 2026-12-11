@@ -6,7 +6,13 @@
     import { Menu, showMessage } from "siyuan";
 
     import { writable } from "svelte/store";
-    import Sortable from "sortablejs";
+    import {
+        getHomepageLayoutEditMenuItem,
+        registerHomepageLayoutEditMenu,
+        restoreHomepageLayoutOrder,
+        startHomepageLayoutEdit,
+    } from "./desktopLayoutEdit";
+    import { canSaveLayoutFromRestoreState } from "../components/utils/widgetBlock/utils/layout-save-guard";
 
     import {
         saveLayout,
@@ -408,9 +414,16 @@
     // 是否正在拖动主页组件（任意分栏/root）。Agent storage event 在拖动中只 pending，
     // 避免在用户 drag DOM 过程中执行 restore。
     let homepageLayoutDragging = false;
+    let homepageLayoutSaving = false;
+    let homepageLayoutEdit = $state.raw<{
+        container: HTMLElement;
+        sectionId: string;
+        dispose: () => void;
+        focusOrigin: HTMLElement | null;
+    } | null>(null);
+    let layoutEditDoneButton = $state<HTMLButtonElement>();
 
     // 每个可见容器独立运行状态
-    const sectionSortables = new Map<string, Sortable>();
     const sectionResizeObservers = new Map<string, ResizeObserver>();
     const sectionInfrastructureContainers = new Map<string, HTMLElement>();
     let activeSectionPersistenceRequestId = 0;
@@ -606,9 +619,21 @@
     function registerCustomContentContainer(node: HTMLElement, sectionId: string) {
         const sectionsEnabledAtRegistration = effectiveComponentSectionsEnabled;
         componentSectionContainers.set(sectionId, node);
+        const unregisterLayoutEditMenu = registerHomepageLayoutEditMenu(node, () => {
+            if (!canEditHomepageSection(sectionId, node)) return undefined;
+            const editing = homepageLayoutEdit?.container === node;
+            return {
+                icon: "iconMove",
+                label: editing ? "退出编辑布局" : "编辑布局",
+                checked: editing,
+                click: () => toggleHomepageLayoutEdit(sectionId, node),
+            };
+        });
 
         return {
             destroy() {
+                unregisterLayoutEditMenu();
+                if (homepageLayoutEdit?.container === node) finishHomepageLayoutEdit(false);
                 // 仅在“普通布局 ↔ 分栏布局”真实切换时暂存健康实例；普通配置更新和标签切换不触发。
                 const shouldPreserve = (
                     !homepageComponentDestroyed
@@ -727,14 +752,100 @@
         };
     }
 
-    async function saveSectionLayoutAfterDrag(sectionId: string, container: HTMLElement): Promise<void> {
-        await activeSectionPersistenceTask.catch(() => undefined);
-        if (homepageComponentDestroyed || !container.isConnected) return;
-        if (pendingExternalStorageRefresh) {
-            requestExternalStorageRefresh();
+    function canEditHomepageSection(sectionId: string, container: HTMLElement): boolean {
+        const runtime = sectionRuntimeStates.get(sectionId);
+        return !homepageComponentDestroyed && !plugin.isMobile && plugin.readOnly !== true
+            && homepageInitialLoadState === "ready" && !themeTransitionOverlayActive
+            && sectionId === (getCurrentComponentSectionId() ?? ROOT_COMPONENT_SECTION_ID)
+            && sectionInfrastructureContainers.get(sectionId) === container
+            && container.isConnected && !container.closest('[inert], [aria-hidden="true"]')
+            && canSaveLayoutFromRestoreState(container.dataset.layoutRestoreState)
+            && !!runtime?.structuralComplete && runtime.layoutRevision > 0
+            && (runtime.status === "ready" || runtime.status === "degraded");
+    }
+
+    function handleLayoutEditEscape(event: KeyboardEvent): void {
+        if (event.key !== "Escape" || event.defaultPrevented || !isHomepageRuntimeVisibleAndMountable()) return;
+        const active = document.activeElement;
+        if (active !== document.body && !homepageRootElement?.contains(active)) return;
+        const transientLayers = document.querySelectorAll<HTMLElement>(".b3-menu:not(.fn__none), .b3-dialog--open, dialog[open], [popover]:popover-open");
+        if (Array.from(transientLayers).some((layer) => layer.getClientRects().length > 0 && getComputedStyle(layer).visibility !== "hidden")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        finishHomepageLayoutEdit();
+    }
+
+    function finishHomepageLayoutEdit(restoreFocus = true): void {
+        const edit = homepageLayoutEdit;
+        if (!edit) return;
+        homepageLayoutEdit = null;
+        window.removeEventListener("keydown", handleLayoutEditEscape, true);
+        edit.dispose();
+        if (restoreFocus && edit.container.isConnected) {
+            const focusTarget = edit.container.contains(edit.focusOrigin) ? edit.focusOrigin : edit.container;
+            focusTarget?.focus({ preventScroll: true });
+        }
+        resumeHomepageUpdatesAfterLayoutDrag();
+    }
+
+    function toggleHomepageLayoutEdit(sectionId: string, container: HTMLElement): void {
+        if (homepageLayoutEdit?.container === container) {
+            finishHomepageLayoutEdit();
             return;
         }
-        if (sectionInfrastructureContainers.get(sectionId) !== container) return;
+        if (!canEditHomepageSection(sectionId, container)) return;
+        finishHomepageLayoutEdit(false);
+        const focusOrigin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const dispose = startHomepageLayoutEdit(container, {
+            canReorder: () => !homepageLayoutSaving && !pendingExternalStorageRefresh && !externalStorageRefreshRunning
+                && canEditHomepageSection(sectionId, container),
+            onDragChange(dragging) {
+                homepageLayoutDragging = dragging;
+                if (!dragging) queueMicrotask(resumeHomepageUpdatesAfterLayoutDrag);
+            },
+            onAppearanceChange: () => finishHomepageLayoutEdit(false),
+            saveOrder: (previousOrder) => saveHomepageLayoutEditOrder(sectionId, container, previousOrder),
+        });
+        homepageLayoutEdit = { container, sectionId, dispose, focusOrigin };
+        window.addEventListener("keydown", handleLayoutEditEscape, true);
+        void tick().then(() => {
+            if (homepageLayoutEdit?.container === container) layoutEditDoneButton?.focus({ preventScroll: true });
+        });
+    }
+
+    function resumeHomepageUpdatesAfterLayoutDrag(): void {
+        if (homepageLayoutDragging || homepageLayoutSaving || homepageComponentDestroyed) return;
+        if (pendingThemeResolution) {
+            const nextResolution = pendingThemeResolution;
+            pendingThemeResolution = null;
+            void requestThemeResolutionActivation(nextResolution);
+        }
+        if (pendingExternalStorageRefresh) requestExternalStorageRefresh();
+    }
+
+    function saveHomepageLayoutEditOrder(sectionId: string, container: HTMLElement, previousOrder: readonly HTMLElement[]): void {
+        homepageLayoutSaving = true;
+        void enqueueSectionUiOperation(async () => {
+            let saved = false;
+            try {
+                saved = await saveSectionLayoutAfterDrag(sectionId, container);
+            } catch (error) {
+                if (!homepageComponentDestroyed) {
+                    showMessage("主页布局未保存，已恢复排列。", 5000, "error");
+                    console.warn("[Homepage] 布局保存失败", error);
+                }
+            } finally {
+                if (!saved && container.isConnected) restoreHomepageLayoutOrder(container, previousOrder);
+                homepageLayoutSaving = false;
+                resumeHomepageUpdatesAfterLayoutDrag();
+            }
+        });
+    }
+
+    async function saveSectionLayoutAfterDrag(sectionId: string, container: HTMLElement): Promise<boolean> {
+        await activeSectionPersistenceTask.catch(() => undefined);
+        if (homepageComponentDestroyed || !container.isConnected || pendingExternalStorageRefresh) return false;
+        if (sectionInfrastructureContainers.get(sectionId) !== container) return false;
 
         const runtimeState = sectionRuntimeStates.get(sectionId);
         if (
@@ -742,11 +853,11 @@
             || !["ready", "degraded"].includes(runtimeState.status)
             || !runtimeState.structuralComplete
         ) {
-            return;
+            return false;
         }
         // 拖动保存必须绑定该 section/root 当前已渲染的 layout revision。
         const uiBaseRevision = runtimeState.layoutRevision;
-        if (uiBaseRevision <= 0) return;
+        if (uiBaseRevision <= 0) return false;
 
         const result = await saveLayoutWithResult(plugin, container, {
             sectionsEnabled: sectionId !== ROOT_COMPONENT_SECTION_ID,
@@ -759,21 +870,17 @@
             if (current && current.layoutRevision === uiBaseRevision) {
                 setSectionRuntimeState(sectionId, { ...current, layoutRevision: result.layoutRevision });
             }
-            // 若拖动期间有 pending 外部 storage change，按最新 storage 再刷新一次。
-            if (pendingExternalStorageRefresh && !homepageComponentDestroyed) {
-                requestExternalStorageRefresh();
-            }
+            return true;
         } else if (result.code === "revision_conflict") {
             // 用户与 Agent/其他窗口同时编辑：不覆盖，提示并刷新最新 storage。
             showMessage("主页已被其他操作修改，当前拖动未保存，正在重新加载最新布局。", 5000, "info");
             updateHomepageVersion += 1;
             externalStorageRefreshGeneration += 1;
             pendingExternalStorageRefresh = true;
-            requestExternalStorageRefresh();
         } else if (result.code === "rejected") {
             showMessage(`主页布局保存被拒绝：${result.reason}`, 5000, "error");
         }
-        // unavailable：保持现状，不打扰用户。
+        return false;
     }
 
     function setupContainerInfrastructure(container: HTMLElement, sectionId: string): void {
@@ -795,28 +902,6 @@
         });
         resizeObserver.observe(container);
         sectionResizeObservers.set(sectionId, resizeObserver);
-
-        const sortable = new Sortable(container, {
-            animation: 150,
-            ghostClass: "sortable-ghost",
-            handle: ".drag-handle",
-            onStart: () => {
-                homepageLayoutDragging = true;
-            },
-            onEnd: () => {
-                homepageLayoutDragging = false;
-                if (pendingThemeResolution) {
-                    void requestThemeResolutionActivation(pendingThemeResolution);
-                    pendingThemeResolution = null;
-                }
-                void saveSectionLayoutAfterDrag(sectionId, container).catch((error) => {
-                    if (!homepageComponentDestroyed) {
-                        console.warn("[Homepage] 拖动后布局保存失败", error);
-                    }
-                });
-            },
-        });
-        sectionSortables.set(sectionId, sortable);
     }
 
     function cleanupContainerInfrastructure(sectionId: string, expectedContainer?: HTMLElement): void {
@@ -826,6 +911,9 @@
         ) {
             return;
         }
+        if (homepageLayoutEdit && sectionInfrastructureContainers.get(sectionId) === homepageLayoutEdit.container) {
+            finishHomepageLayoutEdit(false);
+        }
         const existingObserver = sectionResizeObservers.get(sectionId);
         if (existingObserver) {
             try {
@@ -834,16 +922,6 @@
                 console.warn(`[Homepage] 断开分栏 ${sectionId || "root"} ResizeObserver 失败`, error);
             } finally {
                 sectionResizeObservers.delete(sectionId);
-            }
-        }
-        const existingSortable = sectionSortables.get(sectionId);
-        if (existingSortable) {
-            try {
-                existingSortable.destroy();
-            } catch (error) {
-                console.warn(`[Homepage] 销毁分栏 ${sectionId || "root"} Sortable 失败`, error);
-            } finally {
-                sectionSortables.delete(sectionId);
             }
         }
         sectionInfrastructureContainers.delete(sectionId);
@@ -1538,6 +1616,13 @@
             });
             menu.addSeparator();
         }
+        if (target.closest(".hp-widget-workspace")) {
+            const container = target.closest(".custom-content") ?? getWidgetAddTargetContext().containerEl;
+            if (container) {
+                const layoutEditItem = getHomepageLayoutEditMenuItem(container);
+                if (layoutEditItem) menu.addItem(layoutEditItem);
+            }
+        }
         menu.addItem({
             icon: "iconAdd",
             label: "添加组件",
@@ -1573,7 +1658,7 @@
             effectiveThemeId: nextResolution.effectiveThemeId,
             fallbackReason: nextResolution.fallbackReason,
         });
-        if (homepageLayoutDragging) {
+        if (homepageLayoutDragging || homepageLayoutSaving) {
             pendingThemeResolution = nextResolution;
             return;
         }
@@ -1611,6 +1696,7 @@
     }
 
     async function requestThemeResolutionActivation(nextResolution: ThemeResolution): Promise<void> {
+        if (nextResolution.effectiveThemeId !== themeResolution.effectiveThemeId) finishHomepageLayoutEdit(false);
         if (
             nextResolution.effectiveThemeId === themeResolution.effectiveThemeId
             || !initialThemeRendererMounted
@@ -2416,6 +2502,7 @@
     }
 
     async function handleComponentSectionSwitch(sectionId: string): Promise<void> {
+        if (homepageLayoutEdit && homepageLayoutEdit.sectionId !== sectionId) finishHomepageLayoutEdit(false);
         await enqueueSectionUiOperation(() => switchComponentSectionTransaction(sectionId));
     }
 
@@ -2957,13 +3044,13 @@
         if (homepageComponentDestroyed) return;
         if (!homepageRootElement || !homepageRootElement.isConnected) return;
         if (externalStorageRefreshRunning) return;
-        if (homepageLayoutDragging) return;
+        if (homepageLayoutDragging || homepageLayoutSaving) return;
         if (!isHomepageRuntimeVisibleAndMountable()) return;
         requestAnimationFrame(() => {
             if (homepageComponentDestroyed) return;
             if (!pendingExternalStorageRefresh) return;
             if (externalStorageRefreshRunning) return;
-            if (homepageLayoutDragging) return;
+            if (homepageLayoutDragging || homepageLayoutSaving) return;
             void runExternalStorageRefresh();
         });
     }
@@ -3027,9 +3114,8 @@
         if (!root) return;
         homepageVisibilityObserver = new ResizeObserver(() => {
             tryOpenHomepageOperationGuide();
-            if (isHomepageRuntimeVisibleAndMountable() && pendingExternalStorageRefresh) {
-                requestExternalStorageRefresh();
-            }
+            if (!isHomepageRuntimeVisibleAndMountable()) finishHomepageLayoutEdit(false);
+            else if (pendingExternalStorageRefresh) requestExternalStorageRefresh();
         });
         homepageVisibilityObserver.observe(root);
         document.addEventListener("visibilitychange", tryOpenHomepageOperationGuide);
@@ -3047,7 +3133,7 @@
         }
     }
 
-    // 初始化主页组件区布局（Sortable、ResizeObserver、restoreLayout）
+    // 初始化主页组件区布局（ResizeObserver、restoreLayout）
     async function initCustomContentLayout(readScope?: HomepageReadScope): Promise<void> {
         if (homepageComponentDestroyed) return;
         await tick();
@@ -3156,6 +3242,7 @@
 
     function handleHomepageTabBeforeDestroy(): void {
         homepageComponentDestroyed = true;
+        finishHomepageLayoutEdit(false);
         homepageOpenReadScope?.close();
         bannerImageUpdater.cancel();
         backgroundImageUpdater.cancel();
@@ -3312,6 +3399,7 @@
 
     onDestroy(() => {
         homepageComponentDestroyed = true;
+        finishHomepageLayoutEdit(false);
         homepageOpenReadScope?.close();
         bannerImageUpdater.cancel();
         backgroundImageUpdater.cancel();
@@ -3321,15 +3409,6 @@
         activeSectionPersistenceRequestId += 1;
         cancelDeferredHomepageEffects?.();
         cancelDeferredHomepageEffects = null;
-
-        for (const sortable of sectionSortables.values()) {
-            try {
-                sortable.destroy();
-            } catch {
-                // 忽略销毁错误
-            }
-        }
-        sectionSortables.clear();
 
         for (const observer of sectionResizeObservers.values()) {
             try {
@@ -3641,7 +3720,7 @@
             if (!targetContainer) throw new Error("目标主页组件容器尚未建立");
 
             // 初始恢复前保证目标容器基础设施和精确网格已提交。
-            // 无条件调用 activate 确保 ResizeObserver/Sortable 已建立，不依赖 ?? 短路。
+            // 无条件调用 activate 确保 ResizeObserver 已建立，不依赖 ?? 短路。
             activateComponentSectionContainer(targetSectionId);
             const mountable = await waitForContainerMountable(targetContainer);
             if (homepageComponentDestroyed || currentVersion !== updateHomepageVersion) return;
@@ -4219,6 +4298,13 @@
     <div class="hp-core-parking" use:initializePersistentRegionManager aria-hidden="true">
         <div class="hp-persistent-workspace" use:registerPersistentHost={"workspace"}>
             <div class="hp-widget-workspace component-section-area" class:initial-widget-grid-preparing={!initialWidgetGridReady}>
+                {#if homepageLayoutEdit}
+                    <div class="hp-layout-edit-bar" aria-label="布局编辑模式" role="group">
+                        <span role="status">布局编辑模式 · 拖动任意组件调整顺序</span>
+                        <button type="button" bind:this={layoutEditDoneButton}
+                            title="完成编辑（Esc）" onclick={() => finishHomepageLayoutEdit()}>完成编辑</button>
+                    </div>
+                {/if}
                 {#if showRootComponentSection}
                     <div
                         use:registerCustomContentContainer={ROOT_COMPONENT_SECTION_ID}
@@ -4227,6 +4313,7 @@
                         data-component-section-id={ROOT_COMPONENT_SECTION_ID}
                         role="region"
                         aria-label="普通组件区"
+                        tabindex="-1"
                     ></div>
                 {/if}
                 {#if effectiveComponentSectionsEnabled && componentSections.length >= 1}
@@ -4243,6 +4330,7 @@
                                 role="region"
                                 aria-label={`自定义组件区域 - ${section.name}`}
                                 aria-hidden={!isActive}
+                                tabindex="-1"
                             ></div>
                         {/each}
                         {#if preparingComponentSectionId !== undefined}

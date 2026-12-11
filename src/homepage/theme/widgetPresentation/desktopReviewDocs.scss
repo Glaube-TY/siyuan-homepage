@@ -14,7 +14,7 @@
     .review-docs-header {
         align-items: stretch;
         min-width: 0;
-        padding-inline: 0 30px;
+        padding-inline: 0;
         text-align: start;
     }
 
@@ -272,4 +272,8 @@
     @container review-docs (max-width: 180px) {
         .review-desktop-complete-detail { display: none; }
     }
+}
+
+.widget-block:not([data-widget-placement="homepage"]) .review-docs-widget:not(.mobile-review) .review-docs-header {
+    padding-inline-end: 30px;
 }

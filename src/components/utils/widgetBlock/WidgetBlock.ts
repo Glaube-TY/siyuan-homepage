@@ -5,7 +5,6 @@ import { setBlockSize } from "./utils/block-size-handler";
 import { mountWidgetContent, type WidgetRuntimeContext } from "./widgetMountRegistry";
 import { mount, unmount } from "svelte";
 import { deleteWidgetFromSurface, loadWidgetLayoutSettings, stringifyWidgetConfigForMount, normalizeWidgetConfigData } from "./utils/layout-shared";
-import { renderSiyuanIcon } from "@/components/tools/siyuanIcon";
 import { Menu, showMessage } from "siyuan";
 import type { HomepageLayoutRuntimeOptions } from "./utils/layout-handler";
 import { saveWidgetContentPreservingSize } from "./styleUtils";
@@ -14,6 +13,7 @@ import { getCurrentDeviceViewContext } from "@/homepage/deviceView/deviceViewCon
 import type { DeviceViewContext } from "@/homepage/deviceView/deviceViewTypes";
 import { applyWidgetAppearanceCompatibility } from "@/homepage/theme/widgetAppearance/widgetAppearanceCompat";
 import { getWidgetDefinition } from "./widgetDefinitionRegistry";
+import { getHomepageLayoutEditMenuItem } from "@/homepage/desktopLayoutEdit";
 import {
     resolveWidgetContextMenuActionLabel,
     resolveWidgetContextMenuActions,
@@ -161,12 +161,11 @@ export class WidgetBlock {
         this.element = document.createElement("div");
         this.element.className = "widget-block";
         this.element.id = this.id;
+        this.element.dataset.widgetPlacement = "homepage";
         this.element.dataset.widgetMountState = "idle";
         if (this.isNewInstance) {
             this.element.dataset.widgetDraft = "true";
         }
-
-        this.element.innerHTML = this.renderControls();
 
         this.element.setAttribute("style", this.style);
         const appearance = applyWidgetAppearanceCompatibility(this.element, this.style);
@@ -176,12 +175,6 @@ export class WidgetBlock {
         (this.element as any).__widgetBlockInstance = this;
 
         this.setupEventListeners();
-    }
-
-    private renderControls(): string {
-        return `
-            <button class="drag-handle" type="button" title="拖拽组件" aria-label="拖拽组件">${renderSiyuanIcon("drag", 14)}</button>
-        `;
     }
 
     // 公开销毁方法：统一清理 widget 实例
@@ -234,8 +227,6 @@ export class WidgetBlock {
     }
 
     private async commitInitialEmptyContent(): Promise<boolean> {
-        const dragHandle = this.element.querySelector<HTMLButtonElement>(".drag-handle");
-        if (dragHandle) dragHandle.disabled = true;
         const emptyConfig = {
             activeTab: "custom",
             type: "custom-text",
@@ -270,8 +261,6 @@ export class WidgetBlock {
             const reason = error instanceof Error ? error.message : String(error);
             showMessage(`空白组件保存失败：${reason}`, 5000, "error");
             return false;
-        } finally {
-            if (dragHandle?.isConnected) dragHandle.disabled = false;
         }
     }
 
@@ -299,12 +288,11 @@ export class WidgetBlock {
 
     public showMountError(message = "组件暂时无法加载，切换回此分栏时将重试"): void {
         this.cleanupMountedWidget();
-        this.element.innerHTML = this.renderControls();
         const errorElement = document.createElement("div");
         errorElement.className = "homepage-widget-local-error";
         errorElement.setAttribute("role", "status");
         errorElement.textContent = message;
-        this.element.appendChild(errorElement);
+        this.element.replaceChildren(errorElement);
         this.element.dataset.widgetMountState = "failed";
     }
 
@@ -486,6 +474,8 @@ export class WidgetBlock {
             label: this.resolveAppearancePolicy() === "theme-controlled" ? "组件大小" : "样式设置",
             click: () => this.openStyleSettings(),
         });
+        const layoutEditItem = getHomepageLayoutEditMenuItem(this.element);
+        if (layoutEditItem) menu.addItem(layoutEditItem);
         menu.addSeparator();
         menu.addItem({
             icon: "iconTrashcan",
@@ -711,7 +701,7 @@ export class WidgetBlock {
 
         this.cleanupMountedWidget();
 
-        this.element.innerHTML = this.renderControls();
+        this.element.replaceChildren();
         this.element.dataset.widgetMountState = "mounting";
 
         try {

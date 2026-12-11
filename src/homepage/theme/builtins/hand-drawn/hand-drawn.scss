@@ -315,16 +315,6 @@
     .hp-sketch-workspace { width: 100%; }
     .hp-sketch-workspace .custom-content { background: transparent; }
 
-    .hp-sketch-workspace .drag-handle {
-        border: 1px solid var(--hp-sketch-control-edge);
-        border-radius: 46% 53% 48% 55%;
-        background: var(--hp-sketch-card);
-        box-shadow: none;
-        color: var(--hp-sketch-pencil);
-    }
-
-    .hp-sketch-workspace .drag-handle:hover { background: var(--hp-sketch-card-muted); color: var(--hp-sketch-ink); }
-
     .hp-sketch-footer {
         margin: 20px 0 0;
         padding: 12px 0 0;

@@ -1405,7 +1405,6 @@
         container-name: hp-widget;
     }
 
-    /* Homepage Widget 的通用 drag handle 固定占用右上角；强化日记业务操作不进入该 host chrome 安全区。 */
     .enhanced-diary-topbar {
         display: flex;
         align-items: center;
@@ -1413,6 +1412,9 @@
         min-width: 0;
         min-height: 30px;
         box-sizing: border-box;
+    }
+
+    :global(.widget-block[data-widget-placement="sidebar"]) .enhanced-diary-topbar {
         padding-inline-end: 38px;
     }
 
