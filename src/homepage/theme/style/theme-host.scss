@@ -250,7 +250,7 @@
     }
 
     &[data-align="center"] .hp-top-content:has(.hp-top-actions) {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) fit-content(45%) minmax(0, 1fr);
         grid-template-areas: ". primary actions";
     }
 
@@ -381,6 +381,7 @@
 
     .hp-banner {
         position: relative;
+        isolation: isolate;
         min-width: 0;
         overflow: hidden;
         border-radius: inherit;
@@ -399,13 +400,22 @@
         cursor: move;
     }
 
-    .hp-banner--image-ready::after {
+    &[data-banner-glass] .hp-banner--image-ready::before {
         position: absolute;
         inset: 0;
         z-index: 1;
-        background:
-            linear-gradient(to top, var(--hp-top-photo-surface, var(--hp-page-bg)), transparent var(--hp-top-banner-fade)),
-            var(--hp-top-photo-balance, none);
+        border-radius: inherit;
+        background: color-mix(in srgb, var(--hp-top-glass-color, var(--hp-surface)) var(--hp-top-glass-opacity), transparent);
+        backdrop-filter: blur(var(--hp-top-glass-blur));
+        content: "";
+        pointer-events: none;
+    }
+
+    .hp-banner--image-ready::after {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background: linear-gradient(to top, var(--hp-top-photo-surface, var(--hp-page-bg)), transparent var(--hp-top-banner-fade));
         content: "";
         pointer-events: none;
     }
@@ -445,10 +455,6 @@
 
         :is(.hp-top-primary, .hp-top-actions) { pointer-events: auto; }
 
-        &:not([data-banner-glass]) {
-            --hp-top-photo-balance: linear-gradient(rgb(12 24 39 / .12), rgb(12 24 39 / .07));
-        }
-
         &:has(.hp-banner--awaiting-image) { --hp-top-action-ink: var(--hp-text); }
 
         &:has(.hp-banner--image-ready) {
@@ -460,27 +466,6 @@
 
             :is(.hp-identity__title, .hp-status__text, .hp-action) {
                 text-shadow: 0 1px 2px rgb(0 0 0 / .44), 0 2px 5px rgb(0 0 0 / .23);
-            }
-        }
-
-        &[data-banner-glass]:has(.hp-banner--image-ready) {
-            :is(.hp-top-primary, .hp-top-actions) {
-                isolation: isolate;
-                padding: 10px 12px;
-                border-radius: var(--hp-radius-control);
-            }
-
-            .hp-top-primary { padding-inline-end: calc(12px + var(--hp-top-primary-end)); }
-
-            :is(.hp-top-primary, .hp-top-actions)::before {
-                position: absolute;
-                z-index: -1;
-                inset: 0;
-                border-radius: inherit;
-                background: color-mix(in srgb, var(--hp-top-glass-color, var(--hp-surface)) var(--hp-top-glass-opacity), transparent);
-                backdrop-filter: blur(var(--hp-top-glass-blur));
-                content: "";
-                pointer-events: none;
             }
         }
     }
@@ -497,10 +482,11 @@
 }
 
 .homepage-container[data-hp-theme][data-hp-quick-button-style="default"] .hp-top-layout[data-banner-content="all"]:has(.hp-banner--image-ready) .hp-top-content .hp-action {
-    border-color: color-mix(in srgb, var(--hp-top-action-ink) 52%, transparent);
-    background: color-mix(in srgb, var(--hp-surface) 56%, transparent);
+    border-color: color-mix(in srgb, currentColor 36%, transparent);
+    background: color-mix(in srgb, var(--hp-surface) 32%, transparent);
+    box-shadow: none;
 
-    &:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--hp-surface) 70%, transparent); }
+    &:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--hp-surface) 46%, transparent); }
 }
 
 .homepage-container[data-hp-theme][data-hp-quick-button-style="flat"] .hp-top-layout .hp-top-content .hp-action {
@@ -525,6 +511,13 @@
 
     &::before, &::after { display: none; }
     &:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--hp-surface) 76%, transparent); }
+}
+
+.homepage-container[data-hp-theme][data-hp-quick-button-style="glass"] .hp-top-layout[data-banner-content="all"]:has(.hp-banner--image-ready) .hp-top-content .hp-action {
+    background: color-mix(in srgb, var(--hp-surface) 28%, transparent);
+    box-shadow: none;
+
+    &:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--hp-surface) 42%, transparent); }
 }
 
 @container hp-homepage (max-width: 960px) {

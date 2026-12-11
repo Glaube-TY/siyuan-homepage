@@ -1596,7 +1596,7 @@
             bannerTitleColor: normalizeBannerIntegratedColor(tempBannerTitleColor),
             bannerStatusColor: normalizeBannerIntegratedColor(tempBannerStatusColor),
             bannerButtonColor: normalizeBannerIntegratedColor(tempBannerButtonColor),
-            bannerGlassEnabled: tempBannerEnabled && tempHomepageTopLayout.bannerContent === "all" && tempBannerGlassEnabled,
+            bannerGlassEnabled: tempBannerGlassEnabled,
             bannerGlassColorMode: normalizeBannerGlassColorMode(tempBannerGlassColorMode),
             bannerGlassColor: normalizeBannerGlassColor(tempBannerGlassColor),
             bannerGlassOpacity: normalizeBannerGlassOpacity(tempBannerGlassOpacity),

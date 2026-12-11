@@ -23,7 +23,7 @@
     data-primary-position={topLayout.primaryPosition}
     data-banner-content={integrated ? "all" : "none"}
     data-align={topLayout.align}
-    data-banner-glass={integrated && banner.glassEnabled ? banner.glassColorMode : undefined}
+    data-banner-glass={banner.enabled && banner.glassEnabled ? banner.glassColorMode : undefined}
     data-hp-context-region="title"
     style:--hp-top-banner-height={`${banner.height}px`}
     style:--hp-top-glass-color={banner.glassColorMode === "custom" ? banner.glassColor : undefined}

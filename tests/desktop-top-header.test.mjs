@@ -28,7 +28,7 @@ test("Desktop top layout retains all 72 combinations and centers multiline conte
     }
     assert.deepEqual(normalizeHomepageTopLayout({}), DEFAULT_HOMEPAGE_TOP_LAYOUT);
     assert.equal(normalizeHomepageTopLayout(undefined, true).bannerContent, "all");
-    assert.match(host, /grid-template-columns: minmax\(0, 1fr\) minmax\(0, 2fr\) minmax\(0, 1fr\)/);
+    assert.match(host, /grid-template-columns: minmax\(0, 1fr\) fit-content\(45%\) minmax\(0, 1fr\)/);
     assert.match(host, /grid-template-areas: "actions primary \."/);
     assert.match(host, /\[data-content-layout=stacked\][^{}]*\{[^{}]*flex-direction: column/);
     assert.match(host, /\[data-align=center\][^{}]*\.hp-status\s*\{[^{}]*padding-inline: var\(--hp-top-refresh-slot\)/);
@@ -36,16 +36,22 @@ test("Desktop top layout retains all 72 combinations and centers multiline conte
     assert.match(header, /status\.text\.includes\("\\n"\)/);
 });
 
-test("Desktop banner uses exact user colors and applies glass to the content boxes", () => {
+test("Desktop banner uses exact user colors and applies glass only to the loaded photo", () => {
     assert.match(host, /color: var\(--homepage-banner-title-color, #fff\)/);
     assert.match(host, /color: var\(--homepage-banner-status-color, #fff\)/);
     assert.match(host, /--hp-top-action-ink: var\(--homepage-banner-button-color, #fff\)/);
     assert.match(host, /hp-banner--awaiting-image[^{}]*\{[^{}]*--hp-top-action-ink: var\(--hp-text\)/);
     assert.match(host, /--hp-top-banner-fade: 14%/);
     assert.match(host, /--hp-top-banner-fade: 16%/);
-    assert.match(host, /:is\(\.hp-top-primary, \.hp-top-actions\)::before\s*\{[^{}]*inset: 0[^{}]*var\(--hp-top-glass-opacity\)[^{}]*blur\(var\(--hp-top-glass-blur\)\)/);
-    assert.match(header, /banner\.glassEnabled \? banner\.glassColorMode/);
+    assert.match(host, /\[data-banner-glass\] \.hp-banner--image-ready::before\s*\{[^{}]*inset: 0[^{}]*border-radius: inherit[^{}]*var\(--hp-top-glass-opacity\)[^{}]*blur\(var\(--hp-top-glass-blur\)\)/);
+    assert.match(host, /\.hp-banner--image-ready::after\s*\{[^{}]*transparent var\(--hp-top-banner-fade\)/);
+    assert.doesNotMatch(host, /\.hp-top-(?:primary|actions)\b[^{}]*::(?:before|after)|--hp-top-photo-balance/);
+    assert.match(header, /banner\.enabled && banner\.glassEnabled \? banner\.glassColorMode/);
     assert.match(header, /banner\.glassColorMode === "custom" \? banner\.glassColor/);
+    const settingsPanel = source("homepageSetting/tabs/TitleSettingsTab.svelte");
+    assert.match(settingsPanel, /\{#if tempBannerEnabled\}\s*<SettingRow title="横幅毛玻璃层"/);
+    const settings = source("homepageSetting/homepageSetting.svelte");
+    assert.match(settings, /bannerGlassEnabled: tempBannerGlassEnabled,/);
     assert.doesNotMatch(host, /radial-gradient\(/);
 });
 

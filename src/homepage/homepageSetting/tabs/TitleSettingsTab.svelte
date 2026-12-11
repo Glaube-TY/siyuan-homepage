@@ -354,8 +354,10 @@
                 oninput={(e) => onTempBannerButtonColorChange((e.currentTarget as HTMLInputElement).value)}
             />
         </SettingRow>
+    {/if}
 
-        <SettingRow title="横幅毛玻璃层" description={!advancedEnabled ? "当前不显示毛玻璃层" : "在标题、状态语与快捷按钮的内容区显示毛玻璃"}>
+    {#if tempBannerEnabled}
+        <SettingRow title="横幅毛玻璃层" description={!advancedEnabled ? "当前不显示毛玻璃层" : "为整张横幅图片添加色调和柔焦"}>
             <input
                 type="checkbox"
                 class="b3-switch fn__flex-center"

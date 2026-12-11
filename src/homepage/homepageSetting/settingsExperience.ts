@@ -138,14 +138,14 @@ const SETTINGS_SEARCH_REGISTRY: readonly SettingSearchEntry[] = [
         ],
     ),
     ...defineSettings(
-        { mainTab: "homepage", subTab: "title", section: "标题区域外观", scope: "current-device", requiresAdvanced: true },
+        { mainTab: "homepage", subTab: "title", section: "顶部区域布局", scope: "current-device", requiresAdvanced: true },
         [
             { id: "homepage.title.align", title: "标题对齐方式", description: "设置标题、状态语和快捷按钮的对齐方式" },
             { id: "homepage.title.quick-button-style", title: "快捷按钮样式", description: "设置标题区域快捷按钮外观" },
             { id: "homepage.title.banner-title-color", title: "横幅内标题颜色", description: "设置标题融入横幅时的文字颜色" },
             { id: "homepage.title.banner-status-color", title: "横幅内状态语颜色", description: "设置状态语融入横幅时的文字颜色" },
             { id: "homepage.title.banner-button-color", title: "横幅内按钮颜色", description: "设置快捷按钮融入横幅时的颜色" },
-            { id: "homepage.title.glass-enabled", title: "横幅毛玻璃层", description: "在横幅标题区域显示毛玻璃背景", keywords: ["玻璃", "模糊"] },
+            { id: "homepage.title.glass-enabled", title: "横幅毛玻璃层", description: "为整张横幅图片添加色调和柔焦", keywords: ["玻璃", "模糊"] },
             { id: "homepage.title.glass-color-source", title: "毛玻璃颜色来源", description: "选择主题色或自定义颜色" },
             { id: "homepage.title.glass-color", title: "毛玻璃颜色", description: "设置毛玻璃背景颜色" },
             { id: "homepage.title.glass-opacity", title: "毛玻璃浓度", description: "设置毛玻璃背景透明度" },
