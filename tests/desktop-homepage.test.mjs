@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
     dismissHomepageMenu,
@@ -43,4 +44,10 @@ test("desktop statistic defaults follow the host foreground and explicit colors 
     }
     assert.equal(desktopStatisticalColor("#000000", true), "#000000");
     assert.equal(desktopStatisticalColor("#227755", false), "#227755");
+});
+
+test("desktop theme transitions only snapshot widget identity after initial layout restore", () => {
+    const homepage = readFileSync(new URL("../src/homepage/homepage.svelte", import.meta.url), "utf8");
+    assert.match(homepage, /function activateThemeResolution\([^)]*\): void \{\s*if \(\s*homepageInitialLoadState === "ready"\s*&& nextResolution\.effectiveThemeId !== themeResolution\.effectiveThemeId\s*&& homepageRootElement\s*\) \{\s*pendingThemeWidgetIdentitySnapshot = collectThemeWidgetIdentityElements\(\)/);
+    assert.match(homepage, /themeResolution = nextResolution;\s*scheduleThemeRegionValidation\(\);/);
 });

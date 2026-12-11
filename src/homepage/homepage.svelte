@@ -1790,7 +1790,11 @@
     }
 
     function activateThemeResolution(nextResolution: ThemeResolution): void {
-        if (nextResolution.effectiveThemeId !== themeResolution.effectiveThemeId && homepageRootElement) {
+        if (
+            homepageInitialLoadState === "ready"
+            && nextResolution.effectiveThemeId !== themeResolution.effectiveThemeId
+            && homepageRootElement
+        ) {
             pendingThemeWidgetIdentitySnapshot = collectThemeWidgetIdentityElements().map((element) => ({
                 id: element.id,
                 element,
