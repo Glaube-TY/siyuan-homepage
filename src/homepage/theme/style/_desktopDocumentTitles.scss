@@ -1,0 +1,77 @@
+.homepage-container[data-hp-theme] .widget-block[data-widget-placement="homepage"]:is(
+    [data-widget-type="childDocs"],
+    [data-widget-type="conditionDocs"],
+    [data-widget-type="latest-docs"],
+    [data-widget-type="favorites"],
+    [data-widget-type="recent-journals"],
+    [data-widget-type="reviewDocs"]
+) {
+    :is(
+        [data-widget-part="root"],
+        [data-widget-part="body"],
+        [data-widget-part="list"],
+        [data-widget-part="item"],
+        [data-widget-part="primary"],
+        .favorites-content-container,
+        .favorites-group-section,
+        .review-card,
+        .card-main,
+        .title-button
+    ) {
+        min-width: 0;
+    }
+
+    :is(.document-item-content, .favorites-item-content, .title-button) {
+        display: flex;
+        align-items: center;
+
+        > :is(.doc-icon, .doc-icon-image, .type-icon) { flex: 0 0 auto; }
+    }
+
+    :is(.doc-title, .title-button .title-text) {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    &:is([data-widget-type="childDocs"], [data-widget-type="conditionDocs"]) [data-widget-part="item"] {
+        &:has(> [data-widget-part="meta"]) {
+            grid-template-rows: 16px 13px;
+            row-gap: 0;
+        }
+
+        .document-item-content { margin-block: 0; }
+        :is(.document-item-content, .doc-title) { line-height: 16px; }
+
+        .doc-icon-image {
+            inline-size: 16px;
+            block-size: 16px;
+            object-fit: contain;
+        }
+
+        > .document-updated-container[data-widget-part="meta"] {
+            display: block;
+            margin-block: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            font-size: 11px;
+            line-height: 13px;
+        }
+    }
+
+    &[data-widget-type="recent-journals"] {
+        .document-list {
+            flex-flow: column nowrap;
+            align-items: stretch;
+        }
+
+        .document-item {
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+    }
+}

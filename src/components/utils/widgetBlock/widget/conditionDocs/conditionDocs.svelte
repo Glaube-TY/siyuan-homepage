@@ -193,17 +193,17 @@
                             {:else}
                                 <span class="doc-icon">{iconResult.value}</span>
                             {/if}
-                            <span class="doc-title" data-widget-part="primary">{doc.content}</span>
+                            <span class="doc-title" data-widget-part="primary" title={doc.content}>{doc.content}</span>
                         </div>
                         {#if showConditionDocsDetails}
                             {#if conditionDocsSortOrder === "updated"}
-                                <div class="document-updated-container" data-widget-part="meta">
+                                <div class="document-updated-container" data-widget-part="meta" title={formatDateShort(doc.updated)}>
                                     <span class="document-updated">
                                         更新于：📅{formatDateShort(doc.updated)}
                                     </span>
                                 </div>
                             {:else if conditionDocsSortOrder === "created"}
-                                <div class="document-updated-container" data-widget-part="meta">
+                                <div class="document-updated-container" data-widget-part="meta" title={formatDateShort(doc.created)}>
                                     <span class="document-updated">
                                         创建于：📅{formatDateShort(doc.created)}
                                     </span>

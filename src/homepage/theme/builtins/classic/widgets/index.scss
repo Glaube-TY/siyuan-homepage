@@ -195,21 +195,14 @@
         [data-widget-part="item"] {
             min-block-size: var(--hp-classic-document-row);
             padding: 2px 6px;
+            align-content: center;
+            justify-content: center;
 
             &:has(> [data-widget-part="meta"]) { gap: 0; }
 
             > [data-widget-part="primary"] { margin: 0; line-height: 16px; }
 
-            .doc-title[data-widget-part="primary"],
-            [data-widget-part="primary"] > .doc-title {
-                display: block;
-                flex: 1;
-                min-width: 0;
-                overflow: hidden;
-                line-height: 16px;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-            }
+            .doc-title { line-height: 16px; }
 
             > [data-widget-part="meta"] {
                 margin: 0;
@@ -218,39 +211,6 @@
                 font-size: 11px;
                 font-variant-numeric: tabular-nums;
                 line-height: 13px;
-            }
-        }
-
-        &:is([data-widget-type="conditionDocs"], [data-widget-type="childDocs"]) {
-            --hp-classic-document-row: 46px;
-
-            [data-widget-part="item"] {
-                padding: 1px 3px;
-                > [data-widget-part="primary"] { align-items: start; }
-                > [data-widget-part="meta"] { padding-inline-start: 18px; line-height: 12px; }
-                .doc-title[data-widget-part="primary"] {
-                    display: -webkit-box;
-                    -webkit-box-orient: vertical;
-                    -webkit-line-clamp: 2;
-                    line-height: 15px;
-                    white-space: normal;
-                    overflow-wrap: anywhere;
-                }
-            }
-
-            [data-widget-part="item"]:has(> [data-widget-part="meta"]) > [data-widget-part="primary"] {
-                position: relative;
-
-                > :is(.doc-icon, .doc-icon-image) {
-                    position: absolute;
-                    inset-block-start: 100%;
-                    inset-inline-start: 0;
-                    width: 13px;
-                    height: 13px;
-                    margin: 0;
-                    font-size: 11px;
-                    line-height: 13px;
-                }
             }
         }
 

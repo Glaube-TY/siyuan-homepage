@@ -1,0 +1,204 @@
+.homepage-container[data-hp-theme] .widget-block[data-widget-placement="homepage"][data-widget-type="enhancedDiary"] .enhanced-diary-container:not(.is-mobile-placement) {
+    gap: 5px;
+    color: var(--hp-classic-notes-text);
+    font-variant-numeric: tabular-nums;
+
+    .enhanced-diary-topbar {
+        flex: 0 0 auto;
+        align-items: center;
+        min-height: 26px;
+        padding-inline-end: 30px;
+    }
+
+    .enhanced-diary-topbar .hp-widget-title {
+        flex: 1 1 0;
+        gap: 5px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        font-size: 14px;
+        line-height: 20px;
+    }
+
+    .enhanced-diary-quick-dock {
+        flex: 0 0 auto;
+        align-self: auto;
+        gap: 2px;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+    }
+
+    .enhanced-diary-quick-action {
+        width: 24px;
+        height: 24px;
+        border-radius: 5px;
+        color: inherit;
+    }
+
+    .enhanced-diary-body > * { flex-shrink: 0; }
+
+    .enhanced-diary-today {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        padding: 7px 8px;
+        border-radius: 6px;
+        background: var(--hp-classic-sub-surface);
+        color: inherit;
+        text-align: start;
+    }
+
+    .enhanced-diary-today-copy strong { line-height: 18px; }
+    .enhanced-diary-today-date { line-height: 14px; }
+    .enhanced-diary-today-action {
+        gap: 4px;
+        color: var(--hp-classic-notes-accent);
+        font-size: 11px;
+        font-weight: 600;
+        opacity: 1;
+        white-space: nowrap;
+    }
+
+    :is(.enhanced-diary-today-copy > span, .enhanced-diary-metric > span > span,
+        .enhanced-diary-period-detail, .enhanced-diary-focus-empty, .enhanced-diary-loading) {
+        color: var(--hp-classic-notes-meta);
+        opacity: 1;
+    }
+
+    .enhanced-diary-unavailable { flex-wrap: wrap; color: var(--hp-classic-notes-meta); }
+    .enhanced-diary-unavailable > span { white-space: normal; overflow-wrap: anywhere; }
+
+    :is(.enhanced-diary-metrics, .enhanced-diary-period-track) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        align-items: stretch;
+        gap: 5px;
+        margin: 0;
+        border: 0;
+        background: transparent;
+    }
+
+    .enhanced-diary-metrics { margin-block-start: 12px; }
+
+    :is(.enhanced-diary-metric, .enhanced-diary-period-item) {
+        display: grid;
+        min-width: 0;
+        padding: 6px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--hp-classic-sub-surface);
+        color: inherit;
+        text-align: start;
+    }
+
+    .enhanced-diary-metric > span {
+        display: grid;
+        grid-template-rows: 20px 14px;
+        gap: 1px;
+        align-items: center;
+    }
+
+    .enhanced-diary-metric strong { grid-row: 1; font-size: 15px; font-weight: 650; line-height: 20px; }
+    .enhanced-diary-metric > span > span { grid-row: 2; line-height: 14px; }
+
+    .enhanced-diary-focus { margin-block-start: 6px; }
+    .enhanced-diary-section-heading { gap: 4px; }
+    .enhanced-diary-section-title { white-space: nowrap; }
+    .enhanced-diary-focus-actions { display: flex; align-items: center; gap: 4px; }
+    .enhanced-diary-section-link { color: var(--hp-classic-notes-accent); }
+    .enhanced-diary-overdue-pill {
+        padding-inline: 6px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--hp-classic-notes-danger) 9%, transparent);
+        color: var(--hp-classic-notes-danger);
+
+        &:hover { background: color-mix(in srgb, var(--hp-classic-notes-danger) 15%, transparent); }
+    }
+
+    .enhanced-diary-focus-list { border-color: var(--hp-widget-divider, var(--hp-border)); }
+    .enhanced-diary-focus-row {
+        display: grid;
+        grid-template-columns: 16px minmax(0, 1fr) auto;
+        gap: 6px;
+        min-height: 28px;
+        border-color: var(--hp-widget-divider, var(--hp-border));
+    }
+    .enhanced-diary-focus-row input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--hp-classic-notes-accent);
+        cursor: pointer;
+    }
+    .enhanced-diary-focus-task { color: inherit; text-align: start; }
+    .enhanced-diary-focus-hint { min-width: 2em; color: var(--hp-classic-notes-meta); text-align: end; }
+    .enhanced-diary-focus-hint--danger { color: var(--hp-classic-notes-danger); }
+
+    .enhanced-diary-periods {
+        margin-block-start: 12px;
+        padding-block-start: 8px;
+        border-block-start: 1px solid var(--hp-widget-divider, var(--hp-border));
+    }
+
+    .enhanced-diary-review-link {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font-family: inherit;
+        cursor: pointer;
+
+        &:hover { text-decoration: underline; }
+    }
+
+    .enhanced-diary-period-item {
+        grid-template-rows: 16px 14px 14px;
+        gap: 2px;
+    }
+
+    .enhanced-diary-period-name {
+        display: grid;
+        grid-template-columns: 16px minmax(0, 1fr);
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        line-height: 16px;
+    }
+
+    .enhanced-diary-period-marker {
+        display: grid;
+        place-items: center;
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--hp-classic-notes-accent) 9%, transparent);
+        color: var(--hp-classic-notes-text);
+    }
+
+    :is(.enhanced-diary-period-name strong, .enhanced-diary-period-status, .enhanced-diary-period-detail) {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    :is(.enhanced-diary-period-status, .enhanced-diary-period-detail) { font-size: 10px; line-height: 14px; }
+    .enhanced-diary-period-status { color: var(--hp-classic-notes-meta); }
+    :is(.status-overdue, .status-missing_template) .enhanced-diary-period-status { color: var(--hp-classic-notes-danger); }
+    .status-completed .enhanced-diary-period-status {
+        color: color-mix(in srgb, var(--b3-theme-success, var(--hp-classic-notes-accent)) 56%, var(--hp-classic-notes-text));
+    }
+
+    :is(.enhanced-diary-quick-action, .enhanced-diary-today, .enhanced-diary-metric,
+        .enhanced-diary-period-item, .enhanced-diary-section-link:not(.enhanced-diary-overdue-pill),
+        .enhanced-diary-retry):hover { background: var(--hp-classic-notes-hover); }
+
+    :is(.enhanced-diary-focus-task, .enhanced-diary-retry):is(:hover, :focus-visible) { color: var(--hp-classic-notes-accent); }
+    :is(button, input):focus-visible {
+        outline: 2px solid var(--hp-classic-notes-text);
+        outline-offset: -2px;
+        box-shadow: none;
+    }
+
+    @container hp-widget (max-width: 320px) {
+        :is(.enhanced-diary-metrics, .enhanced-diary-period-track) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+}

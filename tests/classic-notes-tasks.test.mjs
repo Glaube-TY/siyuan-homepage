@@ -51,8 +51,8 @@ test("Classic task rows separate schedule and priority while preserving title pu
     assert.equal(resolveTaskRowPresentation("整理现场 !!!!", unscheduled, false, "2026-12-10").title, "整理现场");
 });
 
-test("Classic document lists reserve complete rows and give long child titles two lines", () => {
-    assert.ok(/\[data-widget-type=conditionDocs\][^{]+\.doc-title\[data-widget-part=primary\]\s*\{[^}]*-webkit-line-clamp: 2;/.test(classicStyles));
+test("Classic document lists reserve complete rows including metadata", () => {
+    assert.match(classicStyles, /--hp-classic-document-row: 34px;/);
     assert.ok(classicStyles.includes("max-block-size: max(min(100%, var(--hp-classic-document-row)), round(down, 100%, var(--hp-classic-document-row)));"));
     assert.ok(classicStyles.includes("scroll-snap-type: y mandatory;"));
 });

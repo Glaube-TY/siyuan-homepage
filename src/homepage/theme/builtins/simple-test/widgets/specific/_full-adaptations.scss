@@ -104,13 +104,6 @@
         .empty-tips { color: var(--hp-text-muted); background: transparent; border: 0; }
     }
 
-    .widget-block[data-widget-type="enhancedDiary"][data-widget-placement="homepage"] .enhanced-diary-container {
-        .enhanced-diary-today { padding: 6px 8px; }
-        .enhanced-diary-quick-dock { padding-block: 2px; }
-        .enhanced-diary-metric { padding: 4px 6px; }
-        .enhanced-diary-focus { margin-block-start: 6px; }
-        .enhanced-diary-focus-row { min-height: 26px; }
-    }
 }
 
 @container hp-widget (max-width: 239px) {

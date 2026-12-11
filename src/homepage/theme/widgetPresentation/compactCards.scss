@@ -102,7 +102,7 @@
                     gap: 6px;
                 }
 
-                &:not(:has([data-widget-part="primary"])) {
+                &:not(.doc-title, :has(.doc-title, [data-widget-part="primary"])) {
                     overflow: hidden;
                     text-overflow: ellipsis;
                     @if $stacked-meta {

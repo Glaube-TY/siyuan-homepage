@@ -41,9 +41,9 @@ test("Simple desktop tokens retain readable text, controls and focus in both app
     }
 });
 
-test("Simple collection rows wrap document names and keep date and path metadata on narrow cards", () => {
+test("Simple collection rows keep date and path metadata on narrow cards", () => {
     const css = styles(theme + "widgets/index.scss");
-    assert.match(css, /simple\.workspace\.condition-docs[^{}]*\.doc-title\s*\{[^{}]*white-space: normal[^{}]*overflow-wrap: anywhere/s);
+    assert.match(css, /--hp-simple-document-row: 36px;/);
     assert.match(css, /simple\.workspace\.condition-docs[^{}]*\[data-widget-part=body\]\s*\{[^{}]*round\(down, 100%, var\(--hp-simple-document-row\)\)/s);
     assert.match(css, /simple\.workspace\.taskman-plus[^{}]*\.hpath[^{}]*\{[^{}]*white-space: normal/s);
     assert.doesNotMatch(css, /\[data-widget-part=meta\]\s*\{[^{}]*display:\s*none/);

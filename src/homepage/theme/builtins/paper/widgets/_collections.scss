@@ -103,7 +103,6 @@
             margin: 0;
         }
 
-        .doc-title { min-width: 0; overflow: visible; overflow-wrap: anywhere; white-space: normal; }
         .doc-icon,
         .doc-icon-image { flex: 0 0 auto; }
         [data-widget-part="meta"] { margin: 0; padding-inline-start: 19px; }
@@ -150,7 +149,7 @@
         [data-widget-presentation="paper.workspace.child-docs"],
         [data-widget-presentation="paper.workspace.condition-docs"]
     ) {
-        --hp-paper-document-row: 46px;
+        --hp-paper-document-row: 36px;
 
         [data-widget-part="root"]:has(> [data-widget-part="body"] > .document-list > [data-widget-part="item"]) {
             display: grid;
@@ -171,14 +170,6 @@
             align-content: center;
             box-sizing: border-box;
             scroll-snap-align: start;
-        }
-
-        .doc-title {
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            line-height: 1.15;
         }
     }
 }

@@ -530,7 +530,7 @@
                                             {:else}
                                                 <span class="doc-icon">{iconResult.value}</span>
                                             {/if}
-                                            <span class="doc-title" data-widget-part="primary">{note.content}</span>
+                                            <span class="doc-title" data-widget-part="primary" title={note.content}>{note.content}</span>
                                         </div>
                                         {#if showNoteMeta}
                                             <div class="note-meta" data-widget-part="meta">{meta.label}：{formatDate(meta.value)}</div>
@@ -554,7 +554,7 @@
                                             onclick={() => openDocs(plugin, note.id, 0)}
                                             role="button" tabindex="0" aria-label="打开收藏文档：{note.content}">
                                             {#if iconResult.type === "image"}<img class="doc-icon-image" src={iconResult.value} alt="" />{:else}<span class="doc-icon">{iconResult.value}</span>{/if}
-                                            <span class="doc-title">{note.content}</span>
+                                            <span class="doc-title" title={note.content}>{note.content}</span>
                                         </div>
                                     </li>
                                 {/each}
@@ -607,7 +607,7 @@
                                     role="button" tabindex="0" aria-label="打开收藏文档：{note.content}">
                                     {#if iconResult.type === "image"}<img class="doc-icon-image" src={iconResult.value} alt="" />
                                     {:else}<span class="doc-icon">{iconResult.value}</span>{/if}
-                                    <span class="doc-title" data-widget-part="primary">{note.content}</span>
+                                    <span class="doc-title" data-widget-part="primary" title={note.content}>{note.content}</span>
                                 </div>
                                 {#if showNoteMeta}<div class="note-meta" data-widget-part="meta">{meta.label}：{formatDate(meta.value)}</div>{/if}
                             </li>

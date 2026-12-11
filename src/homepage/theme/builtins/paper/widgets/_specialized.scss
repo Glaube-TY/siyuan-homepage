@@ -203,14 +203,6 @@
         .fortune-card .fortune-item, .fortune-summary { padding-block: 3px; }
     }
 
-    .widget-block[data-widget-presentation="paper.workspace.enhanced-diary"][data-widget-placement="homepage"] .enhanced-diary-container {
-        .enhanced-diary-today { padding: 6px 8px; }
-        .enhanced-diary-quick-dock { padding-block: 2px; }
-        .enhanced-diary-metric { padding: 4px 6px; }
-        .enhanced-diary-focus { margin-block-start: 6px; }
-        .enhanced-diary-focus-row { min-height: 26px; }
-    }
-
     .widget-block[data-widget-type="countdown"][data-widget-placement="homepage"] .shp-countdown-widget-list-main :is(strong, small) {
         white-space: normal;
         overflow-wrap: anywhere;

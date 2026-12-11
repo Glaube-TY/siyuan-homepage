@@ -423,6 +423,7 @@
     }
 
     const homepageAttentionItems = $derived.by(() => getHomepageAttentionItems());
+    const reviewAttention = $derived(homepageAttentionItems.find((item) => item.key === "reviews"));
 
     function handleAttentionClick(item: HomepageAttentionItem): void {
         if (item.action === "today") {
@@ -1051,6 +1052,50 @@
     });
 </script>
 
+{#snippet quickActions()}
+    <div class="enhanced-diary-quick-dock" role={isMobilePlacement ? undefined : "group"} aria-label="强化日记辅助操作">
+        <button
+            class="enhanced-diary-quick-action"
+            type="button"
+            title="打开强化日记工作台"
+            aria-label="打开强化日记工作台"
+            onclick={() => openWorkspace("overview")}
+        >
+            <WorkspaceOverviewIcon name="dashboard" size={16} />
+            {#if isMobilePlacement}<span>工作台</span>{/if}
+        </button>
+        {#if taskManagementEnabled}
+            <button
+                class="enhanced-diary-quick-action"
+                type="button"
+                title="新建任务"
+                aria-label="新建任务"
+                onclick={openNewTaskDialog}
+                disabled={actionBusy}
+            >
+                <WorkspaceOverviewIcon name="taskAdd" size={16} />
+                {#if isMobilePlacement}<span>新建任务</span>{/if}
+            </button>
+        {/if}
+        <button
+            class="enhanced-diary-quick-action"
+            type="button"
+            title="快速记录"
+            aria-label="快速记录"
+            onclick={openQuickRecordDialog}
+            disabled={actionBusy}
+        >
+            <WorkspaceOverviewIcon name="recordAdd" size={16} />
+            {#if isMobilePlacement}<span>快速记录</span>{/if}
+        </button>
+    </div>
+{/snippet}
+
+{#snippet metricContent(icon: WorkspaceOverviewIconName, label: string, value: string | number | null)}
+    {#if isMobilePlacement}<WorkspaceOverviewIcon name={icon} size={15} />{/if}
+    <span><span>{label}</span><strong>{value}</strong></span>
+{/snippet}
+
 {#if advancedEnabled}
 <div class="enhanced-diary-container" data-widget-part="root" class:is-mobile-placement={isMobilePlacement}>
     <div class="enhanced-diary-topbar">
@@ -1066,6 +1111,7 @@
                     : `${homepageSnapshot.pendingTaskCount} 待办`)
                 : undefined}
         />
+        {#if !isMobilePlacement}{@render quickActions()}{/if}
     </div>
 
     <div class="enhanced-diary-body" data-widget-part="body">
@@ -1078,14 +1124,16 @@
                 onclick={openTodayDiary}
                 disabled={actionBusy}
             >
-                <span class="enhanced-diary-today-icon" aria-hidden="true">
-                    <WorkspaceOverviewIcon
-                        name={homepageSnapshot.todayDiaryStatus === "exists"
-                            ? (homepageSnapshot.templateValid ? "check" : "attention")
-                            : homepageSnapshot.todayDiaryStatus === "missing" ? "today" : "attention"}
-                        size={20}
-                    />
-                </span>
+                {#if isMobilePlacement}
+                    <span class="enhanced-diary-today-icon" aria-hidden="true">
+                        <WorkspaceOverviewIcon
+                            name={homepageSnapshot.todayDiaryStatus === "exists"
+                                ? (homepageSnapshot.templateValid ? "check" : "attention")
+                                : homepageSnapshot.todayDiaryStatus === "missing" ? "today" : "attention"}
+                            size={20}
+                        />
+                    </span>
+                {/if}
                 <span class="enhanced-diary-today-copy">
                     <span class="enhanced-diary-today-date">{formatTodayLabel()}</span>
                     {#if homepageSnapshot.todayDiaryStatus === "missing"}
@@ -1102,7 +1150,11 @@
                         <span>模板缺少 {homepageSnapshot.missingSections.length} 个区块</span>
                     {/if}
                 </span>
-                <span class="enhanced-diary-today-action" aria-hidden="true">
+                <span class="enhanced-diary-today-action" aria-hidden={isMobilePlacement}>
+                    {#if !isMobilePlacement}
+                        {homepageSnapshot.todayDiaryStatus === "missing" ? "开始"
+                            : homepageSnapshot.todayDiaryStatus === "unreadable" ? "重试" : "打开"}
+                    {/if}
                     <WorkspaceOverviewIcon name="arrow" size={16} />
                 </span>
             </button>
@@ -1125,86 +1177,68 @@
             </div>
         {/if}
 
-        <div class="enhanced-diary-quick-dock" aria-label="强化日记辅助操作">
-            <button
-                class="enhanced-diary-quick-action"
-                type="button"
-                title="打开强化日记工作台"
-                aria-label="打开强化日记工作台"
-                onclick={() => openWorkspace("overview")}
-            >
-                <WorkspaceOverviewIcon name="dashboard" size={16} />
-                {#if isMobilePlacement}<span>工作台</span>{/if}
-            </button>
-            {#if taskManagementEnabled}
-                <button
-                    class="enhanced-diary-quick-action"
-                    type="button"
-                    title="新建任务"
-                    aria-label="新建任务"
-                    onclick={openNewTaskDialog}
-                    disabled={actionBusy}
-                >
-                    <WorkspaceOverviewIcon name="taskAdd" size={16} />
-                    {#if isMobilePlacement}<span>新建任务</span>{/if}
-                </button>
-            {/if}
-            <button
-                class="enhanced-diary-quick-action"
-                type="button"
-                title="快速记录"
-                aria-label="快速记录"
-                onclick={openQuickRecordDialog}
-                disabled={actionBusy}
-            >
-                <WorkspaceOverviewIcon name="recordAdd" size={16} />
-                {#if isMobilePlacement}<span>快速记录</span>{/if}
-            </button>
-        </div>
+        {#if isMobilePlacement}
+            {@render quickActions()}
+        {/if}
 
         {#if homepageSnapshot}
             <div class="enhanced-diary-metrics" aria-label="今日摘要">
                 {#if taskManagementEnabled}
                     <button class="enhanced-diary-metric" type="button" onclick={() => openWorkspace("tasks")}>
-                        <WorkspaceOverviewIcon name="tasks" size={15} />
-                        <span><span>任务</span><strong>{homepageSnapshot.taskIndexAvailable ? homepageSnapshot.todayTaskCount : "—"}</strong></span>
+                        {@render metricContent("tasks", "任务", homepageSnapshot.taskIndexAvailable ? homepageSnapshot.todayTaskCount : "—")}
                     </button>
                 {/if}
                 <button class="enhanced-diary-metric" type="button" onclick={() => openWorkspace("records")}>
-                    <WorkspaceOverviewIcon name="record" size={15} />
-                    <span><span>记录</span><strong>{homepageSnapshot.todayDiaryStatus === "unreadable" ? "—" : homepageSnapshot.quickRecordCount}</strong></span>
+                    {@render metricContent("record", "记录", homepageSnapshot.todayDiaryStatus === "unreadable" ? "—" : homepageSnapshot.quickRecordCount)}
                 </button>
-                <button class="enhanced-diary-metric" type="button" onclick={() => openWorkspace("projects")}>
-                    <WorkspaceOverviewIcon name="projects" size={15} />
-                    <span><span>项目</span><strong>{homepageSnapshot.projectStorageConfigured && homepageSnapshot.projectIndexComplete ? homepageSnapshot.activeProjectCount : "—"}</strong></span>
+                <button
+                    class="enhanced-diary-metric"
+                    type="button"
+                    title={!isMobilePlacement && homepageSnapshot.projectStorageConfigured && !homepageSnapshot.projectIndexComplete ? "项目索引需检查" : undefined}
+                    onclick={() => openWorkspace("projects")}
+                >
+                    {@render metricContent("projects", "项目", homepageSnapshot.projectStorageConfigured && homepageSnapshot.projectIndexComplete ? homepageSnapshot.activeProjectCount : "—")}
                 </button>
                 <button class="enhanced-diary-metric" type="button" onclick={() => openWorkspace("overview")}>
-                    <WorkspaceOverviewIcon
-                        name={homepageSnapshot.todayDiaryStatus === "missing"
-                            ? "today"
-                            : homepageSnapshot.todayDiaryStatus === "exists" && homepageSnapshot.templateValid ? "check" : "attention"}
-                        size={15}
-                    />
-                    <span><span>模板</span><strong>{homepageSnapshot.todayDiaryStatus === "missing"
-                        ? "未开始"
-                        : homepageSnapshot.todayDiaryStatus === "unreadable"
-                            ? "不可用"
-                            : homepageSnapshot.templateValid
-                                ? "完整"
-                                : `缺 ${homepageSnapshot.missingSections.length}`}</strong></span>
+                    {@render metricContent(
+                        homepageSnapshot.todayDiaryStatus === "missing" ? "today"
+                            : homepageSnapshot.todayDiaryStatus === "exists" && homepageSnapshot.templateValid ? "check" : "attention",
+                        "模板",
+                        homepageSnapshot.todayDiaryStatus === "missing" ? "未开始"
+                            : homepageSnapshot.todayDiaryStatus === "unreadable" ? "不可用"
+                            : homepageSnapshot.templateValid ? "完整" : `缺 ${homepageSnapshot.missingSections.length}`
+                    )}
                 </button>
             </div>
 
-            {#if taskManagementEnabled && homepageSnapshot.taskIndexAvailable}
-                <section class="enhanced-diary-focus" aria-labelledby="enhanced-diary-focus-title">
+            {#if taskManagementEnabled && (!isMobilePlacement || homepageSnapshot.taskIndexAvailable)}
+                <section
+                    class="enhanced-diary-focus"
+                    aria-label={isMobilePlacement ? undefined : "今日焦点"}
+                    aria-labelledby={isMobilePlacement ? "enhanced-diary-focus-title" : undefined}
+                >
                     <div class="enhanced-diary-section-heading">
-                        <div class="enhanced-diary-section-title" id="enhanced-diary-focus-title">
-                            <WorkspaceOverviewIcon name="target" size={16} />
+                        <div class="enhanced-diary-section-title" id={isMobilePlacement ? "enhanced-diary-focus-title" : undefined}>
+                            {#if isMobilePlacement}<WorkspaceOverviewIcon name="target" size={16} />{/if}
                             <span>今日焦点</span>
                         </div>
-                        <button class="enhanced-diary-section-link" type="button" onclick={() => openWorkspace("tasks")}>
-                            查看全部 <WorkspaceOverviewIcon name="arrow" size={14} />
-                        </button>
+                        {#snippet allTasksLink()}
+                            <button class="enhanced-diary-section-link" type="button" onclick={() => openWorkspace("tasks")}>
+                                {isMobilePlacement ? "查看全部" : "全部"} <WorkspaceOverviewIcon name="arrow" size={14} />
+                            </button>
+                        {/snippet}
+                        {#if isMobilePlacement}
+                            {@render allTasksLink()}
+                        {:else}
+                            <div class="enhanced-diary-focus-actions">
+                                {#if (homepageSnapshot.overdueTaskCount ?? 0) > 0}
+                                    <button class="enhanced-diary-section-link enhanced-diary-overdue-pill" type="button" onclick={() => openWorkspace("tasks")}>
+                                        {homepageSnapshot.overdueTaskCount} 项逾期
+                                    </button>
+                                {/if}
+                                {@render allTasksLink()}
+                            </div>
+                        {/if}
                     </div>
                     {#if homepageSnapshot.taskIndexAvailable && homepageSnapshot.focusTasks.length > 0}
                         <div class="enhanced-diary-focus-list">
@@ -1232,7 +1266,7 @@
                                     >
                                         {task.taskname}
                                     </button>
-                                    {#if focusTaskHint(task)}
+                                    {#if !isMobilePlacement || focusTaskHint(task)}
                                         <span class:enhanced-diary-focus-hint--danger={task.isOverdue} class="enhanced-diary-focus-hint">{focusTaskHint(task)}</span>
                                     {/if}
                                 </div>
@@ -1243,11 +1277,15 @@
                             <WorkspaceOverviewIcon name="target" size={14} />
                             <span>今日暂无待处理焦点</span>
                         </div>
+                    {:else if !isMobilePlacement}
+                        <button class="enhanced-diary-section-link" type="button" onclick={() => openWorkspace("tasks")}>
+                            任务索引尚未建立 <WorkspaceOverviewIcon name="arrow" size={14} />
+                        </button>
                     {/if}
                 </section>
             {/if}
 
-            {#if homepageAttentionItems.length > 0}
+            {#if isMobilePlacement && homepageAttentionItems.length > 0}
                 <section class="enhanced-diary-attention" aria-label="需要关注">
                     <div class="enhanced-diary-section-title">
                         <WorkspaceOverviewIcon name="attention" size={15} />
@@ -1265,13 +1303,25 @@
             {/if}
         {/if}
 
-        <section class="enhanced-diary-periods" aria-label="周期状态">
+        <section class="enhanced-diary-periods" aria-label={isMobilePlacement ? "周期状态" : "周期复盘"}>
             <div class="enhanced-diary-section-heading">
-                <div class="enhanced-diary-section-title">
-                    <WorkspaceOverviewIcon name="calendar" size={15} />
-                    <span>周期状态</span>
-                </div>
-                <span class="enhanced-diary-section-note">点击查看操作</span>
+                {#if isMobilePlacement}
+                    <div class="enhanced-diary-section-title">
+                        <WorkspaceOverviewIcon name="calendar" size={15} />
+                        <span>周期状态</span>
+                    </div>
+                    <span class="enhanced-diary-section-note">点击查看操作</span>
+                {:else if reviewAttention}
+                    <button
+                        class="enhanced-diary-section-title enhanced-diary-review-link"
+                        type="button"
+                        title={reviewAttention.label}
+                        aria-label={`周期复盘，${reviewAttention.label}`}
+                        onclick={() => openWorkspace("review")}
+                    >周期复盘</button>
+                {:else}
+                    <div class="enhanced-diary-section-title">周期复盘</div>
+                {/if}
             </div>
             <div class="enhanced-diary-period-track">
                 {#each cards as card (card.period)}
@@ -1282,20 +1332,29 @@
                         onclick={(event) => handleCardClick(card, event)}
                         onkeydown={(event) => handleCardKeydown(card, event)}
                     >
-                        <span class="enhanced-diary-period-marker">
-                            <span>{PERIOD_SHORT_LABELS[card.period]}</span>
-                            <WorkspaceOverviewIcon name={periodIconName(card.status)} size={13} />
-                        </span>
-                        <span class="enhanced-diary-period-copy">
-                            <strong>{card.title}</strong>
-                            <span>{card.statusLabel}</span>
-                            {#if card.countdown}
-                                <small class="enhanced-diary-period-countdown">
-                                    <WorkspaceOverviewIcon name="clock" size={10} />
-                                    <span>{card.countdown}</span>
-                                </small>
-                            {/if}
-                        </span>
+                        {#if isMobilePlacement}
+                            <span class="enhanced-diary-period-marker">
+                                <span>{PERIOD_SHORT_LABELS[card.period]}</span>
+                                <WorkspaceOverviewIcon name={periodIconName(card.status)} size={13} />
+                            </span>
+                            <span class="enhanced-diary-period-copy">
+                                <strong>{card.title}</strong>
+                                <span>{card.statusLabel}</span>
+                                {#if card.countdown}
+                                    <small class="enhanced-diary-period-countdown">
+                                        <WorkspaceOverviewIcon name="clock" size={10} />
+                                        <span>{card.countdown}</span>
+                                    </small>
+                                {/if}
+                            </span>
+                        {:else}
+                            <span class="enhanced-diary-period-name">
+                                <span class="enhanced-diary-period-marker" aria-hidden="true">{PERIOD_SHORT_LABELS[card.period]}</span>
+                                <strong>{card.title}</strong>
+                            </span>
+                            <span class="enhanced-diary-period-status">{card.statusLabel}</span>
+                            <small class="enhanced-diary-period-detail">{card.countdown || (card.status === "not_created" ? "点击创建" : "")}</small>
+                        {/if}
                     </button>
                 {/each}
             </div>

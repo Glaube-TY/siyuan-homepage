@@ -602,7 +602,7 @@
                                         <span class="mobile-review-status" class:overdue={item.dueStatus === "overdue"}>{statusLabel(item)}</span>
                                     </span>
                                 {:else}
-                                    <span class="title-text">{item.title}</span>
+                                    <span class="title-text" title={item.title}>{item.title}</span>
                                 {/if}
                             </button>
                             {#if isMobilePlacement}

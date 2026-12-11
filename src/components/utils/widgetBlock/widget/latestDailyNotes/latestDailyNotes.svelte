@@ -756,7 +756,7 @@
                                 {:else}
                                     <span class="doc-icon">{iconResult.value}</span>
                                 {/if}
-                                <span class="doc-title" data-widget-part="primary">{doc.content || "(无标题)"}</span>
+                                <span class="doc-title" data-widget-part="primary" title={doc.content || "(无标题)"}>{doc.content || "(无标题)"}</span>
                             </div>
                         {/if}
                     </li>
