@@ -188,7 +188,9 @@
 
             &::before {
                 inset: 0;
-                background: color-mix(in srgb, var(--hp-surface) 22%, transparent);
+                background: color-mix(in srgb, var(--hp-surface) var(--hp-layout-edit-tint, 38%), transparent);
+                -webkit-backdrop-filter: blur(5px);
+                backdrop-filter: blur(5px);
             }
 
             &::after {
@@ -224,7 +226,7 @@
             > .hp-widget-edit-overlay::after { inset: 5px; }
         }
 
-        &[data-hp-widget-shell="hand-drawn.sketch-card"][data-hp-widget-shell-state="applied"] > .hp-widget-edit-overlay::after {
+        &[data-hp-widget-shell="hand-drawn.sketch-card"][data-hp-widget-shell-state="applied"]:not(.hp-layout-drag-placeholder) > .hp-widget-edit-overlay::after {
             inset: 0;
             border: 0;
             background: var(--hp-layout-edit-outline);
@@ -232,11 +234,46 @@
         }
 
         &[data-widget-draft="true"] > .hp-widget-edit-overlay { --hp-layout-edit-cursor: not-allowed; }
-        &.hp-layout-drag-placeholder { opacity: .42; }
+
+        &.hp-layout-drag-placeholder {
+            opacity: .58;
+
+            > [inert], .hp-widget-edit-label { opacity: 0; }
+            > .hp-widget-edit-overlay::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+        }
     }
 
     .custom-content[data-hp-layout-dragging="true"] {
         --hp-layout-edit-cursor: grabbing;
         cursor: grabbing !important;
+    }
+}
+
+:root[data-theme-mode="dark"] .homepage-container { --hp-layout-edit-tint: 44%; }
+
+body > .hp-layout-drag-image {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 100000;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid;
+    box-shadow: 0 7px 20px rgb(0 0 0 / 20%);
+    pointer-events: none;
+    user-select: none;
+    transition: none;
+
+    .hp-widget-edit-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        max-inline-size: calc(100% - 16px);
+        font-size: 13px;
+        font-weight: 650;
+
+        svg { flex: 0 0 auto; }
+        span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     }
 }

@@ -1,9 +1,9 @@
-import Sortable from "sortablejs";
 import type { IMenu } from "siyuan";
 import { renderSiyuanIcon } from "@/components/tools/siyuanIcon";
 import { getWidgetDefinition } from "@/components/utils/widgetBlock/widgetDefinitionRegistry";
+import { bindHomepageLayoutDrag, moveHomepageLayoutWidget } from "./desktopLayoutDrag";
 
-const widgetSelector = '.widget-block[data-widget-placement="homepage"]:not(.hp-layout-drag-image)';
+const widgetSelector = '.widget-block[data-widget-placement="homepage"]';
 const menuEntries = new WeakMap<HTMLElement, () => IMenu | undefined>();
 
 export function registerHomepageLayoutEditMenu(container: HTMLElement, getItem: () => IMenu | undefined): () => void {
@@ -69,14 +69,12 @@ interface LayoutEditOptions {
 
 export function restoreHomepageLayoutOrder(container: HTMLElement, previousOrder: readonly HTMLElement[]): void {
     for (const widget of [...previousOrder].reverse()) {
-        if (widget.parentElement === container) container.prepend(widget);
+        if (widget.parentElement === container) moveHomepageLayoutWidget(container, widget, container.firstChild);
     }
 }
 
 export function startHomepageLayoutEdit(container: HTMLElement, options: LayoutEditOptions): () => void {
     const overlays = new Map<HTMLElement, LayoutOverlay>();
-    let previousOrder: HTMLElement[] | null = null;
-    let closing = false;
 
     function refreshOverlays(): void {
         const widgets = new Set(getLayoutWidgets(container));
@@ -111,39 +109,17 @@ export function startHomepageLayoutEdit(container: HTMLElement, options: LayoutE
         event.preventDefault();
         event.stopPropagation();
         if (!adjacent) return;
-        if (direction < 0) adjacent.before(widget);
-        else adjacent.after(widget);
+        moveHomepageLayoutWidget(container, widget, direction < 0 ? adjacent : adjacent.nextSibling);
         overlay.focus();
         options.saveOrder(order);
     }
 
-    const sortable = new Sortable(container, {
-        animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150,
-        draggable: `>${widgetSelector}`,
-        handle: ".hp-widget-edit-overlay",
-        forceFallback: true,
-        fallbackTolerance: 4,
-        fallbackClass: "hp-layout-drag-image",
-        ghostClass: "hp-layout-drag-placeholder",
-        filter: () => !canReorder(),
-        preventOnFilter: false,
-        onStart: () => {
-            previousOrder = getLayoutWidgets(container);
-            container.dataset.hpLayoutDragging = "true";
-            options.onDragChange(true);
-        },
-        onEnd: (event) => {
-            const order = previousOrder;
-            previousOrder = null;
-            delete container.dataset.hpLayoutDragging;
-            options.onDragChange(false);
-            if (!order || closing) return;
-            if (event.originalEvent?.type.endsWith("cancel")) {
-                restoreHomepageLayoutOrder(container, order);
-                return;
-            }
-            if (event.oldIndex !== event.newIndex) options.saveOrder(order);
-        },
+    const disposeDrag = bindHomepageLayoutDrag(container, {
+        getWidgets: () => getLayoutWidgets(container),
+        canReorder,
+        onDragChange: options.onDragChange,
+        saveOrder: options.saveOrder,
+        restoreOrder: (order) => restoreHomepageLayoutOrder(container, order),
     });
 
     container.dataset.hpLayoutEditMode = "true";
@@ -162,21 +138,10 @@ export function startHomepageLayoutEdit(container: HTMLElement, options: LayoutE
     container.addEventListener("keydown", reorderWithKeyboard);
 
     return () => {
-        closing = true;
-        const order = previousOrder;
-        if (order) {
-            container.ownerDocument.dispatchEvent(new PointerEvent("pointercancel", { cancelable: true }));
-            restoreHomepageLayoutOrder(container, order);
-            options.onDragChange(false);
-        }
         observer.disconnect();
         container.removeEventListener("keydown", reorderWithKeyboard);
-        const draggableChildren = Array.from(container.querySelectorAll(".widget-block [draggable]"),
-            (element) => [element, element.getAttribute("draggable")!] as const);
-        sortable.destroy();
-        for (const [element, value] of draggableChildren) element.setAttribute("draggable", value);
+        disposeDrag();
         for (const overlay of overlays.values()) removeLayoutOverlay(overlay);
-        delete container.dataset.hpLayoutDragging;
         delete container.dataset.hpLayoutEditMode;
     };
 }
