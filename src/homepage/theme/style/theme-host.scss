@@ -289,9 +289,12 @@
 
     .hp-top-primary .hp-identity { max-width: 100%; margin: 0; }
 
-    &[data-align="center"] .hp-identity:has(.hp-identity__icon) {
-        display: grid;
-        grid-template-columns: var(--hp-top-icon-size, 42px) minmax(0, 1fr) var(--hp-top-icon-size, 42px);
+    &[data-align="center"] .hp-identity {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        .hp-identity__icon { flex-basis: var(--hp-top-icon-size, auto); }
     }
 
     .hp-top-content .hp-status {
@@ -400,7 +403,7 @@
         cursor: move;
     }
 
-    &[data-banner-glass] .hp-banner--image-ready::before {
+    &[data-banner-content="all"][data-banner-glass] .hp-banner--image-ready::before {
         position: absolute;
         inset: 0;
         z-index: 1;
@@ -482,11 +485,13 @@
 }
 
 .homepage-container[data-hp-theme][data-hp-quick-button-style="default"] .hp-top-layout[data-banner-content="all"]:has(.hp-banner--image-ready) .hp-top-content .hp-action {
-    border-color: color-mix(in srgb, currentColor 36%, transparent);
-    background: color-mix(in srgb, var(--hp-surface) 32%, transparent);
-    box-shadow: none;
+    backdrop-filter: none;
+    text-shadow: none;
 
-    &:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--hp-surface) 46%, transparent); }
+    .hp-action__label {
+        -webkit-text-stroke: 1px color-mix(in srgb, var(--hp-text) 74%, transparent);
+        paint-order: stroke fill;
+    }
 }
 
 .homepage-container[data-hp-theme][data-hp-quick-button-style="flat"] .hp-top-layout .hp-top-content .hp-action {
@@ -514,7 +519,9 @@
 }
 
 .homepage-container[data-hp-theme][data-hp-quick-button-style="glass"] .hp-top-layout[data-banner-content="all"]:has(.hp-banner--image-ready) .hp-top-content .hp-action {
-    background: color-mix(in srgb, var(--hp-surface) 28%, transparent);
+    border-block-start-color: rgb(255 255 255 / .64);
+    background: color-mix(in srgb, var(--hp-surface) 24%, transparent);
+    backdrop-filter: blur(16px) saturate(122%);
     box-shadow: none;
 
     &:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--hp-surface) 42%, transparent); }

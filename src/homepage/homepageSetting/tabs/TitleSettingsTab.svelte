@@ -345,7 +345,7 @@
             />
         </SettingRow>
 
-        <SettingRow title="横幅内按钮颜色" description="快捷按钮文字和边框颜色">
+        <SettingRow title="横幅内按钮颜色" description="快捷按钮文字和图标颜色">
             <input
                 type="color"
                 class="banner-color-input"
@@ -354,10 +354,8 @@
                 oninput={(e) => onTempBannerButtonColorChange((e.currentTarget as HTMLInputElement).value)}
             />
         </SettingRow>
-    {/if}
 
-    {#if tempBannerEnabled}
-        <SettingRow title="横幅毛玻璃层" description={!advancedEnabled ? "当前不显示毛玻璃层" : "为整张横幅图片添加色调和柔焦"}>
+        <SettingRow title="横幅毛玻璃层" description={!advancedEnabled ? "当前不显示毛玻璃层" : "为整张内嵌横幅添加色调和柔焦"}>
             <input
                 type="checkbox"
                 class="b3-switch fn__flex-center"

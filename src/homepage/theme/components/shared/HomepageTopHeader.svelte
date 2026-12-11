@@ -14,6 +14,7 @@
 
     let { identity, banner, status, actions, topLayout, class: className = "", bannerSurface }: Props = $props();
     let integrated = $derived(banner?.enabled && banner.integrated && topLayout.bannerContent === "all");
+    let glass = $derived(integrated && banner?.glassEnabled ? banner : undefined);
     let actionsFirst = $derived(topLayout.primaryPosition === "actions-first");
 </script>
 
@@ -24,12 +25,12 @@
     data-primary-position={topLayout.primaryPosition}
     data-banner-content={integrated ? "all" : "none"}
     data-align={topLayout.align}
-    data-banner-glass={banner?.enabled && banner.glassEnabled ? banner.glassColorMode : undefined}
+    data-banner-glass={glass?.glassColorMode}
     data-hp-context-region="title"
     style:--hp-top-banner-height={banner ? `${banner.height}px` : undefined}
-    style:--hp-top-glass-color={banner?.glassColorMode === "custom" ? banner.glassColor : undefined}
-    style:--hp-top-glass-opacity={banner ? `${banner.glassOpacity}%` : undefined}
-    style:--hp-top-glass-blur={banner ? `${banner.glassBlur}px` : undefined}
+    style:--hp-top-glass-color={glass?.glassColorMode === "custom" ? glass.glassColor : undefined}
+    style:--hp-top-glass-opacity={glass ? `${glass.glassOpacity}%` : undefined}
+    style:--hp-top-glass-blur={glass ? `${glass.glassBlur}px` : undefined}
 >
     {#each (topLayout.bannerPosition === "before" ? ["banner", "content"] : ["content", "banner"]) as area (area)}
         {#if area === "content"}

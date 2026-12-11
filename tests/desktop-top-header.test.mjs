@@ -34,24 +34,27 @@ test("Desktop top layout retains all 72 combinations and centers multiline conte
     assert.match(host, /grid-template-areas: "actions primary \."/);
     assert.match(host, /\[data-content-layout=stacked\][^{}]*\{[^{}]*flex-direction: column/);
     assert.match(host, /\[data-align=center\][^{}]*\.hp-status\s*\{[^{}]*padding-inline: var\(--hp-top-refresh-slot\)/);
+    assert.match(host, /\[data-align=center\] \.hp-identity\s*\{[^{}]*display: inline-flex[^{}]*justify-content: center/);
+    assert.doesNotMatch(host, /\.hp-identity[^{}]*\{[^{}]*grid-template-columns/);
     assert.match(host, /min-height: var\(--hp-top-banner-height\)/);
     assert.match(header, /status\.text\.includes\("\\n"\)/);
 });
 
-test("Desktop banner uses exact user colors and applies glass only to the loaded photo", () => {
+test("Desktop banner uses exact user colors and applies glass only to a loaded integrated photo", () => {
     assert.match(host, /color: var\(--homepage-banner-title-color, #fff\)/);
     assert.match(host, /color: var\(--homepage-banner-status-color, #fff\)/);
     assert.match(host, /--hp-top-action-ink: var\(--homepage-banner-button-color, #fff\)/);
     assert.match(host, /hp-banner--awaiting-image[^{}]*\{[^{}]*--hp-top-action-ink: var\(--hp-text\)/);
     assert.match(host, /--hp-top-banner-fade: 14%/);
     assert.match(host, /--hp-top-banner-fade: 16%/);
-    assert.match(host, /\[data-banner-glass\] \.hp-banner--image-ready::before\s*\{[^{}]*inset: 0[^{}]*border-radius: inherit[^{}]*var\(--hp-top-glass-opacity\)[^{}]*blur\(var\(--hp-top-glass-blur\)\)/);
+    assert.match(host, /\[data-banner-content=all\]\[data-banner-glass\] \.hp-banner--image-ready::before\s*\{[^{}]*inset: 0[^{}]*border-radius: inherit[^{}]*var\(--hp-top-glass-opacity\)[^{}]*blur\(var\(--hp-top-glass-blur\)\)/);
+    assert.doesNotMatch(host, /\.hp-top-layout\[data-banner-glass\]/);
     assert.match(host, /\.hp-banner--image-ready::after\s*\{[^{}]*transparent var\(--hp-top-banner-fade\)/);
     assert.doesNotMatch(host, /\.hp-top-(?:primary|actions)\b[^{}]*::(?:before|after)|--hp-top-photo-balance/);
-    assert.match(header, /banner\?\.enabled && banner\.glassEnabled \? banner\.glassColorMode/);
-    assert.match(header, /banner\?\.glassColorMode === "custom" \? banner\.glassColor/);
+    assert.match(header, /integrated && banner\?\.glassEnabled \? banner : undefined/);
+    assert.match(header, /glass\?\.glassColorMode === "custom" \? glass\.glassColor/);
     const settingsPanel = source("homepageSetting/tabs/TitleSettingsTab.svelte");
-    assert.match(settingsPanel, /\{#if tempBannerEnabled\}\s*<SettingRow title="横幅毛玻璃层"/);
+    assert.match(settingsPanel, /\{#if tempBannerEnabled && tempHomepageTopLayout\.bannerContent === "all"\}(?:(?!\{\/if\})[\s\S])*<SettingRow title="横幅毛玻璃层"/);
     const settings = source("homepageSetting/homepageSetting.svelte");
     assert.match(settings, /bannerGlassEnabled: tempBannerGlassEnabled,/);
     assert.doesNotMatch(host, /radial-gradient\(/);
@@ -60,9 +63,12 @@ test("Desktop banner uses exact user colors and applies glass only to the loaded
 test("Desktop actions support an empty list, three skins and directional overflow", () => {
     assert.deepEqual(normalizeButtonsList([]), []);
     assert.ok(normalizeButtonsList(undefined).length > 0);
-    assert.match(host, /\[data-hp-quick-button-style=default\][^{}]*\.hp-action/);
+    const defaultStyle = host.match(/\[data-hp-quick-button-style=default\][^{}]*\.hp-action\s*\{([^{}]+)\}/)?.[1] ?? "";
+    assert.match(defaultStyle, /backdrop-filter: none/);
+    assert.doesNotMatch(defaultStyle, /(?:background|border(?:-[a-z-]+)?|box-shadow):/);
     assert.match(host, /\[data-hp-quick-button-style=flat\][^{}]*\.hp-action\s*\{[^{}]*border-color: transparent[^{}]*background: transparent[^{}]*backdrop-filter: none/);
     assert.match(host, /\[data-hp-quick-button-style=glass\][^{}]*\.hp-action\s*\{[^{}]*border-block-start-color:[^{}]*backdrop-filter: blur\(12px\)/);
+    assert.match(host, /\[data-hp-quick-button-style=glass\][^{}]*\[data-banner-content=all\][^{}]*\.hp-action\s*\{[^{}]*border-block-start-color:[^{}]*backdrop-filter: blur\(16px\)/);
     assert.match(header, /menuAlign=\{actionsFirst \? "start" : "end"\}/);
     const actions = source("theme/components/shared/HomepageActions.svelte");
     assert.match(actions, /menuAlign === "start" \? "bottom-start" : "bottom-end"/);
@@ -123,7 +129,13 @@ test("Simple desktop renders a shared header without a banner when global banner
     };
     for (const bannerContent of ["all", "none"]) {
         const topLayout = { ...DEFAULT_HOMEPAGE_TOP_LAYOUT, align: "center", bannerContent };
-        assert.match(render(HomepageTopHeader, { props: { ...props, topLayout } }).body, /class="hp-top-banner"/);
+        const sharedHeader = render(HomepageTopHeader, { props: { ...props, topLayout } }).body;
+        assert.match(sharedHeader, /class="hp-top-banner"/);
+        if (bannerContent === "all") {
+            assert.match(sharedHeader, /data-banner-glass="custom"/);
+        } else {
+            assert.doesNotMatch(sharedHeader, /data-banner-glass|--hp-top-glass-/);
+        }
         const { body } = render(definition.renderer, { props: { ...props, topLayout } });
         assert.match(body, /class="hp-top-layout hp-simple-header"[^>]*data-banner-content="none"[^>]*data-align="center"/);
         assert.match(body, /状态第一行\s+状态第二行/);
