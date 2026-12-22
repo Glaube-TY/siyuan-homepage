@@ -105,10 +105,11 @@
 <style>
   .time-grid { display: grid; grid-template-columns: 58px repeat(var(--columns), minmax(120px, 1fr)); min-width: calc(58px + var(--columns) * 120px); border: 1px solid var(--b3-border-color); border-radius: 13px; background: var(--b3-theme-surface); overflow: hidden; }
   .corner, .day-head, .all-day-label { min-height: 44px; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--b3-border-color); border-bottom: 1px solid var(--b3-border-color); }
-  .corner, .all-day-label { color: var(--b3-theme-on-surface-light); font-size: 10px; } .day-head { position: relative; gap: 5px; padding-bottom: 13px; } .day-head strong { position: relative; display: grid; place-items: center; font-size: 17px; } .day-head strong > span { position: relative; z-index: 1; } .day-head > span { color: var(--b3-theme-on-surface-light); font-size: 10px; }
+  .corner, .all-day-label { color: var(--b3-theme-on-surface-light); font-size: 10px; } .day-head { gap: 5px; } .day-head strong { position: relative; display: grid; place-items: center; font-size: 17px; } .day-head strong > span { position: relative; z-index: 1; } .day-head > span { color: var(--b3-theme-on-surface-light); font-size: 10px; }
   .day-head.anniversary { background-color: var(--b3-theme-surface); background-image: repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--b3-theme-warning, #c98518) 15%, transparent) 9px 10px); }
   .anniversary-date :global(svg) { position: absolute; color: color-mix(in srgb, var(--b3-theme-warning, #c98518) 42%, transparent); }
-  .day-markers { position: absolute; right: 4px; bottom: 3px; left: 4px; display: flex; justify-content: center; gap: 3px; overflow: hidden; }
+  .day-markers { display: flex; flex: 0 0 auto; }
+  .day-markers:empty { display: none; }
   .day-markers button { min-width: 0; border: 0; cursor: pointer; }
   .diary-marker { display: inline-grid; width: 18px; height: 18px; flex: 0 0 18px; padding: 0; place-items: center; border-radius: 5px; color: color-mix(in srgb, var(--b3-theme-success, #2e9d62) 88%, var(--b3-theme-on-background)); background: color-mix(in srgb, var(--b3-theme-success, #2e9d62) 16%, var(--b3-theme-surface)); }
   .all-day-track { grid-column: 2 / -1; min-width: 0; min-height: 44px; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: 22px; gap: 3px 0; padding: 4px 0; border-bottom: 1px solid var(--b3-border-color); box-sizing: border-box; }

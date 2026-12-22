@@ -1,7 +1,7 @@
 <script lang="ts">
   import { useI18n } from "@/i18n/svelteI18n";
   import { registerMobileDialogNavigation } from "@/libs/mobileDialogNavigation";
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import SiyuanIcon from "@/components/utils/shared/SiyuanIcon.svelte";
   import { openDocs } from "@/components/tools/openDocs";
   import { openCountdownCenterDialog } from "@/features/countdown-center";
@@ -32,15 +32,18 @@
     plugin: any;
     config: GlobalCalendarConfig;
     initialDate?: string;
+    closeLabel?: string;
     onClose: () => void;
   }
 
-  let { plugin, config, initialDate = formatCalendarDate(new Date()), onClose }: Props = $props();
+  let { plugin, config, closeLabel, initialDate = formatCalendarDate(new Date()), onClose }: Props = $props();
   const initial = new Date(`${untrack(() => initialDate)}T00:00:00`);
   let year = $state(Number.isNaN(initial.getTime()) ? new Date().getFullYear() : initial.getFullYear());
   let month = $state(Number.isNaN(initial.getTime()) ? new Date().getMonth() : initial.getMonth());
   let selectedDate = $state(untrack(() => initialDate));
   let dayPanelOpen = $state(false);
+  let dayPanelTrigger: HTMLButtonElement | undefined;
+  let dayPanelCloseButton: HTMLButtonElement | undefined;
   let view = $state(untrack(() => config.defaultDetailView));
   let enabledSources = $state(untrack(() => ({ ...config.sources })));
   let events = $state<GlobalCalendarEvent[]>([]);
@@ -109,6 +112,7 @@
     year = next.getFullYear();
     month = next.getMonth();
     selectedDate = formatCalendarDate(next);
+    dayPanelTrigger = undefined;
     dayPanelOpen = false;
   }
 
@@ -117,12 +121,30 @@
     year = today.getFullYear();
     month = today.getMonth();
     selectedDate = formatCalendarDate(today);
+    dayPanelTrigger = undefined;
     dayPanelOpen = true;
   }
 
-  function selectDate(date: string): void {
+  function selectDate(date: string, trigger?: HTMLButtonElement): void {
+    dayPanelTrigger = trigger;
     selectedDate = date;
     dayPanelOpen = true;
+    if (trigger) {
+      void tick().then(() => {
+        if (dayPanelOpen && dayPanelTrigger === trigger) dayPanelCloseButton?.focus({ preventScroll: true });
+      });
+    }
+  }
+
+  function closeDayPanel(): void {
+    const trigger = dayPanelTrigger;
+    dayPanelTrigger = undefined;
+    dayPanelOpen = false;
+    if (trigger) {
+      void tick().then(() => {
+        if (!dayPanelOpen && trigger.isConnected) trigger.focus({ preventScroll: true });
+      });
+    }
   }
 
   function selectMonth(value: number): void { month = value; selectedDate = formatCalendarDate(new Date(year, value, 1)); view = "month"; }
@@ -184,7 +206,7 @@
 
   $effect(() => {
     if (dayPanelOpen && calendarRoot?.closest(".siyuan-homepage-mobile-overlay-layer")) {
-      return registerMobileDialogNavigation(() => (dayPanelOpen = false), undefined, calendarRoot).unregister;
+      return registerMobileDialogNavigation(closeDayPanel, undefined, calendarRoot).unregister;
     }
   });
 
@@ -219,7 +241,7 @@
         <button type="button" class:active={view === "agenda"} onclick={() => (view = "agenda")}>{workspaceMessage("workspaces.calendar.events")}</button>
       </div>
       <button type="button" class="create-button" onclick={() => createEvent()}>{workspaceMessage("workspaces.calendar.new")}</button>
-      <button type="button" class="icon-button close-button" title={workspaceMessage("common.close")} aria-label={workspaceMessage("workspaces.calendar.closeCalendar")} onclick={onClose}>
+      <button type="button" class="icon-button close-button" title={closeLabel ?? workspaceMessage("common.close")} aria-label={closeLabel ?? workspaceMessage("workspaces.calendar.closeCalendar")} onclick={onClose}>
         <SiyuanIcon name="close" size={18} />
       </button>
     </div>
@@ -263,14 +285,14 @@
         />
       </section>
       {#if dayPanelOpen}
-        <button class="panel-backdrop" type="button" aria-label={workspaceMessage("workspaces.calendar.closeDayDetails")} onclick={() => (dayPanelOpen = false)}></button>
+        <button class="panel-backdrop" type="button" aria-label={workspaceMessage("workspaces.calendar.closeDayDetails")} onclick={closeDayPanel}></button>
         <aside class="day-panel" aria-label={workspaceMessage("workspaces.calendar.entriesFor", { value1: String(selectedDate) })}>
           <div class="day-panel-header">
             <div>
               <strong>{formatDisplayDate(new Date(selectedDate + "T00:00:00"), { month: "long", day: "numeric", weekday: "short" })}</strong>
               {#if selectedMetadata}<span>{selectedMetadata.solarFestivalName || selectedMetadata.lunarFestivalName || selectedMetadata.solarTermName || selectedMetadata.lunarDayName}</span>{/if}
             </div>
-            <button type="button" class="icon-button" title={workspaceMessage("workspaces.calendar.closeDayDetails")} aria-label={workspaceMessage("workspaces.calendar.closeDayDetails")} onclick={() => (dayPanelOpen = false)}><SiyuanIcon name="close" size={15} /></button>
+            <button type="button" class="icon-button" bind:this={dayPanelCloseButton} title={workspaceMessage("workspaces.calendar.closeDayDetails")} aria-label={workspaceMessage("workspaces.calendar.closeDayDetails")} onclick={closeDayPanel}><SiyuanIcon name="close" size={15} /></button>
           </div>
           <div class="event-list">
             {#each selectedEvents as event (event.id)}

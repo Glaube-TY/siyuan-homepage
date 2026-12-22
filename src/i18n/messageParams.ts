@@ -523,6 +523,7 @@ export interface MessageParams {
     "workspaces.calendar.entries": { value1: string | number; value2: string | number };
     "workspaces.calendar.entries2": { value1: string | number; value2: string | number };
     "workspaces.calendar.entriesFor": { value1: string | number };
+    "workspaces.calendar.moreDayEntries": { value1: string | number; value2: string | number };
     "workspaces.calendar.newEventOnAt": { value1: string | number; value2: string | number };
     "workspaces.calendar.open": { value1: string | number };
     "workspaces.calendar.scheduleFor": { value1: string | number };

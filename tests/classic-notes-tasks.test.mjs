@@ -79,7 +79,7 @@ test("Classic task rows separate schedule and priority while preserving title pu
 });
 
 test("Classic document lists reserve complete rows including metadata", () => {
-    assert.match(classicStyles, /--hp-classic-document-row: 34px;/);
+    assert.match(classicStyles, /--hp-classic-document-row: var\(--hp-doc-row-height, 34px\);/);
     assert.ok(classicStyles.includes("max-block-size: max(min(100%, var(--hp-classic-document-row)), round(down, 100%, var(--hp-classic-document-row)));"));
     assert.ok(classicStyles.includes("scroll-snap-type: y mandatory;"));
 });

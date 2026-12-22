@@ -70,6 +70,7 @@
     // VIP 状态
     let advancedEnabled = $state(false);
     let groupLoadVersion = 0;
+    let favoritesLoadVersion = 0;
     const configuredGroupingEnabled = $derived(contentTypeJsonObj.data?.favoritesGroupingEnabled ?? false);
     const effectiveGroupingEnabled = $derived(advancedEnabled && configuredGroupingEnabled);
 
@@ -135,16 +136,18 @@
     }
 
     async function safeLoadFavorites(readOnly = false): Promise<void> {
+        const expectedVersion = favoritesLoadVersion + 1;
         try {
             await loadFavorites(readOnly);
         } catch (error) {
-            if (isDestroyed) return;
+            if (isDestroyed || expectedVersion !== favoritesLoadVersion) return;
             favoritesDataStatus = "error";
             favoritesStatusMessage = error instanceof Error ? error.message : widgetMessage("widget.docs.couldNotLoadFavorites");
         }
     }
 
     async function loadFavorites(readOnly = false): Promise<void> {
+        const versionAtStart = ++favoritesLoadVersion;
         const result = await getLatestFavoritesNotes(
             favoritesSortOrder,
             contentTypeJsonObj.data?.favoritesNotebookId,
@@ -152,7 +155,7 @@
             plugin,
             readOnly,
         );
-        if (isDestroyed) return;
+        if (isDestroyed || versionAtStart !== favoritesLoadVersion) return;
         favoritesNotes = result.items;
         favoritesDataStatus = result.status;
         favoritesStatusMessage = result.message || "";
@@ -172,14 +175,14 @@
         groupLoadState = { kind: "loading" };
         try {
             const payload = await loadFavoritesForUI();
-            if (isDestroyed || version !== groupLoadVersion) return;
+            if (isDestroyed || versionAtStart !== favoritesLoadVersion || version !== groupLoadVersion) return;
             const resolved = groupFavoritesByGroup(favoritesNotes, payload.groups, favoritesGroupIds);
             groupedResult = resolved;
             invalidSelectedGroupIds = resolved.invalidSelectedGroupIds;
             orphanedItems = resolved.orphanedItems;
             groupLoadState = { kind: "ready" };
         } catch (error) {
-            if (isDestroyed || version !== groupLoadVersion) return;
+            if (isDestroyed || versionAtStart !== favoritesLoadVersion || version !== groupLoadVersion) return;
             groupLoadState = { kind: "error", message: error instanceof Error ? error.message : widgetMessage("widget.docs.favoriteGroupsAreTemporarilyUnavailable") };
         }
     }
@@ -357,6 +360,7 @@
         };
     });
 </script>
+
 
 {#snippet favoritesEmpty()}
     {#if favoritesDataStatus === null}
@@ -624,6 +628,7 @@
 {/if}
 
 <style lang="scss">
+
     .favorites-group-section {
         margin-bottom: 12px;
 

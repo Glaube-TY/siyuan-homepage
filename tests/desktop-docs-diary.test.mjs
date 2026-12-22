@@ -23,8 +23,8 @@ test("desktop document titles share one truncation rule and expose the full titl
     assert.ok(/\[data-widget-part=item\],\s*\[data-widget-part=primary\][^{]*\{\s*min-width: 0;/.test(styles));
     assert.ok(/\[data-widget-type=recent-journals\] \.document-list\s*\{[^}]*flex-flow: column nowrap;[^}]*align-items: stretch;/.test(styles));
     assert.ok(/\[data-widget-type=recent-journals\] \.document-item\s*\{[^}]*max-width: 100%;/.test(styles));
-    assert.ok(/\.document-updated-container\[data-widget-part=meta\][^{]*\{[^}]*white-space: nowrap;[^}]*line-height: 13px;/.test(styles));
-    assert.ok(/\[data-widget-part=item\]:has\(> \[data-widget-part=meta\]\)[^{]*\{[^}]*grid-template-rows: 16px 13px;/.test(styles));
+    assert.ok(/\.document-updated-container\[data-widget-part=meta\][^{]*\{[^}]*white-space: nowrap;[^}]*line-height: var\(--hp-doc-meta-line\);/.test(styles));
+    assert.ok(/\[data-widget-part=item\]:has\(> \[data-widget-part=meta\]\)[^{]*\{[^}]*grid-template-rows: var\(--hp-doc-title-line\) var\(--hp-doc-meta-line\);/.test(styles));
     for (const widget of ["childDocs", "conditionDocs", "latestDocs", "favorites", "latestDailyNotes"]) {
         for (const [, attributes] of widgetSource(widget).matchAll(/<span class="doc-title"([^>]*)>/g)) {
             assert.match(attributes, /title=\{(?:doc|note)\.content/, widget);
@@ -52,4 +52,13 @@ test("desktop diary metrics and review cards align their rows and switch to two 
     assert.match(styles, /@container hp-widget \(max-width: 320px\)\s*\{[^{}]*:is\(\.enhanced-diary-metrics, \.enhanced-diary-period-track\)\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
     assert.match(styles, /\.enhanced-diary-focus-row\s*\{[^}]*grid-template-columns: 16px minmax\(0, 1fr\) auto;/);
     assert.match(styles, /\.enhanced-diary-period-item\s*\{[^}]*grid-template-rows: 16px 14px 14px;/);
+});
+
+test("the global calendar places the diary marker beside rather than on top of the date", () => {
+    const source = readFileSync(new URL("../src/components/utils/widgetBlock/widget/globalCalendar/GlobalCalendarTimeGrid.svelte", import.meta.url), "utf8");
+    assert.match(source, /<span>\{formatDisplayDate[^\n]+<\/span><div class="day-markers">/);
+    assert.match(source, /\.day-head \{ gap: 5px; \}/);
+    assert.match(source, /\.day-markers \{ display: flex; flex: 0 0 auto; \}/);
+    assert.match(source, /\.day-markers:empty \{ display: none; \}/);
+    assert.match(source, /class="diary-marker"[^\n]*onclick=\{\(\) => onOpenEvent\(event\)\}/);
 });

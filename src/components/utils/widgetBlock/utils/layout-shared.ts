@@ -1,5 +1,6 @@
-import type { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
+import { HomepageReadScopeInvalidatedError, type HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import type { Plugin } from 'siyuan';
+import { getPluginI18n } from "@/i18n/pluginI18n";
 import { isHomepageEntitlementGranted } from "@/features/entitlement/homepage-entitlement";
 import {
     applyWidgetAppearanceCompatibility,
@@ -159,7 +160,7 @@ export interface RestoreLayoutResult {
     failedWidgetIds: string[];
     unresolvedWidgetIds: string[];
     structuralComplete: boolean;
-    failureKind?: "structure" | "widget-read";
+    failureKind?: "structure" | "widget-read" | "read-snapshot-invalidated";
     reason?: string;
 }
 
@@ -1345,8 +1346,21 @@ async function saveLayoutForContainerCore(
                     };
                 }
 
-                // 非分栏模式：直接保存为全局顺序。
-                nextGlobalOrder = reindexLayoutItems(currentOrder);
+                if (options.layoutFileName === "desktop-homepage" && committedWidgetIdSet.size > 0) {
+                    if (profile.componentSectionsModeEnabled === true) {
+                        throw new LayoutMutationCancelError(getPluginI18n(plugin).t("widget.common.homepageSectionChangedTryAgain"));
+                    }
+                    for (const widgetId of committedWidgetIdSet) {
+                        const widget = currentOrder.find((entry) => entry.id === widgetId);
+                        if (!widget) {
+                            throw new LayoutMutationCancelError(getPluginI18n(plugin).t("widget.common.homepageDraftNotInCurrentView"));
+                        }
+                        if (nextGlobalOrder.some((entry) => entry.id === widgetId)) continue;
+                        nextGlobalOrder.push({ ...widget, index: nextGlobalOrder.length });
+                    }
+                } else {
+                    nextGlobalOrder = reindexLayoutItems(currentOrder);
+                }
                 return {
                     ...layout,
                     order: nextGlobalOrder,
@@ -1590,7 +1604,7 @@ export async function restoreLayoutForContainer(
         status: RestoreLayoutStatus,
         layoutRevision: number,
         expectedIds: readonly string[],
-        reason?: string,
+        reason?: string | HomepageReadScopeInvalidatedError,
         failedWidgetIds: readonly string[] = [],
         unresolvedWidgetIds: readonly string[] = [],
         structuralComplete = status !== "fatal",
@@ -1600,6 +1614,7 @@ export async function restoreLayoutForContainer(
             container.dataset.layoutRestoreState = status === "complete" ? "ready" : status;
             container.dataset.layoutExpectedWidgetIds = JSON.stringify(expectedIds);
         }
+        const invalidated = reason instanceof HomepageReadScopeInvalidatedError;
         return {
             status,
             layoutRevision,
@@ -1607,8 +1622,8 @@ export async function restoreLayoutForContainer(
             failedWidgetIds: [...failedWidgetIds],
             unresolvedWidgetIds: [...unresolvedWidgetIds],
             structuralComplete,
-            ...(failureKind ? { failureKind } : {}),
-            ...(reason ? { reason } : {}),
+            ...(invalidated ? { failureKind: "read-snapshot-invalidated" as const } : failureKind ? { failureKind } : {}),
+            ...(reason ? { reason: invalidated ? `恢复数据复核失败：${reason.message}` : reason } : {}),
         };
     };
     if (!container) return finish("fatal", 0, [], "目标组件容器不存在");
@@ -1810,7 +1825,7 @@ export async function restoreLayoutForContainer(
     const haveSameOrderedStrings = (left: readonly string[], right: readonly string[]): boolean => (
         left.length === right.length && left.every((value, index) => value === right[index])
     );
-    const verifyRestoreDataSnapshot = async (): Promise<string | null> => {
+    const verifyRestoreDataSnapshot = async (): Promise<string | HomepageReadScopeInvalidatedError | null> => {
         try {
             readScope?.assertCurrent();
             const [latestSnapshot, latestManifest] = await Promise.all([
@@ -1856,6 +1871,7 @@ export async function restoreLayoutForContainer(
             readScope?.assertCurrent();
             return documentErrors.find((error): error is string => error !== null) ?? null;
         } catch (error) {
+            if (error instanceof HomepageReadScopeInvalidatedError) return error;
             return `恢复数据复核失败：${error instanceof Error ? error.message : String(error)}`;
         }
     };
@@ -2485,7 +2501,7 @@ export async function restoreLayoutForContainer(
     const createdElements = new Set<HTMLElement>(
         Array.from(createdWidgets.values(), (widgetBlock) => widgetBlock.element),
     );
-    const rollbackFatal = (reason: string): RestoreLayoutResult => {
+    const rollbackFatal = (reason: string | HomepageReadScopeInvalidatedError): RestoreLayoutResult => {
         const rolledBack = restoreHomepageWidgetDomSnapshot(
             plannedDomSnapshot,
             domScope,

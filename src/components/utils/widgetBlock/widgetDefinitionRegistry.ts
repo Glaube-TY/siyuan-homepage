@@ -37,6 +37,7 @@ import enhancedDiary from "./widget/enhancedDiary/enhancedDiary.svelte";
 import accounting from "./widget/accounting/accounting.svelte";
 import KbPremiumGatePanel from "@/features/kb/components/panels/kb-premium-gate-panel.svelte";
 import { visualChartContextMenuActions } from "./widget/visualChart/openVisualChartConsole";
+import { favoritesContextMenuActions } from "@/features/favorites-manager/open-favorites-manager";
 import type { WidgetContextMenuAction } from "./widgetContextMenuActions";
 import {
     WIDGET_PRESENTATION_CONTRACT_VERSION,
@@ -276,7 +277,7 @@ const CONTENT_CONTAINED_FRAME = Object.freeze({ title: "none", content: "contain
 const BUILTIN_WIDGET_DEFINITIONS: readonly WidgetDefinition[] = Object.freeze([
     defineWidget({ type: "latest-docs", kind: "list", category: "collection", scope: "full", frame: TITLE_SCROLL_FRAME, component: latestDocs, legacyLabel: "最近文档", icon: "documents.recent", plugin: true }),
     defineWidget({ type: "heatmap", kind: "chart", category: "visualization", scope: "native", frame: CONTENT_CONTAINED_FRAME, component: heatmap, legacyLabel: "热力图", icon: "chart", plugin: true }),
-    defineWidget({ type: "favorites", kind: "list", category: "collection", scope: "full", frame: TITLE_SCROLL_FRAME, component: favorites, legacyLabel: "收藏文档", icon: "documents.favorite", plugin: true }),
+    defineWidget({ type: "favorites", kind: "list", category: "collection", scope: "full", frame: TITLE_SCROLL_FRAME, component: favorites, legacyLabel: "收藏文档", icon: "documents.favorite", plugin: true, contextMenuActions: favoritesContextMenuActions }),
     defineWidget({ type: "recent-journals", kind: "calendar", category: "collection", scope: "full", frame: TITLE_SCROLL_FRAME, component: latestDailyNotes, legacyLabel: "最近日记", icon: "journal.recent", plugin: true, variants: ["recent-journals.list", "recent-journals.calendar"], contentVariant: dataVariant("recentJournalsShowType", { list: "recent-journals.list", calendar: "recent-journals.calendar" }, "recent-journals.list") }),
     defineWidget({ type: "TaskMan", kind: "task", category: "collection", scope: "full", frame: TITLE_SCROLL_FRAME, component: TaskMan, legacyLabel: "任务管理", icon: "task.list", plugin: true }),
     defineWidget({ type: "countdown", kind: "stat", category: "collection", scope: "native", frame: CONTENT_SCROLL_FRAME, component: countdown, legacyLabel: "纪念日", icon: "calendar", plugin: true, variants: ["countdown.list", "countdown.compact", "countdown.cards", "countdown.timeline"], contentVariant: resolveCountdownContentVariant }),

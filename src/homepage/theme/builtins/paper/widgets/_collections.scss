@@ -149,7 +149,7 @@
         [data-widget-presentation="paper.workspace.child-docs"],
         [data-widget-presentation="paper.workspace.condition-docs"]
     ) {
-        --hp-paper-document-row: 36px;
+        --hp-paper-document-row: var(--hp-doc-row-height, 36px);
 
         [data-widget-part="root"]:has(> [data-widget-part="body"] > .document-list > [data-widget-part="item"]) {
             display: grid;

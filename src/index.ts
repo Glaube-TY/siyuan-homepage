@@ -1887,6 +1887,26 @@ export default class PluginHomepage extends Plugin {
         return Boolean(expectedUserId && actualUserId && expectedUserId !== actualUserId);
     }
 
+    waitForHomepageStartupSync(signal: AbortSignal): Promise<boolean> {
+        if (signal.aborted) return Promise.resolve(false);
+        if (!this.homepageSyncInProgress) return Promise.resolve(true);
+        return new Promise((resolve) => {
+            const settled = () => complete(true);
+            const cancelled = () => complete(false);
+            const deadline = window.setTimeout(cancelled, 12000);
+            const complete = (syncFinished: boolean) => {
+                window.clearTimeout(deadline);
+                this.eventBus.off("sync-end", settled);
+                this.eventBus.off("sync-fail", settled);
+                signal.removeEventListener("abort", cancelled);
+                resolve(syncFinished);
+            };
+            this.eventBus.on("sync-end", settled);
+            this.eventBus.on("sync-fail", settled);
+            signal.addEventListener("abort", cancelled, { once: true });
+        });
+    }
+
     private isWithinHomepageEntitlementSyncGrace(): boolean {
         return this.homepageSyncInProgress || (
             this.homepageEntitlementStartupAt > 0 &&

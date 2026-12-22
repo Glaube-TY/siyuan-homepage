@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { getHomepageReadScope, type HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import {
     fullTextSearchBlock,
@@ -777,7 +778,7 @@ async function hydrateDocInfos(
     return result;
 }
 
-async function searchBlocks(query: string, maxRows = SEARCH_MAX_ROWS): Promise<any[]> {
+async function searchBlocks(query: string, maxRows = SEARCH_MAX_ROWS, documentsOnly = false): Promise<any[]> {
     const rows: any[] = [];
     const seen = new Set<string>();
     for (let page = 1; page <= SEARCH_MAX_PAGES && rows.length < maxRows; page += 1) {
@@ -785,7 +786,9 @@ async function searchBlocks(query: string, maxRows = SEARCH_MAX_ROWS): Promise<a
             page,
             pageSize: SEARCH_PAGE_SIZE,
             method: 0,
+            ...(documentsOnly ? { types: { document: true } } : {}),
         });
+        if (documentsOnly && !Array.isArray(res?.blocks)) throw new Error(getHostI18n().t("widget.media.searchFailed"));
         const blocks = Array.isArray(res?.blocks) ? res.blocks : [];
         for (const block of blocks) {
             const id = block?.id;
@@ -850,7 +853,7 @@ export async function searchDocsByKeywordApi(
 ): Promise<ComponentDocInfo[]> {
     const trimmed = keyword.trim();
     if (!trimmed) return [];
-    const blocks = await searchBlocks(trimmed);
+    const blocks = await searchBlocks(trimmed, SEARCH_MAX_ROWS, position === "DocTitle");
     const docs = blocks
         .filter((block) => matchesPosition(block, position))
         .map((block) => blockToDocInfo(block))

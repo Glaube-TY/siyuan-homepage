@@ -126,7 +126,7 @@
         [data-widget-presentation="card.workspace.child-docs"],
         [data-widget-presentation="card.workspace.condition-docs"]
     ) {
-        --hp-card-document-row: 36px;
+        --hp-card-document-row: var(--hp-doc-row-height, 36px);
 
         [data-widget-part="root"]:has(> [data-widget-part="body"] > .document-list > [data-widget-part="item"]) {
             display: grid;

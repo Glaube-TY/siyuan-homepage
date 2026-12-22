@@ -5,6 +5,12 @@ function containsPath(root: string, path: string): boolean {
     return root === path || path.startsWith(`${root}/`);
 }
 
+export class HomepageReadScopeInvalidatedError extends Error {
+    constructor() {
+        super("主页读取期间配置已变化");
+    }
+}
+
 export class HomepageReadScope {
     readonly owner: object;
     private readonly snapshots = new Map<string, { result: Promise<unknown>; invalidated: boolean }>();
@@ -50,7 +56,8 @@ export class HomepageReadScope {
     }
 
     assertCurrent(): void {
-        if (this.changed || !this.active) throw new Error("主页读取期间配置已变化");
+        if (!this.active) throw new Error("主页读取期间配置已变化");
+        if (this.changed) throw new HomepageReadScopeInvalidatedError();
     }
 
     close(): void {

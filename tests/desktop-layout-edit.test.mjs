@@ -133,3 +133,96 @@ test("FLIP reuses cached bounds for its first position and measures the new grid
     assert.match(shiftWidget, /transform: `translate3d/);
     assert.match(drag, /prefers-reduced-motion: reduce[^]*?neighbor\.animate\([^]*?duration: 180/);
 });
+
+test("first desktop card save keeps unseen layout entries, dormant sections, and expected revision", async () => {
+    const source = ts.createSourceFile("layout-shared.ts", read("components/utils/widgetBlock/utils/layout-shared.ts"), ts.ScriptTarget.Latest, true);
+    const saveFunction = source.statements.find((statement) => statement.name?.text === "saveLayoutForContainerCore");
+    const compiled = ts.transpileModule(saveFunction.getText(source), {
+        compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    class Element {
+        constructor(id, style, draft = false) {
+            this.id = id;
+            this.style = style;
+            this.dataset = draft ? { widgetDraft: "true" } : {};
+            this.classList = { contains: (name) => name === "widget-block" };
+        }
+        getAttribute() { return this.style; }
+    }
+    const desktop = { surface: "desktop-homepage" };
+    const visible = new Element("visible", "rendered style");
+    const draft = new Element("new-card", "draft style", true);
+    const container = new Element("root", "");
+    container.dataset.layoutRestoreState = "degraded";
+    container.children = [visible, draft, new Element("other-draft", "", true)];
+    const savedOrder = [
+        { id: "unresolved", style: "old style", index: 0 },
+        { id: "visible", style: "saved style", index: 1 },
+    ];
+    const sections = { original: { name: "Original", widgetIds: ["unresolved", "visible"] } };
+    let saved = {
+        order: savedOrder,
+        profiles: { desktop: { order: savedOrder, sections, componentSectionsModeEnabled: false } },
+    };
+    const RevisionConflict = class extends Error {
+        expectedRevision = 420;
+        actualRevision = 421;
+    };
+    const ContextConflict = class extends Error {};
+    let revision = 420;
+    let catalog;
+    const bindings = {
+        HTMLElement: Element,
+        canSaveLayoutFromRestoreState: (state) => state === "degraded",
+        sanitizeLayoutStyle: (style) => style,
+        normalizeSectionId: (sectionId) => sectionId ?? null,
+        isDesktopDeviceProfileEnabled: () => true,
+        getPluginI18n: () => ({ t: (key) => catalog[key] }),
+        ensureDeviceProfile: (layout, device) => layout.profiles[device],
+        normalizeLayoutItems: (order) => order.map((item) => ({ ...item })),
+        reindexLayoutItems: () => { assert.fail("must not replace the whole layout for a first save"); },
+        LayoutRevisionConflictError: RevisionConflict,
+        LayoutMutationCancelError: ContextConflict,
+        updateCurrentDeviceLayout: async (context, mutate, options) => {
+            assert.equal(context, desktop);
+            if (options.expectedRevision !== revision) throw new RevisionConflict();
+            const next = mutate(saved, "desktop");
+            if (JSON.stringify(next) !== JSON.stringify(saved)) revision++;
+            saved = next;
+            return revision;
+        },
+    };
+    const runSave = new Function(...Object.keys(bindings), `${compiled}; return saveLayoutForContainerCore;`)(...Object.values(bindings));
+    const options = {
+        containerEl: container,
+        layoutFileName: "desktop-homepage",
+        deviceViewContext: desktop,
+        committedWidgetIds: ["new-card"],
+        expectedLayoutRevision: 420,
+    };
+    assert.deepEqual(await runSave({}, options), { success: true, layoutRevision: 421 });
+    assert.deepEqual(saved.order, [...savedOrder, { id: "new-card", style: "draft style", index: 2 }]);
+    assert.deepEqual(saved.profiles.desktop.sections, sections);
+    assert.equal(saved.profiles.desktop.componentSectionsModeEnabled, false);
+    const committed = JSON.stringify(saved);
+    assert.equal((await runSave({}, options)).code, "revision_conflict");
+    assert.equal(JSON.stringify(saved), committed);
+    assert.deepEqual(await runSave({}, { ...options, expectedLayoutRevision: 421 }), { success: true, layoutRevision: 421 });
+    assert.equal(JSON.stringify(saved), committed);
+    for (const locale of ["zh_CN", "en_US"]) {
+        catalog = JSON.parse(readFileSync(new URL(`../public/i18n/${locale}.json`, import.meta.url), "utf8"));
+        const missing = await runSave({}, { ...options, committedWidgetIds: ["absent"], expectedLayoutRevision: 421 });
+        assert.deepEqual(missing, { success: false, code: "rejected", reason: catalog["widget.common.homepageDraftNotInCurrentView"] });
+        assert.ok(missing.reason && !missing.reason.includes("absent"));
+        assert.equal(JSON.stringify(saved), committed);
+        const beforeSectionChange = saved;
+        saved = { ...saved, profiles: { desktop: { ...saved.profiles.desktop, componentSectionsModeEnabled: true } } };
+        const changed = JSON.stringify(saved);
+        const rejected = await runSave({}, { ...options, expectedLayoutRevision: 421 });
+        assert.deepEqual(rejected, { success: false, code: "rejected", reason: catalog["widget.common.homepageSectionChangedTryAgain"] });
+        assert.ok(rejected.reason);
+        assert.equal(JSON.stringify(saved), changed);
+        assert.equal(revision, 421);
+        saved = beforeSectionChange;
+    }
+});

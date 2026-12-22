@@ -78,7 +78,7 @@
         saveBannerDisplaySettings,
         type HomepageStatusTextMode,
     } from "./configLoader";
-    import { HomepageReadScope } from "@/utils/runtime/homepageReadScope";
+    import { HomepageReadScope, HomepageReadScopeInvalidatedError } from "@/utils/runtime/homepageReadScope";
     import { getSurfaceLayoutPath, getSurfaceManifestPath, getSurfaceViewPath } from "./deviceView/deviceViewPaths";
     import { createDeferredAppearanceUpdater } from "@/utils/runtime/deferredAppearance";
     import { getCurrentDeviceViewContext } from "./deviceView/deviceViewContext";
@@ -206,6 +206,7 @@
     const bannerImageUpdater = createDeferredAppearanceUpdater(homepageBannerImageCache);
     const backgroundImageUpdater = createDeferredAppearanceUpdater(homepageBackgroundImageCache);
     let homepageOpenReadScope: HomepageReadScope | undefined;
+    let homepageStartupSyncAbort: AbortController | undefined;
     let startDeferredHomepageImages: (() => void) | undefined;
     let bannerFallbackReason = $state<"premium_required" | undefined>(undefined);
     let bannerEmptyReason = $state<"unconfigured" | undefined>(undefined);
@@ -3255,6 +3256,7 @@
 
     function handleHomepageTabBeforeDestroy(): void {
         homepageComponentDestroyed = true;
+        homepageStartupSyncAbort?.abort();
         finishHomepageLayoutEdit(false);
         homepageOpenReadScope?.close();
         bannerImageUpdater.cancel();
@@ -3274,8 +3276,10 @@
     onMount(async () => {
         homepageComponentDestroyed = false;
         const startupTrace = createRuntimePerformanceTrace("homepage-startup");
-        const readScope = new HomepageReadScope(plugin);
+        let readScope = new HomepageReadScope(plugin);
         homepageOpenReadScope = readScope;
+        const startupAbort = new AbortController();
+        homepageStartupSyncAbort = startupAbort;
         try {
         // 先添加事件监听器，确保不会错过 VIP 状态变化事件
         window.addEventListener("homepage-advanced-ready", handleAdvancedReady);
@@ -3312,7 +3316,17 @@
             }
             startupTrace.checkpoint("persistent-regions-ready");
             updateInitialLoadProgress(30, "正在读取配置与组件数据…");
-            await updateHomepage("initial-load", readScope);
+            try {
+                await updateHomepage("initial-load", readScope);
+            } catch (error) {
+                if (!(error instanceof HomepageReadScopeInvalidatedError) || startupAbort.signal.aborted) throw error;
+                readScope.close();
+                if (!await plugin.waitForHomepageStartupSync(startupAbort.signal) || startupAbort.signal.aborted) throw error;
+                readScope = new HomepageReadScope(plugin);
+                homepageOpenReadScope = readScope;
+                startupTrace.checkpoint("invalidated-snapshot-restarted");
+                await updateHomepage("initial-load", readScope);
+            }
             if (homepageComponentDestroyed) return;
             startupTrace.checkpoint("homepage-data-ready");
             updateInitialLoadProgress(68, "正在恢复当前分区…");
@@ -3407,12 +3421,14 @@
         } finally {
             readScope.close();
             if (homepageOpenReadScope === readScope) homepageOpenReadScope = undefined;
+            if (homepageStartupSyncAbort === startupAbort) homepageStartupSyncAbort = undefined;
         }
     });
 
     onDestroy(() => {
         homepageComponentDestroyed = true;
         finishHomepageLayoutEdit(false);
+        homepageStartupSyncAbort?.abort();
         homepageOpenReadScope?.close();
         bannerImageUpdater.cancel();
         backgroundImageUpdater.cancel();
@@ -3787,6 +3803,7 @@
                 && targetRenderableWidgetIds.every((id, index) => restoredRenderableIds[index] === id)
             );
             if (!renderableStructureComplete) {
+                if (restored.failureKind === "read-snapshot-invalidated") throw new HomepageReadScopeInvalidatedError();
                 throw new Error("目标主页组件未完整恢复");
             }
             // renderable 结构完整 + 仅存在 unresolved → degraded，不标记 stale。
@@ -3864,6 +3881,10 @@
                     fallbackContainer.dataset.layoutRestoreState = "failed";
                     markSectionRuntimeState(previousVisibleSectionId, "failed");
                 }
+                if (
+                    error instanceof HomepageReadScopeInvalidatedError
+                    && (previousCompleteSnapshot || (fallbackContainer && getContainerWidgetIds(fallbackContainer).length > 0))
+                ) throw rollbackError;
             } finally {
                 preserveMountedWidgetsOnNextContainerDestroy = false;
             }

@@ -164,9 +164,9 @@
         [data-widget-type="latest-docs"], [data-widget-type="favorites"], [data-widget-type="childDocs"],
         [data-widget-type="conditionDocs"], [data-widget-type="recent-journals"]
     ) {
-        --hp-classic-document-row: 34px;
+        --hp-classic-document-row: var(--hp-doc-row-height, 34px);
 
-        &[data-widget-type="recent-journals"] { --hp-classic-document-row: 30px; }
+        &[data-widget-type="recent-journals"] { --hp-classic-document-row: var(--hp-doc-row-height, 30px); }
 
         [data-widget-part="item"] {
             min-block-size: var(--hp-classic-document-row);
@@ -178,7 +178,7 @@
 
             > [data-widget-part="primary"] { margin: 0; line-height: 16px; }
 
-            .doc-title { line-height: 16px; }
+            .doc-title { line-height: var(--hp-doc-title-line, 16px); }
 
             > [data-widget-part="meta"] {
                 margin: 0;

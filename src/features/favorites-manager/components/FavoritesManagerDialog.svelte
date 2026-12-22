@@ -2,18 +2,19 @@
     import { useI18n } from "@/i18n/svelteI18n";
     import { onMount, onDestroy } from "svelte";
     import { showMessage } from "siyuan";
+    import { lsNotebooks } from "@/api";
     import { confirmDialogBoolean } from "@/libs/dialog";
     import {
         loadFavoritesForUI,
         setItemGroup,
         removeFavoriteItem,
-        addFavoriteItem,
         createGroup,
         renameGroup,
         deleteGroup,
     } from "../favorites-store";
     import {
         searchDocsByKeywordApi,
+        updateFavoriteIndex,
         type ComponentDocInfo,
     } from "@/components/tools/siyuanComponentDataApi";
     import {
@@ -37,12 +38,32 @@
     let loading = $state(true);
     let loadError = $state("");
     let destroyed = false;
+    let loadVersion = 0;
 
     // 搜索
     let searchKeyword = $state("");
+    let searchInput = $state<HTMLInputElement>();
+    let searchComposing = false;
     let searchResults = $state<ComponentDocInfo[]>([]);
     let searchLoading = $state(false);
     let searchVersion = 0;
+    let searchError = $state("");
+    let notebookNames = $state<Record<string, string>>({});
+    function resultLocation(doc: ComponentDocInfo): string {
+        const notebook = notebookNames[doc.box || ""] || doc.box || "";
+        const path = doc.hpath || doc.path || doc.id;
+        return `${notebook}${path.startsWith("/") ? "" : " / "}${path}`;
+    }
+    const duplicateLocations = $derived.by(() => {
+        const seen = new Set<string>();
+        const duplicates = new Set<string>();
+        for (const doc of searchResults) {
+            const location = resultLocation(doc);
+            if (seen.has(location)) duplicates.add(location);
+            seen.add(location);
+        }
+        return duplicates;
+    });
     let searchTimer: ReturnType<typeof setTimeout> | null = null;
     let existingIds = $state(new Set<string>());
 
@@ -66,9 +87,10 @@
 
     async function reloadData() {
         if (destroyed) return;
+        const version = ++loadVersion;
         try {
             const payload = await loadFavoritesForUI();
-            if (destroyed) return;
+            if (destroyed || version !== loadVersion) return;
             items = payload.items;
             groups = payload.groups;
             existingIds = new Set(payload.items.map((item) => item.id));
@@ -80,7 +102,7 @@
             loading = false;
             loadError = "";
         } catch (error) {
-            if (destroyed) return;
+            if (destroyed || version !== loadVersion) return;
             loadError = error instanceof Error ? error.message : String(error);
             loading = false;
         }
@@ -136,20 +158,30 @@
         }
     }
 
-    function handleSearchInput() {
+    function handleSearchInput(keyword: string) {
+        searchKeyword = keyword;
+        searchVersion++;
+        searchError = "";
+        searchResults = [];
+        searchLoading = !searchComposing && !!keyword.trim();
         if (searchTimer) clearTimeout(searchTimer);
+        if (!searchLoading) return;
         searchTimer = setTimeout(() => {
             void doSearch();
         }, 300);
     }
 
     async function doSearch() {
+        if (searchComposing) return;
+        if (searchTimer) clearTimeout(searchTimer);
+        searchTimer = null;
         const keyword = searchKeyword.trim();
         if (!keyword) {
             searchResults = [];
             return;
         }
         searchLoading = true;
+        searchError = "";
         const version = ++searchVersion;
         try {
             const docs = await searchDocsByKeywordApi("DocTitle", keyword);
@@ -159,15 +191,43 @@
             }
         } catch (error) {
             if (!destroyed && version === searchVersion) {
-                showMessage(error instanceof Error ? error.message : workspaceMessage("widget.media.searchFailed"), 4000, "error");
+                searchError = error instanceof Error ? error.message : workspaceMessage("widget.media.searchFailed");
+                searchResults = [];
                 searchLoading = false;
             }
         }
     }
 
+
+    function startSearchComposition() {
+        searchComposing = true;
+        handleSearchInput(searchKeyword);
+    }
+
+    function finishSearchComposition(event: CompositionEvent) {
+        searchComposing = false;
+        if (event.currentTarget instanceof HTMLInputElement) {
+            handleSearchInput(event.currentTarget.value);
+        }
+    }
+
+    function keepCompositionKeyInInput(event: KeyboardEvent) {
+        if ((searchComposing || event.isComposing || event.keyCode === 229) &&
+            (event.key === "Enter" || event.key === "Escape")) {
+            event.stopPropagation();
+        }
+    }
+
+    function retrySearch() {
+        searchInput?.focus();
+        void doSearch();
+    }
+
     function clearSearch() {
+        searchInput?.focus();
         searchVersion++;
         searchKeyword = "";
+        searchError = "";
         searchResults = [];
         searchLoading = false;
         if (searchTimer) {
@@ -180,17 +240,7 @@
         if (existingIds.has(doc.id) || favoritingIds.has(doc.id)) return;
         favoritingIds = new Set([...favoritingIds, doc.id]);
         try {
-            await addFavoriteItem({
-                id: doc.id,
-                content: doc.content,
-                box: doc.box,
-                path: doc.path,
-                hpath: doc.hpath,
-                icon: doc.icon,
-                created: doc.created,
-                updated: doc.updated,
-                favoritedAt: new Date().toISOString(),
-            } as any);
+            await updateFavoriteIndex(doc.id, true);
             await reloadData();
             searchResults = searchResults.slice();
         } catch (error) {
@@ -261,7 +311,10 @@
     const groupedCount = $derived(items.filter((i) => !!i.favoriteGroupId).length);
 
     onMount(() => {
-        reloadData();
+        void reloadData();
+        void lsNotebooks().then((result) => {
+            if (!destroyed) notebookNames = Object.fromEntries((result?.notebooks || []).map((book) => [book.id, book.name]));
+        }).catch(() => {});
         // 会员失效监听
         function handleAdvancedUnavailable() {
             if (destroyed) return;
@@ -289,7 +342,7 @@
                 <small>{workspaceMessage("workspaces.favorites.organizeFavoriteDocumentsAndFindMoreTo")}</small>
             </div>
         </div>
-        <button type="button" class="fm-close" onclick={onClose} title={workspaceMessage("common.close")} aria-label={workspaceMessage("workspaces.favorites.closeFavoritesManager")}>&times;</button>
+        <button type="button" class="fm-close" onclick={onClose} title={workspaceMessage("common.close")} aria-label={workspaceMessage("common.close")}>&times;</button>
     </header>
 
     <nav class="fm-nav">
@@ -311,45 +364,61 @@
             </div>
         {:else if activeTab === "manage"}
             <!-- 搜索工具栏 -->
-            <div class="fm-search-bar">
-                <span class="fm-search-icon">🔍</span>
+            <form class="fm-search-bar" onsubmit={(event) => { event.preventDefault(); void doSearch(); }}>
                 <input
                     type="text"
-                    bind:value={searchKeyword}
-                    oninput={handleSearchInput}
+                    value={searchKeyword}
+                    bind:this={searchInput}
+                    aria-label={workspaceMessage("workspaces.favorites.searchSiyuanDocumentTitles")}
+                    oninput={(event) => handleSearchInput(event.currentTarget.value)}
+                    oncompositionstart={startSearchComposition}
+                    oncompositionend={finishSearchComposition}
+                    onkeydown={keepCompositionKeyInInput}
                     placeholder={workspaceMessage("workspaces.favorites.searchSiyuanDocumentTitles")}
                     class="fm-search-input"
                 />
                 {#if searchKeyword}
-                    <button type="button" class="fm-search-clear" onclick={clearSearch}>✕</button>
+                    <button type="button" class="fm-search-clear" aria-label={workspaceMessage("widget.common.clearSearch")} onclick={clearSearch}>✕</button>
                 {/if}
-                <button type="button" class="fm-btn" onclick={doSearch} disabled={searchLoading || !searchKeyword.trim()}>
+                <button type="submit" class="fm-btn" disabled={!searchKeyword.trim()}>
                     {searchLoading ? workspaceMessage("workspaces.favorites.searching") : workspaceMessage("workspaces.favorites.search")}
                 </button>
-            </div>
+            </form>
 
             <!-- 搜索结果 -->
             {#if searchResults.length > 0}
-                <div class="fm-search-results">
+                <div class="fm-search-results" aria-live="polite">
                     {#each searchResults as doc (doc.id)}
                         {@const favorited = existingIds.has(doc.id)}
+                        {@const location = resultLocation(doc)}
                         <div class="fm-search-row" class:fm-search-row-favorited={favorited}>
-                            <span class="fm-search-title">{doc.content || workspaceMessage("workspaces.favorites.untitled")}</span>
-                            <span class="fm-search-path">{doc.hpath || doc.path || "-"}</span>
+                            <div class="fm-search-document">
+                                <span class="fm-search-title">{doc.content || workspaceMessage("workspaces.favorites.untitled")}</span>
+                                {#if duplicateLocations.has(location)}
+                                    <bdi class="fm-search-id">{doc.id}</bdi>
+                                {/if}
+                                <span class="fm-search-path">{location}</span>
+                            </div>
                             {#if favorited}
                                 <span class="fm-badge-done">{workspaceMessage("shell.host.favorited")}</span>
                             {:else}
                                 <button type="button" class="fm-btn"
                                     disabled={favoritingIds.has(doc.id)}
+                                    aria-label={`${workspaceMessage("shell.host.favoriteDoc")}: ${resultLocation(doc)} (${doc.id})`}
                                     onclick={() => handleFavoriteFromSearch(doc)}>
-                                    {favoritingIds.has(doc.id) ? workspaceMessage("workspaces.favorites.addingToFavorites") : workspaceMessage("widget.docs.favorited")}
+                                    {favoritingIds.has(doc.id) ? workspaceMessage("workspaces.favorites.addingToFavorites") : workspaceMessage("shell.host.favoriteDoc")}
                                 </button>
                             {/if}
                         </div>
                     {/each}
                 </div>
-            {:else if searchKeyword && !searchLoading}
-                <div class="fm-search-empty">{workspaceMessage("workspaces.favorites.noMatchingDocuments")}</div>
+            {:else if searchError}
+                <div class="fm-error">
+                    <p role="alert">{searchError}</p>
+                    <button type="button" class="fm-btn" onclick={retrySearch}>{workspaceMessage("common.retry")}</button>
+                </div>
+            {:else if searchKeyword.trim() && !searchLoading}
+                <div class="fm-search-empty" role="status">{workspaceMessage("workspaces.favorites.noMatchingDocuments")}</div>
             {/if}
 
             <!-- 收藏摘要 -->
@@ -445,6 +514,7 @@
 
 <style lang="scss">
     .fm-root {
+        container-type: inline-size;
         display: flex;
         flex-direction: column;
         width: 100%;
@@ -531,7 +601,6 @@
         display: flex; gap: 8px; align-items: center;
         margin-bottom: 8px;
     }
-    .fm-search-icon { font-size: 16px; flex-shrink: 0; }
     .fm-search-input {
         flex: 1; min-width: 0;
         padding: 6px 10px; border: 1px solid var(--b3-border-color);
@@ -539,7 +608,7 @@
         color: var(--b3-theme-on-background); font-size: 13px;
     }
     .fm-search-clear {
-        width: 24px; height: 24px; flex-shrink: 0;
+        width: 44px; height: 44px; flex-shrink: 0;
         border: none; background: transparent;
         color: var(--b3-theme-secondary); cursor: pointer;
         font-size: 14px; border-radius: 50%;
@@ -552,16 +621,32 @@
         border-radius: 8px; overflow: hidden;
     }
     .fm-search-row {
-        display: flex; align-items: center; gap: 8px;
+        display: grid; grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start; gap: 8px;
         padding: 8px 12px; border-bottom: 1px solid var(--b3-border-color);
         font-size: 13px;
         &:last-child { border-bottom: none; }
         &-favorited { background: color-mix(in srgb, var(--b3-theme-primary) 5%, transparent); }
     }
-    .fm-search-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-    .fm-search-path {
-        color: var(--b3-theme-secondary); font-size: 12px;
-        max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    .fm-search-document {
+        display: grid; gap: 2px;
+        min-width: 0; overflow-wrap: anywhere;
+    }
+    .fm-search-title { font-weight: 600; }
+    .fm-search-path, .fm-search-id { color: var(--b3-theme-on-background); font-size: 12px; }
+    .fm-search-id { font-variant-numeric: tabular-nums; }
+
+    .fm-search-input, .fm-search-bar .fm-btn, .fm-search-row .fm-btn, .fm-error .fm-btn {
+        box-sizing: border-box;
+        min-width: 44px; min-height: 44px;
+    }
+    .fm-search-row .fm-btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    .fm-search-row .fm-badge-done { justify-self: start; }
+
+    @container (max-width: 430px) {
+        .fm-body { padding-inline: 12px; }
+        .fm-search-row { grid-template-columns: minmax(0, 1fr); }
+        .fm-search-row .fm-btn { justify-self: start; }
     }
 
     .fm-summary {

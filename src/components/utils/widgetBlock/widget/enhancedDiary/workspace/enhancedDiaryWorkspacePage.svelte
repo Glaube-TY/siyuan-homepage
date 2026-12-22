@@ -9,6 +9,8 @@
         import WorkspaceOverview from "./components/WorkspaceOverview.svelte";
     import WorkspaceTaskPanel from "./components/WorkspaceTaskPanel.svelte";
     import WorkspaceRecordPanel from "./components/WorkspaceRecordPanel.svelte";
+    import GlobalCalendarDetailDialog from "../../globalCalendar/GlobalCalendarDetailDialog.svelte";
+    import { DEFAULT_GLOBAL_CALENDAR_CONFIG } from "@/features/global-calendar/global-calendar-types";
     import WorkspaceCalendarPanel from "./components/WorkspaceCalendarPanel.svelte";
     import WorkspaceNotificationPanel from "./components/WorkspaceNotificationPanel.svelte";
     import WorkspaceReviewPanel from "./components/WorkspaceReviewPanel.svelte";
@@ -119,6 +121,7 @@
     let recoveryConfig = $state<EnhancedDiaryWorkspaceState["config"] | null>(null);
     let loadError = $state("");
     let activeTab = $state<WorkspaceTab>("overview");
+    let previousDiaryTab: WorkspaceTab = "overview";
     let loading = $state(true);
     let actionBusy = $state(false);
     let settingsSaving = $state(false);
@@ -781,6 +784,7 @@
     function selectTab(tab: WorkspaceTab): void {
         quickCreateMenuOpen = false;
         const tabChanged = activeTab !== tab;
+        if (tab === "globalCalendar" && tabChanged) previousDiaryTab = activeTab;
         activeTab = tab;
         if (tab === "review") {
             void ensureReviewHistoryLoaded();
@@ -799,6 +803,7 @@
             "plans",
             "review",
             "calendar",
+            "globalCalendar",
             "notifications",
             "settings",
         ].includes(value);
@@ -2102,6 +2107,12 @@
                         filterVersion={recordFilterVersion}
                         selectVersion={recordSelectVersion}
                     />
+                {:else if activeTab === "globalCalendar"}
+                    <div class="workspace-global-calendar" class:global-calendar-dialog-host--mobile={mobile}>
+                        <GlobalCalendarDetailDialog {plugin} config={DEFAULT_GLOBAL_CALENDAR_CONFIG}
+                            closeLabel={workspaceMessage("workspaces.diary.backToDiary")}
+                            onClose={() => selectTab(previousDiaryTab === "tasks" && !taskManagementEnabled ? "overview" : previousDiaryTab)} />
+                    </div>
                 {:else if activeTab === "calendar"}
                     <div class="calendar-with-detail">
                         <WorkspaceCalendarPanel
@@ -2279,6 +2290,7 @@
 {/if}
 
 <style>
+    .workspace-global-calendar { height: 100%; min-height: min(36rem, 65dvh); min-width: 0; }
     .workspace-page {
         min-height: 100%;
         background: var(--wk-bg-page);

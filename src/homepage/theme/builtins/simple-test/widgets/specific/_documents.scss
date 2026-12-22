@@ -71,7 +71,7 @@
         [data-widget-presentation="simple.workspace.condition-docs"],
         [data-widget-presentation="simple.workspace.child-docs"]
     ) {
-        --hp-simple-document-row: 36px;
+        --hp-simple-document-row: var(--hp-doc-row-height, 36px);
 
         [data-widget-part="root"]:has(> [data-widget-part="body"] > .document-list > [data-widget-part="item"]) {
             display: grid;

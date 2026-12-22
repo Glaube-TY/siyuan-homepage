@@ -1,3 +1,4 @@
+import { getHostI18n } from "@/i18n/pluginI18n";
 import { getHomepageReadScope, type HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import { getFileChecked, getTag, lsNotebooks, putFileChecked, sql } from "@/api";
 import type { ComponentMigrationStatus } from "@/components/utils/widgetBlock/widget/common/componentMigrationTypes";
@@ -79,7 +80,6 @@ export const STAT_INDEX_UPDATED_EVENT = "siyuan-homepage:stat-index-updated";
 export const STAT_INDEX_VERSION = 2;
 const STAT_REFRESH_TTL_MS = 2 * 60 * 1000;
 const STAT_REBUILD_PAGE_SIZE = 2000;
-const STAT_REBUILD_MAX_ROWS = 200000;
 const STAT_INDEX_EMPTY_MESSAGE = "统计索引尚未完整建立，请到主页设置 → 检索管理 → 重建统计索引。";
 const statRefreshMemory = new Map<string, number>();
 let taskStatsPromise: Promise<Record<TaskStatKey, number> | null> | null = null;
@@ -251,6 +251,7 @@ async function writeStatIndex(payload: StatIndexPayload): Promise<void> {
 
     const { fileExists, invalid, payload: saved } = await readStatIndexWithMeta();
     if (!fileExists || invalid || saved.version !== payload.version || saved.complete !== payload.complete
+        || STAT_KEYS.some((key) => saved.totals[key] !== payload.totals[key])
         || saved.updatedAt !== payload.updatedAt || Object.keys(saved.docs).length !== Object.keys(payload.docs).length
         || normalizeCreated(saved.firstBlockCreated) !== normalizeCreated(payload.firstBlockCreated)) {
         throw new Error("统计索引写入后读回为空，请检查思源存储权限或 getFile/putFile 返回结构。");
@@ -715,131 +716,60 @@ function addRowToRebuildIndex(payload: StatIndexPayload, row: StatBlockRow): boo
 }
 
 export async function rebuildStatIndexFromGlobalSql(plugin: any): Promise<ComponentMigrationStatus> {
-    void plugin;
     const now = new Date().toISOString();
-
     const payload = emptyStatIndex();
-    try {
-        const existing = await readStatIndexWithMeta();
-        if (!existing.invalid) {
-            const preservedCreated = normalizeCreated(existing.payload.firstBlockCreated)
-                || await ensureFirstBlockCreated();
-            if (preservedCreated) payload.firstBlockCreated = preservedCreated;
-        }
-    } catch {
-        // 开始时间元数据失败不阻止用户主动重建统计索引。
-    }
-    let offset = 0;
     let scannedCount = 0;
     let writtenCount = 0;
+    const failed = (message: string): ComponentMigrationStatus => ({
+        lastRunAt: now, lastStatus: "error", lastMessage: message, migratedCount: 0, skippedCount: scannedCount,
+    });
 
-    while (scannedCount < STAT_REBUILD_MAX_ROWS) {
-        const result = await runHomepageManualIndexSqlQuery<StatBlockRow>(
-            plugin,
-            `
-                SELECT id, root_id, box, path, hpath, ial, type, subtype, content, markdown, created, updated
-                FROM blocks
-                ORDER BY updated DESC, id DESC
-                LIMIT ${STAT_REBUILD_PAGE_SIZE}
-                OFFSET ${offset}
-            `,
-            { maxLimit: STAT_REBUILD_PAGE_SIZE },
+    try {
+        const existing = await readStatIndexWithMeta();
+        const preservedCreated = !existing.invalid && normalizeCreated(existing.payload.firstBlockCreated);
+        const boundary = await runHomepageManualIndexSqlQuery<StatBlockRow>(
+            plugin, "SELECT id FROM blocks ORDER BY id DESC LIMIT 1", { maxLimit: 1 },
         );
-        if (result.ok === false) {
-            return {
-                lastRunAt: now,
-                lastStatus: "error",
-                lastMessage: result.reason,
-                migratedCount: writtenCount,
-                skippedCount: scannedCount,
-            };
-        }
-        const rows = result.rows;
-        if (rows.length === 0) break;
-
-        for (const row of rows) {
-            scannedCount += 1;
-            if (addRowToRebuildIndex(payload, row)) {
-                writtenCount += 1;
+        if (boundary.ok === false) return failed(boundary.reason);
+        const lastId = boundary.rows[0]?.id;
+        if (boundary.rows.length && !lastId) return failed(getHostI18n().t("settings.statInvalidPage"));
+        let cursor = "";
+        let earliest = "";
+        while (lastId && cursor < lastId) {
+            const result = await runHomepageManualIndexSqlQuery<StatBlockRow>(
+                plugin,
+                `SELECT id, root_id, box, path, hpath, ial, type, subtype, content, markdown, created, updated
+                 FROM blocks WHERE id > '${escapeSqlString(cursor)}' AND id <= '${escapeSqlString(lastId)}'
+                 ORDER BY id ASC LIMIT ${STAT_REBUILD_PAGE_SIZE}`,
+                { maxLimit: STAT_REBUILD_PAGE_SIZE },
+            );
+            if (result.ok === false) return failed(result.reason);
+            if (result.rows.length === 0) return failed(getHostI18n().t("settings.statInvalidPage"));
+            for (const row of result.rows) {
+                if (!row.id || row.id <= cursor || row.id > lastId) return failed(getHostI18n().t("settings.statInvalidPage"));
+                cursor = row.id;
+                earliest = getMinCreated(earliest, row.created);
+                scannedCount++;
+                if (addRowToRebuildIndex(payload, row)) writtenCount++;
             }
         }
-
-        if (rows.length < STAT_REBUILD_PAGE_SIZE) break;
-        offset += STAT_REBUILD_PAGE_SIZE;
-    }
-
-    const reachedLimit = scannedCount >= STAT_REBUILD_MAX_ROWS;
-    payload.updatedAt = now;
-    payload.complete = false;
-
-    try {
+        if (preservedCreated || earliest) payload.firstBlockCreated = preservedCreated || earliest;
+        payload.updatedAt = now;
+        payload.complete = true;
         await writeStatIndex(payload);
-        if (!reachedLimit) {
-            payload.complete = true;
-            await writeStatIndex(payload);
-        }
     } catch (error) {
-        if (payload.complete) {
-            try {
-                payload.complete = false;
-                await writeStatIndex(payload);
-            } catch {
-                // 保留原始写入错误；已尽力将未校验索引降级为不完整。
-            }
-        }
-        return {
-            lastRunAt: now,
-            lastStatus: "error",
-            lastMessage: `统计索引写入失败：${error instanceof Error ? error.message : String(error)}`,
-            migratedCount: 0,
-            skippedCount: scannedCount,
-        };
+        return failed(error instanceof Error ? error.message : String(error));
     }
 
-    let summary: StatIndexSummary;
-    try {
-        summary = await getStatIndexSummary();
-    } catch (error) {
-        return {
-            lastRunAt: now,
-            lastStatus: "error",
-            lastMessage: `统计索引写入后读回校验失败：${error instanceof Error ? error.message : String(error)}`,
-            migratedCount: 0,
-            skippedCount: scannedCount,
-        };
-    }
-
-    if (!summary.fileExists) {
-        return {
-            lastRunAt: now,
-            lastStatus: "error",
-            lastMessage: "统计索引写入后读回为空，请检查思源存储权限或 getFile/putFile 返回结构。",
-            migratedCount: 0,
-            skippedCount: scannedCount,
-        };
-    }
-
-    if (!summary.hasData) {
-        if (!reachedLimit && summary.complete) dispatchStatIndexUpdated();
-        return {
-            lastRunAt: now,
-            lastStatus: reachedLimit ? "error" : "success",
-            lastMessage: reachedLimit
-                ? `统计索引重建达到 ${STAT_REBUILD_MAX_ROWS} 条上限，但没有可统计数据。`
-                : "统计索引重建完成：没有可统计数据。",
-            migratedCount: 0,
-            skippedCount: 0,
-        };
-    }
-    if (!reachedLimit && summary.complete) dispatchStatIndexUpdated();
+    dispatchStatIndexUpdated();
     return {
         lastRunAt: now,
-        lastStatus: reachedLimit ? "error" : "success",
-        lastMessage: reachedLimit
-            ? `统计索引重建达到 ${STAT_REBUILD_MAX_ROWS} 条上限；当前 docs=${summary.docsCount}，blocks=${summary.totals.blocksCount}，words=${summary.totals.wordsCount}。`
-            : `统计索引重建完成：docs=${summary.docsCount}，blocks=${summary.totals.blocksCount}，words=${summary.totals.wordsCount}。`,
+        lastStatus: "success",
+        lastMessage: writtenCount
+            ? `统计索引重建完成：docs=${Object.keys(payload.docs).length}，blocks=${payload.totals.blocksCount}，words=${payload.totals.wordsCount}。`
+            : "统计索引重建完成：没有可统计数据。",
         migratedCount: writtenCount,
-        skippedCount: reachedLimit ? 1 : 0,
+        skippedCount: scannedCount - writtenCount,
     };
 }
 

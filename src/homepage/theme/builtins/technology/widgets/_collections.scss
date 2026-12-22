@@ -126,7 +126,7 @@
         [data-widget-type="childDocs"],
         [data-widget-type="conditionDocs"]
     ) {
-        --hp-tech-document-row: 36px;
+        --hp-tech-document-row: var(--hp-doc-row-height, 36px);
 
         [data-widget-part="root"]:has(> [data-widget-part="body"] > .document-list > [data-widget-part="item"]) {
             display: grid;

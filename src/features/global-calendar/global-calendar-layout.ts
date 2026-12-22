@@ -77,6 +77,54 @@ export function buildCalendarRangeSegments(
     });
 }
 
+export interface CalendarMonthRowMetrics {
+  height: number;
+  laneHeight: number;
+  laneGap: number;
+  overflowHeight: number;
+}
+
+export function fitCalendarMonthWeek(
+  segments: GlobalCalendarRangeSegment[],
+  columnCount: number,
+  { height, laneHeight, laneGap, overflowHeight }: CalendarMonthRowMetrics,
+): { visibleSegments: GlobalCalendarRangeSegment[]; hiddenCounts: number[] } {
+  const hiddenCounts = Array<number>(columnCount).fill(0);
+  if (laneHeight <= 0 || overflowHeight <= 0 || height < overflowHeight) {
+    return { visibleSegments: [], hiddenCounts };
+  }
+
+  const lanePitch = laneHeight + laneGap;
+  const laneCapacity = Math.floor((height + laneGap) / lanePitch);
+  const sharedLaneCapacity = Math.floor((height - overflowHeight) / lanePitch);
+  const hiddenSegments = new Set<GlobalCalendarRangeSegment>();
+  const hide = (segment: GlobalCalendarRangeSegment) => {
+    hiddenSegments.add(segment);
+    for (let index = segment.startColumn - 1; index < segment.startColumn - 1 + segment.span; index++) {
+      hiddenCounts[index] += 1;
+    }
+  };
+
+  for (const segment of segments) {
+    if (segment.lane >= laneCapacity) hide(segment);
+  }
+
+  let displaced: boolean;
+  do {
+    displaced = false;
+    for (const segment of segments) {
+      if (segment.lane < sharedLaneCapacity || hiddenSegments.has(segment)) continue;
+      const start = segment.startColumn - 1;
+      if (hiddenCounts.slice(start, start + segment.span).some((count) => count > 0)) {
+        hide(segment);
+        displaced = true;
+      }
+    }
+  } while (displaced);
+
+  return { visibleSegments: segments.filter((segment) => !hiddenSegments.has(segment)), hiddenCounts };
+}
+
 const TASK_GRADIENT = ["#4f7cff", "#7c5ce5", "#d8589a", "#e9773f", "#24a38a", "#3f8fc5"];
 
 export function calendarEventColor(

@@ -37,14 +37,30 @@
         text-overflow: ellipsis;
     }
 
+
+    &:not([data-widget-type="reviewDocs"]) {
+        --hp-doc-title-size: max(0.9375rem, calc(var(--hp-widget-body-size, 13px) + 1px));
+        --hp-doc-title-line: calc(var(--hp-doc-title-size) * 1.4);
+        --hp-doc-meta-line: max(0.875rem, 13px);
+        --hp-doc-row-height: calc(var(--hp-doc-title-line) + var(--hp-doc-meta-line) + 8px);
+
+        [data-widget-part="list"] > [data-widget-part="item"] {
+            box-sizing: border-box;
+            min-block-size: var(--hp-doc-row-height);
+            align-content: center;
+
+            .doc-title { font-size: var(--hp-doc-title-size); line-height: var(--hp-doc-title-line); }
+        }
+    }
+
     &:is([data-widget-type="childDocs"], [data-widget-type="conditionDocs"]) [data-widget-part="item"] {
         &:has(> [data-widget-part="meta"]) {
-            grid-template-rows: 16px 13px;
-            row-gap: 0;
+            grid-template-rows: var(--hp-doc-title-line) var(--hp-doc-meta-line);
+            row-gap: 2px;
         }
 
         .document-item-content { margin-block: 0; }
-        :is(.document-item-content, .doc-title) { line-height: 16px; }
+        :is(.document-item-content, .doc-title) { line-height: var(--hp-doc-title-line); }
 
         .doc-icon-image {
             inline-size: 16px;
@@ -59,7 +75,7 @@
             white-space: nowrap;
             text-overflow: ellipsis;
             font-size: 11px;
-            line-height: 13px;
+            line-height: var(--hp-doc-meta-line);
         }
     }
 

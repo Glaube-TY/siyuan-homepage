@@ -4,7 +4,7 @@
     import WorkspaceIcon, { type WorkspaceIconName } from "./WorkspaceIcon.svelte";
     const { t: workspaceMessage } = useI18n();
 
-    export type WorkspaceTab = "overview" | "tasks" | "projects" | "records" | "plans" | "review" | "calendar" | "notifications" | "settings";
+    export type WorkspaceTab = "overview" | "tasks" | "projects" | "records" | "plans" | "review" | "calendar" | "globalCalendar" | "notifications" | "settings";
 
     interface Props {
         activeTab: WorkspaceTab;
@@ -34,6 +34,7 @@
 
     const auxTabs: Array<{ key: WorkspaceTab; label: string; icon: WorkspaceIconName }> = [
         { key: "calendar",       label: workspaceMessage("workspaces.diary.calendar"),   icon: "calendar" },
+        { key: "globalCalendar", label: workspaceMessage("widget.globalCalendar.title"), icon: "calendar" },
         { key: "notifications",  label: workspaceMessage("workspaces.diary.notifications"),   icon: "notifications" },
         { key: "settings",       label: workspaceMessage("mobile.action.settings.label"),   icon: "settings" },
     ];
