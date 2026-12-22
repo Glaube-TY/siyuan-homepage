@@ -2,7 +2,7 @@
 
 ## 适用范围
 
-修改 Agent、MCP、Skills、Provider、工具注册、Profile、会话、上下文、记忆、工作台、机器人或自动化时读取本文件；产品状态和路线另见 `product-scope.md`。
+修改 Agent、MCP、Skills、Provider、工具注册、Profile、会话、上下文、记忆、工作台、机器人或自动化时读取本文件。
 
 ## 共享运行时
 

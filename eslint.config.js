@@ -14,6 +14,7 @@ export default [
             'dev/**',
             'tmp/**',
             '.tmp/**',
+            '.local/**',
             'scripts/elevate.ps1',
             '**/*.svelte',
             '**/*.d.ts',

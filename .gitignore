@@ -16,10 +16,13 @@ tmp
 .claude
 .codegraph
 .env
+.env.*
+!.env.example
 .siyuan-api-token.local
 .siyuan-api-token.*
 .siyuan-dev-target.json
 .agents
+/.local/
 /.agent-handoff/
 .release_answers.txt
 .mimosa

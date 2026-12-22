@@ -1,6 +1,6 @@
 # 前端设计与 UI Agent 规范
 
-> 本文件定义本项目稳定的视觉原则、UI/UX 约束、Agent Skill 调度方式以及设计规则维护方式。
+> 本文件定义本项目稳定的视觉原则、UI/UX 约束、界面验收与设计规则维护方式。
 >
 > 本文件只在任务涉及前端 UI、布局、主题、样式、交互、动效、响应式、无障碍或前端体验时读取。纯业务逻辑、数据处理、同步、后端、构建脚本、测试或与界面无关的任务不得无条件加载本文件。
 >
@@ -16,12 +16,9 @@
 2. 当前项目已经确认并实际使用的设计语言
 3. 本 DESIGN.md
 4. 当前代码中的已有组件、Design Token 与交互模式
-5. Agent Skills / MCP 给出的通用建议
-6. Agent 自身默认设计偏好
+5. 通用设计建议与个人偏好
 
-任何 Skill 都只是辅助设计和审查工具，不得覆盖用户要求或破坏项目已经建立的视觉体系。
-
-不得因为 Skill 建议某种设计，就无理由将现有界面整体改造成另一种设计语言。
+通用建议不能覆盖用户要求或项目的视觉体系。
 
 开始 UI 修改前，还必须检查现有主题引擎、Widget Presentation manifest、共享区域、Design Token 和实际主题实现；不得另建平行布局、主题或组件适配层。
 
@@ -328,358 +325,31 @@ PremiumMark 只提供视觉信息，真正的权限仍由 entitlement/runtime �
 
 ---
 
-# 10. Agent Skill 调度规则
+# 10. 按改动范围验收
 
-## 核心原则
-
-不得每次 UI 任务无差别调用全部 Skills。
-
-先判断任务类型，再选择对应 Skill。
-
-通常一轮任务中的“设计阶段”选择 1～3 个 Skill 即可。
-
-审查与验证阶段可以额外调用审查类工具。
-
-不得为了使用 Skill 而制造改动。Skill 不得替代真实代码阅读、项目规则或运行时验证。
+* 新页面或大范围重构：先检查现有组件、主题和 Token，再走通主要使用路径。小改动只需验证受影响的控件及相邻布局。
+* 打开实际界面，核对渲染、表单与弹层状态、键盘操作、响应式布局和横向溢出。发现异常时，以运行结果复查样式、布局、网络请求及控制台错误。
+* 纯视觉调整不得改变业务行为。性能调整先记录问题，再在相同场景复测，不用静态截图代替运行结果。
 
 ---
 
-# 11. 各 Skill 职责
-
-## ui-ux-pro-max
-
-定位：UI/UX 设计系统顾问。
-
-主要负责：
-
-* UI 风格选择
-* 配色
-* Typography
-* Design System
-* 页面结构
-* UX 模式
-* 信息密度
-* 通用设计规范
-
-适合：
-
-* 新页面
-* 大范围界面重构
-* 设计系统不明确
-* 配色或排版需要重新确定
-
-不应单独负责最终工程实现。
-
-## frontend-design
-
-定位：视觉设计负责人。
-
-主要负责：
-
-* 整体视觉方向
-* 视觉层级
-* 构图
-* 页面辨识度
-* 避免模板化 AI UI
-* 建立明确但克制的设计观点
-
-对于产品型应用，应限制其视觉自由度。
-
-不得为了追求“独特”破坏：
-
-* 功能效率
-* 信息密度
-* 已有设计系统
-* 组件一致性
-
-## frontend-ui-engineering
-
-定位：前端 UI 工程实现负责人。
-
-主要负责：
-
-* 组件拆分
-* 状态管理边界
-* 可维护性
-* 响应式实现
-* Accessibility
-* 错误与 Loading 状态
-* 工程质量
-* 交互完整性
-
-视觉方案确定后，优先由该 Skill 指导真正的代码实现。
-
-## impeccable
-
-定位：系统级 UI 精修与 critique。
-
-适合设计基本完成之后运行。
-
-主要检查：
-
-* hierarchy
-* spacing
-* typography
-* color
-* consistency
-* responsive
-* accessibility
-* interaction quality
-* polish
-
-不应用于完全推翻已经确认的设计方向。
-
-## make-interfaces-feel-better
-
-定位：最后 10% 的微观精修。
-
-重点关注：
-
-* 光学对齐
-* 圆角
-* 阴影
-* hit area
-* hover
-* 图标
-* 字体细节
-* 间距
-* 微交互
-
-主要用于重要页面的最终 polish。
-
-## animate
-
-定位：动效设计。
-
-只有存在明确动效需求时使用。
-
-负责：
-
-* easing
-* duration
-* spring
-* enter / exit
-* transition
-* micro interaction
-* motion hierarchy
-
-不得默认启动。
-
-## web-design-guidelines
-
-定位：UI/UX 上线审查。
-
-在实现完成后使用。
-
-负责：
-
-* 可访问性
-* 表单
-* focus
-* Typography
-* UX
-* Interaction
-* Responsive
-* Web 基础设计规范
-
-它属于 Review Skill，而不是主设计 Skill。
-
-## vercel-react-best-practices
-
-定位：React / Next.js 性能与工程审查。
-
-React 项目在功能或 UI 改动较大时使用。
-
-重点关注：
-
-* 不必要重渲染
-* 请求瀑布
-* bundle
-* 状态边界
-* caching
-* client/server boundary
-* rendering performance
-
-非 React 项目跳过。
-
-## baseline-ui
-
-定位：基础 UI 规则纠偏。
-
-适合：
-
-* Tailwind
-* shadcn
-* UI 基础质量不稳定
-* 页面出现明显 AI 模板化问题
-
-它是约束型 Skill。
-
-如果项目已经拥有成熟设计系统，不需要每次运行。
-
----
-
-# 12. MCP 使用规则
-
-## shadcn
-
-用于：
-
-* 查询现有组件
-* 查看组件 API
-* 安装标准组件
-* 查找可组合 primitives
-
-优先复用成熟组件，而不是无意义重复造轮子。
-
-但不得因为 shadcn 中存在某组件，就强迫项目全部使用默认 shadcn 视觉样式。
-
-## 21st
-
-定位：
-
-* UI 灵感
-* 高质量组件参考
-* 页面结构参考
-
-原则：“参考实现”，不是“复制视觉”。
-
-不得未经分析直接把第三方组件样式插入项目。
-
-如果缺少 API_KEY_21ST，直接跳过，不得阻塞任务。
-
-## Playwright
-
-定位：真实页面验收。
-
-用于验证：
-
-* 页面是否正常渲染
-* DOM 状态
-* 用户流程
-* 点击
-* 表单
-* Dialog
-* Responsive
-* Overflow
-* Keyboard interaction
-
-UI 修改完成后，如果环境允许，应优先进行真实浏览器验证。
-
-## Chrome DevTools
-
-定位：运行时与性能诊断。
-
-重点检查：
-
-* Console
-* Network
-* Layout
-* Runtime error
-* Performance
-* CSS
-* DOM
-* Rendering
-
-发现异常时必须根据实际运行结果修复，不得仅凭源码推测。
-
----
-
-# 13. 推荐工作流
-
-## A. 新页面 / 大范围 UI 重构
-
-执行顺序：
-
-1. 阅读本文件
-2. 阅读相关真实代码与现有 UI
-3. 确认现有 Design Token 与组件体系
-4. ui-ux-pro-max
-5. frontend-design
-6. 输出简短设计计划
-7. frontend-ui-engineering
-8. 必要时使用 shadcn / 21st
-9. 实现代码
-10. impeccable
-11. 必要时 make-interfaces-feel-better
-12. 有真实动效需求时 animate
-13. web-design-guidelines
-14. React 项目执行 vercel-react-best-practices
-15. 必要时 baseline-ui
-16. Playwright 实际验收
-17. Chrome DevTools 检查
-18. 修复发现的问题
-19. 执行项目规定的类型检查、Lint、Build 和测试
-
-不应因为工作流存在就机械执行全部步骤；按任务范围选择必要步骤。
-
-## B. 小范围 UI 修改
-
-例如：
-
-* 一个 Button
-* 一个 Dialog
-* 一处间距
-* 一处布局
-* 一个状态样式
-
-无需运行完整设计链。
-
-优先：
-
-1. 阅读本文件相关部分
-2. 检查邻近代码
-3. 遵循已有组件和 Token
-4. 修改
-5. 必要时运行 make-interfaces-feel-better
-6. 浏览器验证
-
-## C. 纯视觉精修
-
-优先：
-
-1. impeccable
-2. make-interfaces-feel-better
-3. 必要时 animate
-4. web-design-guidelines
-5. 浏览器验收
-
-不得擅自改变业务功能。
-
-## D. 性能优化
-
-优先：
-
-1. 检查真实性能问题
-2. React 项目使用 vercel-react-best-practices
-3. Chrome DevTools
-4. Playwright 回归测试
-
-不得为了理论上的性能优化牺牲可维护性。
-
----
-
-# 14. 禁止事项
+# 11. 禁止事项
 
 Agent 不得：
 
-* 一次性无差别调用全部 Skills
-* 为了使用 Skill 而制造改动
 * 未阅读真实代码就重构 UI
 * 私自更换整个设计体系
 * 私自引入大型 UI Framework
 * 私自升级前端框架
 * 私自替换项目现有组件库
 * 把第三方示例直接复制进产品
-* 因 Skill 建议而覆盖用户明确要求
 * 为“高级感”添加无意义动画
 * 使用大量随机 magic number 修补布局
 * UI 修改过程中顺便重构无关业务逻辑
-* 未经要求安装或升级新的 Skill / MCP
 
 ---
 
-# 15. DESIGN.md 维护规则
+# 12. DESIGN.md 维护规则
 
 本文件描述的是“长期有效规则”，不是开发日志。
 
@@ -695,9 +365,6 @@ Agent 不得：
 * 导航体系发生正式改变
 * 新增正式动效规范
 * 响应式策略发生变化
-* 引入新的长期 UI Skill
-* 删除或替换已有 UI Skill
-* MCP 工作流改变
 * 多次重复出现的 UI 决策已经成为项目标准
 
 ## 不应该更新的情况
@@ -716,7 +383,7 @@ Agent 不得：
 
 ---
 
-# 16. 更新原则
+# 13. 更新原则
 
 修改本文件时必须：
 
@@ -724,16 +391,12 @@ Agent 不得：
 2. 冲突时修改旧规则，而不是不断追加例外
 3. 删除已经失效的规则
 4. 保持规则简洁
-5. 保持 Skill 职责不重叠
-6. 不记录 Skill 的短期版本号
-7. 不把整个第三方 Skill 文档复制进来
-8. 只记录“本项目为什么使用它以及什么时候使用它”
 
 随着项目发展，本文件应该越来越准确，而不是越来越庞大。
 
 ---
 
-# 17. 项目专属设计信息
+# 14. 项目专属设计信息
 
 本节用于记录当前项目已经正式确认的视觉标准。
 
@@ -790,7 +453,7 @@ Agent 在项目已经存在实际 Token 时，应以真实代码为基础填写�
 
 ---
 
-# 18. 项目现有主题与验证边界
+# 15. 项目现有主题与验证边界
 
 ## 桌面顶部
 

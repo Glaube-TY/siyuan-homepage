@@ -1,6 +1,6 @@
 # 项目 AI 规范
 
-本文件只管理仓库级边界、按需规则路由和本地交接，不承载具体实现规则。功能规则放在 `docs/agent/`，只在任务涉及对应领域时读取。
+本文件只管理仓库级边界、按需规则路由和贡献交接，不承载具体实现规则。功能规则放在 `docs/agent/`，只在任务涉及对应领域时读取。
 
 ## 工作前提
 
@@ -25,10 +25,10 @@
 - SQL、索引、SQLite、业务数据、视图 scope、JSON 存储、schema/version 或迁移：[`docs/agent/data-and-indexing.md`](docs/agent/data-and-indexing.md)。
 - 系统/移动通知、Webhook、飞书、通知规则、历史或移动计划：[`docs/agent/notification-center.md`](docs/agent/notification-center.md)。
 - 启动、bundle、ECharts、定时器、可见性、并发或大数据加载：[`docs/agent/performance.md`](docs/agent/performance.md)。
-- Planner–Executor 任务交接、RFC 审查、回执与审阅返工：[`docs/agent/handoff-protocol.md`](docs/agent/handoff-protocol.md)。
+- 任务分工、方案评审、执行记录与独立验收：[`docs/agent/handoff-protocol.md`](docs/agent/handoff-protocol.md)。
 - 移动端开发部署、测试空间同步核验与 Android 真机实测：[`docs/agent/mobile-dev-workflow.md`](docs/agent/mobile-dev-workflow.md)。
 
-`docs/agent/` 是按需开发规则目录，不是全局第一原则目录。各文件引用的 `docs/` 架构文档负责当前实现事实；两者冲突时先修正规则和文档边界，再改代码。
+`docs/agent/` 是按需开发规则目录，不是全局第一原则目录。实现事实以当前受版本控制的代码和产品文档为准。规则与实现冲突时，先说明差异，再决定修改范围。
 
 ## 每轮项目验收
 
@@ -43,5 +43,6 @@
 
 ## 临时验证材料
 
-- 临时验证脚本仅在仓库外 TEMP 目录生成，执行后清理。
+- 临时验证脚本只在仓库外的临时目录生成。执行后清理。
+- 临时验证材料不进入公开仓库。留存前去除凭据、设备或账号标识及工作区地址。
 - 未经用户特别要求，不将新的 `scripts/verify-*`、`scripts/verify_*`、`package.json` 中的 `verify:*` 命令或独立临时测试报告长期提交到正式仓库；保留正常类型检查、Lint、构建及发布必需的安全检查。
