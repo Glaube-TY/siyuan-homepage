@@ -1,4 +1,9 @@
 import { getHostI18n } from "@/i18n/pluginI18n";
+import {
+    ensureUnindexedTaskBlockExistsWithDeps,
+    preserveTasksMissingFromSqlWithDeps,
+    verifyIndexedTaskBlockWithDeps,
+} from "./taskIndexVerification";
 import { getHomepageReadScope, type HomepageReadScope } from "@/utils/runtime/homepageReadScope";
 import {
     fullTextSearchBlock,
@@ -1011,47 +1016,14 @@ function isWithinTaskIndexProtection(item: ComponentTaskInfo, now = Date.now()):
 async function verifyIndexedTaskBlock(
     task: ComponentTaskInfo,
 ): Promise<"exists" | "inactive" | "missing" | "unknown"> {
-    const expectedRootId = task.root_id || task.rootID || "";
-    let confirmedMissing = 0;
-    let sawReadableBlock = false;
-
-    for (const waitMs of [0, 100, 300] as const) {
-        if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
-        try {
-            const exists = await checkBlockExist(task.id);
-            if (exists === false) {
-                confirmedMissing += 1;
-                // 已确认块不存在时不要继续读取块详情，否则思源会弹出“内容块不存在”提示。
-                continue;
-            }
-        } catch {
-            // API 暂时失败不能作为删除证据，继续用详情接口兜底确认。
-        }
-
-        try {
-            const info = await getBlockInfo(task.id);
-            if (typeof info?.rootID !== "string" || !info.rootID) continue;
-            sawReadableBlock = true;
-            if (expectedRootId && expectedRootId !== task.id && info?.rootID !== expectedRootId) return "missing";
-            const [treeInfos, kramdowns] = await Promise.all([
-                getBlockTreeInfos([task.id]),
-                getBlockKramdowns([task.id]),
-            ]);
-            const treeInfo = treeInfos?.[task.id];
-            const hasKramdown = Object.prototype.hasOwnProperty.call(kramdowns || {}, task.id);
-            if (treeInfo && typeof treeInfo.type === "string" && hasKramdown && typeof kramdowns[task.id] === "string") {
-                return isEnhancedDiaryTaskListItemType(treeInfo.type) &&
-                    isTaskMarkdown(String(kramdowns[task.id] || ""))
-                    ? "exists"
-                    : "inactive";
-            }
-        } catch {
-            // 继续有限重试；已能读取的块不会因后续类型或 Markdown API 暂时失败而删除。
-        }
-    }
-
-    if (sawReadableBlock) return "unknown";
-    return confirmedMissing === 3 ? "missing" : "unknown";
+    return verifyIndexedTaskBlockWithDeps(task, {
+        checkBlockExist,
+        getBlockInfo,
+        getBlockTreeInfos,
+        getBlockKramdowns,
+        isTaskType: isEnhancedDiaryTaskListItemType,
+        isTaskMarkdown,
+    });
 }
 
 export async function readTaskIndexItems(): Promise<ComponentTaskInfo[]> {
@@ -1293,12 +1265,10 @@ export async function ensureTaskBlockExists(id: string): Promise<boolean> {
     if (indexed) {
         status = await verifyIndexedTaskBlock(indexed);
     } else {
-        try {
-            await getBlockInfo(id);
-            status = "exists";
-        } catch {
-            status = "unknown";
-        }
+        status = await ensureUnindexedTaskBlockExistsWithDeps(id, {
+            checkBlockExist,
+            getBlockInfo,
+        });
     }
     if (status === "missing" || status === "inactive") {
         await removeTaskIndexItem(id);
@@ -1436,22 +1406,12 @@ async function preserveTasksMissingFromSql(
     changedRootIds: string[],
     verification = new Map<string, Promise<Awaited<ReturnType<typeof verifyIndexedTaskBlock>>>>(),
 ): Promise<ComponentTaskInfo[]> {
-    const roots = new Set(changedRootIds);
-    const returnedIds = new Set(sqlTasks.map((task) => task.id));
-    const missing = existing.filter((task) => roots.has(task.root_id || task.rootID || "") && !returnedIds.has(task.id));
-    if (!missing.length) return [];
-    const candidates = missing.slice(0, 64);
-    const unchecked = missing.slice(64);
-    const statuses = await Promise.all(candidates.map(async (task) => ({
-        task,
-        status: isWithinTaskIndexProtection(task) ? "exists" : await verifyTaskOnce(task, verification),
-    })));
-    return [
-        ...statuses
-            .filter(({ status }) => status !== "missing" && status !== "inactive")
-            .map(({ task }) => task),
-        ...unchecked,
-    ];
+    return preserveTasksMissingFromSqlWithDeps(
+        existing,
+        sqlTasks,
+        changedRootIds,
+        (task) => verifyTaskOnce(task, verification),
+    );
 }
 
 export interface TaskIndexWriteSynchronizationInput {
